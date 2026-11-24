@@ -11,7 +11,7 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | Phase | State | Output |
 |---|---|---|
 | 1. First principles | Done | `FIRST-PRINCIPLES.md`: must / should / must never, 10 hypotheses (H1–H10) |
-| 2. Simulated users | **Running** (4 of 5 helpers still working at 21:5x; loans done) | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, then `USE-CASES.md` |
+| 2. Simulated users | **Running** (loans and investing done; tax, everyday, memory still working) | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, then `USE-CASES.md` |
 | 3. Does everything work | Not started | `COVERAGE-MATRIX.md` |
 | 4. Speed and smoothness | Not started | `PERFORMANCE.md` (phone part needs the owner) |
 | 5. Evolution | Not started | `FEATURE-EVOLUTION.md` |
@@ -39,4 +39,12 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | Search | One literal phrase, not words: "home loan emi", "EMI calculator", "prepay or invest", "mortgage" find nothing | helper |
 | Input | "50L", "1L", "50 lakh", "1cr" rejected with a bare "Enter loan amount" | helper |
 | Loans J21/J25 | "Reduce tenure or EMI" shown one at a time under More options, never side by side | helper |
+| Search (code) | **H1 confirmed.** `ToolsScreen.tsx:15`: the whole query must be one substring of a title, blurb or keyword. Single words work ("sip", "scss", "xirr"); any phrase in a person's words finds nothing ("1 lakh every year", "10k per month sip", "senior citizen scheme", "how long will it last") | **yes** |
+| Investing (17 jobs) | 8 solved, 8 with a workaround, 1 minor wrong (J11 SWP months one short of the total paid), 0 impossible. All other numbers matched python decimal | helper's oracle |
+| Investing J03 | The two goal-SIP calculators give different answers for the same inputs (₹8,077.62 vs ₹7,828.16) | helper, to check in Phase 3 |
+| Investing J04/J06/J13 | No "when will I reach X" date; no FD-vs-SCSS or FD-vs-equity comparison (3 tools, ~20 taps) | helper |
+| Investing J01 | "In today's money" exists only via More → Use in another tool → a 55-row list → Inflation (~8 taps) | helper |
+| Input J02 | "10k" accepted visually, then "Enter investment amount" with no hint that the letters are the problem | helper |
+| Bug J08 | First tap on a picker after typing in an amount box can miss: the box's hint disappears on blur and the picker moves up 22 px. Same class as the known Add-expense first-tap issue in `docs/TESTING.md`. Seen in Playwright, not yet on a phone | helper, to check in Phase 3 |
+| Minor | "Checked against Excel XIRR…" line shows on the two-value return screen; "Use in another tool" lists unrelated tools (Discount, GST, Fuel) | helper |
 | Investing (code) | H2 mostly rejected: assumptions are stated in notes; missing is a **switch** (yearly SIP start/end of year: ₹2.1 lakh at 12%, 10 years). Loan compare leaves GST on the fee out | **yes** |
