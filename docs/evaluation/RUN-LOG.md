@@ -11,7 +11,7 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | Phase | State | Output |
 |---|---|---|
 | 1. First principles | Done | `FIRST-PRINCIPLES.md`: must / should / must never, 10 hypotheses (H1–H10) |
-| 2. Simulated users | **Running** (loans, investing, tax done; everyday and memory still working) | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, then `USE-CASES.md` |
+| 2. Simulated users | **Running** (4 of 5 done; memory-layer helper hit the usage limit at ~22:00 with no cards written, resumed after the reset) | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, then `USE-CASES.md` |
 | 3. Does everything work | Not started | `COVERAGE-MATRIX.md` |
 | 4. Speed and smoothness | Not started | `PERFORMANCE.md` (phone part needs the owner) |
 | 5. Evolution | Not started | `FEATURE-EVOLUTION.md` |
@@ -52,4 +52,10 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | Tax J44 | Advance tax answers "interest if you never pay" (₹10,860), not "what do I pay now" (₹90,000 by 15 Dec, interest ₹2,160). Cumulative amounts, ISO dates ("2026-06-15") | helper |
 | Tax hints | Hints show only while a box has focus: the 80C → s.123 mapping, the cess note, "self and family only" on 80D. HRA's "one of the 8 cities" never lists the cities | helper; 80C hint text **yes** |
 | Tax hand-offs | HRA, home-loan benefit and take-home all have to be retyped into Income tax | helper |
+| Everyday + business (18 jobs) | 7 solved, 8 with a workaround, **3 wrong or misleading**, 0 impossible | helper |
+| **Defaults that change the answer (pattern)** | A/B sample size defaults to "Absolute" lift (`metrics.ts:271`): "3% base, 10% lift" gives 115 visitors / 1 day instead of 53,211 per variant / 22 days. Marks and GPA keeps sample credits 4, 3, 2 (80.64% instead of 78.40%). Compare pack prices starts row 1 in g and row 2 in kg. Gold bill's rate box is 24K; a jeweller's 22K rate typed there gives ₹91,365 instead of ₹99,671. Same pattern as the tax example values and the Extra EMI ₹5,000 | A/B **yes**; others helper |
+| Keypad (J70) | "+ 18%" adds 18% of the number to its left (what people expect). "5900 − 18%" gives 4,838, not the pre-GST 5,000. "3480 + 10% ÷ 5" needs brackets. Copy asks "with or without commas" first | helper |
+| Currency offline (J68) | Opens from saved rates and says so. 100 USD shows 10 decimals (9,494.8727687049). After going offline mid-session it still says "refreshed within the last 6 hours" | helper |
+| 200% font | No sideways overflow; "Discount" title breaks "Discoun / t", tab "Calculate" cut to "Calc…", docked result bar covers a hint | helper |
+| Gaps | Age only "as of today"; World time has Los Angeles but not San Francisco; Tip and split has no "I paid, others owe me"; payback shows 9.5238095238 months | helper |
 | Investing (code) | H2 mostly rejected: assumptions are stated in notes; missing is a **switch** (yearly SIP start/end of year: ₹2.1 lakh at 12%, 10 years). Loan compare leaves GST on the fee out | **yes** |
