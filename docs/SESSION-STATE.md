@@ -1,5 +1,19 @@
 # Session state: resume here
 
+## Round 38 (2026-11-24): a prompt to evolve the whole app
+
+**Owner's prompt:** "Write a prompt for evolving the Calculator app in terms of everything: a bit front end, a bit functionality, a bit
+design, or something else, and whatever I missed."
+
+Wrote `docs/prompts/EVOLVE-EVERYTHING.md`. It complements `FABLE-5-2-IMPROVE.md` (which fixes what exists) by asking a new session
+to audit 13 areas (correctness, data safety, flows, interaction and copy, visual design, accessibility, front-end engineering, tests,
+Android, privacy, release readiness, how AI sessions work on the repo, and "anything else"), write `docs/EVOLUTION-PLAN.md`, build what
+needs no decision, and bring the rest to the owner. It carries this week's lessons (lost debug key, known-failure lists as claims,
+tests that encode bugs, mutation-checking fixes, QA-only phone rules) and the ruled-out list from THE-PLAN section 9.
+
+**Found while writing it, not fixed:** `CLAUDE.md` still calls `e2e/smoke.mjs` stale ("still taps removed buttons"), but it passed
+82/82 several times this session. `docs/SESSION-STATE.md` is over 90 KB.
+
 ## Round 37 (2026-11-24): Trash really empties, and the January rate refresh is planned
 
 **Owner's prompt:** "do 2 and 3" (P2 item 5, P1 item 4).
