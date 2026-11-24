@@ -58,3 +58,15 @@ sum after the person changes the main inputs:
 `example`, so the result says so until it is changed. A choice that changes the answer by orders of magnitude (absolute vs relative
 lift, units) defaults to what the person most likely means and shows the other in words next to the result. A test in
 `src/features/tools/` should enforce "no optional number field has a non-zero default unless flagged example".
+
+## 5. First tap after typing is lost (layout moves under the finger)
+
+**Reproduced in the browser with a real touch tap** (`page.touchscreen.tap`, 360 px, PPF): type in "Yearly deposit", tap "Total years"
+once. The box's hint disappears as the box loses focus, the picker moves up **22 px**, and the tap lands on empty space: the sheet does
+not open. Not yet tried on the phone.
+
+**Root cause, app level:** field hints are shown only while the box has focus, and their line collapses when it is gone. Every screen
+with a hinted field above another control has this. The same focus-only hints hide useful text the tax helper needed (the 80C → s.123
+mapping, "add 4% cess", "self and family only"). The known Add-expense first-tap issue in `docs/TESTING.md` is the same class (an error
+line appearing on blur). **Fix direction:** reserve the hint's line (or show hints always), so blurring a box never moves what is below
+it; then the first tap always lands. One CSS/component change, then the smoke and form suites.
