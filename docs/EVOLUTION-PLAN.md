@@ -157,7 +157,7 @@ Capacitor logging is off in every build (`capacitor.config.ts:9`). Target SDK 36
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
 | N1 | **No release signing.** `build.gradle` has no `signingConfigs.release`; the debug key was lost once already (Round 32) | `android/app/build.gradle` | Updates possible forever | **High**: a lost key means a Play app can never be updated | S to wire, the key is yours | **needs owner** |
-| N2 | Version numbers disagree and never move: Android `versionCode 1` / `versionName "1.0"`, the app shows `0.1.0-P1` | `build.gradle`, `package.json`, `SettingsScreen.tsx:346` | Play accepts updates; About is truthful | Play rejects a second upload with the same code | S | open (I can derive both from `package.json`) |
+| N2 | Version numbers disagree and never move: Android `versionCode 1` / `versionName "1.0"`, the app shows `0.1.0-P1` | `build.gradle`, `package.json`, `SettingsScreen.tsx:346` | Play accepts updates; About is truthful | Play rejects a second upload with the same code | S | **done**: `build.gradle` reads `package.json`; versionCode = MAJOR*10000+MINOR*100+PATCH. Built QA APK reports versionCode 100, versionName 0.1.0-P1 (aapt). Bump `package.json` (e.g. 1.0.0 → code 10000) before each Play upload |
 | N3 | Reminders on a phone that kills background apps: unproven on the current build | `docs/TESTING.md` §4 | Trust in reminders | Missed bill | — | **needs owner** (phone) |
 | N4 | Outside the app: widget, launcher shortcuts, share-to-Calc | THE-PLAN §8 (blocked on native work) | Faster daily use | — | M each | **needs owner** (new features) |
 
@@ -181,7 +181,7 @@ was wrong.
 | # | Item | Evidence | Size | Owner? |
 |---|---|---|---|---|
 | R1 | Release signing key (N1) | — | S | **needs owner** |
-| R2 | Version scheme (N2) | — | S | open |
+| R2 | Version scheme (N2) | — | S | **done** |
 | R3 | Play SMS declaration: the "SMS-based money management" exception, checklist in `docs/PLAY-SMS-POLICY.md` | doc | S | **needs owner** |
 | R4 | Privacy policy hosted at a public URL (P4) | — | S | **needs owner** |
 | R5 | Play listing text and screenshots: draft exists (`docs/PLAY-LISTING-DRAFT.md`); `e2e/shots-matrix.mjs` can produce clean screenshots | — | S | open |
@@ -233,7 +233,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 14b | T5 harness bugs + T6 stale tests, so the suites mean something | — | open |
 | 14c | L6, L8, L9, L10, L11 | — | open |
 | 15 | S2 + S1 + S3 CLAUDE.md truthful, one start-here path | — | **done** (S3 counts in other docs: open) |
-| 16 | N2 version numbers from package.json | — | open |
+| 16 | N2 version numbers from package.json | — | **done** |
 | 17 | C7 + C8 plurals/durations, error labels match fields | — | open |
 | 18 | V1 History one look; V5 one-line titles; V6 tax answer first | — | open |
 | 19 | E1 + E2 budget memo and windowing | — | open |

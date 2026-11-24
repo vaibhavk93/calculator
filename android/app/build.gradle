@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// One version for the whole app: package.json. versionName is that string (also shown in Settings > About);
+// versionCode is MAJOR*10000 + MINOR*100 + PATCH, so it rises with every bump (Play refuses a repeated code).
+// A pre-release suffix ("-P1") is dropped for the code. EVOLUTION-PLAN N2.
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version as String
+def appVersionCode = { String v ->
+    def p = v.replaceAll(/-.*$/, '').tokenize('.').collect { it as int }
+    p[0] * 10000 + p[1] * 100 + p[2]
+}(appVersion)
+
 android {
     namespace = "com.vaibhavkumawat.vkcalc"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +16,8 @@ android {
         applicationId "com.vaibhavkumawat.vkcalc"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

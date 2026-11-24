@@ -88,7 +88,11 @@ screenshots looked at (damaged 100%/200%, save-failed).
 - CLAUDE.md: a "Start here (five minutes)" block; the false lines fixed (expressions never logged to storage; reminders
   at the Settings time, not 9:00 only; the QA copy does run current builds); the real hook path named.
 
-**Next:** L7, L5, 12 (C5/C6 labels), 14b (harness), 16 (N2 version numbers).
+- N2: Android version comes from `package.json` (versionCode = MAJOR*10000+MINOR*100+PATCH). Verified by building the QA
+  APK offline (`./gradlew :app:assembleQa --offline`, JDK 21 from ~/.local/jdks): aapt reports versionCode 100,
+  versionName 0.1.0-P1. Not installed on the phone (needs the owner). Code 100 > the phone's 1, so updates still work.
+
+**Next:** L7, L5, 12 (C5/C6 labels), 14b (harness).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
