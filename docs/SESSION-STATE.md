@@ -120,7 +120,9 @@ screenshots looked at (damaged 100%/200%, save-failed).
 - V1 History: hairline rows in both themes. Calculator suite 33 failing, same as before; the ids that moved are all
   clipboard/paste cases that flip run to run (triaged flaky). smoke 82/82. Screenshots history-dark/light-360 looked at.
 
-**Next:** L10 (h1 on Calculate), E6 dead code, D6 newer-schema data, V5/V6, T5 rest. Then the final report.
+- L10: Calculate's "Calc" label is now its h1 (pixel-identical); QX-A05 passes.
+
+**Next:** E6 dead code, D6 newer-schema data, V5/V6, T5 rest. Then the final report.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

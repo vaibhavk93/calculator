@@ -218,7 +218,10 @@ button:disabled {
 
 .calc__title {
   flex: 1;
+  /* The page's h1 (screen readers jump by heading; Calculate had none), styled exactly as the quiet label it was. */
+  margin: 0;
   font-size: 0.8125rem;
+  font-weight: 400;
   color: var(--ink-2);
 }
 
