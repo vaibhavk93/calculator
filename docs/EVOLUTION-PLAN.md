@@ -114,7 +114,7 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 | E3 | One 884 KB JS chunk; no lazy loading. Budget, Tools specs, Notes and Settings could load later (first chunk about 420 KB, estimate) | `npm run build`; sourcemap measurement | Faster cold start | Modest | M | open |
 | E4 | 20 font files shipped (woff + woff2); Android needs only woff2. About 190 KB | `src/main.tsx:4-13` | Smaller app | None | S | open |
 | E5 | Three ways to do one thing: plural (4 copies of `entriesWord`, ~25 inline ternaries), date formatting (each file its own `Intl.DateTimeFormat`), confirm dialogs (hand-rolled 3x), full-screen dialogs (10 hand-rolled) | front-end report | Fewer bugs per change | Drift | M | open |
-| E6 | Dead code: `features/placeholders/ComingSoon.tsx` imported nowhere; 7 unused exports; ~17 orphan CSS classes | front-end report | Less to read | None | S | open |
+| E6 | Dead code: `features/placeholders/ComingSoon.tsx` imported nowhere; 7 unused exports; ~17 orphan CSS classes | front-end report | Less to read | None | S | **part done**: `ComingSoon.tsx` removed (imported nowhere); 7 unused exports and ~17 orphan CSS classes left |
 | E7 | Dev-tool advisories (vitest's tinypool critical, vite/esbuild moderate). Fix is vite 8 / vitest 5 | `npm audit` | Clean audit | Dev machine only | M | **needs owner** (upgrade) |
 | E8 | `SavedScreen.tsx:344` selector returns a new array each store change, so Trash re-renders on every change | code | Minor | Minor | S | open |
 
