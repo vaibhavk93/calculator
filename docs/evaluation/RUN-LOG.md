@@ -11,8 +11,32 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | Phase | State | Output |
 |---|---|---|
 | 1. First principles | Done | `FIRST-PRINCIPLES.md`: must / should / must never, 10 hypotheses (H1–H10) |
-| 2. Simulated users | Next | `PERSONAS-AND-JOBS.md`, `USE-CASES.md`, `HEURISTICS.md` |
+| 2. Simulated users | **Running** (4 of 5 helpers still working at 21:5x; loans done) | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, then `USE-CASES.md` |
 | 3. Does everything work | Not started | `COVERAGE-MATRIX.md` |
 | 4. Speed and smoothness | Not started | `PERFORMANCE.md` (phone part needs the owner) |
 | 5. Evolution | Not started | `FEATURE-EVOLUTION.md` |
 | 6. Build and report | Not started | `PLAN.md` |
+
+## How to resume if this session stops
+
+1. Work in `.claude/worktrees/evaluation` (branch `eval/evaluate-and-evolve`). Do not edit the main folder: another session uses it.
+2. Phase 2 cards: one file per area in `docs/evaluation/cards/`. Expected: `savings-investing.md`, `loans.md`, `tax.md`,
+   `everyday-business.md`, `memory-layer.md`. Any file missing = that area's helper did not finish: re-run it with
+   `docs/evaluation/AGENT-BRIEF.md` and its job ids from `PERSONAS-AND-JOBS.md` (ports 4811 to 4815; scratch folders under the
+   session scratchpad `eval/<area>`, which may be gone after a reboot).
+3. Then: merge the cards into `USE-CASES.md` (summary by gap type, top gaps), check each helper's strongest claims in the code before
+   relying on them, then Phase 3 (`COVERAGE-MATRIX.md`) and Phase 4 (`PERFORMANCE.md`; run browser timings only when no other browser
+   work is running; the phone part needs the owner).
+
+## Findings so far (checked against the code unless marked)
+
+| Area | Finding | Checked |
+|---|---|---|
+| Loans (11 jobs) | Maths matched an independent model to the paisa in every job. 7 solved, 2 with a workaround, 1 mildly misleading, 1 impossible | helper's oracle |
+| Loans J22 | **No calculator answers "prepay or invest"**, the brief's headline use case. Two tools, outputs not comparable | helper |
+| Loans J28 | Extra EMI planner opens with **₹5,000 pre-filled** in "Extra paid with every EMI" (`loans.ts:271`); Pay off several loans too (`:903`). Filling only the yearly lump gives a silently wrong answer | **yes** |
+| Loans J30 | Home loan tax saving uses the slab without 4% cess by default; the cess is only a hint on the slab field ("add 4% cess, so 30% becomes 31.2%"). 80C-used defaults to 0 under More options | **yes** (the helper wrongly said cess is not mentioned) |
+| Search | One literal phrase, not words: "home loan emi", "EMI calculator", "prepay or invest", "mortgage" find nothing | helper |
+| Input | "50L", "1L", "50 lakh", "1cr" rejected with a bare "Enter loan amount" | helper |
+| Loans J21/J25 | "Reduce tenure or EMI" shown one at a time under More options, never side by side | helper |
+| Investing (code) | H2 mostly rejected: assumptions are stated in notes; missing is a **switch** (yearly SIP start/end of year: ₹2.1 lakh at 12%, 10 years). Loan compare leaves GST on the fee out | **yes** |
