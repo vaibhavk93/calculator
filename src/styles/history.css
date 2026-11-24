@@ -1,4 +1,5 @@
-/* History: one card per calculation.
+/* History: one row per calculation, divided by hairlines (DESIGN-SYSTEM: grouping by 1px lines, not boxes). It was a card
+   on --surface: invisible in dark (surface = sheet) and a grey box in light, so the two themes looked like two designs.
      name (optional)
      what you typed                    [more]
      = the answer
@@ -8,7 +9,7 @@
 .hlist {
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -22,9 +23,8 @@
     'expr acts'
     'result acts';
   align-items: center;
-  padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3);
-  background: var(--surface);
-  border-radius: var(--r-md);
+  padding: var(--s-2) var(--s-1) var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line);
 }
 
 .hrow__memo {

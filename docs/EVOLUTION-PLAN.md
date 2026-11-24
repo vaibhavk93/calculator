@@ -81,7 +81,7 @@ hairline breakdowns (`tool-emi-dark-360`).
 
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
-| V1 | **History looks two ways:** dark has open rows, light has grey cards in a sheet (boxes) | screenshots `history-dark-360` vs `history-light-360` | One look | Inconsistent | S | open |
+| V1 | **History looks two ways:** dark has open rows, light has grey cards in a sheet (boxes) | screenshots `history-dark-360` vs `history-light-360` | One look | Inconsistent | S | **done**: hairline rows in both themes (the card's --surface equalled the sheet in dark, a grey box in light) |
 | V2 | **Tool inputs sit in a filled card with boxes inside** (chips, segmented toggle): box-in-box | `tool-emi-*`, `tool-sip-*` | Matches the calculator | Busy | M | open |
 | V3 | **Two toggle styles on one screen** (text tabs vs filled pill) | `tool-sip-dark-360` | One control for one job | Mild | M | open |
 | V4 | Field underlines start at different x for ₹ fields and % fields | `tool-emi-dark-360`, `tool-gst-dark-360` | Alignment | Polish | S | open |
@@ -236,7 +236,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 15 | S2 + S1 + S3 CLAUDE.md truthful, one start-here path | — | **done** (S3 counts in other docs: open) |
 | 16 | N2 version numbers from package.json | — | **done** |
 | 17 | C7 + C8 plurals/durations, error labels match fields | — | **done** |
-| 18 | V1 History one look; V5 one-line titles; V6 tax answer first | — | open |
+| 18 | V1 History one look **done**; V5 one-line titles; V6 tax answer first | — | part done |
 | 19 | E1 + E2 budget memo and windowing | — | open |
 | 20 | E4 woff2 only; E6 dead code | — | open |
 | 21 | D6 newer-schema data kept, not dropped | — | open |

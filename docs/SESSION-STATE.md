@@ -117,7 +117,10 @@ screenshots looked at (damaged 100%/200%, save-failed).
   8.84%). Engine tests + tools1 T1-MATH-loan-compare (independent recomputation) pass; it failed before.
 - E1 measured: summarise 0.8 ms / monthFlow 0.5 ms at 20,000 entries on the Mac. Not worth memo code.
 
-**Next:** V1 history one look, L10 (h1 on Calculate), E6 dead code, D6 newer-schema data, T5 rest.
+- V1 History: hairline rows in both themes. Calculator suite 33 failing, same as before; the ids that moved are all
+  clipboard/paste cases that flip run to run (triaged flaky). smoke 82/82. Screenshots history-dark/light-360 looked at.
+
+**Next:** L10 (h1 on Calculate), E6 dead code, D6 newer-schema data, V5/V6, T5 rest. Then the final report.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
