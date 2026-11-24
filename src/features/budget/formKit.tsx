@@ -14,8 +14,20 @@ export function categoryPickOptions(budget: Pick<BudgetData, 'categories'>): Pic
   return options
 }
 
-/** Keep digits and one dot. The store checks the rest and says what to fix. */
-export const cleanMoney = (v: string) => decimalComma(v).replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 16)
+/**
+ * Clean the *formatting* of a typed amount, never its meaning: the rupee sign, spaces and grouping
+ * commas go, and a comma typed as the decimal point becomes a dot (B-06). A second dot goes too,
+ * and the text is capped at 16 characters.
+ *
+ * Everything else stays in the box — a minus sign, an `e`, any other letter — so that `validateAmount`
+ * sees what was actually typed and refuses it with a message naming the fix.
+ *
+ * B-23: this used to delete every character that was not a digit or a dot, which silently turned
+ * "-500" into 500 and "1e5" into 15 and then saved that as a real expense, with nothing said. A box
+ * that quietly rewrites a number into a different, plausible number is worse than one that refuses it.
+ * Do not "simplify" this back into a `[^\d.]` strip.
+ */
+export const cleanMoney = (v: string) => decimalComma(v).replace(/[₹,\s]/g, '').replace(/(\..*)\./g, '$1').slice(0, 16)
 
 /** Moves focus to a field by id and scrolls it into view, for the first bad field after a failed press. */
 export function focusField(id: string) {
@@ -80,7 +92,10 @@ export function MoneyInput({ id, value, onChange, placeholder, describedBy, inva
   onBlur?: () => void
   inputRef?: React.Ref<HTMLInputElement>
 }) {
-  const [minus, setMinus] = useState(false)
+  // Read from the value itself, not from the last keystroke: the hint then also shows for a value that
+  // arrived some other way (editing a saved entry, a paste), and it covers the Unicode minus U+2212 that
+  // an iOS keyboard and most copied text use, which the old keystroke check missed entirely (B-23).
+  const minus = /[-−]/.test(value)
   return (
     <div className="field-wrap">
       <span className="field-unit" aria-hidden="true">₹</span>
@@ -94,7 +109,7 @@ export function MoneyInput({ id, value, onChange, placeholder, describedBy, inva
         value={value}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy}
-        onChange={(e) => { setMinus(e.target.value.includes('-')); onChange(cleanMoney(e.target.value)) }}
+        onChange={(e) => onChange(cleanMoney(e.target.value))}
         onBlur={onBlur}
       />
       {minus && <p className="ffield__hint" role="status">A minus sign is not used here. Type the amount without it.</p>}

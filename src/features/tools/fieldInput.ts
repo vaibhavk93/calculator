@@ -9,25 +9,44 @@ export type Leaf = Exclude<Field, { kind: 'rows' }>
 /** Money and plain counts get grouping as you type. Percent, years, months and days never do. */
 export const shouldGroup = (f: Leaf) => f.kind === 'number' && (f.unit === undefined || f.unit === 'none' || f.unit === 'rupee')
 
-/** What is stored: an optional leading minus, digits and at most one dot. "₹1,50,000" -> "150000". */
+/** A number this box can group and the caret code can walk: an optional minus, digits, at most one dot. */
+const PLAIN = /^-?\d*\.?\d*$/
+
+/**
+ * What is stored. Formatting goes — grouping commas, the rupee sign, spaces — and a Unicode minus
+ * becomes an ASCII one, so "₹1,50,000" is stored as "150000". A second dot goes too.
+ *
+ * Nothing that carries meaning is removed. This used to strip every character that was not a digit
+ * or a dot, which quietly rewrote a pasted "1.5e6" into 1.56 and "1e5" into 15 — a number a thousand
+ * times smaller, with nothing said (the budget boxes had the same hole, B-23). `parseNum` reads
+ * exponent notation correctly, and reports real junk as junk, so leaving the text alone is both safer
+ * and more capable than cleaning it.
+ */
 export function rawNumber(text: string): string {
-  const t = text.replace(/−/g, '-')
-  const neg = t.trim().startsWith('-')
   let seenDot = false
-  const body = t.replace(/[^\d.]/g, '').replace(/\./g, () => (seenDot ? '' : ((seenDot = true), '.')))
-  return (neg ? '-' : '') + body
+  return text
+    .replace(/−/g, '-')
+    .replace(/[,₹\s]/g, '')
+    .replace(/\./g, () => (seenDot ? '' : ((seenDot = true), '.')))
 }
 
-/** What is shown while typing: "-1234567.5" -> "-12,34,567.5". A trailing dot is kept so "12." can be typed. */
+/**
+ * What is shown while typing: "-1234567.5" -> "-12,34,567.5". A trailing dot is kept so "12." can be typed.
+ * Anything that is not a plain number (an exponent, a half-typed letter) is shown exactly as typed:
+ * grouping it would scatter commas through "1e50000".
+ */
 export function groupTyped(raw: string, system: NumberSystem): string {
+  if (!PLAIN.test(raw)) return raw
   const neg = raw.startsWith('-') ? '-' : ''
   const [int = '', ...rest] = raw.replace('-', '').split('.')
   return neg + groupInteger(int, system) + (rest.length ? '.' + rest[0] : '')
 }
 
-const SIGNIFICANT = /[\d.-]/
+// Everything that survives `rawNumber`. Commas, the rupee sign and spaces are formatting the box adds
+// and removes freely; every other character stays, so the caret must count it on both sides.
+const SIGNIFICANT = /[^,₹\s]/
 
-/** How many digits, dots and minus signs sit before the caret. Commas do not count, so formatting can move them freely. */
+/** How many meaningful characters sit before the caret. Commas do not count, so formatting can move them freely. */
 export function significantBefore(text: string, caret: number): number {
   return [...text.slice(0, caret)].filter((c) => SIGNIFICANT.test(c)).length
 }

@@ -2,15 +2,33 @@ import { describe, expect, it } from 'vitest'
 import type { Field } from '../../lib/tool'
 import { addAmount, advancedOpen, chipSteps, caretFor, groupTyped, migrateLegacyTerm, rawNumber, shouldGroup, significantBefore } from './fieldInput'
 import { ALL_TOOLS } from './registry'
-import { isError } from '../../lib/tool'
+import { isError, parseNum } from '../../lib/tool'
 
 describe('typing with grouping', () => {
-  it('keeps only digits, one dot and a leading minus', () => {
+  it('removes formatting: grouping commas, the rupee sign, spaces, a second dot', () => {
     expect(rawNumber('₹ 50,00,000')).toBe('5000000')
     expect(rawNumber('1.2.3')).toBe('1.23')
     expect(rawNumber('−12')).toBe('-12')
-    expect(rawNumber('5-3')).toBe('53')
     expect(rawNumber('')).toBe('')
+  })
+  /**
+   * B-23 family. This used to strip every character that was not a digit or a dot, so a pasted
+   * "1.5e6" silently became 1.56 and "5-3" became 53 — a different number, accepted without a word.
+   * `parseNum` reads an exponent properly and reports the rest as junk, so the text stays as typed.
+   */
+  it('never rewrites a number into a different one', () => {
+    expect(rawNumber('1e5')).toBe('1e5')
+    expect(parseNum(rawNumber('1e5'))?.toFixed()).toBe('100000') // read, not mangled into 15
+    expect(rawNumber('1.5e6')).toBe('1.5e6')
+    expect(parseNum(rawNumber('1.5e6'))?.toFixed()).toBe('1500000') // used to become 1.56
+    expect(rawNumber('5-3')).toBe('5-3')
+    expect(parseNum(rawNumber('5-3'))).toBeNull() // junk, and reported as junk
+    expect(rawNumber('12abc')).toBe('12abc')
+    expect(parseNum(rawNumber('12abc'))).toBeNull()
+  })
+  it('shows anything that is not a plain number exactly as typed, ungrouped', () => {
+    expect(groupTyped('1e50000', 'indian')).toBe('1e50000')
+    expect(groupTyped('12abc', 'indian')).toBe('12abc')
   })
   it('groups the whole part in either system', () => {
     expect(groupTyped('5000000', 'indian')).toBe('50,00,000')
