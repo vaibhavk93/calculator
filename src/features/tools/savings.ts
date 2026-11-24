@@ -411,6 +411,7 @@ const GOAL_UNITS = { id: 'duration', unit: 'years' as const, units: ['years' as 
 
 const goalDateSpec: ToolSpec = {
   id: 'goal-sip-date',
+  heroIsPayment: true,
   title: 'Goal SIP by date',
   blurb: 'Monthly SIP to reach a target by a date',
   category: 'invest',

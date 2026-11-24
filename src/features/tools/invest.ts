@@ -214,6 +214,7 @@ const lumpsumSpec: ToolSpec = {
 
 const goalSpec: ToolSpec = {
   id: 'goal-sip',
+  heroIsPayment: true,
   title: 'SIP for a goal',
   blurb: 'Monthly SIP needed to reach a target',
   category: 'invest',

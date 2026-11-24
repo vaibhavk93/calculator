@@ -48,7 +48,13 @@ screenshots looked at (damaged 100%/200%, save-failed).
 
 **Commits:** `04bb5e1` plan, `b2582c6` tax rounding, `b317f64` nudge text, then the storage banner.
 
-**Next:** EVOLUTION-PLAN rank 3 (C2 Due total), then 6, 8, 9...
+- C2 Due total: only money owed counts (EMI, bills, tax due; not a SIP's future value). Rows: "Mark paid" only for money
+  owed, otherwise "Done"; a projection shows its own words ("Future value: ...") instead of a bare amount.
+  Verified: duePayment.test.ts (fails without the fix), reminders-lists all pass, notes-todo 45/48 (N36/N39/N45 known),
+  smoke 82/82, screenshots due-dark/light-360.
+- Test triage report (qa-verifier) folded into EVOLUTION-PLAN section 8 (next step).
+
+**Next:** EVOLUTION-PLAN rank 4+: the lost tap after typing (new, from triage), then C3, C4, I1...
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

@@ -178,6 +178,7 @@ const currencySpec: ToolSpec = {
 
 const discountSpec: ToolSpec = {
   id: 'discount',
+  heroIsPayment: true,
   title: 'Discount',
   blurb: 'Final price after discounts',
   category: 'everyday',
@@ -214,6 +215,7 @@ const discountSpec: ToolSpec = {
 
 const gstSpec: ToolSpec = {
   id: 'gst',
+  heroIsPayment: true,
   rates: RATES_AS_OF,
   title: 'GST',
   blurb: 'Add or remove GST from a price',
@@ -304,6 +306,7 @@ function unequalSplit(v: Values, bill: Dec, pct: Dec, mode: SplitMode): Computed
 
 const tipSpec: ToolSpec = {
   id: 'tip',
+  heroIsPayment: true,
   title: 'Tip and split',
   blurb: 'Tip, total and each person\'s share',
   category: 'everyday',
@@ -572,6 +575,7 @@ const numberBaseSpec: ToolSpec = {
 
 const fuelCostSpec: ToolSpec = {
   id: 'fuel-cost',
+  heroIsPayment: true,
   title: 'Fuel cost',
   blurb: 'Fuel needed and cost for a trip',
   category: 'everyday',

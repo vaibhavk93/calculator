@@ -224,6 +224,7 @@ const slabOptions = ['0', '5', '10', '15', '20', '25', '30'].map((x) => ({ value
 
 const cgSpec: ToolSpec = {
   id: 'capital-gains',
+  heroIsPayment: true,
   rates: RATES_AS_OF,
   title: 'Capital gains tax',
   blurb: 'Tax on selling shares, property or gold',
@@ -314,6 +315,7 @@ const cgSpec: ToolSpec = {
 
 const advanceSpec: ToolSpec = {
   id: 'advance-tax',
+  heroIsPayment: true,
   rates: RATES_AS_OF,
   title: 'Advance tax',
   blurb: 'Instalments, due dates and late interest',

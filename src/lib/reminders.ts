@@ -91,8 +91,12 @@ export function groupReminders(reminders: Reminder[], now: number): Groups {
   return g
 }
 
-/** Total of the reminders due today through the 30th day from now (and anything overdue), counting only cards that have an amount. */
-export function dueSoonTotal(reminders: Reminder[], cards: SavedCard[], now: number): Dec {
+/**
+ * Total of the reminders due today through the 30th day from now (and anything overdue), counting only cards that have an amount.
+ * `isPayment` says whether a card's amount is money owed at all: the caller passes the tool registry's answer (a SIP card's
+ * future value is not a bill). Defaults to yes for every card.
+ */
+export function dueSoonTotal(reminders: Reminder[], cards: SavedCard[], now: number, isPayment: (card: SavedCard) => boolean = () => true): Dec {
   // "In 30 days" is shown in the list, so it must be inside "the next 30 days": the limit is the end of day 30.
   const limit = dayStart(now, 31)
   let total = new D(0)
@@ -100,7 +104,7 @@ export function dueSoonTotal(reminders: Reminder[], cards: SavedCard[], now: num
     if (r.done || r.dueAt >= limit) continue
     const card = cards.find((c) => c.id === r.cardId && c.deletedAt === null)
     // A reminder can sit on a percentage or a day count (B-10): only money adds up as money.
-    if (card?.amount && (card.amountFmt ?? 'money') === 'money') total = total.plus(card.amount)
+    if (card?.amount && (card.amountFmt ?? 'money') === 'money' && isPayment(card)) total = total.plus(card.amount)
   }
   return total
 }

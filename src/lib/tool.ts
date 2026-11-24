@@ -155,6 +155,12 @@ export interface ToolSpec {
   verified?: { source: string }
   /** Set when the answer depends on a rate or rule that changes: shows "Rates as of ..." under the result. One stamp per rule pack (`RATES_AS_OF` next to its constants). */
   rates?: RatesStamp
+  /**
+   * The headline (`main`) result is money you pay or owe (an EMI, a bill, a tax due), so a reminder on a saved card of this
+   * calculator adds it to Due's "Amounts due in the next 30 days". Unset for projections (maturity, future value), savings
+   * and income: a SIP's future value is not a bill (EVOLUTION-PLAN C2).
+   */
+  heroIsPayment?: true
   fields: Field[]
   compute: (values: Values) => Computed
 }

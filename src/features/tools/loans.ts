@@ -105,6 +105,7 @@ const emiFormula = (l: Loan, e: Dec) => [
 
 const emiSpec: ToolSpec = {
   id: 'emi',
+  heroIsPayment: true,
   title: 'Loan EMI',
   blurb: 'Monthly payment, interest and total payable',
   category: 'loans',
@@ -143,6 +144,7 @@ const emiSpec: ToolSpec = {
 
 const scheduleSpec: ToolSpec = {
   id: 'amortisation',
+  heroIsPayment: true,
   title: 'Repayment schedule',
   blurb: 'Interest and balance, year by year',
   category: 'loans',
@@ -360,6 +362,7 @@ const reverseSpec: ToolSpec = {
 
 const rateChangeSpec: ToolSpec = {
   id: 'rate-change',
+  heroIsPayment: true,
   title: 'Floating rate change',
   blurb: 'See what a rate change does',
   category: 'loans',

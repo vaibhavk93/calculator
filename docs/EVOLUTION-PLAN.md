@@ -199,7 +199,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 |---|---|---|---|
 | 1 | D1 + D2 storage failures shown (browser writes no longer fall back to memory silently) | — | **done** |
 | 2 | C1 advance tax rounding (r.269(c)) | — | **done** |
-| 3 | C2 Due total counts only payments | — | open |
+| 3 | C2 Due total counts only payments; a projection row says "Done" and keeps its words | — | **done** |
 | 4 | N1 / R1 release signing key | needs owner | — |
 | 5 | D4 automatic backup | needs owner | — |
 | 6 | C3 capital gains basic-exemption | — | open |
