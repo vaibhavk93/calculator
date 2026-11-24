@@ -11,7 +11,7 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | Phase | State | Output |
 |---|---|---|
 | 1. First principles | Done | `FIRST-PRINCIPLES.md`: must / should / must never, 10 hypotheses (H1–H10) |
-| 2. Simulated users | **Running** (loans and investing done; tax, everyday, memory still working) | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, then `USE-CASES.md` |
+| 2. Simulated users | **Running** (loans, investing, tax done; everyday and memory still working) | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, then `USE-CASES.md` |
 | 3. Does everything work | Not started | `COVERAGE-MATRIX.md` |
 | 4. Speed and smoothness | Not started | `PERFORMANCE.md` (phone part needs the owner) |
 | 5. Evolution | Not started | `FEATURE-EVOLUTION.md` |
@@ -47,4 +47,9 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | Input J02 | "10k" accepted visually, then "Enter investment amount" with no hint that the letters are the problem | helper |
 | Bug J08 | First tap on a picker after typing in an amount box can miss: the box's hint disappears on blur and the picker moves up 22 px. Same class as the known Add-expense first-tap issue in `docs/TESTING.md`. Seen in Playwright, not yet on a phone | helper, to check in Phase 3 |
 | Minor | "Checked against Excel XIRR…" line shows on the two-value return screen; "Use in another tool" lists unrelated tools (Discount, GST, Fuel) | helper |
+| **Tax: example values count as input (P1)** | **Income tax: old vs new opens with ₹15 lakh salary, ₹1.5 lakh 80C, ₹25,000 80D and ₹2 lakh home-loan interest filled in, none marked `example`** (`tax.ts:73`), so the app's own "Uses example values for …" line (`ToolScreen.tsx:477`) never shows. A person with no home loan who types only a salary gets an old-regime figure with a ₹2 lakh deduction they do not have. Helper saw the same in advance tax (₹50,000 TDS, "4 months late"), 44ADA (₹8 lakh expenses), LTCG harvest, home loan benefit | **yes** for income tax |
+| Tax (9 jobs) | Every figure matched a hand calculation from the Finance Bill 2026 memorandum and the Income-tax Act 2025 gazette, **once the example values were cleared**. 6 solved, 3 with a workaround | helper's oracle (independent; HRA city list from news only) |
+| Tax J44 | Advance tax answers "interest if you never pay" (₹10,860), not "what do I pay now" (₹90,000 by 15 Dec, interest ₹2,160). Cumulative amounts, ISO dates ("2026-06-15") | helper |
+| Tax hints | Hints show only while a box has focus: the 80C → s.123 mapping, the cess note, "self and family only" on 80D. HRA's "one of the 8 cities" never lists the cities | helper; 80C hint text **yes** |
+| Tax hand-offs | HRA, home-loan benefit and take-home all have to be retyped into Income tax | helper |
 | Investing (code) | H2 mostly rejected: assumptions are stated in notes; missing is a **switch** (yearly SIP start/end of year: ₹2.1 lakh at 12%, 10 years). Loan compare leaves GST on the fee out | **yes** |
