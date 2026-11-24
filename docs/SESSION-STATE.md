@@ -14,13 +14,14 @@ decisions waiting for the owner.
 
 | Area | State |
 |---|---|
-| Branch | `dev`, 19 commits ahead of `origin/dev` (`git rev-list --count origin/dev..dev`). **Nothing pushed.** |
-| Unit tests | `npm run check`: 3900+ passed, 16 skipped (Round 40) |
-| Browser | `smoke.mjs` 82/82 (Round 39). New: `e2e/storage-banner.test.mjs`, `e2e/shots-matrix.mjs` (141 screenshots). `qa-tools` / `qa-cross` triage running in Round 40 |
-| Calc QA on the phone | Build `085cb65` (Round 36) |
-| Real Calc on the phone | Old build `9745d62`. Cannot be updated from this Mac (debug key lost, Round 32). Needs a release key: EVOLUTION-PLAN Q1 |
+| Branch | `dev`, 44 commits ahead of `origin/dev` (26 from Round 40). **Nothing pushed.** |
+| Unit tests | `npm run check`: 3936 passed, 16 skipped |
+| Browser | `smoke.mjs` 82/82. `layout-contract` 240/240. `tool-hero` 1105/1105. `notes-todo` 48/48. `qa-tools` 5 of 163 failing (was 67), each classified in EVOLUTION-PLAN T5. `qa-budget-new` B-02 41/41. Calculator suite 33/282 failing, unchanged in count; the moving ids are clipboard cases (flaky). New: `storage-banner`, `tap-after-typing`, `select-all` (all pass) |
+| Calc QA on the phone | Build `085cb65` (Round 36). **None of Round 40 is on the phone.** |
+| Real Calc on the phone | Old build `9745d62`. Cannot be updated until there is a release key: EVOLUTION-PLAN Q1 |
 | Phone setting | Wireless debugging was left on (Round 35). Turn off when done |
-| Plan | `docs/EVOLUTION-PLAN.md` (Round 40): 13 areas audited, ranked list, 9 owner decisions |
+| Plan | `docs/EVOLUTION-PLAN.md`: ranked list (section 14), 10 owner decisions (section 15) |
+| Left running, not mine | A Gradle 8.2 daemon and a Kotlin daemon on JDK 17 (the one this round started, JDK 21, was stopped) |
 
 ## Round 40 (2026-11-24): whole-app audit and the evolution plan
 
@@ -126,7 +127,11 @@ screenshots looked at (damaged 100%/200%, save-failed).
   have dropped what this version does not know). Restoring a newer BACKUP is unchanged (earlier deliberate choice,
   QA-D2/N-173): raised as Q10. smoke 82/82, storage-banner all pass.
 
-**Next:** E6 dead code, V5/V6, T5 rest. Then the final report.
+- E6: `features/placeholders/ComingSoon.tsx` removed (imported nowhere).
+
+**Round 40 ends here.** Next session, in order: EVOLUTION-PLAN rank 18 (V5 one-line titles, V6 tax answer first), 22
+(design polish batch), T5 rest (qa-cross colour-mix parser, Recents scroller cases), E6 rest, then whatever the owner
+answers in section 15 (Q1 release key and Q2 automatic backup are the two that matter most).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
