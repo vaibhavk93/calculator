@@ -59,3 +59,13 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | 200% font | No sideways overflow; "Discount" title breaks "Discoun / t", tab "Calculate" cut to "Calc…", docked result bar covers a hint | helper |
 | Gaps | Age only "as of today"; World time has Los Angeles but not San Francisco; Tip and split has no "I paid, others owe me"; payback shows 9.5238095238 months | helper |
 | Investing (code) | H2 mostly rejected: assumptions are stated in notes; missing is a **switch** (yearly SIP start/end of year: ₹2.1 lakh at 12%, 10 years). Loan compare leaves GST on the fee out | **yes** |
+
+## Owner direction, 2026-11-24 (after Phase 2)
+
+- Pre-filled values are intended: not a gap (recorded in `USE-CASES.md` §3).
+- The audit so far felt shallow ("lame"). Owner wants depth on **all four**: visual design quality, feel on the real phone, living
+  with it over weeks, strategy and delight. Added work:
+  - `LONG-TERM.md`: a year of simulated use with a fake clock (helper, port 4816).
+  - `STRATEGY.md`: competitors, store reviews, habit and delight (helper, web research).
+  - `DESIGN-CRITIQUE.md`: every screen against the calculator page, before/after mock-ups (me, after the e2e run).
+  - `PERFORMANCE.md`: browser timings after the e2e run; the phone (Calc QA) when the owner says it is free.
