@@ -101,20 +101,57 @@ A failed fetch is a non-event — the app already works.
 | **Fetch is anonymous** — no identifiers, no query params, no cookies | A plain GET of a public file. Nothing to profile. |
 | **Never blocks the UI.** Background, wifi-preferred, silent failure | Arithmetic must never wait on a network |
 
-### Staleness disclosure
+### Staleness disclosure (what the app really does, checked 2026-11-24)
 
-The app knows the *calendar*, so it knows when it ought to be suspicious:
+Every calculator whose answer uses a rate that changes carries a stamp `{ asOf, until }` (`RatesStamp`, `lib/tool.ts`).
+`lib/ratesFresh.ts` turns it into one quiet line under the result:
 
 | Condition | What the user sees |
 |---|---|
-| Pack is current | Quiet line: *"Rates as of Oct 2026"* |
-| Past 1 Feb, no new pack since | *"Budget 2027 may have changed these. Last updated Oct 2026."* |
-| Past a quarter boundary, no new pack | *"Small savings rates are reviewed quarterly. Last updated Oct 2026."* |
-| Pack > 120 days old | Banner with a **Check for updates** button |
+| Before `until` | *"Rates as of Nov 2026"* |
+| From `until` on, no new pack | *"These rates may have changed since 6 Nov 2026. Check the official source."* |
 
-**This is the honest move:** rather than pretending to be current, the app tells
-you how fresh it is and lets you judge. That's what a trustworthy financial
-tool does.
+A stale pack never blocks a result and never hides the rate: the rate is in an editable field, and the field hint says
+*"Official rate to 31 Dec 2026"*, which stays true after that date. There is no Budget-specific wording and no
+"Check for updates" banner; an earlier version of this table described both, and neither was built.
+
+**Coverage, checked 2026-11-24:** all 71 calculators scanned; the 21 that read any rate pack all carry a stamp
+(23 have one). The other 48 are pure maths.
+
+### Refresh checklist (next: Jan–Mar 2027, announced ~30 Dec 2026)
+
+Which pack expires when:
+
+| Pack | File | `until` | Calculators |
+|---|---|---|---|
+| Small savings + PPF/EPF/NPS | `src/engine/investments/rates.ts` | 2027-01-01 | ppf, epf, nps, ssy, nsc, scss, kvp, mis, post-office-td |
+| Market loan presets | `src/engine/loans/rules.ts` (`RATES_AS_OF`, `PRESETS`) | 2027-01-01 | loan-presets |
+| GST, gold | `src/engine/convert/gstRates.ts` | 2027-03-31 | gst, gold-bill, card-emi |
+| Tax year 2026-27 | `src/engine/tax/rules.FY2026-27.ts` | 2027-04-01 | income-tax, in-hand-salary, capital-gains, gratuity, hra, ltcg-harvest, home-loan-tax, fd-ladder |
+
+**Small savings (on or after the Ministry of Finance announcement, usually the last working days of the quarter):**
+1. Find the new Office Memorandum (DEA, Budget Division, F.No.1/4/2019-NS, dated ~30 Dec 2026). dea.gov.in refuses
+   automated fetches; open it in a browser or take the scan from a staff-news host, and say which in the comment.
+2. If the OM says the rates are **unchanged**: only the dates move. If it **changes** any rate: take each number from the
+   National Savings Institute rate page (`nsiindia.gov.in/InternalPage.aspx?Id_Pk=<rateId>`, ids are in the comments in
+   `rates.ts`), never from a scheme's rule text (those still carry 2020 rates).
+3. In `rates.ts`: `SMALL_SAVINGS_SOURCE` (the new OM), `OFFICIAL_TO` ('31 Mar 2027'), `RATES_AS_OF`
+   (`asOf` = the day you checked, `until` = '2027-04-01'), `PPF.rateSource`, any rate that changed, and the header comment.
+   Every screen reads these constants; no calculator types a date or an OM number itself (fixed 2026-11-24: PPF did).
+4. Update the two tests that pin the dates on purpose: `src/engine/investments/smallSavings.test.ts` (`OFFICIAL_TO`) and
+   `src/features/tools/rates.test.ts` (`until`). If a rate changed, the expected maturity values in those tests change too:
+   recompute each against the official calculator or a hand calculation and say which in `docs/VERIFICATION.md`.
+5. EPF 8.25% stays an *example* until a Government notification exists; do not promote it because a quarter passed.
+
+**Loan presets:** re-read the SBI rate pages named in each `PRESETS[...].source`, update the ranges and the "w.e.f." dates,
+set `RATES_AS_OF` (`until` = next quarter). A preset whose page cannot be read loses its rate (`rate: null`), it does not
+keep the old one.
+
+**Then:** `npm run check`, `npm run build`, open each calculator in the table in the browser and read the line under the
+result ("Rates as of …"), and record the refresh in `docs/SESSION-STATE.md`.
+
+**After Budget 2027 (1 Feb):** the tax pack is valid to 31 Mar 2027 regardless; the FY 2027-28 pack is a new file
+(`rules.FY2027-28.ts`), built and checked against the Finance Act as passed, not the speech.
 
 ### If I stop maintaining the packs
 

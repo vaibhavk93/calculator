@@ -2,7 +2,7 @@ import { D, type Dec } from '../../engine/decimal'
 import { formatDecimal, plural } from '../../lib/format'
 import { toWholeMonths, toYears, unitText, type TimeUnit } from '../../engine/duration'
 import { annualInvestment, cagr, effectiveYield, epf, fd, goalSipMonths, growCorpus, lumpsumRows, ppf, rd, sip, sipMonths, swp, xirr, type YearRow } from '../../engine/investments/invest'
-import { EXAMPLE, PPF, RATES_AS_OF } from '../../engine/investments/rates'
+import { EXAMPLE, OFFICIAL_TO, PPF, RATES_AS_OF } from '../../engine/investments/rates'
 import { junkOptional, need, parseNum, unitOf, type Field, type Output, type ToolSpec } from '../../lib/tool'
 
 /** Grouped the Indian way for the worked-out lines (1,50,000 and not 150000). */
@@ -421,11 +421,11 @@ const ppfSpec: ToolSpec = {
   title: 'Public Provident Fund',
   blurb: 'PPF maturity, tax-free',
   category: 'invest',
-  verified: { source: 'PPF Scheme 2019 gazette (limit, term); OM F.No.1/4/2019-NS 30.09.2026 (7.1% rate)' },
+  verified: { source: `PPF Scheme 2019 gazette (limit, term); ${PPF.rateSource} (${PPF.rate}% rate)` },
   keywords: ['ppf', 'public provident fund', 'tax free', '80c', 'post office'],
   fields: [
     num('yearly', 'Yearly deposit', '150000', 'rupee', `₹${Number(PPF.minYearly).toLocaleString('en-IN')} to ₹${Number(PPF.maxYearly).toLocaleString('en-IN')} a year`),
-    num('rate', 'Yearly interest rate', PPF.rate, 'percent', 'Official rate to 31 Dec 2026. Changes every quarter'),
+    num('rate', 'Yearly interest rate', PPF.rate, 'percent', `Official rate to ${OFFICIAL_TO}. Changes every quarter`),
     {
       id: 'years', label: 'Total years', kind: 'select', default: String(PPF.termYears),
       options: [0, 1, 2, 3, 4].map((k) => {
@@ -451,7 +451,7 @@ const ppfSpec: ToolSpec = {
       ],
       ...growth(rows.map(yearRow), 'Balance'),
       formula: ['Each year: balance = (balance + deposit) × (1 + r ÷ 100)', `(balance + ${s(r.n.yearly!)}) × (1 + ${s(r.n.rate!)} ÷ 100), ${y} times`],
-      note: `Deposit by 5 April each year to earn that year’s full interest. Locked for 15 years from the end of the year you open it, and extendable in 5-year blocks; limits from the PPF Scheme 2019 gazette. The ${PPF.rate}% rate is official to 31 Dec 2026 (${PPF.rateSource}) but is reset every quarter, so later years assume it holds.`,
+      note: `Deposit by 5 April each year to earn that year’s full interest. Locked for 15 years from the end of the year you open it, and extendable in 5-year blocks; limits from the PPF Scheme 2019 gazette. The ${PPF.rate}% rate is official to ${OFFICIAL_TO} (${PPF.rateSource}) but is reset every quarter, so later years assume it holds.`,
     }
   },
 }

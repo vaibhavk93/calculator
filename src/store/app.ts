@@ -333,6 +333,8 @@ export interface AppState {
   deleteCard: (id: string) => void
   restoreCard: (id: string) => void
   emptyTrash: () => void
+  /** Removes what has been in Trash TRASH_DAYS or more (see purgeTrash). Changes nothing, and so saves nothing, when nothing is that old. */
+  purgeTrash: () => void
   markPaid: (reminderId: string) => void
   snooze: (reminderId: string, days: number) => void
   /** Skips the coming occurrence of a repeating reminder or bill once: no payment is recorded, the repeat carries on, Undo puts it back. False when it cannot be skipped. */
@@ -390,12 +392,30 @@ export type AppStore = StoreApi<AppState>
 
 const DAY = 86_400_000
 
+type Trashable = Pick<PersistedData, 'cards' | 'reminders' | 'budget' | 'portfolio'>
+
+/**
+ * Empties Trash: notes, budget entries and holdings deleted TRASH_DAYS or more ago are gone for good, and a purged card's
+ * reminders go with it. Returns null when nothing is old enough, so callers can tell "nothing changed" without comparing.
+ * Runs at start and whenever the app comes back to the front (a phone can keep it open for days).
+ */
+export function purgeTrash(d: Trashable, now: number): Trashable | null {
+  const fresh = (x: { deletedAt: number | null }) => x.deletedAt === null || now - x.deletedAt < TRASH_DAYS * DAY
+  const cards = d.cards.filter(fresh)
+  const ids = new Set(cards.map((c) => c.id))
+  const reminders = d.reminders.filter((r) => ids.has(r.cardId))
+  const expenses = d.budget.expenses.filter(fresh)
+  const portfolio = d.portfolio?.filter(fresh)
+  const same = cards.length === d.cards.length && reminders.length === d.reminders.length && expenses.length === d.budget.expenses.length && portfolio?.length === d.portfolio?.length
+  if (same) return null
+  return { cards, reminders, budget: expenses.length === d.budget.expenses.length ? d.budget : { ...d.budget, expenses }, ...(portfolio ? { portfolio } : {}) }
+}
+
 export function createAppStore(initial: PersistedData, deps: StoreDeps = defaultDeps): AppStore {
   let counter = 0
   const nextId = () => ++counter
-  // Trash is emptied after TRASH_DAYS; a card's reminders go with it.
-  const keep = initial.cards.filter((c) => c.deletedAt === null || deps.now() - c.deletedAt < TRASH_DAYS * DAY)
-  const keepIds = new Set(keep.map((c) => c.id))
+  // Trash is emptied after TRASH_DAYS; a card's reminders go with it. bootStore saves the result (see purgeTrash).
+  const start: PersistedData = { ...initial, ...(purgeTrash(initial, deps.now()) ?? {}) }
   /**
    * The ONE thing the snackbar's Undo can reverse (a delete, a task tick, a bill payment). Every removal replaces it, and it
    * is only valid while its own snackbar is showing, so Undo can never bring back an older, different item (B-05).
@@ -611,15 +631,14 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       selection: null,
       undoStack: [],
       history: initial.history,
-      cards: keep,
-      reminders: initial.reminders.filter((r) => keepIds.has(r.cardId)),
+      cards: start.cards,
+      reminders: start.reminders,
       memory: initial.memory,
       settings: initial.settings,
-      // Entries deleted more than 30 days ago are gone for good, so deleting can free room under the 20,000 cap (B-27).
       drafts: initial.drafts ?? {},
-      budget: { ...initial.budget, expenses: initial.budget.expenses.filter((e) => e.deletedAt === null || deps.now() - e.deletedAt < TRASH_DAYS * DAY) },
-      // Holdings deleted more than TRASH_DAYS ago are gone for good, like Budget's entries.
-      portfolio: (initial.portfolio ?? []).filter((h) => h.deletedAt === null || deps.now() - h.deletedAt < TRASH_DAYS * DAY),
+      // Entries deleted TRASH_DAYS ago are gone for good, so deleting can free room under the 20,000 cap (B-27). Holdings likewise.
+      budget: start.budget,
+      portfolio: start.portfolio ?? [],
 
       // A chosen startup calculator opens the Tools tab with that calculator already showing.
       tab: initial.settings.startupTool ? 'tools' : startTab(initial.settings),
@@ -1498,6 +1517,12 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const cards = get().cards.filter((c) => c.deletedAt === null)
         const ids = new Set(cards.map((c) => c.id))
         set({ cards, reminders: get().reminders.filter((r) => ids.has(r.cardId)) })
+      },
+
+      purgeTrash: () => {
+        const s = get()
+        const out = purgeTrash(s, deps.now())
+        if (out) set(out)
       },
 
       markPaid: (reminderId) => {

@@ -1,5 +1,36 @@
 # Session state: resume here
 
+## Round 37 (2026-11-24): Trash really empties, and the January rate refresh is planned
+
+**Owner's prompt:** "do 2 and 3" (P2 item 5, P1 item 4).
+
+**Trash (P2 item 5).** The browser tests N20/N21/N22 were right: a card deleted 8 days ago was still in storage. Cause: the
+store dropped old Trash **in memory** as it started, but `bootStore` only saves on a change after start, so storage and the
+next backup kept the purged items until something else changed. And the purge never ran again while the app stayed open
+(Android keeps it open for days). Fix:
+- `purgeTrash(data, now)` in `store/app.ts`: the one rule (cards, their reminders, budget entries, holdings; 7 days or more).
+  Used by `createAppStore` at start and by a new `purgeTrash()` action.
+- `store/boot.ts`: saves straight away when the start purge removed something, **only when the load succeeded** (B-01:
+  a failed load is never written). Coming back to the front runs `purgeTrash()`; the subscriber saves it.
+- Phone notifications already follow the in-memory reminders, so a purged card's alarm was already cancelled.
+- `src/store/trashPurge.test.ts`, 6 tests (jsdom for the resume case). Mutation-checked: removing the two boot lines fails 2.
+- Browser: N20/N21/N22 pass; `notes-todo` 44/48. The 4 left are N36, N43, N45 (known) and **N39, a stale test**: it expects
+  "Saved to Notes", which `3d492dd` (18–19 Nov) changed to "Saved". Not touched today.
+
+**Rates (P1 item 4).** Nothing to change in the numbers yet: Jan–Mar 2027 is announced ~30 Dec. Findings:
+- From 1 Jan the app already says "These rates may have changed since 6 Nov 2026. Check the official source." under each
+  affected result (`lib/ratesFresh.ts`). Nothing breaks, nothing claims to be current.
+- All 71 calculators scanned: the 21 that read any rate pack all carry an expiry stamp. No gap.
+- **Fixed:** PPF typed "31 Dec 2026" and the OM number as literals in three places (`features/tools/invest.ts`), so a
+  refresh of `rates.ts` would have left PPF saying the old date. Now it reads `OFFICIAL_TO` / `PPF.rateSource`.
+- **Wrote the refresh checklist** in `docs/DATA-FRESHNESS.md`, and replaced that doc's staleness table, which described a
+  Budget-specific message and a "Check for updates" banner that were never built.
+
+**Verified:** check 3874 passed / 16 skipped; build clean; `smoke.mjs` 82/82; N20–22 pass. Preview server stopped.
+Not on the phone (no phone-visible change except Trash timing).
+
+**⚠ Next for rates:** on or after ~30 Dec 2026, run the checklist. A reminder for that day is worth setting.
+
 ## Round 36 (2026-11-24): the three UI finds from Round 35, fixed at app level
 
 **Owner's prompt:** "yes, fix 1–3".

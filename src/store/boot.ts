@@ -23,6 +23,10 @@ const SAVE_DELAY_MS = 250
 export async function bootStore(storage: KeyValueStorage): Promise<Booted> {
   const { data: initial, failed } = await loadChecked(storage)
   const store = createAppStore(initial)
+  // The store emptied old Trash as it started. Save that now, or storage (and the next backup) keeps the purged items until
+  // something else changes. Never after a failed load: that rule below protects the real data.
+  const s0 = store.getState()
+  const purgedAtStart = s0.cards.length !== initial.cards.length || s0.reminders.length !== initial.reminders.length || s0.budget.expenses.length !== initial.budget.expenses.length || s0.portfolio.length !== (initial.portfolio ?? []).length
 
   const pick = (s: ReturnType<typeof store.getState>) => [s.input, s.history, s.cards, s.reminders, s.memory, s.settings, s.budget, s.portfolio, s.drafts] as const
   let saved = pick(store.getState())
@@ -49,10 +53,14 @@ export async function bootStore(storage: KeyValueStorage): Promise<Booted> {
     timer = setTimeout(() => void flush(), SAVE_DELAY_MS)
   })
 
-  // Don't lose the last 250ms if the app is backgrounded or closed.
+  if (purgedAtStart && failed === 'none') timer = setTimeout(() => void flush(), SAVE_DELAY_MS)
+
+  // Don't lose the last 250ms if the app is backgrounded or closed. Coming back to the front empties Trash that aged while
+  // the app stayed open (the subscriber above saves it).
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') void flush()
+      else store.getState().purgeTrash()
     })
     window.addEventListener('pagehide', () => void flush())
   }
