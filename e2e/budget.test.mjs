@@ -768,13 +768,35 @@ T('ST11', 'UX', 'switching an entry from Card bill to Spending shows category an
   await S(page).getByRole('radio', { name: 'Spending' }).click()
   has(await S(page).innerText(), 'Paid with')
 })
-T('ST12', 'UX', 'deleting a bill payment brings the card\'s Owes back up; Undo puts it back', async (c) => {
+// Deleting the bill payment and undoing it are two cases, not one, because `toCards` goes through
+// `openMore`, which waits for the snackbar to clear (it covers the More row). The snack lives 8s, so a
+// single case that walks to the Cards screen and then reaches back for Undo can never find it: the old
+// one-case version failed on that every time and was logged for days as "deleting a bill payment does
+// not restore the card's Owes", which it never did. Both halves of the behaviour are right.
+const deleteCardBill = async (page) => {
+  await page.getByRole('button', { name: /^Edit ₹2,000 Card bill/ }).click()
+  await S(page).getByRole('button', { name: 'Delete this expense' }).click()
+  await page.locator('.snack').waitFor()
+}
+const neoRow = (page) => MAN(page).locator('.navrow', { hasText: 'Tata Neo' }).innerText()
+T('ST12', 'UX', 'deleting a bill payment brings the card\'s Owes back up', async (c) => {
   const { page } = await c.open({ budget: SETT() })
-  await page.getByRole('button', { name: /^Edit ₹2,000 Card bill/ }).click(); await S(page).getByRole('button', { name: 'Delete this expense' }).click()
-  await toCards(page); has(await MAN(page).locator('.navrow', { hasText: 'Tata Neo' }).innerText(), 'Owes ₹5,700')
-  await MAN(page).getByRole('button', { name: /back/i }).first().click()
+  await deleteCardBill(page)
+  await toCards(page); has(await neoRow(page), 'Owes ₹5,700')
+})
+T('ST12b', 'UX', 'Undo on the delete snackbar puts the bill payment back, and the Owes with it', async (c) => {
+  const { page } = await c.open({ budget: SETT() })
+  await deleteCardBill(page)
   await page.locator('.snack').getByRole('button', { name: 'Undo' }).click()
-  await toCards(page); has(await MAN(page).locator('.navrow', { hasText: 'Tata Neo' }).innerText(), 'Owes ₹3,700')
+  await toCards(page); has(await neoRow(page), 'Owes ₹3,700')
+})
+T('ST12c', 'UX', 'the delete snackbar stays reachable while you move around the Budget area', async (c) => {
+  const { page } = await c.open({ budget: SETT() })
+  await deleteCardBill(page)
+  await page.getByRole('button', { name: 'More in Budget' }).click()
+  await page.getByRole('button', { name: /Categories and cards/ }).first().click()
+  await MAN(page).waitFor()
+  ok(await page.locator('.snack').getByRole('button', { name: 'Undo' }).count() === 1, 'Undo was gone after one navigation')
 })
 T('ST13', 'UX', 'a settlement edit sheet says what it is and has Save changes + Delete', async (c) => {
   const { page } = await c.open({ budget: SETT() })
