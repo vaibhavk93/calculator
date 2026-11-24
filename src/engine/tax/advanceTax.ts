@@ -29,6 +29,9 @@ export type AdvanceResult =
   | { required: false; net: Dec; reason: 'senior' | 'below' }
   | { required: true; net: Dec; rows: InstalmentRow[]; interest425: Dec; shortfall424: Dec; interest424: Dec; totalInterest: Dec }
 
+/** Rules 2026 r.269(c): interest is worked out on the amount rounded DOWN to a multiple of Rs 100 (any fraction of 100 ignored). */
+const down100 = (v: Dec) => v.div(100).floor().times(100)
+
 export function advanceTax(a: AdvanceInput, r: TaxRules = RULES_FY2026_27): AdvanceResult | null {
   if (a.tax.isNegative() || a.tds.isNegative() || a.paid.some((p) => p.isNegative())) return null
   if (!Number.isInteger(a.monthsAfterYear) || a.monthsAfterYear < 0) return null
@@ -48,13 +51,13 @@ export function advanceTax(a: AdvanceInput, r: TaxRules = RULES_FY2026_27): Adva
     const shortfall = D.max(0, dueCum.minus(paidCum))
     // s.425(2): no interest for June / September if 12% / 36% was paid by then.
     const safe = x.safeHarbourPct !== null && paidCum.gte(net.times(x.safeHarbourPct).div(100))
-    const interest = safe ? zero : shortfall.times(x.interestPct).div(100)
+    const interest = safe ? zero : down100(shortfall).times(x.interestPct).div(100)
     return { due: x.due, cumPct, dueCum, paidCum, shortfall, interest }
   })
   const interest425 = rows.reduce((s, x) => s.plus(x.interest), zero)
   // s.424: if advance tax paid is below 90% of assessed tax, 1% a month on the shortfall.
   const below = paidCum.lt(net.times(r.advanceTax.sec424ThresholdPct).div(100))
   const shortfall424 = below ? net.minus(paidCum) : zero
-  const interest424 = shortfall424.times(r.advanceTax.sec424MonthlyPct).div(100).times(a.monthsAfterYear)
+  const interest424 = down100(shortfall424).times(r.advanceTax.sec424MonthlyPct).div(100).times(a.monthsAfterYear)
   return { required: true, net, rows, interest425, shortfall424, interest424, totalInterest: interest425.plus(interest424) }
 }
