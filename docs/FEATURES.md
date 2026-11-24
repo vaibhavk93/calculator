@@ -143,7 +143,7 @@ Nothing is proven on a real phone except the items the owner has used. Reminders
 | Tap cues, safe deletes, disabled-button style, keyboard resize | Code |
 | App-page audit at 200% font (the second half) | To do |
 | Light-theme sweep of app pages | To do |
-| Repair `e2e/smoke.mjs` (stale) | To do |
+| Repair `e2e/smoke.mjs` | Done: repaired in `3d492dd` (18–19 Nov 2026); 82/82 on 2026-11-24 |
 | Test on the phone: scientific keypad, huge numbers, Budget | Next after install |
 | Exact split: shares add up to the total to the paisa (largest remainder, `src/engine/convert/allocate.ts`); Tip and split uses it and says "₹0.01 extra goes to person 1" | Code |
 | Invalid boxes are marked on every calculator from one place (`src/lib/toolInvalid.ts`, drawn by `ToolScreen`): `aria-invalid`, `aria-describedby` the message, the alert-coloured underline (same as FormField). A spec may name the box (`{ error, field }`; `need()` does); otherwise the screen finds it by testing which box changes the error. `src/features/tools/toolInvalid.test.ts` walks every calculator with each box emptied or junked | Code |

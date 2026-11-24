@@ -1,6 +1,6 @@
 # Test report: Tools 1 (e2e/tools1.test.mjs)
 
-Run for the first time this round (it had been written but never executed — see SESSION-STATE.md "Round 6").
+Run for the first time this round (it had been written but never executed — see `docs/history/SESSION-STATE-2026-11-02-to-11-12.md` "Round 6").
 461 cases, 384 pass, **77 fail**. Full raw results: recovered from `/tmp/tools1-results.json` after the console
 output itself was accidentally truncated to the last ~40 lines by a `| tail -40` on the first run.
 

@@ -43,7 +43,7 @@ else is polish until that loop is proven.
   history" setting. It contradicts the privacy position ("nothing leaves the phone, and you control the record").
 - `@capacitor/cli` is in runtime dependencies. It is a build tool, so it should be a dev dependency (clears 4 audit warnings).
 - `TapeScreen` makes line ids with `Date.now()` and `Math.random()`, while the store uses an injected id function. Use one.
-- **Tests:** strong on the engine and store. **No tests of screens**, and `e2e/smoke.mjs` is stale.
+- **Tests:** strong on the engine and store. **No tests of screens**, and `e2e/smoke.mjs` is stale. *(Later: repaired in `3d492dd` (18–19 Nov 2026); 82/82 on 2026-11-24.)*
 - Strict TypeScript with `noUncheckedIndexedAccess` is on, which is excellent. No lint, no formatter.
 
 ### Engineering manager
@@ -109,7 +109,7 @@ exemption prompt, guided setup, PRD H6 to H7) before building anything on top.
 | 9 | Rename list lines in place | The expected interaction |
 | 10 | Cross-check the weakest high-stakes formulas against an official calculator: prepayment, balance transfer, card EMI, FD, EPF, 87A relief, capital gains, advance tax | Wrong numbers look right |
 | 11 | Accessibility pass: TalkBack walk-through, 200% font, focus order, both themes | Not checked since the revamp |
-| 12 | Repair `e2e/smoke.mjs` | The browser safety net is stale |
+| 12 | ~~Repair `e2e/smoke.mjs`~~ | Done: repaired in `3d492dd` (18–19 Nov 2026); 82/82 on 2026-11-24 |
 | 13 | Show verification status on each result and "not checked against the final Finance Act 2026" on tax | The warning belongs where the number is |
 
 ### Later

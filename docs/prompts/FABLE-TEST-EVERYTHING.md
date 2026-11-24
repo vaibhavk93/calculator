@@ -285,7 +285,7 @@ node e2e/qa-budget-new.test.mjs B-109  # most suites take case ids as a filter
 The 26 suites: `answerbar`, `budget`, `calculator`, `dayview`, `import`, `layout-contract`, `modules`,
 `notes-text`, `notes-todo`, `onboarding`, `paidwith`, `phase2`, `phase3`, `phase3b`, `portfolio`,
 `qa-budget-new`, `qa-cross`, `qa-notes-due`, `qa-tools`, `reminders-lists`, `rules`, `shell`, `smsinbox`,
-`tool-hero`, `tools1`. Plus the stale `smoke.mjs`, which is not a verdict.
+`tool-hero`, `tools1`. Plus `smoke.mjs` (current: 82/82 on 2026-11-24).
 
 **Browser suites need Node 22, and the default `node` here is 18.** Without this they fail in a way that looks exactly
 like a real bug:
@@ -312,7 +312,7 @@ trusting either.
 | `qa-budget-new` | B-02 x2 (200% font), B-104, B-107, B-401 |
 | `shell` | 37 cases |
 | `budget` | ST12, B-22, B-23, B-117 |
-| `e2e/smoke.mjs` | Stale: taps buttons that no longer exist. Do not use it as a verdict |
+| `e2e/smoke.mjs` | Current: repaired in `3d492dd` (18–19 Nov 2026); 82/82 on 2026-11-24. A verdict for the shell, keypad, themes, sizes and rotation |
 
 Most notes in `docs/` are history: lessons from one session, cautions whose reason may no longer hold. Read them as
 context, not as orders. When two docs disagree, the code wins. If a caution looks out of date, say so.

@@ -48,7 +48,7 @@ By the end of this session I want these four things, in this priority order:
    run the app, take screenshots at 320, 360 and 412 px wide, at 100% and 200% font, in dark and light, and look at them yourself.
    Judge hierarchy, spacing, density, number of taps and pop-ups against `docs/DESIGN-SYSTEM.md`, `docs/UX-GUIDELINES.md` and
    `docs/FORMS-AND-SHEETS.md`. Fix what you can defend; for anything subjective, show me before and after screenshots and say why.
-   The latest redesign in `docs/design-reference/` (see `docs/SESSION-STATE.md`, Round 22) is the target; check every screen follows it.
+   The latest redesign in `docs/design-reference/` (see `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`, Round 22) is the target; check every screen follows it.
 4. **A new session can start from the docs without reading 50 files.** There are about 50 files in `docs/`. Many are history, and some
    counts in them are stale. Make one current map: what each doc is for, which are history, and a short honest state of the app.
    Don't delete docs files; mark them.

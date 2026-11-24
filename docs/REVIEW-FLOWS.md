@@ -235,7 +235,7 @@ FIRST OPEN                                  EVERY TAB EMPTY
 | 13 | Does a field ask for something nothing reads? | Remove it or ship the feature that uses it |
 | 14 | Is there a search if the list can pass 20 rows? | Yes, in the same place as other lists |
 | 15 | Can it be done with one hand on a 360 px phone? | Check reach map: top corners are for reading, not for the main action |
-| 16 | Is it checked at 200% font and in the browser? | Run `e2e/smoke.mjs` (stale, repair first) and look at the screenshots |
+| 16 | Is it checked at 200% font and in the browser? | Run `e2e/smoke.mjs` and look at the screenshots in `e2e/shots/` |
 
 ---
 

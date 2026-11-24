@@ -44,14 +44,15 @@ Rules for new tests:
 iframe and checks each for sideways scrolling, off-screen content, cut-off text, controls under 44px, unnamed controls,
 `NaN` on screen and wrapping money. Run it at normal size **and at 200% font**; the 200% run found most of the bugs. The
 file's header says how. On 2026-11-02 the first sweep found 7 kinds of bug across 30 pages; after fixes it reports none.
-It needs no install, unlike `e2e/smoke.mjs`, which is stale.
+It needs no install. `e2e/smoke.mjs` (below) needs Playwright, which is already a devDependency.
 
 **Not yet done for 0.5.0:** the Budget tab and the reworked History, Settings, Save sheet and Copy as sheet have not been through the sweep at 200% font or in the light theme. Do that before calling them finished (`docs/BACKLOG.md` items 49 and 50).
 
 `e2e/phase3.test.mjs` (about 1 minute) checks the Phase 3 tool-screen items at 360px, normal and 200% font: rates line, example-values note, mode labels, advance-tax block, amount chips, Reset with Undo, date span, "Your tools". `e2e/tools1.test.mjs` takes `ONLY=<regex>` or words (`node e2e/tools1.test.mjs emi gst`); the full run is 461 cases and takes 20 minutes or more. Its picker-based cases (GST rate, Unit converter, Date unit) time out because the harness click does not open the picker sheet; that is a stale harness step, not an app bug (same on the commit before Phase 3).
 
-`e2e/smoke.mjs` is the scripted browser test (needs Playwright). It is **stale**: it still taps buttons that were removed.
-Update its selectors before relying on it. Until then, do this by hand or with the Chrome tools:
+`e2e/smoke.mjs` is the scripted browser test (Playwright, with the Chrome on this machine). It is **current**: repaired in `3d492dd` (18–19 Nov 2026); 82/82 on 2026-11-24.
+It saves screenshots to `e2e/shots/`; look at them. It does not open every sheet (the restore confirm, for one), so for a screen it
+does not reach, also do this by hand or with the Chrome tools:
 
 1. `npm run build && npm run preview -- --port 4173`
 2. Open it in a 360px-wide frame. Check each screen you changed, in both themes.

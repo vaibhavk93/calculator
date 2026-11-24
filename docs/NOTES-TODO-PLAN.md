@@ -267,7 +267,7 @@ Reminder    (src/lib/memory.ts)
 
 ## H. Phases
 
-Sizes: **S** under a day, **M** one to three days, **L** a week or more. Gate "check" = `npm run check`. Gate "look" = real-browser pass at 360 px and 200% font, screenshots **looked at** (`CLAUDE.md`). `e2e/smoke.mjs` is stale and must be repaired before it can be a gate.
+Sizes: **S** under a day, **M** one to three days, **L** a week or more. Gate "check" = `npm run check`. Gate "look" = real-browser pass at 360 px and 200% font, screenshots **looked at** (`CLAUDE.md`). `e2e/smoke.mjs` was stale when this was written; it was repaired in `3d492dd` (18–19 Nov 2026) and is a gate now (82/82 on 2026-11-24).
 
 | Phase | Ships | Size | Gate | Flags |
 |---|---|---|---|---|

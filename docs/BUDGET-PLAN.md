@@ -335,8 +335,8 @@ Each rule is enforced in the store **and** again in `sanitize` on load and impor
 ## H. Build plan
 
 Sizes: **S** under a day, **M** 1 to 3 days, **L** more. Every phase ends with `npm run check`. A phase
-that changes a screen also needs the browser pass with screenshots. **`e2e/smoke.mjs` is stale**
-(taps removed buttons), so repairing it gates P3.
+that changes a screen also needs the browser pass with screenshots. `e2e/smoke.mjs` was stale
+when this was written; it is now repaired in `3d492dd` (18–19 Nov 2026); 82/82 on 2026-11-24.
 
 | Phase | What | Size | Needs | Test gate | Status |
 |---|---|---|---|---|---|

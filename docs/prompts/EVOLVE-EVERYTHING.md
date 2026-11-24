@@ -58,8 +58,9 @@ For each area: what is good, what is wrong, what is missing, with evidence (a fi
     expression at DEBUG level (`src/lib/logger.ts`), anything that leaves the phone, what a backup file exposes.
 11. **Release readiness.** A release signing key kept safe (the debug key was lost on 2026-11-24 and the real app can no longer be
     updated from this Mac), version numbering, the Play listing, the SMS permission declaration, a privacy policy, an About screen.
-12. **How AI sessions work on this repo.** `docs/SESSION-STATE.md` is over 90 KB; docs drift (CLAUDE.md still calls `smoke.mjs`
-    stale, and it passes 82/82). What would let a new session start right in five minutes?
+12. **How AI sessions work on this repo.** About 50 files in `docs/`, many of them dated plans; docs drift from the code (on
+    2026-11-24 eleven docs still called a working test "stale"). `docs/SESSION-STATE.md` is kept short by archiving old rounds to
+    `docs/history/`. Leftover agent worktrees sit in `.claude/worktrees/`. What would let a new session start right in five minutes?
 13. **Anything else.** Name the areas I did not list. Ask yourself what a careful reviewer of a money app in India would raise first.
 
 Respect `docs/THE-PLAN.md` section 9: do not propose what I ruled out. If you have strong new evidence against one of those decisions,

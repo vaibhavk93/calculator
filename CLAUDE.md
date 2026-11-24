@@ -49,7 +49,7 @@ npm run check        # typecheck + all unit tests   <- run before every commit
 npm run build        # runs the architecture gate, typechecks, builds to dist/
 npm run preview -- --port 4173
 scripts/build-android.sh [install]   # tests, web build, cap sync, debug APK, optionally install on the phone
-node e2e/smoke.mjs   # real-browser checks (needs playwright). STALE: still taps removed buttons, update before use
+node e2e/smoke.mjs   # real-browser checks: needs `npm run build` + the preview on :4173. Current: 82/82 on 2026-11-24
 ```
 
 **A UI change is not done until `e2e/smoke.mjs` passes and you have looked at the screenshots.**
