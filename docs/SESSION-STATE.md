@@ -85,7 +85,10 @@ screenshots looked at (damaged 100%/200%, save-failed).
 - A2 end-aligned pickers (Settings and anywhere `.pick--end` is used) no longer shrink to one word at 200% font.
   layout-contract 240/240, smoke 82/82, screenshot pick-200 looked at.
 
-**Next:** L7, L5, 12 (C5/C6 labels), 14b (harness), 15 (CLAUDE.md truth).
+- CLAUDE.md: a "Start here (five minutes)" block; the false lines fixed (expressions never logged to storage; reminders
+  at the Settings time, not 9:00 only; the QA copy does run current builds); the real hook path named.
+
+**Next:** L7, L5, 12 (C5/C6 labels), 14b (harness), 16 (N2 version numbers).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

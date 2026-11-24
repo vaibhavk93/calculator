@@ -191,11 +191,11 @@ was wrong.
 
 | # | Item | Evidence | Size | Owner? |
 |---|---|---|---|---|
-| S1 | **A new session must read about 6 files / 110 KB to know what is done and next**, and CLAUDE.md's "start here" row points at HANDOFF.md, which itself says it is not the status file | docs audit; `HANDOFF.md:3-4` | S | open |
-| S2 | **False statements in CLAUDE.md**: expressions logged to storage (false), reminders fire at 9:00 only (false: `reminderTime` is a setting), "nothing has run on a device" (false: two phone test reports) | `logger.ts:3`, `store/types.ts:30`, `docs/PHONE-TEST-2026-11-24.md` | S | open |
+| S1 | **A new session must read about 6 files / 110 KB to know what is done and next**, and CLAUDE.md's "start here" row points at HANDOFF.md, which itself says it is not the status file | docs audit; `HANDOFF.md:3-4` | S | **done**: CLAUDE.md has a 5-minute Start here (CLAUDE.md, SESSION-STATE top, EVOLUTION-PLAN 14/15), its false lines fixed, the hook path named |
+| S2 | **False statements in CLAUDE.md**: expressions logged to storage (false), reminders fire at 9:00 only (false: `reminderTime` is a setting), "nothing has run on a device" (false: two phone test reports) | `logger.ts:3`, `store/types.ts:30`, `docs/PHONE-TEST-2026-11-24.md` | S | **done**: CLAUDE.md has a 5-minute Start here (CLAUDE.md, SESSION-STATE top, EVOLUTION-PLAN 14/15), its false lines fixed, the hook path named |
 | S3 | Test counts copied into 6 docs (3,508 / 3,828 / 3,874) drift every round | `HANDOFF.md:12`, `THE-PLAN.md:39`, `TESTING.md:13`, `README.md:17` | S | open (keep counts only in SESSION-STATE) |
 | S4 | About 30 docs are dated plans/reports whose work is done; THE-PLAN says BACKLOG/ROADMAP/IMPROVEMENT-PLAN are merged, CLAUDE.md still sends readers there | docs audit | S | **needs owner** (moving files out of `docs/`) |
-| S5 | Untracked `.githooks/pre-commit` is an older copy of `scripts/githooks/pre-commit` (the real hook path) | `git config core.hooksPath` = `scripts/githooks` | S | open (leave untracked; mention in CLAUDE.md) |
+| S5 | Untracked `.githooks/pre-commit` is an older copy of `scripts/githooks/pre-commit` (the real hook path) | `git config core.hooksPath` = `scripts/githooks` | S | **done**: CLAUDE.md has a 5-minute Start here (CLAUDE.md, SESSION-STATE top, EVOLUTION-PLAN 14/15), its false lines fixed, the hook path named (leave untracked; mention in CLAUDE.md) |
 | S6 | 10 agent worktrees in `.claude/worktrees/`, none with commits not on `dev`, each with 3–4 uncommitted files; 4 prunable ones in `/tmp` | `git worktree list` | S | **needs owner** (removal) |
 | S7 | SESSION-STATE says "120+ commits ahead of origin"; `git rev-list --count origin/dev..dev` is 19 | git | S | open |
 
@@ -232,7 +232,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 14a | L2, L3, L4 **done**; L7 silent save, L5 200% summary open | — | part done |
 | 14b | T5 harness bugs + T6 stale tests, so the suites mean something | — | open |
 | 14c | L6, L8, L9, L10, L11 | — | open |
-| 15 | S2 + S1 + S3 CLAUDE.md truthful, one start-here path | — | open |
+| 15 | S2 + S1 + S3 CLAUDE.md truthful, one start-here path | — | **done** (S3 counts in other docs: open) |
 | 16 | N2 version numbers from package.json | — | open |
 | 17 | C7 + C8 plurals/durations, error labels match fields | — | open |
 | 18 | V1 History one look; V5 one-line titles; V6 tax answer first | — | open |

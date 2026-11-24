@@ -4,6 +4,17 @@ A personal calculator for Android (iOS later): everyday math, loans/EMI, India-s
 investment and tax tools, notes and reminders. React + TypeScript + Vite, wrapped with
 Capacitor for the stores. **Read the docs before writing code.**
 
+## Start here (five minutes)
+
+1. This file (rules).
+2. The top of `docs/SESSION-STATE.md`: where things stand, the last prompt, what was verified. The only place that
+   holds counts (tests, commits ahead, builds on the phone): other docs link to it instead of repeating numbers.
+3. `docs/EVOLUTION-PLAN.md` section 14 (the ranked work list) and section 15 (decisions waiting for the owner).
+4. Before UI work: `docs/FORMS-AND-SHEETS.md` and `docs/DESIGN-SYSTEM.md`. Before maths: `docs/VERIFICATION.md`.
+
+Commit hook: `scripts/githooks/pre-commit` (`git config core.hooksPath scripts/githooks` in a fresh clone). The untracked
+`.githooks/` folder is an old copy; ignore it.
+
 ## Read first
 
 | For | Read |
@@ -15,12 +26,12 @@ Capacitor for the stores. **Read the docs before writing code.**
 | Rates, tax rules, Android reminder reliability | `docs/DATA-FRESHNESS.md` |
 | Why each technical choice was made | `docs/TECH-DECISIONS.md` |
 | Which model for which phase | `docs/MODEL-GUIDE.md` |
-| **Where the project stands, what is not done** (start here) | `docs/HANDOFF.md` |
+| Where the project stands, what is not done | `docs/SESSION-STATE.md` (top), `docs/EVOLUTION-PLAN.md` |
 | Folder map, data flow, how to add a calculator or store field | `docs/ARCHITECTURE.md` |
 | Running several AI workers without collisions | `docs/PARALLEL-WORK.md` (and `.claude/agents/`) |
 | Building and installing on a phone, the proxy certificate fix | `docs/BUILD-ANDROID.md` |
 | Tests, the browser pass, the phone and reminder checklists | `docs/TESTING.md` |
-| What to build next, in order | `docs/BACKLOG.md`, `docs/IMPROVEMENT-PLAN.md` |
+| What to build next, in order | `docs/EVOLUTION-PLAN.md` section 14 (BACKLOG and IMPROVEMENT-PLAN are older lists merged into THE-PLAN) |
 | How each formula was checked | `docs/VERIFICATION.md` |
 | UX audit and the screen-by-screen plan | `docs/UX-AUDIT.md`, `docs/UI-UX-PLAN.md`, `docs/TOOLS-UX-REVIEW.md` |
 | The logo and icon rules | `docs/BRAND.md` |
@@ -49,7 +60,8 @@ npm run check        # typecheck + all unit tests   <- run before every commit
 npm run build        # runs the architecture gate, typechecks, builds to dist/
 npm run preview -- --port 4173
 scripts/build-android.sh [install]   # tests, web build, cap sync, debug APK, optionally install on the phone
-node e2e/smoke.mjs   # real-browser checks: needs `npm run build` + the preview on :4173. Current: 82/82 on 2026-11-24
+node e2e/smoke.mjs   # real-browser checks: needs `npm run build` + the preview on :4173 (last result: SESSION-STATE)
+node e2e/shots-matrix.mjs <outDir> [screen]   # every main screen, realistic data, 360/412 px, 100/200% font, dark/light: look at them
 ```
 
 **A UI change is not done until `e2e/smoke.mjs` passes and you have looked at the screenshots.**
@@ -111,6 +123,9 @@ Do not work around it.
 
 - `npm audit` reports advisories in **dev tooling only** (vite 5.x, vitest 2.x). Runtime
   dependencies have none. The fixes are major upgrades (vite 8, vitest 5); take them deliberately.
-- Android: one older debug build ran on a OnePlus (Android 16). Since the UI revamp, nothing has run on a device: paste, copy, the back button,
-  reminders (fire at 9:00 am only, unproven on a phone that kills background apps). See `docs/HANDOFF.md` and `docs/TESTING.md` section 4.
-- The calculator logs every expression to localStorage at DEBUG level (`src/lib/logger.ts`). Under review, see `docs/IMPROVEMENT-PLAN.md`.
+- Android: the QA copy (Calc QA) runs current builds on the owner's phone (`docs/PHONE-TEST-2026-11-24.md`). The owner's real
+  Calc runs an old build and cannot be updated until there is a release signing key (`docs/EVOLUTION-PLAN.md` Q1).
+  Reminders ring at the time set in Settings (default 9:00), with quiet hours; still unproven on a phone that kills
+  background apps (`docs/TESTING.md` section 4).
+- The logger (`src/lib/logger.ts`) is console-only and WARN in a release build; nothing is written to storage.
+  (This file used to say it stored every expression: it never did.)
