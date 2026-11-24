@@ -30,3 +30,31 @@ small-savings engines (Phase 3, next).
 |---|---|---|
 | The two goal-SIP calculators disagree when money is already saved (₹8,077.62 vs ₹7,828.16): one grows savings yearly, one monthly. They agree exactly with nothing saved (property test above), so it is a convention, not a bug | `savings.ts:491`, `properties.test.ts` | Trust |
 | **Goal SIP by date shows the person a developer note**: "Open question: the older 'SIP for a goal' tool grows saved money once a year instead…", and a test requires that text (`goalSipDateSpec.test.ts:47`) | `savings.ts:491` | Trust: the app tells the user it does not know which answer is right |
+
+## 4. Pre-filled values that change the answer (the most common way to a wrong number)
+
+A scan of every field of every calculator (2026-11-24): **199 number fields open with a value, in 65 of 71 calculators; only 4 are
+marked `example`** (the flag that makes the result say "Uses example values for …", `ToolScreen.tsx:477`). Most are harmless: a main
+input (loan amount, salary) shows a worked answer on open and is obviously typed over, or the value is 0, or it is a standard
+(12% EPF share, 5% significance, 80% power). The dangerous ones are **optional fields holding a non-zero value**, which stay in the
+sum after the person changes the main inputs:
+
+| Calculator | Field | Opens with | Where | Effect seen in Phase 2 |
+|---|---|---|---|---|
+| Income tax: old vs new | Home loan interest | ₹2,00,000 | visible | Old regime gets a ₹2 lakh deduction the person may not have (₹82,450 vs ₹1,44,850 saving) |
+| Income tax: old vs new | 80C, 80D | ₹1,50,000, ₹25,000 | visible | Same: deductions assumed |
+| Income tax: old vs new | Basic + DA | ₹6,00,000 | More options | Feeds HRA and NPS limits silently |
+| Extra EMI planner | Extra paid with every EMI | ₹5,000 | visible | Filling only the yearly lump gives ₹19.5 lakh saved instead of ₹10.3 lakh |
+| Pay off several loans | Extra each month | ₹5,000 | visible | Same pattern |
+| Advance tax | TDS; months late | ₹50,000; 4 | visible; More options | ₹1.2 lakh due shown as ₹70,000; interest assumes you never pay |
+| Freelancer tax (44ADA) | Actual expenses | ₹8,00,000 | visible | ₹93,600 vs ₹1,82,000 |
+| Marks and GPA | Credits | 4, 3, 2 | visible (rows) | 80.64% instead of 78.40% |
+| A/B sample size | Lift measured as | Absolute (a choice, not a number) | visible | 115 visitors instead of 53,211 per variant |
+| Compare pack prices | Units | g in row 1, kg in row 2 | visible | "Dearer by 10,28,57,042%" |
+| Gold jewellery bill | Rate box | labelled 24K | visible | A jeweller's 22K rate typed there: ₹91,365 instead of ₹99,671 |
+| Home loan tax benefit | 80C already used | 0 | More options | Overstates the benefit for most salaried people |
+
+**Rule for the fix (Phase 6, app level):** an optional field opens empty. A main field may show an example only if it is flagged
+`example`, so the result says so until it is changed. A choice that changes the answer by orders of magnitude (absolute vs relative
+lift, units) defaults to what the person most likely means and shows the other in words next to the result. A test in
+`src/features/tools/` should enforce "no optional number field has a non-zero default unless flagged example".
