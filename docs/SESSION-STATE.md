@@ -105,7 +105,15 @@ screenshots looked at (damaged 100%/200%, save-failed).
   and counts use the shared helpers ("20 years 5 months", "1 day"). tools1 date cases updated (one pinned "1 days").
   T1-DATE-age-leap-birthday fails before and after (pre-existing, triage UNSURE). smoke 82/82.
 
-**Next:** 14b (harness bugs + stale tests), V1 history one look, E1/E2 budget speed, E4/E6 fonts and dead code.
+- L12 (new, found fixing the harness): typing over a select-all gave the wrong number ("12" -> 21; "7" -> 127). Fixed in
+  Display (ignore cursor reports while a lone number hides the line) and useKeyboard (Ctrl/Cmd+A selects the expression).
+  `e2e/select-all.test.mjs`. Calculator suite: 33 failing vs the triage's run; diffed by id: the 4 "new" ones are 3
+  clipboard cases that pass alone (flaky, as classified) and CALC-307 (100 key presses in 6 s), which fails the same at
+  `5750fc2` in a throwaway worktree: this machine, not a regression.
+- Harness: `noBad` (52 cases never tested), ControlOrMeta+a, `setRows` null rows, stale T-050/091/115/118/052.
+  **qa-tools 67 -> 5 failing**, each classified in EVOLUTION-PLAN T5.
+
+**Next:** V1 history one look, E1/E2 budget speed, E4/E6 fonts and dead code, T5 rest (qa-cross contrast parser).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

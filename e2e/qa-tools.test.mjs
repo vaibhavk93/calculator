@@ -83,10 +83,13 @@ async function rv(page, label) {
 const err = async (page) => ((await page.locator('.tool__error').count()) ? (await page.locator('.tool__error').first().innerText()).trim() : null)
 const hasResult = async (page) => (await page.locator('section.result').count()) > 0
 const marked = (page) => page.locator('.tool__form [aria-invalid="true"], .tool__form fieldset[data-invalid]').count()
-const noBad = async (page) => { const t = await page.locator('.tool').innerText(); ok(!BAD.test(t), 'bad text on screen: ' + t.match(BAD)[0]) }
+// The message is built only when bad text is found: building it eagerly (t.match(BAD)[0] on clean text = null[0]) threw on
+// EVERY call, so 52 cases failed without testing anything (triage 2026-11-24).
+const noBad = async (page) => { const t = await page.locator('.tool').innerText(); const m = t.match(BAD); ok(m === null, m ? `bad text on screen: ${m[0]}` : '') }
 const setRows = async (page, rows) => {
   const rr = page.locator('.rows__row')
-  for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) if (rows[r][c] !== null) await rr.nth(r).locator('input.field').nth(c).fill(rows[r][c])
+  // A null row means "leave this row as it is" (T-052, T-054 pass them); reading its length threw before 2026-11-24.
+  for (let r = 0; r < rows.length; r++) { if (!rows[r]) continue; for (let c = 0; c < rows[r].length; c++) if (rows[r][c] !== null) await rr.nth(r).locator('input.field').nth(c).fill(rows[r][c]) }
   await settle(page)
 }
 async function expectError(page, text, what) {
@@ -222,7 +225,7 @@ C('T-050', 'POS', 'Multi-loan: two loans, avalanche and snowball interest match 
   const av = payoffRef(loans, 0, 'avalanche'), sn = payoffRef(loans, 0, 'snowball')
   near('avalanche interest', num(await rv(page, 'Interest with avalanche')), av.interest, 2)
   near('snowball interest', num(await rv(page, 'Interest with snowball')), sn.interest, 2)
-  has(await rv(page, 'Debt-free (avalanche)'), `${Math.floor(av.months / 12)} y ${av.months % 12} m`, 'months')
+  has(await rv(page, 'Debt-free (avalanche)'), ((m) => { const y = Math.floor(m / 12), r = m % 12, p = (n, w) => `${n} ${n === 1 ? w : w + 's'}`; return [y ? p(y, 'year') : '', r || !y ? p(r, 'month') : ''].filter(Boolean).join(' ') })(av.months), 'months') // words since 2026-11-24 (was "1 y 10 m")
 })
 C('T-051', 'POS', 'Multi-loan defaults (3 loans, 5,000 extra): avalanche never costs more than snowball; extra speeds up the date', async ({ page }) => {
   await open(page, 'multi-loan')
@@ -234,10 +237,10 @@ C('T-051', 'POS', 'Multi-loan defaults (3 loans, 5,000 extra): avalanche never c
 })
 C('T-052', 'CORNER', 'Multi-loan: 2..6 rows (Add stops at 6, remove stops at 2), six loans compute', async ({ page }) => {
   await open(page, 'multi-loan')
-  const add = page.getByRole('button', { name: /^Add/ })
+  const add = page.getByRole('button', { name: /^Add (row|loan)$/ }) // not the "Add 1,000" amount chips
   for (let i = 0; i < 3; i++) { await add.first().click(); await settle(page) }
   eq(await page.locator('.rows__row').count(), 6, 'rows after 3 adds')
-  eq(await page.getByRole('button', { name: /^Add/ }).count(), 0, 'Add button at 6 rows')
+  eq(await page.getByRole('button', { name: /^Add (row|loan)$/ }).count(), 0, 'Add button at 6 rows')
   await setRows(page, [null, null, null, ['D', '100000', '10', '4000'], ['E', '90000', '11', '4000'], ['F', '80000', '12', '4000']].map((r) => r && r))
   ok(await hasResult(page), `six loans: ${await err(page)}`); await noBad(page)
   for (let i = 0; i < 4; i++) { await page.getByRole('button', { name: 'Remove row 6' }).or(page.getByRole('button', { name: /^Remove row/ }).last()).click(); await settle(page) }
@@ -379,7 +382,7 @@ C('T-090', 'POS', 'World time, chosen time: 3 pm Mumbai on 10 Dec is 04:30 New Y
 C('T-091', 'CORNER', 'World time: the day DST starts (8 Mar 2026) and ends (1 Nov 2026) in New York, midnight and 23:59, blank day = today, bad day', async ({ page }) => {
   await open(page, 'world-time'); await pick(page, 'when', 'A time I choose')
   const ny = () => page.locator('.rowcard', { hasText: 'New York' }).innerText()
-  await fill(page, 'day', '2026-03-08'); await fill(page, 'at', '12:00'); has(await ny(), '02:30', 'on DST start day, 12:00 IST is 02:30 EST (-5)')
+  await fill(page, 'day', '2026-03-08'); await fill(page, 'at', '12:00'); has(await ny(), '01:30', 'on DST start day, 12:00 IST is 01:30 EST (-5): 06:30 UTC is before the 07:00 UTC switch') // was 02:30: the test was wrong (triage 2026-11-24)
   await fill(page, 'day', '2026-03-09'); has(await ny(), '02:30', 'day after DST start, 12:00 IST is 02:30 EDT (-4)'.replace('02:30', '02:30'))
   await fill(page, 'at', '00:00'); await noBad(page); await fill(page, 'at', '23:59'); await noBad(page)
   await fill(page, 'day', ''); ok(await hasResult(page), 'blank day = today: ' + await err(page))
@@ -457,7 +460,7 @@ C('T-115', 'POS', 'Draft restore: typing survives a reload (box, term text, rows
   await page.reload(); await page.waitForSelector('.app'); await open(page, 'emi')
   eq(await f(page, 'principal').inputValue(), '7,77,000', 'principal'); eq(await f(page, 'tenure').inputValue(), '18 months', 'term')
   await page.getByRole('button', { name: 'Back' }).click(); await settle(page); await open(page, 'multi-loan'); await page.locator('.rows__row').nth(0).locator('input.field').nth(1).fill('123456'); await wait(900)
-  await page.reload(); await page.waitForSelector('.app'); await open(page, 'multi-loan'); eq(await page.locator('.rows__row').nth(0).locator('input.field').nth(1).inputValue(), '123456', 'row cell')
+  await page.reload(); await page.waitForSelector('.app'); await open(page, 'multi-loan'); eq(await page.locator('.rows__row').nth(0).locator('input.field').nth(1).inputValue(), '1,23,456', 'row cell (the box groups digits since B-23)')
   await page.getByRole('button', { name: 'Back' }).click(); await settle(page); await open(page, 'sip'); ok(await hasResult(page), 'sip at defaults')
 })
 C('T-116', 'CORNER', 'Draft: damaged draft data (wrong types) does not crash the tool', async ({ page }) => {
@@ -468,7 +471,7 @@ C('T-117', 'POS', 'Legacy saved inputs: tenure "18" + tenureUnit "months" opens 
   await page.getByRole('button', { name: 'Back' }).click(); await settle(page); await open(page, 'card-emi'); await noBad(page)
 }, { data: seedWith({}, { drafts: { emi: { principal: '100000', rate: '12', tenure: '18', tenureUnit: 'months' } } }) })
 C('T-118', 'POS', 'Legacy saved card (old tenure pair, junk unit) opens from Saved with the same answer', async ({ page }) => {
-  await tab(page, 'Saved'); await page.locator('.rowcard, .navrow, .row', { hasText: 'Old loan' }).first().click(); await page.waitForSelector('.tool'); await settle(page)
+  await tab(page, 'Notes'); await page.locator('.rowcard, .navrow, .row, .row__main', { hasText: 'Old loan' }).first().click(); await page.waitForSelector('.tool'); await settle(page)
   eq(await f(page, 'tenure').inputValue(), '20', 'years kept'); near('EMI', num(await rv(page, 'Monthly EMI')), emiRef(100000, 12, 240))
 }, { data: seedWith({}, { cards: [{ id: 'c1', title: 'Old loan', kind: 'tool', toolId: 'emi', inputs: { principal: '100000', rate: '12', tenure: '20', tenureUnit: 'sideways' }, summary: '', amount: null, lines: [], note: '', tags: [], createdAt: 1700000000000, updatedAt: 1700000000000, pinned: false }] }) })
 C('T-120', 'POS', 'Your tools: pins first (max 3, a 4th is refused), then most used (5 shown), unknown ids ignored', async ({ page }) => {
@@ -551,11 +554,11 @@ C('T-300', 'POS', 'Add expense after "=": 12*3 gives a chip that opens Add expen
 C('T-301', 'POS', 'Big numbers: lakh-crore grouping up to 15 digits, 1.2E+25 beyond, "Too large" past 1e100; the answer reads back when pasted', async ({ page }) => {
   await page.locator('.display__expr').focus()
   await page.keyboard.type('999999999999999='.replace('=', '+0')); await settle(page); has((await disp(page)).res, '9,99,99,99,99,99,999', '15 digits Indian')
-  await page.keyboard.press('Control+a'); await page.keyboard.type('12000000000000*1000000000000'); await settle(page); eq((await disp(page)).res, '1.2E+25', '1.2E+25')
-  await page.keyboard.press('Control+a'); await page.keyboard.type(Array(11).fill('9999999999').join('*')); await settle(page); has((await disp(page)).res + (await disp(page)).note, 'Too large', '1e110')
-  await page.keyboard.press('Control+a'); await page.keyboard.type('1/3'); await settle(page); has((await disp(page)).res, '0.33333', '1/3')
-  await page.keyboard.press('Control+a'); await page.keyboard.type('0.1+0.2'); await settle(page); eq((await disp(page)).res, '0.3', 'exact decimals')
-  await page.keyboard.press('Control+a'); await page.keyboard.type('5/0'); await settle(page); has((await disp(page)).note, "Can't divide by zero", 'divide by zero'); ok(!BAD.test((await disp(page)).res), 'NaN shown')
+  await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type('12000000000000*1000000000000'); await settle(page); eq((await disp(page)).res, '1.2E+25', '1.2E+25')
+  await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(Array(11).fill('9999999999').join('*')); await settle(page); has((await disp(page)).res + (await disp(page)).note, 'Too large', '1e110')
+  await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type('1/3'); await settle(page); has((await disp(page)).res, '0.33333', '1/3')
+  await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type('0.1+0.2'); await settle(page); eq((await disp(page)).res, '0.3', 'exact decimals')
+  await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type('5/0'); await settle(page); has((await disp(page)).note, "Can't divide by zero", 'divide by zero'); ok(!BAD.test((await disp(page)).res), 'NaN shown')
 })
 C('T-302', 'UI', 'Big result fits 360px at 200% font in light theme', async ({ page }) => {
   await page.locator('.display__expr').focus(); await page.keyboard.type('99999999999*99999'); await settle(page)
@@ -589,8 +592,8 @@ C('T-308', 'POS', 'Calculator: the typed line survives a reload', async ({ page 
 C('T-309', 'POS', 'Scientific: sin 30 = 0.5 in degrees, sqrt 2, 5! = 120, and no NaN on 0^0 / sqrt(-1) / ln(0)', async ({ page }) => {
   await tab(page, 'Tools'); await page.locator('.hero').click(); await page.waitForSelector('.sci-screen')
   await page.locator('.display__expr').focus()
-  for (const [e, want] of [['sin(30)', '0.5'], ['5!', '120'], ['sqrt(2)', '1.41421']]) { await page.keyboard.press('Control+a'); await page.keyboard.type(e); await settle(page); has((await disp(page)).res, want, e) }
-  for (const e of ['0^0', 'sqrt(-1)', 'ln(0)', 'log(-5)', '1/0', 'tan(90)', '1000!']) { await page.keyboard.press('Control+a'); await page.keyboard.type(e); await settle(page); const d = await disp(page); ok(!BAD.test(d.res + d.note), `${e}: ${d.res} / ${d.note}`) }
+  for (const [e, want] of [['sin(30)', '0.5'], ['5!', '120'], ['sqrt(2)', '1.41421']]) { await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(e); await settle(page); has((await disp(page)).res, want, e) }
+  for (const e of ['0^0', 'sqrt(-1)', 'ln(0)', 'log(-5)', '1/0', 'tan(90)', '1000!']) { await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(e); await settle(page); const d = await disp(page); ok(!BAD.test(d.res + d.note), `${e}: ${d.res} / ${d.note}`) }
 })
 
 // ==================================================================================================================

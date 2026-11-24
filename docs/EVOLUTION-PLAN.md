@@ -125,8 +125,8 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
 | T1 | **Triaged 2026-11-24** (qa-verifier, two runs each, outputs in the session scratchpad). Of ~200 failing cases across 8 suites: **at least 85 are test bugs, ~20 stale tests, ~10 flaky, 17 distinct app bugs** (listed as L-items below), ~35 not yet classified. The suites are mostly red because the harness is broken, not the app | triage report | A gate that fails for a reason | Real bugs hidden in noise | — | **done** (triage) |
-| T5 | **Harness bugs that hide everything behind them:** `noBad()` in `e2e/qa-tools.test.mjs:86` always throws (builds its message with `t.match(BAD)[0]` on clean text = null), so 52 qa-tools cases never tested anything (patched copy: 163 cases, 14 fail); `Control+a` is not select-all on macOS (T-301, T-309, CALC-174); `setSelectionRange()` fires no event the app listens to (CALC-160..176, 193, 197, T-303); the contrast checker cannot read `color-mix()` colours (8 qa-cross + shell Y-TXT cases); the Recents tile row is a deliberate side-scroller (9 cases) | triage report | Suites go green or fail for real | Noise | M | open |
-| T6 | Stale tests to update to the current app: N39 ("Saved to Notes"), shell N05/N09/N10/K07 ("Left this month"), S23, Y-EDGE (top border), F02, QX-A03, QX-P02 (`vkcalc.firelog`), T-072, T-115, T-118, T1-DATE-add-fields, T1-SEM-tip-zero-people | triage report | — | — | S–M | open |
+| T5 | **Harness bugs that hide everything behind them:** `noBad()` in `e2e/qa-tools.test.mjs:86` always throws (builds its message with `t.match(BAD)[0]` on clean text = null), so 52 qa-tools cases never tested anything (patched copy: 163 cases, 14 fail); `Control+a` is not select-all on macOS (T-301, T-309, CALC-174); `setSelectionRange()` fires no event the app listens to (CALC-160..176, 193, 197, T-303); the contrast checker cannot read `color-mix()` colours (8 qa-cross + shell Y-TXT cases); the Recents tile row is a deliberate side-scroller (9 cases) | triage report | Suites go green or fail for real | Noise | M | **mostly done**: `noBad` builds its message only on a hit; `ControlOrMeta+a`; `setRows` skips null rows. **qa-tools 67 → 5 failing** (T-072 stale SWP labels, T-100 timeout, T-200 a real minor app bug, T-303 synthetic caret, T-309 types letters the keyboard does not map). Contrast parser for `color-mix()` and the Recents side-scroller cases in qa-cross/shell still open |
+| T6 | Stale tests to update to the current app: N39 ("Saved to Notes"), shell N05/N09/N10/K07 ("Left this month"), S23, Y-EDGE (top border), F02, QX-A03, QX-P02 (`vkcalc.firelog`), T-072, T-115, T-118, T1-DATE-add-fields, T1-SEM-tip-zero-people | triage report | — | — | S–M | **part done**: N39, N43, N45, PM18, T-050, T-052, T-091, T-115, T-118, T1 date cases, T-114, phase3 NPS. Shell N05/N09/N10/K07, S23, Y-EDGE, F02, QX-A03, QX-P02, T-072 left |
 | T2 | `notes-todo` N39 expects the old "Saved to Notes" wording | SESSION-STATE Round 37 | Green suite | Noise | S | open |
 | T3 | No browser case for: skip-this-time, break-even, payee kinds | E2E-STATUS P4 | Coverage | Silent breakage | S each | open |
 | T4 | A screenshot matrix existed nowhere; now `e2e/shots-matrix.mjs` (141 shots, realistic data, 2 themes × 3 sizes + landscape) | this session | Design review from pictures, not guesses | — | — | **done** (this session) |
@@ -145,6 +145,7 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 | L8 | Calculator: a pasted date "12/05/2026" becomes a division; a pasted number glues onto typed digits (B-20); x² undo leaves "9^"; 1/10^120 says "Too large to show" (B-24) | calculator suite | Wrong number | M | open |
 | L9 | Loan compare: help text says "compounded monthly" but the figure shown is the effective yearly rate (8.87% vs nominal 8.53%); the cheapest pick is right either way | `loans.ts:473-490` | Confusing label on a money figure | S | open |
 | L10 | Calculate has no `<h1>` (screen readers' heading jump) | QX-A05, shell Y-HEAD-calc | Accessibility | S | open |
+| L12 | **Typing over a select-all gave the wrong number**: select all of 5+5, type 12 → 21; on a lone number select-all then 7 → 127. Found while fixing the harness | `Display.tsx` onSelect, `useKeyboard.ts` | **High** (a wrong number on the calculator) | S | **done**: `e2e/select-all.test.mjs`, each half fails without its fix |
 | L11 | Backup restore accepts a file of any size (statement import has a limit) | shell K13 | Hang on a wrong file | S | open |
 
 ## 9. Android
@@ -230,7 +231,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 13 | I2 "Due 1 day overdue" | — | **done** |
 | 14 | T1 triage | — | **done**; L1 lost tap **done** |
 | 14a | L2, L3, L4, L5, L7 | — | **done** |
-| 14b | T5 harness bugs + T6 stale tests, so the suites mean something | — | open |
+| 14b | T5 harness bugs + T6 stale tests, so the suites mean something | — | **mostly done** (qa-tools 67 → 5) |
 | 14c | L6, L8, L9, L10, L11 | — | open |
 | 15 | S2 + S1 + S3 CLAUDE.md truthful, one start-here path | — | **done** (S3 counts in other docs: open) |
 | 16 | N2 version numbers from package.json | — | **done** |
