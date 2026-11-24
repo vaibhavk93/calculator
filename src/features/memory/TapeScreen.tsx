@@ -7,7 +7,7 @@ import { D, toPlain } from '../../engine'
 import { copyText } from '../../lib/device'
 import { listShareText } from '../../lib/notes'
 import { shareText } from '../../lib/share'
-import { formatDecimal } from '../../lib/format'
+import { formatDecimal, plural } from '../../lib/format'
 import { LINE_STATE_WORD, lineState, listProgress, listSummary, MAX_PASTE_LINES, nextLineState, parsePastedList, parseTapeLine, tapeTotal, type PastedList } from '../../lib/tape'
 import { formatCell } from '../../lib/toolFormat'
 import type { SavedCard, TapeLine } from '../../store/types'
@@ -239,11 +239,11 @@ export function TapeScreen({ card, onBack }: { card?: SavedCard; onBack: () => v
         {pasted && (
           <div className="tape__offer" role="status">
             <p>
-              Found {pasted.items.length} lines in what you pasted.
+              Found {plural(pasted.items.length, 'line', 'lines')} in what you pasted.
               {pasted.dropped > 0 ? ` Only the first ${MAX_PASTE_LINES} will be used.` : ''}
             </p>
             <div className="tape__offer-acts">
-              <button type="button" className="btn btn--primary" onClick={addPasted}>Add {pasted.items.length} lines as checklist items</button>
+              <button type="button" className="btn btn--primary" onClick={addPasted}>Add {plural(pasted.items.length, 'line', 'lines')} as checklist items</button>
               <button type="button" className="link-btn" onClick={() => setPasted(null)}>Not now</button>
             </div>
           </div>

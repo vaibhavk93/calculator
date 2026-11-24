@@ -276,7 +276,7 @@ describe('history: naming a calculation', () => {
     const named = get().history.find((h) => h.id === oldestId)
     get().clearHistory()
     expect(get().history).toEqual([named])
-    expect(get().snack?.text).toBe('Cleared 1 calculations')
+    expect(get().snack?.text).toBe('Cleared 1 calculation')
   })
 
   it('Clear all is unavailable once every row is named (there is nothing to clear)', () => {

@@ -235,7 +235,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
           name={`${label} ×${items.length}`}
           amount={`−${money(total)}`}
           meta={[plural(items.length, 'payment', 'payments'), pick.categoryId ? `${categoryName(budget, pick.categoryId)}${pick.guess ? ' · guess' : ''}` : '', 'each its own entry'].filter(Boolean).join(' · ')}
-          label={`${label}, ${items.length} payments, ${money(total)}. ${open ? 'Hide' : 'Show'} each payment`}
+          label={`${label}, ${plural(items.length, 'payment', 'payments')}, ${money(total)}. ${open ? 'Hide' : 'Show'} each payment`}
           expanded={open}
           onClick={() => setOpenClubs((o) => { const n = new Set(o); if (n.has(key)) n.delete(key); else n.add(key); return n })}
         />
@@ -403,7 +403,7 @@ function ClubSheet({ club, options, onAdd, onClose }: { club: { label: string; i
       onClose={onClose}
       footer={<button type="button" className="btn btn--primary" disabled={cat === ''} onClick={() => onAdd(cat, remember)}>Add all {n}</button>}
     >
-      <p className="manage__help">{n} payments to {club.label}. Each is added as its own entry, with its own date and card.</p>
+      <p className="manage__help">{plural(n, 'payment', 'payments')} to {club.label}. Each is added as its own entry, with its own date and card.</p>
       {club.guess && cat === club.start && <p className="manage__help">This category is a guess from the name. Check it.</p>}
       <PickerSelect label="Category" title="Category" value={cat} placeholder="Pick a category" options={options} onChange={setCat} />
       {text && cat !== '' && (club.guess || cat !== club.start) && (

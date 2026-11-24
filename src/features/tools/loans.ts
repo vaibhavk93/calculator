@@ -1,5 +1,5 @@
 import { D, type Dec } from '../../engine'
-import { formatDecimal } from '../../lib/format'
+import { formatDecimal, plural } from '../../lib/format'
 import { homeLoanTax, type Occupancy, type Regime } from '../../engine/loans/homeTax'
 import {
   balanceTransfer,
@@ -237,8 +237,8 @@ const prepaySpec: ToolSpec = {
       formula: [
         `Balance after EMI ${after!.toFixed()} = ${out.base[after!.toNumber() - 1]!.balance.toFixed(2)}; less ${amount!.toFixed()} prepaid`,
         mode === 'reduceEmi'
-          ? `New EMI = EMI formula on the rest over ${l.n - after!.toNumber()} months = ${out.newEmi.toFixed(2)}`
-          : `Same EMI ${oldEmi.toFixed(2)} until the balance is 0: ${out.months} months in all`,
+          ? `New EMI = EMI formula on the rest over ${plural(l.n - after!.toNumber(), 'month', 'months')} = ${out.newEmi.toFixed(2)}`
+          : `Same EMI ${oldEmi.toFixed(2)} until the balance is 0: ${plural(out.months, 'month', 'months')} in all`,
         `Interest saved = ${sum(out.base, 'interest').toFixed(2)} − ${sum(out.rows, 'interest').toFixed(2)}`,
       ],
       note: `Assumes no prepayment charge. ${ROUNDING_NOTE}`,
@@ -414,8 +414,8 @@ const rateChangeSpec: ToolSpec = {
       formula: [
         `Rate ${pct(l.rate)} → ${pct(newRate)} from EMI ${from!.toFixed()}`,
         mode === 'keepTenure'
-          ? `New EMI = EMI formula on the balance then, over ${l.n - from!.toNumber() + 1} months = ${out.newEmi.toFixed(2)}`
-          : `Same EMI ${oldEmi.toFixed(2)} until the balance is 0: ${out.months} months in all`,
+          ? `New EMI = EMI formula on the balance then, over ${plural(l.n - from!.toNumber() + 1, 'month', 'months')} = ${out.newEmi.toFixed(2)}`
+          : `Same EMI ${oldEmi.toFixed(2)} until the balance is 0: ${plural(out.months, 'month', 'months')} in all`,
       ],
       note: ROUNDING_NOTE,
     }

@@ -1,5 +1,22 @@
 # Session state: resume here
 
+## Round 36 (2026-11-24): the three UI finds from Round 35, fixed at app level
+
+**Owner's prompt:** "yes, fix 1–3".
+
+| Find | Root cause and fix |
+|---|---|
+| 1. Confirm button text spilling out of its border | **`.btn` had a fixed `height: 48px`**, so ANY wrapped label spilled — not just this one. `forms.css` and `budget.css` had each already patched it for their own buttons. Now `.btn` is `min-height: 48px` with 6px vertical padding, and `.confirm__actions` wraps (each button grows to fill its row). Affects all four confirms (Backup, History clear, Trash, To-do clear done). `.import__acts .btn` kept at 44px via `min-height`. Label shortened to "Back up this phone first". |
+| 2. "Restored 1 calculations" | `plural()` moved from `features/budget/ReviewKit.tsx` to `lib/format.ts` (ReviewKit re-exports it) so store, tools and settings share it. Fixed every count that can be 1: restore message, "Cleared N calculations" undo, Tools search placeholder + group tile + its label, tape paste offer (2 places), tour step count, Import group label + club help, and the worked-formula lines in loans (3), SIP-quarterly months, 234B months. |
+| 3. Export hint undersold the backup | Now "Budget, notes, reminders, history and settings in one file". |
+
+**Verified:** check 3867 passed / 16 skipped (one test asserted "Cleared 1 calculations" and was corrected; a `plural` test
+added). Build clean. `smoke.mjs` 82/82, twice. Browser screenshots of the restore confirm at 360px and 390px (no button
+spills, Replace everything gets its own full row) and at 200% font (buttons grow to 56px, none spill); the History clear
+confirm checked in the smoke shots. Preview server stopped.
+
+**Not on the phone yet.** Calc QA still runs `5d3d216`; `scripts/build-android.sh qa install` puts this on it.
+
 ## Round 35 (2026-11-24): export and restore proved on the phone, through the real file picker
 
 **Owner's prompts:** "do the export and restore test on the phone", "off the call, go ahead", "do testing on QA build".

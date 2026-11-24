@@ -539,7 +539,7 @@ button.heat__cell:active {
 
 /* Quiet, like the rest of the list: Add is a plain outlined button here, the list has no accent button per row. */
 .import__acts .btn {
-  height: 44px;
+  min-height: 44px;
 }
 
 /* ------------------------------------------------ the two review lists (ReviewKit): Add from messages, To review

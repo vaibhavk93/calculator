@@ -268,3 +268,12 @@ describe('60 factors of 9 and of 99999999999 never break anything', () => {
     expect(no).toEqual({ ok: false, code: 'overflow', message: 'Too large to show' })
   })
 })
+
+describe('plural', () => {
+  it('says one thing in the singular and every other count in the plural', async () => {
+    const { plural } = await import('./format')
+    expect(plural(1, 'calculation', 'calculations')).toBe('1 calculation')
+    expect(plural(0, 'calculation', 'calculations')).toBe('0 calculations')
+    expect(plural(2, 'budget entry', 'budget entries')).toBe('2 budget entries')
+  })
+})

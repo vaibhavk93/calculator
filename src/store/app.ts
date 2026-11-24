@@ -12,6 +12,7 @@ import {
   type InputState,
   type Key,
 } from '../engine'
+import { plural } from '../lib/format'
 import { parseNum } from '../lib/tool'
 import {
   MAX_PAYMENTS,
@@ -776,7 +777,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const toRemove = history.map((entry, index) => ({ entry, index })).filter((r) => !isKept(r.entry))
         if (toRemove.length === 0) return
         set({ history: history.filter(isKept) })
-        undoable(`Cleared ${toRemove.length} calculations`, () => restoreHistory(toRemove))
+        undoable(`Cleared ${plural(toRemove.length, 'calculation', 'calculations')}`, () => restoreHistory(toRemove))
       },
 
       addExpense: (draft, repeat = null, payments = null) => {

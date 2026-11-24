@@ -4,6 +4,7 @@ import { useApp } from '../../components/StoreProvider'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { tintStyle } from '../../components/tint'
 import { useBackHandler } from '../../components/useBackHandler'
+import { plural } from '../../lib/format'
 import type { ToolSpec } from '../../lib/tool'
 import { ScientificScreen } from '../calculator/ScientificScreen'
 import { groupById, groupOfTool, GROUPS, type ToolGroup } from './groups'
@@ -46,7 +47,7 @@ function GroupPage({ group, onBack, onOpen }: { group: ToolGroup; onBack: () => 
         <input
           className="field"
           type="search"
-          placeholder={`Search ${specs.length} tools in this group`}
+          placeholder={`Search ${plural(specs.length, 'tool', 'tools')} in this group`}
           aria-label={`Search in ${group.name}`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -149,12 +150,12 @@ export function ToolsScreen() {
                   type="button"
                   className="gtile"
                   style={tintStyle(g.tint)}
-                  aria-label={`${g.name}, ${g.tools.length} calculators`}
+                  aria-label={`${g.name}, ${plural(g.tools.length, 'calculator', 'calculators')}`}
                   onClick={() => setNav({ category: g.id })}
                 >
                   <span className="gtile__icon" aria-hidden="true"><Icon name={GROUP_ICON[g.id] ?? 'calculate'} size={20} /></span>
                   <span className="gtile__name">{g.name}</span>
-                  <span className="gtile__count" aria-hidden="true">{g.tools.length} tools</span>
+                  <span className="gtile__count" aria-hidden="true">{plural(g.tools.length, 'tool', 'tools')}</span>
                 </button>
               ))}
             </div>

@@ -1,5 +1,5 @@
 import { D, type Dec } from '../../engine'
-import { formatDecimal } from '../../lib/format'
+import { formatDecimal, plural } from '../../lib/format'
 import { advanceTax } from '../../engine/tax/advanceTax'
 import { capitalGains, type Asset } from '../../engine/tax/capitalGains'
 import { gratuity } from '../../engine/tax/gratuity'
@@ -374,7 +374,7 @@ const advanceSpec: ToolSpec = {
       formula: [
         'Due so far = advance tax × 15% / 45% / 75% / 100% by 15 Jun / Sep / Dec / Mar',
         '234C = shortfall × 3% for each of the first three dates, × 1% for March (none if 12% by June, 36% by September)',
-        `234B = ₹${r0(a.shortfall424)} × 1% × ${r.n.months!.toFixed()} months = ₹${r0(a.interest424)}`,
+        `234B = ₹${r0(a.shortfall424)} × 1% × ${plural(r.n.months!.toNumber(), 'month', 'months')} = ₹${r0(a.interest424)}`,
       ],
       note: `${NOTE} The department rounds amounts down to ₹100 before working out interest; this does not.`,
     }

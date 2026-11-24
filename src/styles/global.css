@@ -652,7 +652,14 @@ button:disabled {
 
 .confirm__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s-2);
+}
+
+/* Buttons share a row while they fit and wrap to the next one when they do not (three actions on a phone, or a large
+   system font). Each grows to fill its row, so a wrapped row never leaves one small button stranded. */
+.confirm__actions .btn {
+  flex: 1 1 auto;
 }
 
 /* ------------------------------------------------------------------ fields */
@@ -674,8 +681,10 @@ button:disabled {
 }
 
 .btn {
-  height: 48px;
-  padding: 0 var(--s-4);
+  /* min-height, not height: a label that wraps (large system font, a narrow row) grows the button instead of spilling out of it. */
+  min-height: 48px;
+  padding: 6px var(--s-4);
+  text-align: center;
   display: inline-flex;
   align-items: center;
   justify-content: center;

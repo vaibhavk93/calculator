@@ -11,7 +11,7 @@ import { payeeKey, payeeKindFor } from '../../lib/payeeKey'
  * Grouping stays by hairline: a repeat payee is one header row, its payments sit under a left hairline.
  */
 
-export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+export { plural } from '../../lib/format'
 
 /** A group of payments opens by itself when it is small (2), and is closed when it is 3 or more. A tap flips that. */
 export const OPEN_BY_DEFAULT_BELOW = 3

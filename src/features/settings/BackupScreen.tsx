@@ -6,6 +6,7 @@ import { useApp, useAppStore } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
 import { saveBackupFile } from '../../lib/backupFile'
 import { DATE_LOCALE } from '../../lib/dateLocale'
+import { plural } from '../../lib/format'
 import { moduleOn } from '../../lib/modules'
 import { exportableCards, notesExportText } from '../../lib/notes'
 import { backupFilename, buildBackup, parseBackup } from '../../store/backup'
@@ -65,7 +66,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
 
   const restore = (data: PersistedData) => {
     store.getState().restore(data)
-    setBackup({ state: 'done', text: `Restored ${data.history.length} calculations, ${data.cards.length} notes and lists, ${data.reminders.length} reminders and ${data.budget.expenses.length} budget entries.` })
+    setBackup({ state: 'done', text: `Restored ${plural(data.history.length, 'calculation', 'calculations')}, ${plural(data.cards.length, 'note or list', 'notes and lists')}, ${plural(data.reminders.length, 'reminder', 'reminders')} and ${plural(data.budget.expenses.length, 'budget entry', 'budget entries')}.` })
   }
 
   const row = (label: string, hint: string, onClick: () => void) => (
@@ -85,7 +86,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
         <section className="sect sect--settings" aria-label="Backup">
           <h2 className="sect__head">Backup</h2>
           <div className="settings__panel">
-          {row('Export a backup', 'History and settings, as one file you keep', () => void exportBackup())}
+          {row('Export a backup', 'Budget, notes, reminders, history and settings in one file', () => void exportBackup())}
           {notesOn && row('Export notes', 'Notes, lists and saved calculations as a text file. To-dos are in the full backup', () => void exportNotes())}
           {row('Restore from a backup', 'Replaces what is on this phone now', () => fileRef.current?.click())}
           <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Choose a backup file" tabIndex={-1} onChange={(e) => void chooseFile(e.target.files?.[0])} />
@@ -104,7 +105,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
                 Cancel
               </button>
               <button type="button" className="btn" onClick={() => void exportBackup()}>
-                Save a backup of this phone first
+                Back up this phone first
               </button>
               <button type="button" className="btn btn--primary" onClick={() => restore(backup.data)}>
                 Replace everything

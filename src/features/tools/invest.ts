@@ -1,5 +1,5 @@
 import { D, type Dec } from '../../engine/decimal'
-import { formatDecimal } from '../../lib/format'
+import { formatDecimal, plural } from '../../lib/format'
 import { toWholeMonths, toYears, unitText, type TimeUnit } from '../../engine/duration'
 import { annualInvestment, cagr, effectiveYield, epf, fd, goalSipMonths, growCorpus, lumpsumRows, ppf, rd, sip, sipMonths, swp, xirr, type YearRow } from '../../engine/investments/invest'
 import { EXAMPLE, PPF, RATES_AS_OF } from '../../engine/investments/rates'
@@ -409,7 +409,7 @@ const rdSpec: ToolSpec = {
         { label: 'Interest earned', value: m.minus(invested), fmt: 'money' },
       ],
       ...growth(yearRows),
-      formula: ['M = Σ R × (1 + r ÷ 400)^(k ÷ 3), k = 1 … months', `R = ${s(r.n.monthly!)}, r = ${s(r.n.rate!)}, ${n} months`],
+      formula: ['M = Σ R × (1 + r ÷ 400)^(k ÷ 3), k = 1 … months', `R = ${s(r.n.monthly!)}, r = ${s(r.n.rate!)}, ${plural(n, 'month', 'months')}`],
       note: 'Compounded every quarter, as Indian banks and India Post do. Your bank’s rate may differ.',
     }
   },

@@ -3,6 +3,7 @@ import { Icon } from '../../components/Icon'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useApp } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
+import { plural } from '../../lib/format'
 import { tabOn } from '../../lib/modules'
 import type { TourId } from '../../store/types'
 import { TourSheet } from './TourSheet'
@@ -28,7 +29,7 @@ export function TipsAndToursScreen({ onBack }: { onBack: () => void }) {
             <button key={t.id} type="button" className="row row--button tap-row" onClick={() => setOpen(t.id)}>
               <span className="row__text">
                 <span className="row__label">{t.place}</span>
-                <span className="row__hint">{`A tour of ${t.steps.length} steps`}</span>
+                <span className="row__hint">{`A tour of ${plural(t.steps.length, 'step', 'steps')}`}</span>
               </span>
               <Icon name="chevron" size={18} className="tap-row__chev" />
             </button>

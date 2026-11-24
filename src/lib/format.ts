@@ -1,5 +1,8 @@
 import { D, type Dec } from '../engine'
 
+/** "1 entry", "3 entries". Every count in words goes through this, so no screen says "1 calculations". */
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
 export type NumberSystem = 'indian' | 'international'
 /** "auto" shows up to 10 decimals with trailing zeros trimmed; a number fixes the places. */
 export type DecimalSetting = 'auto' | number
