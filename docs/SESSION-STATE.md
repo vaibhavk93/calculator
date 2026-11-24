@@ -21,8 +21,11 @@ fingerprints, `notSpend` only on a rejected item, `direction` only stored when `
 **Verified:** `npm run check` 3866 passed / 16 skipped (was 3842). No UI change, so no browser pass needed.
 
 **⚠ Still open from Round 33 (both need the phone):**
-1. Calc QA is still on the OLD build `9745d62`. `adb install -r android/app/build/outputs/apk/qa/app-qa.apk` puts today's
-   back. (adb is not on PATH in this shell; it lives in the SDK reinstalled per `docs/BUILD-ANDROID.md` section 1.)
+1. ~~Calc QA on the old build~~ **Done (owner: "install today's build on the phone").** Round 33's note was wrong: the APK at
+   `android/app/build/outputs/apk/qa/app-qa.apk` WAS the old build (same sha256 as the one installed), because building
+   `9745d62` had overwritten it. Rebuilt with `scripts/build-android.sh qa install` from `5d3d216`, installed 20:13; the
+   phone's APK hash now matches the new file, and `CapacitorStorage.xml` (12,021 bytes) is still in place.
+   **⚠ Remember:** before installing a "kept" APK, compare its hash with what is on the phone, or just rebuild.
 2. The on-phone Export a backup → Restore from a backup file-picker step has never run.
 3. Wireless debugging is still on on the phone. Turn it off when done.
 The real Calc is still left alone (debug key lost, see Round 32).
