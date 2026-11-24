@@ -4,38 +4,43 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
-## Where things stand (2026-11-24, after Round 40)
+## Where things stand (2026-11-24, Round 40 in progress)
 
-**Last prompt:** a single prompt to evaluate the app from first principles and design thinking, end to end (Round 40).
+**Last prompt:** the EVOLVE-EVERYTHING prompt (whole-app audit, ranked plan, then build). Owner, mid-session: "keep saving
+progress for token limit reaching case" -> commit small, update this file and `docs/EVOLUTION-PLAN.md` after each batch.
+
+**Resume here:** read `docs/EVOLUTION-PLAN.md` section 14 (ranked list) and take the next open item. Section 15 holds the
+decisions waiting for the owner.
 
 | Area | State |
 |---|---|
-| Branch | `dev`, 120+ commits ahead of `origin`. **Nothing pushed.** |
-| Unit tests | `npm run check`: 3874 passed, 16 skipped |
-| Browser | `smoke.mjs` 82/82. `notes-todo` 44/48: N36, N43, N45 known; N39 a stale test (expects "Saved to Notes"). `qa-tools` 67 of 163 failing, `qa-cross` 25 of 44: not triaged (P3) |
-| Calc QA on the phone | Build `085cb65` (Round 36). Rounds 37's Trash and PPF changes are not on it |
-| Real Calc on the phone | Old build `9745d62`. **Cannot be updated from this Mac** (debug key lost, Round 32). Plan: a permanent signing key, then backup, reinstall, restore, with the owner at the phone |
-| Phone setting | **Wireless debugging is still on.** Turn off when done |
-| P1 money | 22 of 34 calculators never checked against an outside source. Rates expire 31 Dec 2026: checklist ready in `docs/DATA-FRESHNESS.md`, run it ~30 Dec |
-| P2 data | Backup round trip and Trash purge closed. B-107 (import Add/Skip wording) open |
-| Next big piece | `docs/prompts/EVALUATE-AND-EVOLVE.md` (one prompt: first principles, simulated users, oracles, performance, evolution; Opus 5.5). Replaces `EVOLVE-EVERYTHING.md` |
+| Branch | `dev`, 19 commits ahead of `origin/dev` (`git rev-list --count origin/dev..dev`). **Nothing pushed.** |
+| Unit tests | `npm run check`: 3900+ passed, 16 skipped (Round 40) |
+| Browser | `smoke.mjs` 82/82 (Round 39). New: `e2e/storage-banner.test.mjs`, `e2e/shots-matrix.mjs` (141 screenshots). `qa-tools` / `qa-cross` triage running in Round 40 |
+| Calc QA on the phone | Build `085cb65` (Round 36) |
+| Real Calc on the phone | Old build `9745d62`. Cannot be updated from this Mac (debug key lost, Round 32). Needs a release key: EVOLUTION-PLAN Q1 |
+| Phone setting | Wireless debugging was left on (Round 35). Turn off when done |
+| Plan | `docs/EVOLUTION-PLAN.md` (Round 40): 13 areas audited, ranked list, 9 owner decisions |
 
-## Round 40 (2026-11-24): one prompt to evaluate the app end to end
+## Round 40 (2026-11-24): whole-app audit and the evolution plan
 
-**Owner's prompt (summary):** what do the prompts so far not cover; evaluate from first principles and design thinking; how it works
-(janky frames); how to be sure everything works; how a user gets one job done (the yearly lump-sum SIP case); a method that thinks like
-users for each part of the app and predicts how it should evolve; one prompt, no others needed.
+**Owner's prompt:** the EVOLVE-EVERYTHING prompt (pasted). Part 1 = audit + `docs/EVOLUTION-PLAN.md`; Part 2 = build what
+needs no decision; Part 3 = decisions.
 
-Wrote `docs/prompts/EVALUATE-AND-EVOLVE.md` (Opus 5.5, several sessions, writes to `docs/evaluation/`). Six phases: first principles;
-simulated users with a use-case card per job (in the persona's own words, tried in the real app, against an independently computed
-answer, with a gap type); a coverage matrix plus property and metamorphic tests; performance budgets measured in the browser and with
-`dumpsys gfxinfo` on the QA app; per-feature evolution (Kano, value × reach ÷ effort); build and report. Simulated findings are marked
-observed / predicted and the owner confirms the top 10 predicted. `EVOLVE-EVERYTHING.md` marked as replaced.
+**Audit inputs:** baseline `npm run check` 3874/16, build clean (884 KB chunk). Six subagent reports (docs drift, copy and
+units, front-end, two screenshot reviews, tax against primary sources) plus my own reads of storage, Android, privacy, the
+Due total. Every subagent claim used in the plan was checked against a file, a screenshot or a test first.
 
-**Checked for the worked example in the prompt:** the yearly SIP now exists (`3d492dd`) and assumes deposits at the **start** of each
-year. ₹1,00,000 a year, 12%, 10 years: app ₹19,65,458; independent Python decimal: ₹19,65,458 at the start, ₹17,54,874 at the end
-(₹2,10,585 apart). There is no start/end choice, only the formula line says it, and "XIRR" in the user's words points at a different
-calculator. Not fixed: left as the first case for the evaluation to find and handle at app level.
+**Built so far (each with a test that fails without it):**
+- D1/D2 storage failures shown: `components/StorageBanner.tsx`, `storageProblem` on the store (never saved), set in
+  `store/boot.ts`. 5 unit tests in `boot.test.ts`. Browser: `e2e/storage-banner.test.mjs`.
+- `lib/storage.ts`: a refused browser write now throws instead of silently landing in memory (3 tests, `storage.test.ts`).
+- C1 advance tax interest rounded down to Rs 100 (Rules 2026 r.269(c)): `engine/tax/advanceTax.ts`, pinned in
+  `engine/tax/primarySources.test.ts` (19 tests citing Gazette pages, written by the engine-builder agent).
+- D3 backup nudge and Budget tour pointed at "Settings > Your data", which does not exist; now "Backup and export".
+
+**Open in this round:** at 200% font the StorageBanner pushes the calculator keypad under the tab bar (SB07 fails):
+fixing the display/keypad flex. Then smoke, commit the banner.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
