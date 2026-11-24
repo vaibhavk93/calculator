@@ -15,7 +15,7 @@ added). Build clean. `smoke.mjs` 82/82, twice. Browser screenshots of the restor
 spills, Replace everything gets its own full row) and at 200% font (buttons grow to 56px, none spill); the History clear
 confirm checked in the smoke shots. Preview server stopped.
 
-**Not on the phone yet.** Calc QA still runs `5d3d216`; `scripts/build-android.sh qa install` puts this on it.
+**On the phone:** installed on Calc QA 20:36 (owner: "yes, install it on the phone"), build `085cb65`; the phone's APK hash matches the built file, the data file is in place. Not looked at on the phone yet.
 
 ## Round 35 (2026-11-24): export and restore proved on the phone, through the real file picker
 
