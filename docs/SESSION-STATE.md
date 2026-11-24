@@ -98,7 +98,10 @@ screenshots looked at (damaged 100%/200%, save-failed).
 - L5: Spending summary at 200% font: "₹9,99,99,999.99 100%" no longer runs off the screen (the % may drop a line; money
   never breaks). qa-budget-new B-02 41/41. Screenshot sum200 looked at.
 
-**Next:** 12 (C5/C6 result labels), 14b (harness bugs + stale tests), V1 history one look, E1/E2 budget speed.
+- C6: tax results say "a year" (income tax both regimes, in-hand salary's tax line, 44ADA in plain words). C5 left:
+  the C4 note covers it, and the headlines are golden-pinned by label for old saved cards.
+
+**Next:** 14b (harness bugs + stale tests), V1 history one look, E1/E2 budget speed, C7/C8 plurals and error labels.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

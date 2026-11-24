@@ -123,10 +123,10 @@ const incomeTaxSpec: ToolSpec = {
     const rows: ResultRow[] = [
       // No tone when both regimes cost the same: there is nothing good or bad about a tie.
       { label: verdict, value: c.saving, fmt: 'money', main: true, ...(c.cheaper === 'same' ? {} : { tone: 'positive' as const }) },
-      { label: 'Tax, new regime', value: c.new.total, fmt: 'money' },
-      { label: 'Tax, old regime', value: c.old.total, fmt: 'money' },
-      { label: 'Taxable income, new regime', value: c.new.totalIncome, fmt: 'money' },
-      { label: 'Taxable income, old regime', value: c.old.totalIncome, fmt: 'money' },
+      { label: 'Tax a year, new regime', value: c.new.total, fmt: 'money' },
+      { label: 'Tax a year, old regime', value: c.old.total, fmt: 'money' },
+      { label: 'Taxable income a year, new regime', value: c.new.totalIncome, fmt: 'money' },
+      { label: 'Taxable income a year, old regime', value: c.old.totalIncome, fmt: 'money' },
       { label: `Tax as share of income, ${regimeName(pick.regime).toLowerCase()}`, value: pick.effectivePct, fmt: 'percent' },
     ]
     return {
@@ -190,7 +190,7 @@ const salarySpec: ToolSpec = {
       rows: [
         { label: 'Take-home a month', value: s.monthlyInHand, fmt: 'money', main: true },
         { label: 'Take-home a year', value: s.annualInHand, fmt: 'money' },
-        { label: `Income tax (${regimeName(s.regime).toLowerCase()}, the cheaper one)`, value: s.incomeTax, fmt: 'money' },
+        { label: `Income tax a year (${regimeName(s.regime).toLowerCase()}, the cheaper one)`, value: s.incomeTax, fmt: 'money' },
       ],
       table: {
         title: 'Where the CTC goes, per year',
@@ -676,7 +676,7 @@ const presumptiveSpec: ToolSpec = {
   id: 'presumptive-44ada',
   rates: RATES_AS_OF,
   title: 'Freelancer tax (44ADA)',
-  blurb: 'Presumptive 50% profit vs your actual books',
+  blurb: 'Tax on 50% of receipts (44ADA) vs your real expenses',
   category: 'tax',
   keywords: ['44ada', 'freelancer', 'presumptive', 'professional', 'consultant', 'section 58'],
   fields: [
@@ -713,8 +713,8 @@ const presumptiveSpec: ToolSpec = {
     return {
       rows: [
         { label: verdict, value: diff.abs(), fmt: 'money', main: true },
-        { label: 'Tax, presumptive method', value: p.presumptive.total, fmt: 'money' },
-        { label: 'Tax, actual books', value: p.actual.total, fmt: 'money' },
+        { label: 'Tax a year, using the 50% flat rule', value: p.presumptive.total, fmt: 'money' },
+        { label: 'Tax a year, using your real expenses', value: p.actual.total, fmt: 'money' },
         { label: 'Presumptive profit (50%)', value: p.presumptiveIncome, fmt: 'money' },
         { label: 'Actual profit', value: p.actualProfit, fmt: 'money' },
       ],
