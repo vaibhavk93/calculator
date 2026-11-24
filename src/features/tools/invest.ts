@@ -15,6 +15,8 @@ const num = (id: string, label: string, def: string, unit: Extract<Field, { kind
 const RETURN = 'Expected yearly return'
 const WHOLE = 'Whole years only'
 const WHOLE_MONTHS_HINT = 'Whole months only. 1.5 years is 18 months.'
+/** An assumption, not a fact (an expected return, an inflation rate, a bank's rate): while it holds its default, the result says "Uses example values for ..." (EVOLUTION-PLAN C4). */
+const ex = (f: Field): Field => ({ ...f, example: true }) as Field
 
 // The duration boxes. `units[0]` is what the box meant before the switch existed (years), so a saved card reopens the same.
 const YM: TimeUnit[] = ['years', 'months']
@@ -90,7 +92,7 @@ const monthRows = (rows: ReturnType<typeof sipMonths>): GrowRow[] =>
 const SIP_NOTE = 'Assumes each payment goes in at the start of the month and grows at return ÷ 12 each month, the usual convention for Indian SIP calculators. Returns are not guaranteed.'
 const YEARLY_SIP_NOTE = 'Assumes each deposit goes in at the start of the year and earns the full yearly return. Returns are not guaranteed.'
 
-const SIP_BASE_FIELDS = [num('monthly', 'Monthly investment', '5000', 'rupee'), num('rate', RETURN, '12', 'percent'), num('years', 'Number of years', '10', 'years', WHOLE_MONTHS_HINT, undefined, undefined, YM)]
+const SIP_BASE_FIELDS = [num('monthly', 'Monthly investment', '5000', 'rupee'), ex(num('rate', RETURN, '12', 'percent')), num('years', 'Number of years', '10', 'years', WHOLE_MONTHS_HINT, undefined, undefined, YM)]
 
 const sipSpec: ToolSpec = {
   id: 'sip',
@@ -184,7 +186,7 @@ const lumpsumSpec: ToolSpec = {
   blurb: 'One-time investment, compounded yearly',
   category: 'invest',
   keywords: ['one time', 'compound interest', 'maturity'],
-  fields: [num('amount', 'Amount invested', '100000', 'rupee'), num('rate', RETURN, '12', 'percent'), num('years', 'Number of years', '10', 'years', 'Fractions are fine, e.g. 1.5, or switch to months or days', undefined, undefined, YMD)],
+  fields: [num('amount', 'Amount invested', '100000', 'rupee'), ex(num('rate', RETURN, '12', 'percent')), num('years', 'Number of years', '10', 'years', 'Fractions are fine, e.g. 1.5, or switch to months or days', undefined, undefined, YMD)],
   compute: (v) => {
     const r = need(v, [{ id: 'amount', label: 'Amount' }, { id: 'rate', label: 'Expected return' }, { id: 'years', label: 'Years' }])
     if (!r.ok) return r
@@ -221,7 +223,7 @@ const goalSpec: ToolSpec = {
   keywords: ['target', 'reverse sip', 'how much to invest', 'goal planning'],
   fields: [
     num('target', 'Target amount', '1000000', 'rupee'),
-    num('rate', RETURN, '12', 'percent'),
+    ex(num('rate', RETURN, '12', 'percent')),
     num('years', 'Number of years', '10', 'years', WHOLE_MONTHS_HINT, undefined, undefined, YM),
     num('existing', 'Already saved', '0', 'rupee', undefined, true),
   ],
@@ -263,7 +265,7 @@ const swpSpec: ToolSpec = {
   fields: [
     num('corpus', 'Starting amount', '1000000', 'rupee'),
     num('withdraw', 'Monthly withdrawal', '10000', 'rupee'),
-    num('rate', RETURN, '8', 'percent', 'While you are withdrawing'),
+    ex(num('rate', RETURN, '8', 'percent', 'While you are withdrawing')),
     num('wait', 'Years of saving first', '0', 'years', 'Time the money keeps growing before the first withdrawal, in whole months. 0 means start now.', true, undefined, YM),
     num('saveRate', 'Return in the saving years', '', 'percent', 'Leave blank to use the same return as above', true),
   ],
@@ -326,7 +328,7 @@ const fdSpec: ToolSpec = {
   keywords: ['fd', 'fixed deposit', 'bank deposit', 'term deposit'],
   fields: [
     num('principal', 'Deposit amount', '100000', 'rupee'),
-    num('rate', 'Yearly interest rate', '7', 'percent', EX),
+    ex(num('rate', 'Yearly interest rate', '7', 'percent', EX)),
     num('years', 'Number of years', '5', 'years', 'Fractions are fine, e.g. 1.5, or switch to months or days', undefined, undefined, YMD),
     {
       id: 'comp', label: 'Compounded', kind: 'select', default: 'quarterly', advanced: true,
@@ -381,7 +383,7 @@ const rdSpec: ToolSpec = {
   blurb: 'Maturity value of a monthly deposit',
   category: 'invest',
   keywords: ['rd', 'recurring deposit', 'post office rd', 'monthly deposit'],
-  fields: [num('monthly', 'Monthly deposit', '5000', 'rupee'), num('rate', 'Yearly interest rate', '7', 'percent', EX), num('years', 'Number of years', '5', 'years', 'Whole months only, e.g. 1.5 years or 18 months', undefined, undefined, YM)],
+  fields: [num('monthly', 'Monthly deposit', '5000', 'rupee'), ex(num('rate', 'Yearly interest rate', '7', 'percent', EX)), num('years', 'Number of years', '5', 'years', 'Whole months only, e.g. 1.5 years or 18 months', undefined, undefined, YM)],
   compute: (v) => {
     const r = need(v, [{ id: 'monthly', label: 'Monthly deposit' }, { id: 'rate', label: 'Interest rate' }, { id: 'years', label: 'Years' }])
     if (!r.ok) return r
@@ -466,7 +468,7 @@ const npsSpec: ToolSpec = {
   keywords: ['national pension system', 'pension', 'annuity', 'retirement', '80ccd'],
   fields: [
     num('monthly', 'Monthly contribution', '5000', 'rupee'),
-    num('rate', RETURN, '10', 'percent'),
+    ex(num('rate', RETURN, '10', 'percent')),
     num('age', 'Your age now', '30', 'years'),
     num('retire', 'Retirement age', '60', 'years'),
     num('annuity', 'Share put into annuity', EXAMPLE.npsAnnuityShare, 'percent', 'Example share. Check the current PFRDA rule.', true, true),
@@ -512,8 +514,8 @@ const epfSpec: ToolSpec = {
   fields: [
     num('basic', 'Monthly basic + DA', '30000', 'rupee'),
     num('years', 'Years to retirement', '25', 'years', WHOLE),
-    num('growth', 'Yearly salary rise', '5', 'percent'),
-    num('rate', 'Yearly EPF interest rate', EXAMPLE.epfRate, 'percent', EX),
+    ex(num('growth', 'Yearly salary rise', '5', 'percent')),
+    ex(num('rate', 'Yearly EPF interest rate', EXAMPLE.epfRate, 'percent', EX)),
     num('emp', 'Your share (% of basic)', '12', 'percent', undefined, true),
     num('er', 'Employer share (% of basic)', '12', 'percent', 'Part of this goes to pension (EPS), not EPF', true),
     num('ceiling', 'Pension wage ceiling', EXAMPLE.epsWageCeiling, 'rupee', '₹25,000 from 17 Sep 2026. Check your payslip.', true, true),
@@ -557,8 +559,8 @@ const inflationSpec: ToolSpec = {
   keywords: ['real return', 'purchasing power', 'future value', 'present value', 'cost of living'],
   fields: [
     num('amount', 'Amount', '100000', 'rupee'),
-    num('infl', 'General inflation', '6', 'percent', EX),
-    num('medical', 'Medical inflation', '10', 'percent', 'Usually higher than general. Example rate, enter your own; blank hides the medical lines'),
+    ex(num('infl', 'General inflation', '6', 'percent', EX)),
+    ex(num('medical', 'Medical inflation', '10', 'percent', 'Usually higher than general. Example rate, enter your own; blank hides the medical lines')),
     num('years', 'Number of years', '10', 'years', 'Fractions are fine, e.g. 1.5, or switch to months', undefined, undefined, YM),
     num('ret', 'Your yearly return', '', 'percent', 'To see the return after inflation', true),
   ],

@@ -8,7 +8,7 @@ import { magnitudeWords, type NumberSystem } from '../../lib/format'
 import { moduleOn } from '../../lib/modules'
 import {
   defaultValues,
-  exampleFieldsInUse,
+  exampleNote,
   isError,
   labelOf,
   parseNum,
@@ -442,7 +442,7 @@ function HeroText({ row, text }: { row: ResultRow; text: string }) {
   return <span className={`hero__value hero__value--text${row.tone ? ` result__value--${row.tone}` : ''}`}>{valueParts(row, text)}</span>
 }
 
-function Result({ out, mainRef, verified, rates, examples }: { out: Output; mainRef: React.RefObject<HTMLDivElement>; verified?: ToolSpec['verified']; rates?: ToolSpec['rates']; examples: string[] }) {
+function Result({ out, mainRef, verified, rates, examples }: { out: Output; mainRef: React.RefObject<HTMLDivElement>; verified?: ToolSpec['verified']; rates?: ToolSpec['rates']; examples: string | null }) {
   const system = useApp((s) => s.settings.numberSystem)
   const decimals = useApp((s) => s.settings.decimals)
   const fmt = (c: Parameters<typeof formatCell>[0], f?: Fmt) => formatCell(c, f, { system, decimals })
@@ -474,7 +474,7 @@ function Result({ out, mainRef, verified, rates, examples }: { out: Output; main
         </div>
       )}
       {checked && <p className="result__checked">{checked}</p>}
-      {examples.length > 0 && <p className="result__checked">Uses example values for {examples.join(', ').toLowerCase()}. Check them under More options.</p>}
+      {examples && <p className="result__checked">{examples}</p>}
       {out.chart && <Chart chart={out.chart} />}
       {out.table && <Table table={out.table} fmt={fmt} />}
       {out.formula && (
@@ -487,7 +487,7 @@ function Result({ out, mainRef, verified, rates, examples }: { out: Output; main
       )}
     </>
   )
-  const more = rows.length > 0 || out.note || out.span || checked || examples.length > 0 || out.chart || out.table || out.formula
+  const more = rows.length > 0 || out.note || out.span || checked || examples !== null || out.chart || out.table || out.formula
   const heroText = hero ? rowText(hero, { system, decimals }) : ''
   return (
     <section className={hero ? 'result result--hero' : 'result'} aria-labelledby="result-head">
@@ -754,7 +754,7 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
         )}
 
         {/* 2. Result: what it comes to. A plain card, never tinted. */}
-        {ok && <Result out={computed} mainRef={mainRef} verified={spec.verified} rates={spec.rates} examples={exampleFieldsInUse(spec, values)} />}
+        {ok && <Result out={computed} mainRef={mainRef} verified={spec.verified} rates={spec.rates} examples={exampleNote(spec, values)} />}
 
         {ok && budgetOn && computed.expense && computed.expense.amount.gt(0) && (
           <div className="suggest">

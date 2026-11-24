@@ -40,6 +40,7 @@ const rateField = (d = '8.5', id = 'rate', label = 'Yearly interest rate'): Fiel
   unit: 'percent',
   default: d,
   hint: 'Example rate. Enter your own.',
+  example: true,
 })
 /** One loan-term box: "18 months", "20 years", "1.5 years", "18m". A bare number takes the Years / Months switch under the box (Years until changed). */
 const termField: Field = {
@@ -762,7 +763,7 @@ const cardSpec: ToolSpec = {
   keywords: ['credit card', 'no cost emi', 'card emi', 'gst', 'processing fee'],
   fields: [
     { id: 'principal', label: 'Purchase amount', kind: 'number', unit: 'rupee', default: '60000' },
-    { id: 'rate', label: 'Yearly interest rate', kind: 'number', unit: 'percent', default: '15', hint: 'Example rate. Enter your own, or 0 for no-cost EMI.' },
+    { example: true, id: 'rate', label: 'Yearly interest rate', kind: 'number', unit: 'percent', default: '15', hint: 'Example rate. Enter your own, or 0 for no-cost EMI.' },
     { id: 'tenure', label: 'Months to repay', kind: 'number', unit: 'months', default: '12' },
     { id: 'fee', label: 'Processing fee', kind: 'number', unit: 'rupee', default: '199' },
   ],

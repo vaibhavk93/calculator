@@ -218,10 +218,25 @@ export function defaultValues(spec: ToolSpec): Values {
   return out
 }
 
-/** Labels of the example-value fields that still hold their default, in field order. Empty when the person has changed them all. */
-export function exampleFieldsInUse(spec: ToolSpec, v: Values): string[] {
-  return spec.fields
+const examplesLeft = (spec: ToolSpec, v: Values) =>
+  spec.fields
     .filter((f): f is Extract<Field, { kind: 'number' }> => f.kind === 'number' && f.example === true && (!f.visibleIf || f.visibleIf(v)))
     .filter((f) => (typeof v[f.id] === 'string' ? (v[f.id] as string).trim() : '') === (f.default ?? ''))
-    .map((f) => labelOf(f, v))
+
+/** Labels of the example-value fields that still hold their default, in field order. Empty when the person has changed them all. */
+export function exampleFieldsInUse(spec: ToolSpec, v: Values): string[] {
+  return examplesLeft(spec, v).map((f) => labelOf(f, v))
+}
+
+/**
+ * The line under a result built on example values: names them and says where they are. "Under More options" only when they
+ * all are there; a rate on the main form is "above" (it used to say More options for every field).
+ */
+export function exampleNote(spec: ToolSpec, v: Values): string | null {
+  const left = examplesLeft(spec, v)
+  if (left.length === 0) return null
+  const names = left.map((f) => labelOf(f, v)).join(', ').toLowerCase()
+  const it = left.length === 1 ? 'it' : 'them'
+  const where = left.every((f) => f.advanced) ? `Change ${it} under More options.` : `Change ${it} above to your own.`
+  return `Uses example values for ${names}, not a forecast. ${where}`
 }

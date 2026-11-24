@@ -30,6 +30,7 @@ const goldSpec: ToolSpec = {
     {
       id: 'rate',
       label: '24K gold rate per gram',
+      example: true,
       kind: 'number',
       unit: 'rupee',
       default: '12000',

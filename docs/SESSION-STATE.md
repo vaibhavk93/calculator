@@ -70,7 +70,12 @@ screenshots looked at (damaged 100%/200%, save-failed).
   once-per-14-days rule is unchanged. R03 updated. Calculator: display min-height min(7.5rem, 26dvh) so it never
   collapses; screenshots at 360/412/200% match the originals except where the snackbar used to cover keys.
 
-**Next:** ranks 6 (C3 capital gains exemption), 8 (C4 example flags), L7, L5, 14b (harness).
+- C4 example values: 23 assumption fields flagged at their source (`ex()` in invest.ts, the shared loan `rateField`, and
+  inline in savings/gold/everyday). `exampleNote()` in lib/tool.ts: "Uses example values for X, not a forecast. Change it
+  above to your own." (or "under More options" only when they all are there). rates.test.ts pins the list (fails without);
+  phase3 and qa-tools T-114 updated (EMI now has an example field; T-114 uses Percentage as the no-example tool).
+
+**Next:** ranks 6 (C3 capital gains exemption), L7, L5, 12 (C5/C6 labels), 14b (harness), 15 (CLAUDE.md truth).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

@@ -449,7 +449,8 @@ C('T-113', 'POS', `"Rates as of" lines: shown on exactly the ${RATE_TOOLS.length
 const EXAMPLE_TOOLS = SPECS.filter((s) => s.example)
 C('T-114', 'POS', `"Uses example values" note on the tools with example fields (${EXAMPLE_TOOLS.map((s) => s.id).join(', ')}), and not on a tool without any`, async ({ page }) => {
   for (const s of EXAMPLE_TOOLS) { await open(page, s.id); ok((await page.locator('.result__checked', { hasText: 'Uses example values' }).count()) === 1, `${s.id}: note missing`); await page.getByRole('button', { name: 'Back' }).click(); await settle(page) }
-  await open(page, 'emi'); eq(await page.locator('.result__checked', { hasText: 'Uses example values' }).count(), 0, 'EMI')
+  // EMI's rate is an example since 2026-11-24 (EVOLUTION-PLAN C4); Percentage has no example field.
+  await open(page, 'percentage'); eq(await page.locator('.result__checked', { hasText: 'Uses example values' }).count(), 0, 'Percentage')
 })
 C('T-115', 'POS', 'Draft restore: typing survives a reload (box, term text, rows); an untouched tool has no draft; a different tool is not affected', async ({ page }) => {
   await open(page, 'emi'); await fill(page, 'principal', '777000'); await fill(page, 'tenure', '18 months'); await wait(900)

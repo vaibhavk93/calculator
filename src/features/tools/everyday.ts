@@ -583,7 +583,7 @@ const fuelCostSpec: ToolSpec = {
   fields: [
     { id: 'distance', label: 'Distance (km)', kind: 'number', default: '450' },
     { id: 'mileage', label: 'Mileage (km per litre)', kind: 'number', default: '15' },
-    { id: 'price', label: 'Fuel price per litre', hint: 'Example price. Enter today\'s price.', kind: 'number', unit: 'rupee', default: '100' },
+    { example: true, id: 'price', label: 'Fuel price per litre', hint: 'Example price. Enter today\'s price.', kind: 'number', unit: 'rupee', default: '100' },
   ],
   compute: (v) => {
     const r = need(v, [{ id: 'distance', label: 'the distance' }, { id: 'mileage', label: 'the mileage' }, { id: 'price', label: 'the fuel price' }])
