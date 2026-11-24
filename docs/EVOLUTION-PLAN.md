@@ -109,7 +109,7 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
-| E1 | Budget summaries recomputed on every render with no `useMemo` (filter of all entries per keystroke) | `BudgetScreen.tsx:70,111`, `SpendSummary.tsx:281,290,442`, `ManageScreen.tsx:56` | Smooth with years of data | Jank at scale | S–M | open |
+| E1 | Budget summaries recomputed on every render with no `useMemo` (filter of all entries per keystroke) | `BudgetScreen.tsx:70,111`, `SpendSummary.tsx:281,290,442`, `ManageScreen.tsx:56` | Smooth with years of data | Jank at scale | S–M | **measured, not needed**: at the 20,000 cap `summarise` takes 0.8 ms and `monthFlow` 0.5 ms on the Mac (perhaps 5–8 ms on a phone). Not worth memo code |
 | E2 | Month list is not windowed (all entries render) | `SpendSummary.tsx:590`, `DayView.tsx:96` | Same | Same | S | open |
 | E3 | One 884 KB JS chunk; no lazy loading. Budget, Tools specs, Notes and Settings could load later (first chunk about 420 KB, estimate) | `npm run build`; sourcemap measurement | Faster cold start | Modest | M | open |
 | E4 | 20 font files shipped (woff + woff2); Android needs only woff2. About 190 KB | `src/main.tsx:4-13` | Smaller app | None | S | open |
@@ -143,7 +143,7 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 | L6 | Number boxes: "0x10" and "1e1" accepted (B-23); a 1e30 distance shows "₹6.67E+30"; junk in loan-presets amount ignored silently | tools1, qa-tools T-200 | Wrong reading | S–M | open |
 | L7 | Save with the reminder date cleared does nothing and says nothing (B-18) | tools1 T1-SAVE-reminder-no-date | Silent failure | S | **done**: "Pick a date, or turn the reminder off" under the date (FormField); T1-SAVE-reminder-no-date now a real check, fails without |
 | L8 | Calculator: a pasted date "12/05/2026" becomes a division; a pasted number glues onto typed digits (B-20); x² undo leaves "9^"; 1/10^120 says "Too large to show" (B-24) | calculator suite | Wrong number | M | open |
-| L9 | Loan compare: help text says "compounded monthly" but the figure shown is the effective yearly rate (8.87% vs nominal 8.53%); the cheapest pick is right either way | `loans.ts:473-490` | Confusing label on a money figure | S | open |
+| L9 | Loan compare: help text says "compounded monthly" but the figure shown is the effective yearly rate (8.87% vs nominal 8.53%); the cheapest pick is right either way | `loans.ts:473-490` | Confusing label on a money figure | S | **done**: shows the nominal rate with fee (monthly × 12, as banks quote), so a fee-free 8.5% offer reads 8.5% (was 8.84%). `nominalAnnualPctWithFee` + 3 engine tests; tools1 T1-MATH-loan-compare (independent oracle) now passes, failed before |
 | L10 | Calculate has no `<h1>` (screen readers' heading jump) | QX-A05, shell Y-HEAD-calc | Accessibility | S | open |
 | L12 | **Typing over a select-all gave the wrong number**: select all of 5+5, type 12 → 21; on a lone number select-all then 7 → 127. Found while fixing the harness | `Display.tsx` onSelect, `useKeyboard.ts` | **High** (a wrong number on the calculator) | S | **done**: `e2e/select-all.test.mjs`, each half fails without its fix |
 | L11 | Backup restore accepts a file of any size (statement import has a limit) | shell K13 | Hang on a wrong file | S | open |

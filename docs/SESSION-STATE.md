@@ -113,7 +113,11 @@ screenshots looked at (damaged 100%/200%, save-failed).
 - Harness: `noBad` (52 cases never tested), ControlOrMeta+a, `setRows` null rows, stale T-050/091/115/118/052.
   **qa-tools 67 -> 5 failing**, each classified in EVOLUTION-PLAN T5.
 
-**Next:** V1 history one look, E1/E2 budget speed, E4/E6 fonts and dead code, T5 rest (qa-cross contrast parser).
+- L9 loan compare: "Its yearly rate with fee" is now nominal like the offers typed in (fee-free 8.5% reads 8.5%, was
+  8.84%). Engine tests + tools1 T1-MATH-loan-compare (independent recomputation) pass; it failed before.
+- E1 measured: summarise 0.8 ms / monthFlow 0.5 ms at 20,000 entries on the Mac. Not worth memo code.
+
+**Next:** V1 history one look, L10 (h1 on Calculate), E6 dead code, D6 newer-schema data, T5 rest.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

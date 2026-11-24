@@ -6,7 +6,7 @@ import {
   byYear,
   cardEmi,
   compoundInterest,
-  effectiveAnnualPct,
+  nominalAnnualPctWithFee,
   emi,
   maxLoan,
   prepay,
@@ -475,7 +475,7 @@ const compareSpec: ToolSpec = {
         interest,
         fee: f,
         total: p.plus(interest).plus(f),
-        eff: effectiveAnnualPct(p.minus(f), rows.map((x) => x.payment)) ?? new D(0),
+        eff: nominalAnnualPctWithFee(p.minus(f), rows.map((x) => x.payment)) ?? new D(0),
       })
     }
     if (results.length < 2) return { error: 'Add at least two offers' }
