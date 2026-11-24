@@ -10,5 +10,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Node's own dead `localStorage` shadows jsdom's inside a jsdom suite: see src/test-localstorage.ts.
+    setupFiles: ['./src/test-localstorage.ts'],
   },
 })

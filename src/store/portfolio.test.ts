@@ -245,10 +245,14 @@ describe('store actions', () => {
 })
 
 describe('backup and storage', () => {
+  // `bootStore` runs on the real clock, not this file's frozen NOW, so a holding trashed at a fixed
+  // 2026-11-06 stopped counting as "recently trashed" on 2026-11-13 and the round trip started
+  // losing it to the Trash purge. Relative to now, and computed once so two sample() calls match.
+  const TRASHED_JUST_NOW = Date.now() - 1000
   const sample = (): Holding[] => [
     h('hdfc', [['2026-09-01', '300000'], ['2026-11-05', '325000']]),
     { id: 'loan', name: 'Home loan', kind: 'loan', deletedAt: null, values: [{ date: '2026-11-01', amount: '3800000' }] },
-    h('gone', [['2026-11-01', '5']], { deletedAt: NOW - 1000 }),
+    h('gone', [['2026-11-01', '5']], { deletedAt: TRASHED_JUST_NOW }),
   ]
   it('round trip: export then restore gives the same portfolio, and a second trip is stable', () => {
     const src = { ...defaultPersisted(), portfolio: sample() }
@@ -267,7 +271,7 @@ describe('backup and storage', () => {
     const storage = createMemoryStorage()
     await storage.set(STORAGE_KEY, JSON.stringify(snap))
     const b = await bootStore(storage)
-    expect(b.store.getState().snapshot().portfolio).toEqual(sample().filter((x) => x.id !== 'x'))
+    expect(b.store.getState().snapshot().portfolio).toEqual(sample())
   })
   it('a change is written to storage (the saver watches the portfolio)', async () => {
     const storage = createMemoryStorage()
