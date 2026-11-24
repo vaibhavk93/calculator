@@ -1,5 +1,38 @@
 # Session state: resume here
 
+## Round 35 (2026-11-24): export and restore proved on the phone, through the real file picker
+
+**Owner's prompts:** "do the export and restore test on the phone", "off the call, go ahead", "do testing on QA build".
+Calc QA only (`com.vaibhavkumawat.vkcalc.qa`, build `5d3d216`). The real Calc was not touched.
+
+| Step | Result |
+|---|---|
+| Fingerprint of stored data before (counts + sha256 of the JSON, nothing readable printed) | `fabd8326…`: 1 calculation, 3 expenses, 10 categories, 11 inbox, 12 smsSeen, 2 learned |
+| Settings → Backup and export → **Export a backup** (first time: "Create folder and save") | "Backup saved to Download/Calc/vkcalc-backup-2026-11-24.json", file on the phone, 6,712 bytes |
+| Exported file vs stored data, deep compare | Identical except `settings.lastBackupAt`, which the app sets after writing (expected) |
+| Typed 7 + 8 = | History 1 → 2 |
+| **Restore from a backup** → Android picker (DocumentsUI) → Download → Calc → the file | Picker opened on "Recent" with **no items**; the file is found only by going to Download → Calc |
+| Confirm → **Replace everything** | "Restored 1 calculations, 0 notes and lists, 0 reminders and 3 budget entries." |
+| Stored data vs the backup file, deep compare | **No differences.** Hash back to `fabd8326…`, the 7 + 8 gone |
+| Force-stop and reopen | Same hash, same counts |
+
+**P2 item 6 is closed**: the data half (Rounds 33–34) and the phone half (this round).
+
+**Found on the way (not fixed, all small, none loses data):**
+1. **Confirm buttons overflow at normal font size.** "Save a backup of this phone first" wraps to four lines and spills
+   above and below its own border (`.confirm__actions`, `src/styles/global.css:653`). Three buttons do not fit one row on a
+   phone. Check every other `.confirm` with three actions when fixing.
+2. **"Restored 1 calculations"**: no singular. Same pattern likely in other count messages.
+3. **The Export hint undersells it**: "History and settings, as one file you keep" — the file also holds budget, notes,
+   reminders, inbox and portfolio. Someone deciding whether to back up their budget would think it is not included.
+4. After a restore, "last backup" goes back to the time stored in the file. Arguable; noted, not a bug.
+5. The picker opens on "Recent", which is empty, so the person has to know to go to Download → Calc. The success message
+   does name the folder.
+
+**Left as found:** port forward removed, `ui.xml` deleted from the phone, screenshots and data copies deleted. The backup
+file stays in Download/Calc on the phone (QA data). **Wireless debugging is still on.** Driver scripts (throwaway) are in
+the session scratchpad; the picker is driven with `uiautomator dump` + `input tap`, only after checking DocumentsUI is in front.
+
 ## Round 34 (2026-11-24): the backup round trip is now a permanent test
 
 **Owner's prompt:** "Check what we were doing and accordingly continue." Picked up Round 33's item 3, the one that needs no phone.
