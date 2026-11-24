@@ -122,7 +122,11 @@ screenshots looked at (damaged 100%/200%, save-failed).
 
 - L10: Calculate's "Calc" label is now its h1 (pixel-identical); QX-A05 passes.
 
-**Next:** E6 dead code, D6 newer-schema data, V5/V6, T5 rest. Then the final report.
+- D6: data on the phone written by a NEWER Calc opens read-only with a banner and is never written back (a save would
+  have dropped what this version does not know). Restoring a newer BACKUP is unchanged (earlier deliberate choice,
+  QA-D2/N-173): raised as Q10. smoke 82/82, storage-banner all pass.
+
+**Next:** E6 dead code, V5/V6, T5 rest. Then the final report.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

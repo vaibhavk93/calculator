@@ -39,7 +39,7 @@ export async function bootStore(storage: KeyValueStorage): Promise<Booted> {
   // replaced only once the person has actually changed something.
   let changed = false
   const persist = async (): Promise<boolean> => {
-    if (failed === 'unreadable' || (failed === 'damaged' && !changed)) return false
+    if (failed === 'unreadable' || failed === 'newer' || (failed === 'damaged' && !changed)) return false
     if (timer !== undefined) clearTimeout(timer)
     timer = undefined
     const ok = await savePersisted(storage, store.getState().snapshot())

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createMemoryStorage } from '../lib/storage'
 import { bootStore } from './boot'
+import { parseBackup } from './backup'
 import { STORAGE_KEY, defaultPersisted } from './persistence'
 
 describe('bootStore', () => {
@@ -134,5 +135,35 @@ describe('bootStore tells the person when storage fails', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+// EVOLUTION-PLAN D6 (2026-11-24): data on this phone written by a NEWER app version. This version keeps only what it knows,
+// so its next save would quietly drop the rest. It is shown, and never written back.
+describe('data from a newer version of the app', () => {
+  const newer = { ...defaultPersisted(), schemaVersion: 99, history: [{ id: 'h1', expression: '1+1', result: '2', at: 1 }], futureThing: { keep: 'me' } }
+  it('loads, says so, and never writes', async () => {
+    vi.useFakeTimers()
+    try {
+      const raw = JSON.stringify(newer)
+      const storage = createMemoryStorage({ [STORAGE_KEY]: raw })
+      const set = vi.spyOn(storage, 'set')
+      const { store, persist } = await bootStore(storage)
+      expect(store.getState().storageProblem).toBe('newer')
+      expect(store.getState().history).toHaveLength(1)
+      store.getState().press('7')
+      await vi.advanceTimersByTimeAsync(400)
+      expect(await persist()).toBe(false)
+      expect(set).not.toHaveBeenCalled()
+      expect(storage.dump()[STORAGE_KEY]).toBe(raw)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  // Restoring a newer BACKUP stays allowed (a deliberate choice, QA-D2 / N-173: something beats nothing on an older app);
+  // whether to warn or refuse there is an owner decision (EVOLUTION-PLAN Q10).
+  it('a backup from a newer version still restores what this version understands', () => {
+    const r = parseBackup(JSON.stringify({ kind: 'vkcalc-backup', schemaVersion: 99, data: newer }))
+    expect(r.ok).toBe(true)
   })
 })

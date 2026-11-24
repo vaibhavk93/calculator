@@ -91,7 +91,7 @@ export type Overlay = 'none' | 'settings' | 'history'
  * `unreadable` storage threw on start, so nothing is written this session; `damaged` the saved text was not valid, the app started empty
  * and a copy was kept; `save-failed` the last write was refused (phone full). Set only by store/boot.ts. Never saved.
  */
-export type StorageProblem = 'unreadable' | 'damaged' | 'save-failed'
+export type StorageProblem = 'unreadable' | 'damaged' | 'save-failed' | 'newer'
 export type Panel = 'none' | 'more' | 'scientific'
 
 export interface Notice {

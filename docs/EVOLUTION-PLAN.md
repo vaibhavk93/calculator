@@ -49,7 +49,7 @@ overwritten until you change something (B-01, `src/store/boot.ts`). Migrations r
 | D3 | **The backup nudge and a tour sent people to "Settings > Your data", which does not exist** (it is "Backup and export") | `src/lib/backupNudge.ts:14,16`, `src/features/onboarding/tours.ts:74` | The nudge leads somewhere | Backups not made | S | **done** (this session) |
 | D4 | **No automatic backup, and Android's own backup is off** (`android:allowBackup="false"`). A lost or broken phone loses everything since your last manual export | `android/app/src/main/AndroidManifest.xml` | Nothing lost when the phone is | **High** for a daily-use money app | M | **needs owner** (new feature: a rolling local backup file, or opt-in Android backup) |
 | D5 | **Every change rewrites the whole data file.** At the 20,000-entry cap that is about 2.8 MB per edit through Android Preferences; never measured on the phone | `persistence.ts:700`; measured 2.82 MB / 5 ms parse on the Mac | Fast saves for years | Slow saves, more exposure to a write cut short | M–L (split keys; schema change) | **needs owner** (stored data shape) |
-| D6 | **Restoring a backup from a newer app version into an older one drops fields it does not know** on the next save | `persistence.ts:643` ("keep what we understand, and say it is current") | Safe downgrades | Low for one user; real once on Play | S (refuse, or keep unknown fields) | open |
+| D6 | **Restoring a backup from a newer app version into an older one drops fields it does not know** on the next save | `persistence.ts:643` ("keep what we understand, and say it is current") | Safe downgrades | Low for one user; real once on Play | S | **done for data on the phone**: data written by a newer version opens read-only with a banner and is never written back (boot test, fails without). **Restoring a newer backup** still restores what this version understands (a deliberate earlier choice, QA-D2 / N-173): Q10 |
 | D7 | At the 20,000-entry cap, adding simply fails ("You can keep up to 20000 entries.") | `store/app.ts:815` | No dead end in ~5 years | Low today | M | later |
 
 ## 3. Functionality and flows
@@ -239,7 +239,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 18 | V1 History one look **done**; V5 one-line titles; V6 tax answer first | — | part done |
 | 19 | E1 + E2 budget memo and windowing | — | open |
 | 20 | E4 woff2 only; E6 dead code | — | open |
-| 21 | D6 newer-schema data kept, not dropped | — | open |
+| 21 | D6 newer-schema data kept, not dropped | — | **done** (on the phone; restore = Q10) |
 | 22 | V2–V4, V7, I3–I5, A3–A4, F2 design polish batch | — | open |
 | 23 | E3 lazy loading; E5 shared primitives | — | open |
 | 24 | C9 remaining outside checks; C11 one vocabulary | — | ongoing |
@@ -259,4 +259,5 @@ Each with a recommendation. Kept current; answered ones move to SESSION-STATE.
 | Q6 | **vite 8 / vitest 5 upgrade** (E7) | Do it in its own session after the Play release | Dev-only advisories vs a day of upgrade churn |
 | Q7 | **Doc cleanup** (S4): move ~30 done plans and reports to `docs/history/` | Yes | Fewer wrong turns for every session vs a one-time move |
 | Q8 | **Worktree cleanup** (S6) | Remove all 10 (none has unmerged commits) after a glance at their 3–4 files each | — |
+| Q10 | **Restoring a backup made by a newer Calc** (D6) | Keep restoring it, but say first: "This backup is from a newer Calc; anything this version does not know is left out." | Refusing protects the unknown fields but leaves someone on an old app with nothing; silent partial restore (today) loses them without a word |
 | Q9 | **Widget / shortcuts / share-to-Calc** (N4) | Launcher shortcuts first (cheapest, "Add expense" one tap from the home screen) | New native work |

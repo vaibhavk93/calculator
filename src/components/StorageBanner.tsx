@@ -11,6 +11,7 @@ const TEXT = {
   unreadable: "Calc couldn't open your saved data, so it started empty. Your data has not been changed. Close Calc fully and open it again. Anything you add now won't be kept.",
   damaged: "Your saved data couldn't be read, so Calc started empty. A copy of it is kept on this phone. If you have a backup, restore it in Settings > Backup and export.",
   'save-failed': "Calc couldn't save your last change. The phone may be out of space. Free some space; Calc tries again with your next change.",
+  newer: "Your data was saved by a newer version of Calc, so this version only shows it: nothing you change now is kept. Update Calc to carry on.",
 } as const
 
 export function StorageBanner() {
