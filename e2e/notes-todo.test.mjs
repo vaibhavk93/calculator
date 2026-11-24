@@ -317,12 +317,15 @@ T('N38', 'POS', 'Sections: Pinned, Lists and Calculations separate', async () =>
   const { page: p } = await open(seed({ cards: [emi('a', 'Calc', { pinned: true }), tape('t', 'Trip', [{ label: 'x', value: '10' }]), emi('b', 'Calc2')] })); await notes(p)
   const t = await text(p, '.tools__list'); for (const h of ['Pinned', 'Lists', 'Calculations']) has(t, h)
 })
-T('N39', 'CORNER', 'Saving a calculation from Tools: new card with snack "Saved to Notes" and View link', async () => {
+T('N39', 'CORNER', 'Saving a calculation from Tools: snack "Saved to Notes" with Undo (View became Undo in 3d492dd); Undo moves the card to Trash', async () => {
   const { page: p } = await open(); await openEmi(p)
   await headerSave(p); await sheetSave(p)
-  const s = await snackText(p); has(s, 'Saved to Notes'); has(s, 'View')
-  await p.locator('.snack').getByRole('button', { name: 'View' }).click()
-  has(await text(p, '.tools__list'), 'Loan EMI')
+  const s = await snackText(p); has(s, 'Saved to Notes'); has(s, 'Undo')
+  if (/Undo\s*Undo/.test(s)) throw new Error(`the word Undo appears twice: "${s}"`)
+  await p.locator('.snack').getByRole('button', { name: 'Undo' }).click()
+  await p.waitForTimeout(400)
+  const live = await p.evaluate(() => (JSON.parse(localStorage.getItem('vkcalc.data') || '{}').cards || []).filter((c) => c.deletedAt === null).length)
+  eq(live, 0, 'live cards after Undo')
 })
 T('N40', 'UX', 'Save sheet closes with Escape and X; X is labelled', async () => {
   const { page: p } = await open(); await openEmi(p)
@@ -361,7 +364,10 @@ T('N42', 'RUNTIME', 'Reload keeps cards, tags, pinned, note, reminders', async (
 T('N43', 'UX', 'Tapping the Notes tab again closes an open card and clears search', async () => {
   const { page: p } = await open(seed({ cards: [emi('a')] })); await notes(p)
   await p.getByLabel('Search notes').fill('home'); await p.locator('.row__main').first().click()
-  await notes(p); eq(await p.locator('.screen').count(), 0, 'screen closed'); eq(await p.getByLabel('Search notes').inputValue(), '', 'search cleared')
+  await notes(p)
+  // Wait for the state, not a moment: the card's screen leaves after the tab tap is handled (triage 2026-11-24: counting at once was flaky).
+  await p.waitForFunction(() => document.querySelectorAll('.screen').length === 0, null, { timeout: 3000 }).catch(() => {})
+  eq(await p.locator('.screen').count(), 0, 'screen closed'); eq(await p.getByLabel('Search notes').inputValue(), '', 'search cleared')
 })
 T('N44', 'UX', 'Notes: Segmented switch Notes/To-do remembered after visiting another tab', async () => {
   const { page: p } = await open(); await notes(p); await modeTodo(p); await tab(p, 'Due'); await notes(p)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advance, addDaysAt, afterDaysLabel, cleanAfterDays, leadFields, leadLabel, leadsOf, addMonths, advanceTaxPack, atTime, nextOnDay, dueLabel, dueSoonTotal, groupReminders, parseTime, timeLabel } from './reminders'
+import { dueWords, advance, addDaysAt, afterDaysLabel, cleanAfterDays, leadFields, leadLabel, leadsOf, addMonths, advanceTaxPack, atTime, nextOnDay, dueLabel, dueSoonTotal, groupReminders, parseTime, timeLabel } from './reminders'
 import type { Reminder, SavedCard } from './memory'
 
 const at = (y: number, m: number, d: number, h = 9) => new Date(y, m - 1, d, h).getTime()
@@ -155,5 +155,17 @@ describe('repeat after completion and several lead times', () => {
   it('cleanAfterDays wants a whole number of days from 1 to 365', () => {
     expect(['30', ' 7 ', '365', '1'].map(cleanAfterDays)).toEqual([30, 7, 365, 1])
     expect(['0', '366', '', 'abc', '1.5', '-3', '1000'].map(cleanAfterDays)).toEqual([null, null, null, null, null, null, null])
+  })
+})
+
+describe('dueWords (a line with no "Due" heading)', () => {
+  const now = Date.UTC(2026, 10, 24, 6)
+  const D1 = 86_400_000
+  it('never says "Due 1 day overdue"', () => {
+    expect(dueWords(now - D1, now)).toBe('1 day overdue')
+    expect(dueWords(now - 3 * D1, now)).toBe('3 days overdue')
+    expect(dueWords(now, now)).toBe('Due today')
+    expect(dueWords(now + D1, now)).toBe('Due tomorrow')
+    expect(dueWords(now + 3 * D1, now)).toBe('Due in 3 days')
   })
 })

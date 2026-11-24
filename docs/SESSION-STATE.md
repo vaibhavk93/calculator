@@ -59,7 +59,13 @@ screenshots looked at (damaged 100%/200%, save-failed).
   smoke 82/82, layout-contract 240/240.
 - Triage folded into EVOLUTION-PLAN section 8 (T1, T5, T6 and the L-items).
 
-**Next:** ranks 6 (C3 capital gains exemption), 8 (C4 example flags), 9 (I1 snackbar), 14a (L2-L5, L7), 14b (harness).
+- Batch: L3 "Saved to Notes" + Undo (was "Saved. Undo Undo"); I2 `dueWords` (Notes list + notifications no longer say
+  "Due 1 day overdue"); L2 the add-expense sheet says which card was taken off when the mode changes (PM18 now a real
+  check); L4 a card from a calculator that no longer exists opens a plain screen instead of nothing (N36). N43 made to
+  wait for the state (it failed at HEAD without my changes too: timing, as the triage said). notes-todo 46/48 -> N45 only
+  (a test whose title and assert disagree) + N43 fixed. smoke 82/82.
+
+**Next:** ranks 6 (C3 capital gains exemption), 8 (C4 example flags), 9 (I1 snackbar), L7, L5, 14b (harness).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

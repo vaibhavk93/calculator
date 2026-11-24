@@ -69,7 +69,7 @@ calculator without retyping (`UseInSheet.tsx`).
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
 | I1 | **The backup nudge covers content and sheet buttons.** It is an 8-second snackbar above everything (z-index 40, over sheets at 31); at 200% font it is 3–4 lines and hides about a fifth of the screen, including a sheet's main button | screenshots `note-open-dark-360`, `settings-dark-360-200pct`, `tool-emi-dark-landscape`; `global.css:29-33,759` | Nothing important is ever covered | Missed taps, hidden answers | S | open |
-| I2 | "Due 1 day overdue" in the Notes list: "Due " is put in front of every label | `src/features/memory/SavedScreen.tsx:231,316` | Correct words | Looks broken | S | open |
+| I2 | "Due 1 day overdue" in the Notes list and in phone notifications ("due 1 day overdue") | `SavedScreen.tsx:231,316`, `notifications.ts:63` | Correct words | Looks broken | S | **done**: `dueWords()` in lib/reminders, tested |
 | I3 | The Settings page shows the backup nudge twice (in page and as a snackbar) | screenshot `settings-dark-360` | — | Noise | S | open |
 | I4 | "New here?" tour links are large underlined accent text, 2–4 lines at 200% | screenshots `due-dark-360-200pct`, `budget-dark-360` | Calm screens | Pushes content down | S | open |
 | I5 | The Notes tab has five rows of controls before the first note | screenshot `notes-dark-360` | Less to wade through | Mild | M | open |
@@ -136,9 +136,9 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 | # | Item | Evidence | Risk | Size | Status |
 |---|---|---|---|---|---|
 | L1 | **A tap right after typing was lost.** A field's hint closed on blur, so everything below jumped ~40 px between finger-down and finger-up (type a loan term, tap "Monthly": nothing). Behind T-031/032, two tools1 amortisation cases, likely several click timeouts | `tools.css:208`; `e2e/tap-after-typing.test.mjs` fails at 360/412/200% without the fix | **High**: one-thumb use silently ignored | S | **done** |
-| L2 | Switching a credit card to a debit card clears the card with no message (PM18, known B-22) | `budget.test.mjs` PM18 | Silent data change | S | open |
-| L3 | The save snack reads "Saved. Undo" and then shows an Undo button: "Saved. Undo Undo" on every save | `ToolScreen.tsx:804-809`; N39 | Looks broken | S | open |
-| L4 | A saved card whose calculator no longer exists does nothing when tapped (N36) | `SavedScreen.tsx` | Dead end | S | open |
+| L2 | Switching a credit card to a debit card clears the card with no message (PM18, known B-22). An unsaved form, so lower risk than first thought | `budget.test.mjs` PM18 | Confusing | S | **done**: "Tata Neo doesn't go with Debit card, so it was taken off." PM18 now a real check (fails without) |
+| L3 | The save snack reads "Saved. Undo" and then shows an Undo button: "Saved. Undo Undo" on every save | `ToolScreen.tsx:804-809`; N39 | Looks broken | S | **done**: "Saved to Notes" + Undo (Tools and History); N39 updated to the deliberate Undo and passes |
+| L4 | A saved card whose calculator no longer exists does nothing when tapped (N36) | `CardView.tsx:14` returned null | Dead end | S | **done**: a plain screen with Back, the saved result, and why it cannot reopen; N36 passes |
 | L5 | 200% font: Spending summary amounts and percents run off a 360 px screen (B-02) | `qa-budget-new` B-02 ×2 | Unreadable | S | open |
 | L6 | Number boxes: "0x10" and "1e1" accepted (B-23); a 1e30 distance shows "₹6.67E+30"; junk in loan-presets amount ignored silently | tools1, qa-tools T-200 | Wrong reading | S–M | open |
 | L7 | Save with the reminder date cleared does nothing and says nothing (B-18) | tools1 T1-SAVE-reminder-no-date | Silent failure | S | open |
@@ -227,9 +227,9 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 10 | A1 sticky result bar never covers the field being edited | — | open |
 | 11 | A2 picker clipped at 200% | — | open |
 | 12 | C6 + C5 periods and assumptions in result labels | — | open |
-| 13 | I2 "Due 1 day overdue" | — | open |
+| 13 | I2 "Due 1 day overdue" | — | **done** |
 | 14 | T1 triage | — | **done**; L1 lost tap **done** |
-| 14a | L2 card type switch, L3 snack wording, L4 dead card, L7 silent save, L5 200% summary | — | open |
+| 14a | L2, L3, L4 **done**; L7 silent save, L5 200% summary open | — | part done |
 | 14b | T5 harness bugs + T6 stale tests, so the suites mean something | — | open |
 | 14c | L6, L8, L9, L10, L11 | — | open |
 | 15 | S2 + S1 + S3 CLAUDE.md truthful, one start-here path | — | open |

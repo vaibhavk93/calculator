@@ -627,13 +627,13 @@ T('PM17', 'POS', 'switching Credit card (Tata Neo, RuPay) to UPI keeps the card'
   await S(page).locator('#exp-mode .chip', { hasText: /^UPI$/ }).click()
   has(await S(page).locator('button#exp-inst').innerText(), 'Tata Neo')
 })
-T('PM18', 'NEG', 'switching Credit card to Debit card clears the credit card silently [known B-22 (no message)]', async (c) => {
+T('PM18', 'NEG', 'switching Credit card to Debit card takes the credit card off and says so (B-22, fixed 2026-11-24)', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fillExpense(page, { mode: 'Credit card', inst: 'Tata Neo' })
   await S(page).locator('#exp-mode .chip', { hasText: /^Debit card$/ }).click()
   eq(await S(page).locator('#exp-inst .pill[aria-pressed="true"]').count(), 0, 'card should be cleared')
   const msg = await S(page).innerText()
-  bug('B-22', !/removed|cleared|no longer/i.test(msg), 'the card vanished with no words about it')
+  ok(/Tata Neo.*doesn't go with Debit card, so it was taken off/.test(msg), 'the sheet says which card was taken off and why')
 })
 T('PM19', 'UX', 'tapping the chosen mode again un-chooses it and clears the card', async (c) => {
   const { page } = await c.open({ budget: BASE() })

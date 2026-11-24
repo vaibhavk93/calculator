@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { shiftOutOfQuiet, type QuietHours } from './quietHours'
-import { atTime, dueLabel, leadsOf } from './reminders'
+import { atTime, dueWords, leadsOf } from './reminders'
 import type { Reminder, SavedCard } from './memory'
 
 const DAY = 86_400_000
@@ -60,7 +60,7 @@ export function planNotifications(reminders: Reminder[], cards: SavedCard[], now
         id: i === 0 ? numericId(r.id) : numericId(`${r.id}:${i}`),
         at,
         title: card.title,
-        body: [card.amount !== null ? money(card.amount, card.amountFmt) : '', `due ${dueLabel(dueAt, at).toLowerCase()}`].filter(Boolean).join(' · '),
+        body: [card.amount !== null ? money(card.amount, card.amountFmt) : '', dueWords(dueAt, at).toLowerCase()].filter(Boolean).join(' · '),
         reminderId: r.id,
       })
     }

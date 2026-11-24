@@ -114,6 +114,8 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   const [categoryId, setCategoryId] = useState<string | null>(start.categoryId)
   const [mode, setMode] = useState<PaymentModeId | null>(start.mode)
   const [instrumentId, setInstrumentId] = useState<string | null>(start.instrumentId)
+  /** Says why a chosen card vanished when the mode changed under it (B-22: it used to go with no word). */
+  const [dropped, setDropped] = useState<string | null>(null)
   const [note, setNote] = useState(start.note)
   const [settlement, setSettlement] = useState<Settlement | null>(start.settlement)
   const [refund, setRefund] = useState(start.refund)
@@ -187,7 +189,10 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   const chooseMode = (m: PaymentModeId) => {
     const next = mode === m ? null : m
     setMode(next)
+    const gone = instrumentId !== null && paymentError(budget, next, instrumentId) !== null ? budget.instruments.find((i) => i.id === instrumentId) : undefined
     if (instrumentId !== null && paymentError(budget, next, instrumentId) !== null) setInstrumentId(null)
+    const nextLabel = PAYMENT_MODES.find((x) => x.id === next)?.label
+    setDropped(gone && next !== null && nextLabel ? `${instrumentLabel(gone)} doesn't go with ${nextLabel}, so it was taken off.` : null)
     setPicked(true)
   }
   const chooseSettlement = (s: Settlement | null) => {
@@ -364,6 +369,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
                   <button key={m.id} type="button" className="chip pill" aria-pressed={mode === m.id} onClick={() => chooseMode(m.id)}>{m.label}</button>
                 ))}
               </div>
+              {dropped && instrumentId === null ? <p className="ffield__hint" role="status">{dropped}</p> : null}
             </div>
 
             {canRemember && (

@@ -118,6 +118,15 @@ export function dueLabel(dueAt: number, now: number): string {
   return days === -1 ? '1 day overdue' : `${-days} days overdue`
 }
 
+/**
+ * The due words for a line that has no "Due" heading of its own: "Due today", "Due in 3 days", "1 day overdue".
+ * Putting "Due " in front of `dueLabel` gave "Due 1 day overdue" (Notes list and phone notifications, until 2026-11-24).
+ */
+export function dueWords(dueAt: number, now: number): string {
+  const l = dueLabel(dueAt, now)
+  return l.endsWith('overdue') ? l : `Due ${l.toLowerCase()}`
+}
+
 // ------------------------------------------------------------------ time of day
 
 export const DEFAULT_REMINDER_TIME = '09:00'

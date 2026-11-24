@@ -144,7 +144,7 @@ export function HistoryRowSheet({ id, onClose }: { id: string; onClose: () => vo
         onClose={() => setReminding(false)}
         onSaved={(cardId) => {
           setReminding(false)
-          showLinkSnack('Saved. Undo', { label: 'Undo', run: () => deleteCard(cardId) })
+          showLinkSnack('Saved to Notes', { label: 'Undo', run: () => deleteCard(cardId) })
           onClose()
         }}
       />
