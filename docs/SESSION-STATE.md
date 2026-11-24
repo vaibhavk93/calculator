@@ -95,7 +95,10 @@ screenshots looked at (damaged 100%/200%, save-failed).
 - L7: Save with a reminder but no date now says "Pick a date, or turn the reminder off" (was: nothing). N45 test fixed to
   the app's real behaviour (search clears when you leave Notes). notes-todo 48/48, reminders-lists all pass, smoke 82/82.
 
-**Next:** L5 (200% spending summary), 12 (C5/C6 labels), 14b (harness), V1 history one look.
+- L5: Spending summary at 200% font: "₹9,99,99,999.99 100%" no longer runs off the screen (the % may drop a line; money
+  never breaks). qa-budget-new B-02 41/41. Screenshot sum200 looked at.
+
+**Next:** 12 (C5/C6 result labels), 14b (harness bugs + stale tests), V1 history one look, E1/E2 budget speed.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
