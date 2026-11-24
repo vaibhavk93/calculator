@@ -79,7 +79,10 @@ screenshots looked at (damaged 100%/200%, save-failed).
   gives their other income (new optional fields `cgOther`, `regime`, `age` on capital-gains; ids added, none changed).
   Blank = exactly the old answer. Engine tests + spec tests fail without it. Screenshots looked at (100%/200%).
 
-**Next:** ranks 10 (A1 sticky bar over the field), L7, L5, 12 (C5/C6 labels), 14b (harness), 15 (CLAUDE.md truth).
+- A1 answer bar: invisible (space kept, so nothing moves) while a text box in the form has focus. BAR01 fails without it.
+  answerbar 7/7, tool-hero 1105/1105, smoke 82/82.
+
+**Next:** L7, L5, A2 (picker clipped at 200%), 12 (C5/C6 labels), 14b (harness), 15 (CLAUDE.md truth).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

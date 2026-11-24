@@ -518,9 +518,11 @@ function Result({ out, mainRef, verified, rates, examples }: { out: Output; main
  * (found in the 2026-11-24 browser triage: type a term, tap "Monthly", nothing happens). Moving the open hint only when another
  * text field takes focus means a tap on anything else never moves the page under the finger.
  */
+const isTextBox = (t: EventTarget): boolean => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['radio', 'checkbox', 'button'].includes(t.type))
+
 function keepHintOpen(e: React.FocusEvent<HTMLFormElement>) {
   const t = e.target
-  if (!(t instanceof HTMLTextAreaElement) && !(t instanceof HTMLInputElement && !['radio', 'checkbox', 'button'].includes(t.type))) return
+  if (!isTextBox(t)) return
   const row = t.closest('.field-row')
   if (!row) return
   for (const r of e.currentTarget.querySelectorAll('.field-row[data-hint]')) if (r !== row) r.removeAttribute('data-hint')
@@ -555,6 +557,8 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
   const mainRef = useRef<HTMLDivElement>(null)
   // The floating answer bar shows only once the real answer has scrolled out of sight.
   const [mainSeen, setMainSeen] = useState(true)
+  /** A text box in the form has focus (the keyboard is up): the answer bar steps aside so it never sits on the box you are typing in. */
+  const [typing, setTyping] = useState(false)
   // Which way the bar's arrow points: the answer is usually above, but it is below while the form is long.
   const [mainAbove, setMainAbove] = useState(true)
   const showCard = useApp((s) => s.showCard)
@@ -736,7 +740,7 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
         <h2 className="sr-only" id="inputs-head">
           What you are working out
         </h2>
-        <form className="tool__form inputcard" aria-labelledby="inputs-head" onSubmit={(e) => e.preventDefault()} onFocus={keepHintOpen}>
+        <form className="tool__form inputcard" aria-labelledby="inputs-head" onSubmit={(e) => e.preventDefault()} onFocus={(e) => { keepHintOpen(e); setTyping(isTextBox(e.target)) }} onBlur={() => setTyping(false)}>
           <FieldList fields={visible} values={values} set={set} invalidIds={invalidIds} chips={chips} />
           {advanced.length > 0 && (
             <details className="more" open={moreOpen || advancedOpen(spec.fields, values)} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
@@ -792,7 +796,7 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
             over the Copy / Share row. Keeping its space always reserved is what stops that. */}
         <div className="answer-anchor">
           {ok && main && (
-            <button type="button" className={`answer${mainSeen ? ' answer--idle' : ''}`} aria-hidden={mainSeen || undefined} tabIndex={mainSeen ? -1 : undefined} aria-label={`${main.label}: ${rowText(main, opts)}. Show the result.`} onClick={() => mainRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>
+            <button type="button" className={`answer${mainSeen || typing ? ' answer--idle' : ''}`} aria-hidden={mainSeen || typing || undefined} tabIndex={mainSeen || typing ? -1 : undefined} aria-label={`${main.label}: ${rowText(main, opts)}. Show the result.`} onClick={() => mainRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>
               <span className="answer__label">{main.label}</span>
               <span className="answer__value">{rowText(main, opts)}</span>
               {/* Points at where the answer actually is, so the arrow never sends you the wrong way. */}

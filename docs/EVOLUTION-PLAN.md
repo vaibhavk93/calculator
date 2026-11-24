@@ -96,7 +96,7 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
-| A1 | **The sticky result bar covers the field being edited in landscape** | screenshot `tool-emi-dark-landscape` (bar over "Yearly interest rate") | Usable in landscape | Can't see what you type | S–M | open |
+| A1 | **The sticky result bar covers the field being edited in landscape** | screenshot `tool-emi-dark-landscape` (bar over "Yearly interest rate") | Usable in landscape | Can't see what you type | S–M | **done**: the bar steps aside (invisible, space kept) while a text box in the form has focus; BAR01-03 in `e2e/tap-after-typing.test.mjs` |
 | A2 | **At 200% font: picker value clipped** ("Review first" shows "first") | `settings-dark-360-200pct` | Readable | Wrong reading | S | open |
 | A3 | At 200% font: tab labels truncate ("Calc…") | all `*-360-200pct` | Readable tabs | Mild | S | open |
 | A4 | At 200% font: the scientific keypad runs off the screen | `scientific-dark-360-200pct` | Usable | Unreachable keys | M | open |
@@ -224,7 +224,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 7 | D3 nudge points at the real screen | — | **done** |
 | 8 | C4 example-value flag on every assumed default | — | **done** |
 | 9 | I1 snackbar never covers content or a sheet | — | **done** (the backup reminder; other snackbars are short Undo notices) |
-| 10 | A1 sticky result bar never covers the field being edited | — | open |
+| 10 | A1 sticky result bar never covers the field being edited | — | **done** |
 | 11 | A2 picker clipped at 200% | — | open |
 | 12 | C6 + C5 periods and assumptions in result labels | — | open |
 | 13 | I2 "Due 1 day overdue" | — | **done** |

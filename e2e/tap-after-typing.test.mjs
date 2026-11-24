@@ -45,6 +45,25 @@ try {
     check(o.errors.length === 0, `TAP03 no console errors ${o.errors.join('|')}`)
     await o.close()
   }
+  // The answer bar never sits on the box you are typing in (EVOLUTION-PLAN A1, seen in landscape on Loan EMI).
+  {
+    const o = await openApp(app, { width: 780, height: 360 })
+    const p = o.page
+    await openTool(p, 'Loan EMI')
+    const rate = p.locator('#f-rate')
+    await rate.scrollIntoViewIfNeeded()
+    await rate.click()
+    await p.waitForTimeout(200)
+    const bar = p.locator('.answer')
+    check((await bar.getAttribute('class'))?.includes('answer--idle') === true, 'BAR01 while typing, the answer bar is hidden')
+    const r = await rate.boundingBox(); const b = await bar.boundingBox()
+    await p.locator('.tool__form .field-label').first().click() // leave the box without typing
+    await p.evaluate(() => document.activeElement?.blur?.())
+    await p.waitForTimeout(200)
+    check(r !== null && b !== null, 'BAR02 both boxes measured')
+    check((await bar.getAttribute('class'))?.includes('answer--idle') === false, 'BAR03 after leaving the box, the bar is back (the answer is off screen in landscape)')
+    await o.close()
+  }
 } finally {
   await app.stop()
 }
