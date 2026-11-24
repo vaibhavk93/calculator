@@ -15,7 +15,17 @@ added). Build clean. `smoke.mjs` 82/82, twice. Browser screenshots of the restor
 spills, Replace everything gets its own full row) and at 200% font (buttons grow to 56px, none spill); the History clear
 confirm checked in the smoke shots. Preview server stopped.
 
-**On the phone:** installed on Calc QA 20:36 (owner: "yes, install it on the phone"), build `085cb65`; the phone's APK hash matches the built file, the data file is in place. Not looked at on the phone yet.
+**On the phone:** installed on Calc QA 20:36 (owner: "yes, install it on the phone"), build `085cb65`; the phone's APK hash matches the built file, the data file is in place.
+
+**Checked on the phone** (owner: "check it on the phone"), Calc QA via DevTools + the real picker:
+- Export hint reads "Budget, notes, reminders, history and settings in one file" (two lines).
+- Restore confirm: Cancel (102px) and "Back up this phone first" (218px) share a row, Replace everything has its own full
+  row (328px); all 48px tall, no label spills its border.
+- Replace everything → "Restored 1 calculation, 0 notes and lists, 0 reminders and 3 budget entries."
+- Stored data after restore is identical to the backup file. (Before it, only `input`, the line on the calculator display,
+  differed; the restore reset that and nothing else.)
+- The picker opened straight in Download → Calc this time: Android remembers the last folder, so find 5 of Round 35
+  (opens on an empty "Recent") only bites the first restore.
 
 ## Round 35 (2026-11-24): export and restore proved on the phone, through the real file picker
 
