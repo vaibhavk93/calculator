@@ -101,7 +101,11 @@ screenshots looked at (damaged 100%/200%, save-failed).
 - C6: tax results say "a year" (income tax both regimes, in-hand salary's tax line, 44ADA in plain words). C5 left:
   the C4 note covers it, and the headlines are golden-pinned by label for old saved cards.
 
-**Next:** 14b (harness bugs + stale tests), V1 history one look, E1/E2 budget speed, C7/C8 plurals and error labels.
+- C8: a missing box is always named by its on-screen label (`errorText`, one place for every calculator). C7: durations
+  and counts use the shared helpers ("20 years 5 months", "1 day"). tools1 date cases updated (one pinned "1 days").
+  T1-DATE-age-leap-birthday fails before and after (pre-existing, triage UNSURE). smoke 82/82.
+
+**Next:** 14b (harness bugs + stale tests), V1 history one look, E1/E2 budget speed, E4/E6 fonts and dead code.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

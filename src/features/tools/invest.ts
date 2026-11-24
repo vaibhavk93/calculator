@@ -1,6 +1,6 @@
 import { D, type Dec } from '../../engine/decimal'
 import { formatDecimal, plural } from '../../lib/format'
-import { toWholeMonths, toYears, unitText, type TimeUnit } from '../../engine/duration'
+import { toWholeMonths, toYears, unitText, yearsMonthsText, type TimeUnit } from '../../engine/duration'
 import { annualInvestment, cagr, effectiveYield, epf, fd, goalSipMonths, growCorpus, lumpsumRows, ppf, rd, sip, sipMonths, swp, xirr, type YearRow } from '../../engine/investments/invest'
 import { EXAMPLE, OFFICIAL_TO, PPF, RATES_AS_OF } from '../../engine/investments/rates'
 import { junkOptional, need, parseNum, unitOf, type Field, type Output, type ToolSpec } from '../../lib/tool'
@@ -306,7 +306,7 @@ const swpSpec: ToolSpec = {
     return {
       rows: [
         { label: 'Months it lasts', value: new D(out.months), fmt: 'int', timeUnit: 'months', main: true },
-        { label: 'In years and months', value: `${Math.floor(out.months / 12)} years ${out.months % 12} months`, fmt: 'text' },
+        { label: 'In years and months', value: yearsMonthsText(out.months), fmt: 'text' },
         { label: 'Runs out around', value: end.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }), fmt: 'text' },
         { label: 'Total withdrawn', value: out.totalWithdrawn, fmt: 'money' },
         ...startRow,

@@ -874,7 +874,7 @@ def('T1-MATH-date-diff', 'POS', 'Date calculator: 1 Jan to 2 Nov 2026 is 305 day
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('date'))
     const days = Math.round((Date.UTC(2026, 10, 2) - Date.UTC(2026, 0, 1)) / 86400000)
-    fail(near(num(await rowVal(s, 'Days apart')), days, 0, 'days'), (await rowVal(s, 'Weeks and days')) !== `${Math.floor(days / 7)} weeks, ${days % 7} days` ? `weeks ${await rowVal(s, 'Weeks and days')}` : '', (await rowVal(s, 'Years, months, days')) !== '0 years, 10 months, 1 days' ? `ymd ${await rowVal(s, 'Years, months, days')}` : '')
+    fail(near(num(await rowVal(s, 'Days apart')), days, 0, 'days'), (await rowVal(s, 'Weeks and days')) !== `${(((n, w) => `${n} ${n === 1 ? w : w + 's'}`)(Math.floor(days / 7), 'week'))}, ${(((n, w) => `${n} ${n === 1 ? w : w + 's'}`)(days % 7, 'day'))}` ? `weeks ${await rowVal(s, 'Weeks and days')}` : '', (await rowVal(s, 'Years, months, days')) !== '0 years, 10 months, 1 day' ? `ymd ${await rowVal(s, 'Years, months, days')}` : '')
   }),
 )
 def('T1-MATH-body', 'POS', 'BMI and calories: BMI 24.2, BMR 1,618, TDEE 2,224 for 170 cm, 70 kg, 30, male, light', () =>
@@ -1182,7 +1182,7 @@ def('T1-DATE-age-leap-birthday', 'CORNER', 'Date calculator, age: born 29 Feb 20
   return (async () => {
     const a = await run(Date.UTC(2026, 1, 28, 6))
     const b = await run(Date.UTC(2026, 2, 1, 6))
-    fail(a.age !== '25 years, 11 months, 30 days' && !/^25 years, 11 months/.test(a.age) ? `28 Feb: ${a.age}` : '', !/^26 years, 0 months, (0|1) days/.test(b.age) ? `1 Mar: ${b.age}` : '', num(a.next).lte(0) || num(b.next).lte(0) ? `next birthday ${a.next}/${b.next}` : '')
+    fail(a.age !== '25 years, 11 months, 30 days' && !/^25 years, 11 months/.test(a.age) ? `28 Feb: ${a.age}` : '', !/^26 years, 0 months, (0 days|1 day)$/.test(b.age) ? `1 Mar: ${b.age}` : '', num(a.next).lte(0) || num(b.next).lte(0) ? `next birthday ${a.next}/${b.next}` : '')
   })()
 })
 def('T1-DATE-ovulation-edges', 'CORNER', 'Ovulation: cycles 21 and 45 work; 20, 46 and 28.5 give an error naming the cycle', () =>

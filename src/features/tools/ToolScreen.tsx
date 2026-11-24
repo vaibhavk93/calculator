@@ -8,6 +8,7 @@ import { magnitudeWords, type NumberSystem } from '../../lib/format'
 import { moduleOn } from '../../lib/modules'
 import {
   defaultValues,
+  errorText,
   exampleNote,
   isError,
   labelOf,
@@ -666,7 +667,7 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
   const chips = spec.category === 'loans' || spec.category === 'invest'
   const visible = spec.fields.filter((f) => !f.advanced)
   const advanced = spec.fields.filter((f) => f.advanced && (!f.visibleIf || f.visibleIf(values)))
-  const error = isError(computed) ? computed.error : null
+  const error = isError(computed) ? errorText(spec, values, computed) : null
   const invalidIds = useMemo(() => invalidFieldIds(spec, values, error), [spec, values, error])
 
   const opts = { system, decimals }
@@ -727,7 +728,7 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
             <button
               type="button"
               className="link-btn"
-              onClick={() => (ok ? setSaving(true) : toast(isError(computed) ? `${computed.error}. Then you can save it.` : 'Fill in the form first'))}
+              onClick={() => (ok ? setSaving(true) : toast(error ? `${error}. Then you can save it.` : 'Fill in the form first'))}
             >
               {saved ? 'Update' : 'Save'}
             </button>

@@ -141,7 +141,8 @@ export interface RatesStamp {
 }
 
 /** An error may name the field id it is about (`field`); the screen then marks exactly that input. Without it the screen works it out. */
-export type Computed = Output | { error: string; field?: string }
+/** `missing`: a required box is empty or not a number (from `need`); the screen names it by its visible label (errorText). */
+export type Computed = Output | { error: string; field?: string; missing?: true }
 
 export interface ToolSpec {
   id: string
@@ -194,17 +195,27 @@ export function junkOptional(values: Values, fields: { id: string; label: string
 export function need(
   values: Values,
   fields: { id: string; label: string }[],
-): { ok: true; n: Record<string, Dec> } | { ok: false; error: string; field: string } {
+): { ok: true; n: Record<string, Dec> } | { ok: false; error: string; field: string; missing: true } {
   const n: Record<string, Dec> = {}
   for (const f of fields) {
     const v = parseNum(values[f.id])
-    if (v === null) return { ok: false, error: `Enter ${f.label.toLowerCase()}`, field: f.id }
+    if (v === null) return { ok: false, error: `Enter ${f.label.toLowerCase()}`, field: f.id, missing: true }
     n[f.id] = v
   }
   return { ok: true, n }
 }
 
-export const isError = (c: Computed): c is { error: string; field?: string } => 'error' in c
+export const isError = (c: Computed): c is { error: string; field?: string; missing?: true } => 'error' in c
+
+/**
+ * The words for an error. A missing box is named by the label the person SEES (labelOf, which follows the mode), not by the
+ * label the compute code passed to `need` ("Enter investment amount" under a box called "Monthly investment", EVOLUTION-PLAN C8).
+ */
+export function errorText(spec: ToolSpec, v: Values, c: { error: string; field?: string; missing?: true }): string {
+  if (!c.missing || !c.field) return c.error
+  const f = spec.fields.find((x) => x.id === c.field)
+  return f ? `Enter ${labelOf(f, v).toLowerCase()}` : c.error
+}
 
 /** The starting values of a spec: every field's default. */
 export function defaultValues(spec: ToolSpec): Values {
