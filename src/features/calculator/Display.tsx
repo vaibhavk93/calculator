@@ -97,7 +97,9 @@ export function Display({ view, fresh, onCopy }: DisplayProps) {
   const toRaw = (pos: number | null) => caretMap(text, raw)[pos ?? text.length] ?? raw.length
   const onSelect = () => {
     const el = exprRef.current
-    if (!el || input.fresh || document.activeElement !== el) return
+    // While a lone number hides the line (showLine false), the box is EMPTY: a cursor it reports is position 0 of nothing,
+    // not "before the first digit". Taking it as such put the next key in front: select all, type 12, got 21 (2026-11-24).
+    if (!el || input.fresh || !showLine || document.activeElement !== el) return
     setSelection(toRaw(el.selectionStart), toRaw(el.selectionEnd))
   }
   // After "=": tapping the expression above the answer brings it back to edit.

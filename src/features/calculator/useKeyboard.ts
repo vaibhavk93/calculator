@@ -49,6 +49,15 @@ export function useKeyboard(getCopyText: () => string | null, isShowing: (s: App
         store.getState().undoInput()
         return
       }
+      // Select all = the whole expression, in the store, so the next key replaces it. Left to the browser it selected the
+      // box's text, which is EMPTY while a lone number hides the line: "12", select all, "7" gave "127" (2026-11-24).
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+        const s = store.getState()
+        if (s.input.fresh || s.input.expr === '') return
+        e.preventDefault()
+        s.setSelection(0, s.input.expr.length)
+        return
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return
 
       // Enter on a button the user tabbed to is that button's own click. (A button that was only
