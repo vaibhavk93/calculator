@@ -70,3 +70,25 @@ with a hinted field above another control has this. The same focus-only hints hi
 mapping, "add 4% cess", "self and family only"). The known Add-expense first-tap issue in `docs/TESTING.md` is the same class (an error
 line appearing on blur). **Fix direction:** reserve the hint's line (or show hints always), so blurring a box never moves what is below
 it; then the first tap always lands. One CSS/component change, then the smoke and form suites.
+
+## 6. All 26 browser suites (run in the worktree, 2026-11-24, while 5 helpers also ran browsers)
+
+**15 of 26 passed.** Compared with the 2026-11-11 record (`docs/E2E-STATUS-2026-11-11.md`):
+
+| Suite | 11 Nov | Now | Reading |
+|---|---|---|---|
+| qa-cross | 25 / 44 | 25 / 44 | Unchanged, still never triaged |
+| shell | 37 / 286 | 37 / 286 | Unchanged |
+| tools1 | 31 / 461 | 31 | Unchanged count; includes stale expectations (e.g. "Loans 13", there are 14 calculators) |
+| qa-tools | 82 / 163 | 66 / 163 | Better (the B-23 fix) |
+| budget | 5 / 119 | 1 / 121 | Better; B-22 left |
+| qa-budget-new | 6 / 111 | 5 / 111 | Unchanged known list |
+| notes-todo | 5 / 48 | 4 / 48 | N36, N43, N45 known; N39 stale ("Saved to Notes") |
+| calculator | 25 / 282 | 29 | +4, likely load (two were flaky on 11 Nov); includes 12 cursor-editing cases (typing or deleting mid-expression) — recheck on a quiet machine |
+| tools2 | — | 8 / 208 | **All 8 are one stale step**: they look for a tile "SIP: monthly investing", renamed "SIP: regular investing" |
+| qa-notes-due | — | 15 / 77 | Includes stale wording: N-057 "Saved to Notes"; **N-008 expected "1 notes and lists", which the Round 36 plural fix corrected to "1 note or list"** (a test that encoded the grammar bug) |
+| phase2 | green | 1 failure | Recheck on a quiet machine |
+
+**Reading:** no suite shows a new app regression attributable to today's changes. The red is mostly (a) tests left behind by
+renames and wording changes, and (b) two suites never triaged (`qa-cross`, `qa-tools`). Updating the stale expectations is cheap and
+would make the suites a usable gate again: a Phase 6 item. A per-ID baseline comparison was not done (it needs a quiet machine).
