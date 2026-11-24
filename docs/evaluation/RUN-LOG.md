@@ -11,8 +11,8 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
 | Phase | State | Output |
 |---|---|---|
 | 1. First principles | Done | `FIRST-PRINCIPLES.md`: must / should / must never, 10 hypotheses (H1–H10) |
-| 2. Simulated users | **Running** (4 of 5 done; memory-layer helper hit the usage limit at ~22:00 with no cards written, resumed after the reset) | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, then `USE-CASES.md` |
-| 3. Does everything work | Not started | `COVERAGE-MATRIX.md` |
+| 2. Simulated users | **Done**: 66 jobs, 50% solved, 36% workaround, 9% wrong, 5% impossible | `PERSONAS-AND-JOBS.md`, `ASSUMPTIONS-AUDIT.md`, `cards/*.md`, **`USE-CASES.md`** (summary, top 10, hypotheses, heuristics, 10 questions for the owner) |
+| 3. Does everything work | **In progress**: property tests, pre-filled values audit, lost first tap done; all 26 e2e suites running in the background | `COVERAGE-MATRIX.md` |
 | 4. Speed and smoothness | Not started | `PERFORMANCE.md` (phone part needs the owner) |
 | 5. Evolution | Not started | `FEATURE-EVOLUTION.md` |
 | 6. Build and report | Not started | `PLAN.md` |
