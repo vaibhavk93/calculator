@@ -378,10 +378,12 @@ T('N44', 'UX', 'Notes: Segmented switch Notes/To-do remembered after visiting an
   const { page: p } = await open(); await notes(p); await modeTodo(p); await tab(p, 'Due'); await notes(p)
   eq(await p.getByRole('radio', { name: /^To-do/ }).getAttribute('aria-checked'), 'true', 'To-do still selected')
 })
-T('N45', 'UX', 'Search text typed in Notes is lost when you leave the tab (note the behaviour)', async () => {
+// Decided 2026-11-24 (EVOLUTION-PLAN T6): leaving Notes starts it fresh, like tapping a tab you are on (N43). The old
+// assertion said "kept" under a title that said "lost"; the app has always cleared it, and every list shows again.
+T('N45', 'UX', 'Search text typed in Notes is cleared when you leave the tab and come back (the full list shows again)', async () => {
   const { page: p } = await open(seed({ cards: [emi('a')] })); await notes(p)
   await p.getByLabel('Search notes').fill('home'); await tab(p, 'Due'); await notes(p)
-  eq(await p.getByLabel('Search notes').inputValue(), 'home', 'search text kept across tabs')
+  eq(await p.getByLabel('Search notes').inputValue(), '', 'search cleared after leaving the tab')
 })
 
 // ================================================================== RUN

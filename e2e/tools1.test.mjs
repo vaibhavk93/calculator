@@ -1688,8 +1688,10 @@ def('T1-SAVE-reminder-no-date', 'NEG', 'Reminder with the date cleared: Save say
     await page.locator('.sheet .sheet__foot button.btn--primary').click()
     const open = await page.locator('.sheet').count()
     const err = await page.locator('.sheet .ffield__error, .sheet [role=alert]').count()
-    const snack = await page.locator('.snack').count()
-    fail(open && !err && !snack ? 'known B-18, confirmed: nothing happens and nothing is said' : '')
+    // B-18 fixed 2026-11-24: the sheet stays open and says what is missing.
+    fail(!open ? 'the sheet closed without a date' : !err ? 'nothing is said' : '')
+    const msg = await page.locator('.sheet .ffield__error, .sheet [role=alert]').first().innerText()
+    fail(/Pick a date, or turn the reminder off/.test(msg) ? '' : `unexpected words: ${msg}`)
   }),
 )
 def('T1-SAVE-sheet-close', 'UX', 'Save sheet closes with X, Escape and a tap outside; title is filled in; footer button is named Save', () =>

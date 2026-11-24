@@ -92,7 +92,10 @@ screenshots looked at (damaged 100%/200%, save-failed).
   APK offline (`./gradlew :app:assembleQa --offline`, JDK 21 from ~/.local/jdks): aapt reports versionCode 100,
   versionName 0.1.0-P1. Not installed on the phone (needs the owner). Code 100 > the phone's 1, so updates still work.
 
-**Next:** L7, L5, 12 (C5/C6 labels), 14b (harness).
+- L7: Save with a reminder but no date now says "Pick a date, or turn the reminder off" (was: nothing). N45 test fixed to
+  the app's real behaviour (search clears when you leave Notes). notes-todo 48/48, reminders-lists all pass, smoke 82/82.
+
+**Next:** L5 (200% spending summary), 12 (C5/C6 labels), 14b (harness), V1 history one look.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

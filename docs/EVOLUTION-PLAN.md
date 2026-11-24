@@ -141,7 +141,7 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 | L4 | A saved card whose calculator no longer exists does nothing when tapped (N36) | `CardView.tsx:14` returned null | Dead end | S | **done**: a plain screen with Back, the saved result, and why it cannot reopen; N36 passes |
 | L5 | 200% font: Spending summary amounts and percents run off a 360 px screen (B-02) | `qa-budget-new` B-02 ×2 | Unreadable | S | open |
 | L6 | Number boxes: "0x10" and "1e1" accepted (B-23); a 1e30 distance shows "₹6.67E+30"; junk in loan-presets amount ignored silently | tools1, qa-tools T-200 | Wrong reading | S–M | open |
-| L7 | Save with the reminder date cleared does nothing and says nothing (B-18) | tools1 T1-SAVE-reminder-no-date | Silent failure | S | open |
+| L7 | Save with the reminder date cleared does nothing and says nothing (B-18) | tools1 T1-SAVE-reminder-no-date | Silent failure | S | **done**: "Pick a date, or turn the reminder off" under the date (FormField); T1-SAVE-reminder-no-date now a real check, fails without |
 | L8 | Calculator: a pasted date "12/05/2026" becomes a division; a pasted number glues onto typed digits (B-20); x² undo leaves "9^"; 1/10^120 says "Too large to show" (B-24) | calculator suite | Wrong number | M | open |
 | L9 | Loan compare: help text says "compounded monthly" but the figure shown is the effective yearly rate (8.87% vs nominal 8.53%); the cheapest pick is right either way | `loans.ts:473-490` | Confusing label on a money figure | S | open |
 | L10 | Calculate has no `<h1>` (screen readers' heading jump) | QX-A05, shell Y-HEAD-calc | Accessibility | S | open |
@@ -229,7 +229,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 12 | C6 + C5 periods and assumptions in result labels | — | open |
 | 13 | I2 "Due 1 day overdue" | — | **done** |
 | 14 | T1 triage | — | **done**; L1 lost tap **done** |
-| 14a | L2, L3, L4 **done**; L7 silent save, L5 200% summary open | — | part done |
+| 14a | L2, L3, L4, L7 **done**; L5 200% summary open | — | part done |
 | 14b | T5 harness bugs + T6 stale tests, so the suites mean something | — | open |
 | 14c | L6, L8, L9, L10, L11 | — | open |
 | 15 | S2 + S1 + S3 CLAUDE.md truthful, one start-here path | — | **done** (S3 counts in other docs: open) |
