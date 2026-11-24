@@ -4,6 +4,9 @@ import { FormField } from '../../components/FormField'
 import { Icon, type IconName } from '../../components/Icon'
 import { Sheet } from '../../components/Sheet'
 import { useApp } from '../../components/StoreProvider'
+import { ToListSheet } from '../memory/ToListSheet'
+import { SaveSheet } from '../memory/SaveSheet'
+import type { CardDraft } from '../../store/app'
 import { formatExpression, formatPlain } from '../../lib/format'
 import { historyShareText } from '../../lib/historyText'
 import { shareText } from '../../lib/share'
@@ -35,11 +38,15 @@ export function HistoryRowSheet({ id, onClose }: { id: string; onClose: () => vo
   const setHistoryLocked = useApp((s) => s.setHistoryLocked)
   const deleteHistory = useApp((s) => s.deleteHistory)
   const showNotice = useApp((s) => s.showNotice)
+  const showLinkSnack = useApp((s) => s.showLinkSnack)
+  const deleteCard = useApp((s) => s.deleteCard)
   const { copy, sheet: copySheet } = useCopyAs()
 
   const [mode, setMode] = useState<Mode>('menu')
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [listing, setListing] = useState(false)
+  const [reminding, setReminding] = useState(false)
 
   if (!entry) return null
   const fmt = { system, decimals }
@@ -65,6 +72,18 @@ export function HistoryRowSheet({ id, onClose }: { id: string; onClose: () => vo
     if (r === 'copied') showNotice('Copied')
     else if (r === 'failed') showNotice("Couldn't share", 'error')
     if (r !== 'cancelled') onClose()
+  }
+  // A history row is a bare expression and answer, not a tool: saved as a note (kind 'text') carries that
+  // answer and a reminder, same as any other note, without pretending it came from a calculator.
+  const remindDraft: CardDraft = {
+    title: entry.memo || expression,
+    kind: 'text',
+    toolId: null,
+    inputs: null,
+    summary: historyShareText(entry, fmt),
+    amount: entry.result,
+    amountFmt: 'number',
+    lines: [],
   }
 
   if (mode !== 'menu') {
@@ -114,8 +133,23 @@ export function HistoryRowSheet({ id, onClose }: { id: string; onClose: () => vo
     )
   }
 
-  // "Copy as" takes the menu's place instead of stacking on it.
+  // "Copy as", "To list" and "Remind me" each take the menu's place instead of stacking on it.
   if (copySheet) return <>{copySheet}</>
+  if (listing) return <ToListSheet value={entry.result} onClose={() => setListing(false)} onDone={() => { setListing(false); onClose() }} />
+  if (reminding) {
+    return (
+      <SaveSheet
+        draft={remindDraft}
+        suggest="none"
+        onClose={() => setReminding(false)}
+        onSaved={(cardId) => {
+          setReminding(false)
+          showLinkSnack('Saved. Undo', { label: 'Undo', run: () => deleteCard(cardId) })
+          onClose()
+        }}
+      />
+    )
+  }
 
   return (
     <>
@@ -145,6 +179,8 @@ export function HistoryRowSheet({ id, onClose }: { id: string; onClose: () => vo
           />
           <Item icon="share" label="Share" onClick={() => void share()} />
           <Item icon="copy" label="Copy" hint="Expression and answer" onClick={() => void copy(historyShareText(entry, fmt), `${entry.expression} = ${entry.result}`)} />
+          <Item icon="list" label="To list" onClick={() => setListing(true)} />
+          <Item icon="due" label="Remind me" onClick={() => setReminding(true)} />
           <Item
             icon="trash"
             label="Delete"

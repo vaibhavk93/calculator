@@ -4,7 +4,7 @@ import { ScreenHeader } from '../../components/ScreenHeader'
 import { useBackHandler } from '../../components/useBackHandler'
 import type { Key } from '../../engine'
 import { haptic } from '../../lib/device'
-import { useBackspace, useCalcCore } from './CalcParts'
+import { PasteSheet, UtilRow, useBackspace, useCalcCore } from './CalcParts'
 import { Display } from './Display'
 import { Keypad, pressHandlers } from './Keypad'
 import { useKeyboard } from './useKeyboard'
@@ -63,6 +63,8 @@ export function ScientificScreen({ onBack }: { onBack: () => void }) {
         onCopy={() => void core.doCopy()}
       />
 
+      <UtilRow onPaste={() => void core.doPaste()} onCopy={() => void core.doCopy()} />
+
       <div className="sci" role="group" aria-label="Functions and memory">
         {FNS.map((k) => (
           <button key={k.label} type="button" className="key key--op key--fn" aria-label={k.name} {...act(() => k.keys.forEach((key) => press(key)))}>
@@ -96,6 +98,7 @@ export function ScientificScreen({ onBack }: { onBack: () => void }) {
 
       <Keypad />
       {core.copySheet}
+      {core.pasteOpen && <PasteSheet onClose={core.closePaste} />}
     </div>
   )
 }

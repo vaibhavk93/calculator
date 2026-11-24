@@ -801,7 +801,12 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
           }}
           onSaved={(id) => {
             setSavedId(id)
-            showLinkSnack(saved ? 'Updated in Notes' : 'Saved to Notes', { label: 'View', run: () => setTab('saved') })
+            // A fresh save offers Undo (moves the new card to Trash, same as any other delete); updating an
+            // existing card keeps "View", since Undo there would have nothing sensible to put back.
+            showLinkSnack(
+              saved ? 'Updated in Notes' : 'Saved. Undo',
+              saved ? { label: 'View', run: () => setTab('saved') } : { label: 'Undo', run: () => deleteCard(id) },
+            )
           }}
         />
       )}

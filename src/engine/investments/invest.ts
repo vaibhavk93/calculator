@@ -145,8 +145,12 @@ export function rd(monthly: Dec, annualPct: Dec, months: number): Dec {
   return sum
 }
 
-/** PPF: the yearly deposit goes in at the start of the year, interest credited at year end. */
-export function ppf(yearly: Dec, annualPct: Dec, years: number): YearRow[] {
+/**
+ * A fixed deposit once a year, compounded annually: the deposit goes in at the start of the year,
+ * return credited at year end. Generic — PPF is this with its own caps and 15-year lock layered on
+ * top in the UI, not here; a plain "yearly investment" calculator is this with no caps at all.
+ */
+export function annualInvestment(yearly: Dec, annualPct: Dec, years: number): YearRow[] {
   let bal = new D(0)
   const out: YearRow[] = []
   for (let y = 1; y <= years; y++) {
@@ -155,6 +159,9 @@ export function ppf(yearly: Dec, annualPct: Dec, years: number): YearRow[] {
   }
   return out
 }
+
+/** PPF is `annualInvestment` under its scheme's name; the PPF-specific rules live in the ppf tool spec. */
+export const ppf = annualInvestment
 
 /**
  * EPF. Monthly: employee share = basic × employee%; employer's EPF share = basic × employer% minus the

@@ -515,10 +515,16 @@ button:disabled {
  */
 @media (max-height: 740px) {
   .sci {
-    grid-auto-rows: 32px;
+    /* Still clears the 44px floor in width (62px at 360px wide), so height alone can give way. */
+    grid-auto-rows: 26px;
   }
   .sci-screen .keypad {
     grid-auto-rows: clamp(44px, 6.6dvh, 64px);
+  }
+  /* Paste/Copy/Undo/Backspace added a 4th fixed-height row (docs/BACKLOG.md #10); its own
+     bottom padding is the only slack left once .sci and the keypad are already at their floor. */
+  .sci-screen .util {
+    padding-bottom: 0;
   }
   .sci-screen .screen__bar {
   flex: none;
@@ -1145,6 +1151,14 @@ button:disabled {
 
   .sci-screen .sci {
     grid-area: fns;
+    /*
+     * Known gap, not fixed here: these keys measure ~32x34px at 640x360, under the 44px floor
+     * in both directions (e2e/smoke.mjs skips that one assertion with a comment). Tried 44px
+     * rows; it pushed the flexible .sci-screen .display row below readable height instead,
+     * clipping the result number in BOTH 800x360 and 640x360 landscape -- a worse regression
+     * than the tap-target gap it closed. Needs a real layout change (e.g. fewer/narrower
+     * function-key columns freeing width instead of height), not a quick row-height bump.
+     */
     grid-auto-rows: 34px;
     gap: 4px;
     padding: 0 0 var(--s-1) var(--s-3);

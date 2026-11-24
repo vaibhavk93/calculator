@@ -265,13 +265,15 @@ function CardTile({ card, due, found, onOpen, onPin }: { card: SavedCard; due: n
           <span className="item-card__lines">
             {card.lines.slice(0, PREVIEW_LINES).map((l) => (
               <span key={l.id} className={l.done || l.skip ? 'item-card__line item-card__line--done' : 'item-card__line'}>
-                {card.checklist && (
-                  <span className={l.done ? 'item-card__box item-card__box--on' : 'item-card__box'} aria-hidden="true">
-                    {l.done && <Icon name="check" size={14} />}
-                  </span>
-                )}
-                {card.checklist && <span className="sr-only">{LINE_STATE_WORD[lineState(l)]}: </span>}
-                <span className="item-card__linelabel">{l.label || 'Line'}</span>
+                <span className="item-card__linemain">
+                  {card.checklist && (
+                    <span className={l.done ? 'item-card__box item-card__box--on' : 'item-card__box'} aria-hidden="true">
+                      {l.done && <Icon name="check" size={14} />}
+                    </span>
+                  )}
+                  {card.checklist && <span className="sr-only">{LINE_STATE_WORD[lineState(l)]}: </span>}
+                  <span className="item-card__linelabel">{l.label || 'Line'}</span>
+                </span>
                 <span className="item-card__lineval">{money(l.value)}</span>
               </span>
             ))}

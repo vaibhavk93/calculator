@@ -1,7 +1,7 @@
 import { D, type Dec } from '../../engine/decimal'
 import { formatDecimal } from '../../lib/format'
 import { toWholeMonths, toYears, unitText, type TimeUnit } from '../../engine/duration'
-import { cagr, effectiveYield, epf, fd, goalSipMonths, growCorpus, lumpsumRows, ppf, rd, sip, sipMonths, swp, xirr, type YearRow } from '../../engine/investments/invest'
+import { annualInvestment, cagr, effectiveYield, epf, fd, goalSipMonths, growCorpus, lumpsumRows, ppf, rd, sip, sipMonths, swp, xirr, type YearRow } from '../../engine/investments/invest'
 import { EXAMPLE, PPF, RATES_AS_OF } from '../../engine/investments/rates'
 import { junkOptional, need, parseNum, unitOf, type Field, type Output, type ToolSpec } from '../../lib/tool'
 
@@ -88,19 +88,44 @@ const monthRows = (rows: ReturnType<typeof sipMonths>): GrowRow[] =>
   })
 
 const SIP_NOTE = 'Assumes each payment goes in at the start of the month and grows at return ÷ 12 each month, the usual convention for Indian SIP calculators. Returns are not guaranteed.'
+const YEARLY_SIP_NOTE = 'Assumes each deposit goes in at the start of the year and earns the full yearly return. Returns are not guaranteed.'
+
+const SIP_BASE_FIELDS = [num('monthly', 'Monthly investment', '5000', 'rupee'), num('rate', RETURN, '12', 'percent'), num('years', 'Number of years', '10', 'years', WHOLE_MONTHS_HINT, undefined, undefined, YM)]
 
 const sipSpec: ToolSpec = {
   id: 'sip',
-  title: 'SIP: monthly investing',
-  blurb: 'What your monthly SIP grows to',
+  title: 'SIP: regular investing',
+  blurb: 'What a monthly or yearly SIP grows to',
   category: 'invest',
-  keywords: ['mutual fund', 'systematic investment plan', 'monthly investment', 'corpus'],
-  fields: [num('monthly', 'Monthly investment', '5000', 'rupee'), num('rate', RETURN, '12', 'percent'), num('years', 'Number of years', '10', 'years', WHOLE_MONTHS_HINT, undefined, undefined, YM)],
+  keywords: ['mutual fund', 'systematic investment plan', 'monthly investment', 'yearly investment', 'annual sip', 'corpus'],
+  fields: [
+    { id: 'freq', label: 'How often', kind: 'select', default: 'monthly', options: [{ value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }] },
+    { ...SIP_BASE_FIELDS[0]!, labelFor: (v) => (v.freq === 'yearly' ? 'Yearly investment' : 'Monthly investment') },
+    SIP_BASE_FIELDS[1]!,
+    SIP_BASE_FIELDS[2]!,
+  ],
   compute: (v) => {
-    const r = need(v, [{ id: 'monthly', label: 'Monthly amount' }, { id: 'rate', label: 'Expected return' }, { id: 'years', label: 'Years' }])
+    const r = need(v, [{ id: 'monthly', label: 'Investment amount' }, { id: 'rate', label: 'Expected return' }, { id: 'years', label: 'Years' }])
     if (!r.ok) return r
     if (rateBad(r.n.rate!)) return { error: RETURN_ERR, field: 'rate' }
     if (negative(r.n)) return { error: 'Use positive numbers' }
+    if (v.freq === 'yearly') {
+      const unit = unitOf(YEARS_YM, v)
+      const years = unit === 'months' ? r.n.years!.div(12) : r.n.years!
+      if (!years.isInteger() || years.lt(1)) return { error: 'Yearly investing needs a whole number of years, 1 or more', field: 'years' }
+      const rows = annualInvestment(r.n.monthly!, r.n.rate!, years.toNumber())
+      const last = rows[rows.length - 1]!
+      return {
+        rows: [
+          { label: 'Value at the end', value: last.value, fmt: 'money', main: true },
+          { label: 'Total invested', value: last.invested, fmt: 'money' },
+          { label: 'Gains', value: last.value.minus(last.invested), fmt: 'money' },
+        ],
+        ...growth(rows.map(yearRow)),
+        formula: ['Each year: balance = (balance + deposit) × (1 + return ÷ 100)', `(balance + ${s(r.n.monthly!)}) × (1 + ${s(r.n.rate!)} ÷ 100), ${years.toNumber()} times`],
+        note: YEARLY_SIP_NOTE,
+      }
+    }
     const months = wholeMonths(r.n.years!, unitOf(YEARS_YM, v))
     if (months === null) return { error: WHOLE_MONTHS_ERR, field: 'years' }
     const rows = sipMonths(r.n.monthly!, r.n.rate!, months)
@@ -124,7 +149,7 @@ const stepUpSpec: ToolSpec = {
   blurb: 'A SIP that rises every year',
   category: 'invest',
   keywords: ['top-up sip', 'increasing sip', 'annual increase'],
-  fields: [...sipSpec.fields, num('step', 'Yearly increase', '10', 'percent')],
+  fields: [...SIP_BASE_FIELDS, num('step', 'Yearly increase', '10', 'percent')],
   compute: (v) => {
     const r = need(v, [{ id: 'monthly', label: 'Monthly amount' }, { id: 'rate', label: 'Expected return' }, { id: 'years', label: 'Years' }, { id: 'step', label: 'Yearly raise' }])
     if (!r.ok) return r

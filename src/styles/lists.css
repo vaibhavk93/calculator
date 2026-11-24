@@ -237,11 +237,16 @@
   gap: var(--s-1);
 }
 
+/* A line's label and amount sit on one line while they fit; a long label wraps and the amount
+   drops to its own line below it instead of floating beside the middle of a wrapped label
+   (BACKLOG #14). Same shape as .budget__row in budget.css. */
 .item-card__line,
 .item-card__total {
   display: flex;
-  align-items: center;
-  gap: var(--s-2);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-2);
   font-size: 0.9375rem;
 }
 
@@ -250,14 +255,29 @@
   text-decoration: line-through;
 }
 
+/* The tick (if any) and the label move together, so a long label wraps on its own and the tick never
+   ends up stranded on a line by itself (BACKLOG #14). */
+.item-card__linemain {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.item-card__linemain > .item-card__box {
+  align-self: center;
+}
+
 .item-card__linelabel {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .item-card__lineval {
   flex: none;
+  margin-left: auto;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
