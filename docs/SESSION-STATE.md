@@ -54,7 +54,12 @@ screenshots looked at (damaged 100%/200%, save-failed).
   smoke 82/82, screenshots due-dark/light-360.
 - Test triage report (qa-verifier) folded into EVOLUTION-PLAN section 8 (next step).
 
-**Next:** EVOLUTION-PLAN rank 4+: the lost tap after typing (new, from triage), then C3, C4, I1...
+- L1 lost tap after typing: the last-typed field's hint now stays open until another text field is focused
+  (`keepHintOpen` in ToolScreen, `[data-hint]` in tools.css). `e2e/tap-after-typing.test.mjs` fails without it at all 3 sizes.
+  smoke 82/82, layout-contract 240/240.
+- Triage folded into EVOLUTION-PLAN section 8 (T1, T5, T6 and the L-items).
+
+**Next:** ranks 6 (C3 capital gains exemption), 8 (C4 example flags), 9 (I1 snackbar), 14a (L2-L5, L7), 14b (harness).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

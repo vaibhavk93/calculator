@@ -205,7 +205,9 @@
   display: none;
 }
 
-/* Hints show only while you are in the field, or when it is the one that needs fixing. */
+/* Hints show for the field you typed in last (data-hint, set by ToolScreen keepHintOpen; it does NOT close on blur, so a tap
+   below never shifts the page), or when it is the one that needs fixing. */
+.tool__form .field-row[data-hint] .field-hint,
 .tool__form .field-row:focus-within .field-hint,
 .tool__form .field-row[data-invalid] .field-hint {
   display: block;

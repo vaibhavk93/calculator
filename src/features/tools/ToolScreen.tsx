@@ -512,6 +512,21 @@ function Result({ out, mainRef, verified, rates, examples }: { out: Output; main
  */
 
 /** Puts one value into one box of a calculator before it opens ("Use in another tool"). Every other box stays as it was. */
+/**
+ * The hint under a field opens when you type in it and STAYS open until you type in another field. It used to close on blur,
+ * so a tap on a radio or chip just below shifted everything up ~40px between finger-down and finger-up and the tap was lost
+ * (found in the 2026-11-24 browser triage: type a term, tap "Monthly", nothing happens). Moving the open hint only when another
+ * text field takes focus means a tap on anything else never moves the page under the finger.
+ */
+function keepHintOpen(e: React.FocusEvent<HTMLFormElement>) {
+  const t = e.target
+  if (!(t instanceof HTMLTextAreaElement) && !(t instanceof HTMLInputElement && !['radio', 'checkbox', 'button'].includes(t.type))) return
+  const row = t.closest('.field-row')
+  if (!row) return
+  for (const r of e.currentTarget.querySelectorAll('.field-row[data-hint]')) if (r !== row) r.removeAttribute('data-hint')
+  row.setAttribute('data-hint', '')
+}
+
 export function prefillDraft(store: AppStore, spec: ToolSpec, fieldId: string, value: string, unit?: TimeUnit) {
   const target = spec.fields.find((f) => f.id === fieldId)
   // A duration goes in with its unit, but only into a box that has the switch; a one-unit box needs no key.
@@ -721,7 +736,7 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
         <h2 className="sr-only" id="inputs-head">
           What you are working out
         </h2>
-        <form className="tool__form inputcard" aria-labelledby="inputs-head" onSubmit={(e) => e.preventDefault()}>
+        <form className="tool__form inputcard" aria-labelledby="inputs-head" onSubmit={(e) => e.preventDefault()} onFocus={keepHintOpen}>
           <FieldList fields={visible} values={values} set={set} invalidIds={invalidIds} chips={chips} />
           {advanced.length > 0 && (
             <details className="more" open={moreOpen || advancedOpen(spec.fields, values)} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
