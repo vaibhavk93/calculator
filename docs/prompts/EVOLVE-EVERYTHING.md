@@ -1,6 +1,7 @@
 # Prompt: evolve Calc in every direction
 
-Written 2026-11-24. Paste everything under "The prompt" as the **first message of a new Claude Code session** in this repository.
+Written 2026-11-24 for **Claude Opus 5.5**. Before you paste, set the model and effort in the new session: `/model opus` (Opus 5.5)
+and `/effort high`. Then paste everything under "The prompt" as the **first message of a new Claude Code session** in this repository.
 
 **How this differs from `FABLE-5-2-IMPROVE.md`.** That prompt fixes what exists: honest checks, right numbers, screens up to the
 calculator page, a readable docs map. This one asks where the whole app should go next, in every area (functionality, front end,
@@ -66,6 +67,11 @@ say so once, in its own short section, and move on.
 
 ### How to work
 
+**Work across several sessions, not one.** This is more than one session can hold. Part 1 is one session and ends with the plan
+committed. Each later session starts by reading the top of `docs/SESSION-STATE.md` and `docs/EVOLUTION-PLAN.md`, takes the next
+items in ranked order, and ends with both files updated. When the conversation is summarized mid-session, re-read those two files
+before you continue: they are the record, your memory of the earlier conversation is not.
+
 **Part 1: audit, then a ranked plan.** Write `docs/EVOLUTION-PLAN.md`: one table per area above, each item with its evidence, the
 value to me, the risk of leaving it, the size, and whether it needs my decision. End with one ranked list across all areas. Keep it
 honest: an area that is in good shape gets one line saying so.
@@ -125,6 +131,15 @@ if something is not yet verified, say so explicitly. Never judge a command by a 
 pins the expected value from an outside source. A fix is proved when the test fails without it (remove the fix, watch it fail, put it
 back). For larger changes, ask a fresh-context reviewer (the `qa-verifier` agent, or a new subagent) to check them.
 
+# Subagents
+You are the expensive model here; use the cheaper ones for volume. `.claude/agents/` has `spec-reviewer`, `ui-builder` and
+`qa-verifier` (Sonnet) and `engine-builder` (Opus). Delegate the reading-heavy, independent parts of the audit: one screen's screenshots
+against the design system, one group of calculators' labels and hints, a test suite's failures sorted into "app bug", "stale test" and
+"flaky". Keep for yourself what `docs/MODEL-GUIDE.md` keeps for Opus: the engine's maths, tax rules, schema and architecture decisions,
+Android and signing, and the final ranking. Each subagent starts with no context: brief it with the goal, the files, the rules above that
+apply, and exactly what to return. Check what it returns before you act on it; it reports mistakes as confidently as findings. Work on
+something else while it runs. `docs/PARALLEL-WORK.md` explains how to avoid collisions.
+
 # Communicating clearly
 Write for an intelligent but low-context reader who has not seen your tool calls or the files you opened. Put the key points first. Use
 plain words and short, full sentences, one idea each, active voice, the same word for the same thing. Do not use a term you made up
@@ -139,8 +154,11 @@ your recommendation. Then what you found but did not fix, ranked by risk, and th
 
 ## Notes for the owner (not part of the prompt)
 
-- **Model and effort.** This is a long, whole-app session: use the most capable model you have, at `high` effort. See
-  `docs/MODEL-GUIDE.md` for the split on routine work.
+- **Model and effort.** Written for Opus 5.5 at `high`. Try `xhigh` only for the tax and engine audit, and only if `high` misses things.
+  The prompt sends the reading-heavy audit work to the Sonnet agents in `.claude/agents/` to keep the cost down.
+- **One session will not finish this.** Part 1 (the plan) is a session of its own. Start each later session with: "Continue the
+  evolution plan: read the top of `docs/SESSION-STATE.md` and `docs/EVOLUTION-PLAN.md`, then take the next items." The approvals and
+  rules above are not repeated in that line, so paste the whole prompt again if the new session should have them.
 - **Expect Part 1 to take a while** and to produce mostly reading and screenshots. That is the point: the plan is only as good as the
   look behind it. If you only want the plan, stop it after `docs/EVOLUTION-PLAN.md` exists.
 - **Answer approvals with the action** ("yes, build the widget"), not "go". Approvals are applied literally.
