@@ -1,5 +1,44 @@
 # Session state: resume here
 
+## Round 31 (2026-11-24): P1 money. One bug was real and worse than described; the other was never a bug
+
+**Owner's prompt:** "Yes, start P1".
+
+| Item | Outcome |
+|---|---|
+| **B-23, negative amounts saving as positive** | **Real, and bigger than the ticket.** Fixed, `001f4c9` |
+| **ST12, bill-payment delete not restoring the card's Owes** | **Never a bug.** The test could not pass as written. Split into three, `6223d91` |
+
+**B-23 was never a validation bug.** `validateAmount` has always refused "-5", "1e3" and "abc". The *input
+boxes* rewrote the text before the validator saw it: both `cleanMoney` (budget) and `rawNumber` (calculators)
+stripped every character that was not a digit or a dot, so "-500" arrived as a perfectly valid 500 and "1e5"
+as 15. Both are formatting-only now — rupee sign, spaces, grouping commas, a second dot — and everything else
+survives into the value, where the existing validator refuses it by its existing message.
+
+**Two things the fix turned up that the ticket did not mention:**
+1. **The calculators had it too, and worse.** A pasted "1.5e6" became 1.56 in a loan box — off by a factor of
+   a million. `parseNum` is decimal.js and reads exponents correctly, so that input now works instead of being
+   mangled.
+2. **It was holding part of `qa-tools` red.** Full before-and-after runs on this machine: 83 failures at HEAD,
+   67 after. Exactly 16 fixed, none added. Fourteen are "junk in a box must give an error that marks the box"
+   — they could never pass while the box quietly cleaned the junk away first.
+
+**ST12: read the helper before believing the failure.** `toCards` → `openMore` waits for the snackbar to
+clear (it covers the More row); the snack lives 8 s; the next line reached back for its Undo. It failed every
+run, which is why it looked like a steady bug rather than a flake. Driven by hand: delete moves Tata Neo from
+Owes ₹3,700 to ₹5,700, Undo moves it back. Now ST12 / ST12b / ST12c, one reachable check each.
+
+**⚠ Remember:** a known-failure list entry is a claim, not a finding. Two of the four P1 money items turned out
+to be one real bug and one broken test. Reproduce before planning the fix.
+
+**Verified:** check 3842 passed / 16 skipped (was 3828), build clean, `smoke.mjs` 82/82, budget suite 120/121
+(the one left is B-22, unrelated: switching Credit card to Debit card clears the card silently), qa-tools
+67 failures against 83 at HEAD with no new ones.
+
+**Still open in P1:** the 22 of 34 calculators graded C/D against an outside source, and the rates expiring
+31 December 2026. Nothing pushed; nothing installed on the phone.
+
+
 ## Round 30 (2026-11-24): the suite had been red for eleven days, and the reason was a lost `chmod +x`
 
 **Owner's prompts:** "Check what you were doing and help you understand what we should do next", then "Yes, fix and commit".
