@@ -39,8 +39,16 @@ Due total. Every subagent claim used in the plan was checked against a file, a s
   `engine/tax/primarySources.test.ts` (19 tests citing Gazette pages, written by the engine-builder agent).
 - D3 backup nudge and Budget tour pointed at "Settings > Your data", which does not exist; now "Backup and export".
 
-**Open in this round:** at 200% font the StorageBanner pushes the calculator keypad under the tab bar (SB07 fails):
-fixing the display/keypad flex. Then smoke, commit the banner.
+- Calculator layout: the display may now shrink (never grow) and the keypad keeps its rows' minimum; when even that does
+  not fit (200% font + banner) the calculator scrolls instead of drawing keys under the tab bar. Normal screens are
+  pixel-identical before and after (14 calculator shots compared with `cmp`; only the nudge text differs).
+
+**Verified:** `npm run check` green; `smoke.mjs` 82/82; `layout-contract calculate` 24/24; `storage-banner` all pass;
+screenshots looked at (damaged 100%/200%, save-failed).
+
+**Commits:** `04bb5e1` plan, `b2582c6` tax rounding, `b317f64` nudge text, then the storage banner.
+
+**Next:** EVOLUTION-PLAN rank 3 (C2 Due total), then 6, 8, 9...
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

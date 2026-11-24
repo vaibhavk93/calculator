@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { StorageBanner } from './components/StorageBanner'
 import { SnackBar } from './components/SnackBar'
 import { useApp, useAppStore } from './components/StoreProvider'
 import { TabBar } from './components/TabBar'
@@ -199,6 +200,7 @@ export function App() {
 
   return (
     <div className="app">
+      <StorageBanner />
       <ErrorBoundary resetKey={tab} onHome={() => { store.getState().setOverlay('none'); store.getState().setTab('calculate') }}>
         <main className="app__body" {...behind}>
           {tab === 'calculate' && <CalculatorScreen />}

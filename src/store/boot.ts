@@ -23,6 +23,8 @@ const SAVE_DELAY_MS = 250
 export async function bootStore(storage: KeyValueStorage): Promise<Booted> {
   const { data: initial, failed } = await loadChecked(storage)
   const store = createAppStore(initial)
+  // Never silent: a load that went wrong is shown until it is dealt with (components/StorageBanner).
+  if (failed !== 'none') store.setState({ storageProblem: failed })
   // The store emptied old Trash as it started. Save that now, or storage (and the next backup) keeps the purged items until
   // something else changes. Never after a failed load: that rule below protects the real data.
   const s0 = store.getState()
@@ -40,7 +42,13 @@ export async function bootStore(storage: KeyValueStorage): Promise<Booted> {
     if (failed === 'unreadable' || (failed === 'damaged' && !changed)) return false
     if (timer !== undefined) clearTimeout(timer)
     timer = undefined
-    return savePersisted(storage, store.getState().snapshot())
+    const ok = await savePersisted(storage, store.getState().snapshot())
+    // A refused write is shown, and the notice goes as soon as a later write succeeds. After a damaged load, the first good write
+    // means the person's new data is safe, but the damaged copy is still worth knowing about, so that notice stays until dismissed.
+    const problem = store.getState().storageProblem
+    if (!ok && problem !== 'save-failed') store.setState({ storageProblem: 'save-failed' })
+    else if (ok && problem === 'save-failed') store.setState({ storageProblem: null })
+    return ok
   }
   const flush = async () => void (await persist())
 

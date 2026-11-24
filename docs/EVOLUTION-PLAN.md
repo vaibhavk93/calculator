@@ -197,7 +197,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 
 | Rank | Item | Owner? | Status |
 |---|---|---|---|
-| 1 | D1 + D2 storage failures shown | — | **done** |
+| 1 | D1 + D2 storage failures shown (browser writes no longer fall back to memory silently) | — | **done** |
 | 2 | C1 advance tax rounding (r.269(c)) | — | **done** |
 | 3 | C2 Due total counts only payments | — | open |
 | 4 | N1 / R1 release signing key | needs owner | — |
