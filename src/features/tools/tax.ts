@@ -5,7 +5,7 @@ import { capitalGains, type Asset } from '../../engine/tax/capitalGains'
 import { gratuity } from '../../engine/tax/gratuity'
 import { harvestLtcg, type Holding } from '../../engine/tax/harvest'
 import { hraExemption } from '../../engine/tax/hra'
-import { compareRegimes, inHandSalary, presumptive, type Regime, type TaxResult } from '../../engine/tax/incomeTax'
+import { basicExemption, compareRegimes, inHandSalary, presumptive, type Regime, type TaxResult } from '../../engine/tax/incomeTax'
 import { RATES_AS_OF, RULES_FY2026_27 as R, taxNote, type AgeBand } from '../../engine/tax/rules.FY2026-27'
 import { yearsMonthsText } from '../../engine/duration'
 import { junkOptional, need, parseNum, type Field, type ResultRow, type ResultTable, type ToolSpec, type Values } from '../../lib/tool'
@@ -251,6 +251,10 @@ const cgSpec: ToolSpec = {
     money('expenses', 'Selling costs', '', 'Brokerage, agent fees and similar.', true),
     { id: 'slab', label: 'Your tax slab', kind: 'select', default: '30', options: slabOptions, hint: 'Used where the gain is taxed at slab rates.', advanced: true },
     { ...money('used', 'LTCG exemption already used', '', 'The ₹1,25,000 limit covers all equity sales this year.', true), visibleIf: (v) => v.asset === 'equity' } as Field,
+    // EVOLUTION-PLAN C3: low other income means part of the basic exemption limit is unused and comes off the gain.
+    money('cgOther', 'Your other taxable income this year', '', 'Salary and other income after deductions. Leave blank if it is above the basic limit (₹4 lakh in the new regime). Residents only.', true),
+    { ...regimeField, advanced: true, visibleIf: (v) => String(v.cgOther ?? '').trim() !== '' } as Field,
+    { ...ageField, visibleIf: (v) => String(v.cgOther ?? '').trim() !== '' && v.regime === 'old' } as Field,
   ],
   compute: (v) => {
     const r = need(v, [
@@ -258,7 +262,7 @@ const cgSpec: ToolSpec = {
       { id: 'sell', label: 'Sale price' },
     ])
     if (!r.ok) return r
-    const junkIds = v.asset === 'equity' ? ['expenses', 'used'] : ['expenses']
+    const junkIds = v.asset === 'equity' ? ['expenses', 'used', 'cgOther'] : ['expenses', 'cgOther']
     const junk = junkOptional(v, cgSpec.fields.filter((f) => junkIds.includes(f.id)))
     if (junk) return junk
     const out = capitalGains(
@@ -271,6 +275,9 @@ const cgSpec: ToolSpec = {
         expenses: opt(v, 'expenses'),
         slabPct: new D(String(v.slab)),
         exemptionUsed: v.asset === 'equity' ? opt(v, 'used') : ZERO,
+        ...(String(v.cgOther ?? '').trim() !== ''
+          ? { otherIncome: opt(v, 'cgOther'), basicExemption: basicExemption((v.regime as Regime) ?? 'new', (v.age as AgeBand) ?? 'below60', R) }
+          : {}),
       },
       R,
     )
@@ -280,6 +287,7 @@ const cgSpec: ToolSpec = {
       { label: 'Tax on this gain, with cess', value: out.total, fmt: 'money', main: true },
       { label: 'Holding type', value: `${term} (held ${out.monthsHeld === 1 ? '1 month' : `${out.monthsHeld} months`}${out.monthsHeld >= 12 ? `, ${yearsMonthsText(out.monthsHeld)}` : ''})` },
       { label: out.gain.isNegative() ? 'Loss' : 'Gain', value: out.gain.abs(), fmt: 'money' },
+      ...(out.shortfallUsed.gt(0) ? [{ label: 'Unused basic limit taken off the gain', value: out.shortfallUsed, fmt: 'money' } as ResultRow] : []),
       { label: 'Taxable gain', value: out.taxableGain, fmt: 'money' },
       { label: out.rateKind === 'slab' ? 'Rate (your slab)' : 'Rate', value: out.ratePct, fmt: 'percent' },
     ]

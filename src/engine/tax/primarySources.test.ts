@@ -188,3 +188,41 @@ describe('ACT s.58(2) Table Sl.3 (old 44ADA), text matched', () => {
     expect(low.actualNeedsAudit).toBe(false) // claims 3,00,000: not above the Rs 4,00,000 nil slab
   })
 })
+
+// ACT s.196(2), s.197(2), s.198(3) (EVOLUTION-PLAN C3, 2026-11-24): for a resident whose total income less these gains is
+// below the basic exemption limit, the gain is reduced by the shortfall. Before this, a student or retiree with Rs 3 lakh of
+// short-term equity gains and no other income was shown Rs 62,400 of tax; the law gives 0. Numbers hand-worked from the rule.
+describe('capital gains: the unused basic exemption comes off the gain', () => {
+  const cg = (o: Partial<Parameters<typeof capitalGains>[0]>) => {
+    const r = capitalGains({ asset: 'equity', buyDate: '2026-04-10', sellDate: '2026-09-10', buyPrice: d(500000), sellPrice: d(800000), expenses: d(0), slabPct: d(30), exemptionUsed: d(0), ...o })
+    if ('error' in r) throw new Error(r.error)
+    return r
+  }
+  it('STCG 3,00,000, no other income, new-regime limit 4,00,000: no tax', () => {
+    const r = cg({ otherIncome: d(0), basicExemption: d(400000) })
+    expect(r.taxableGain.toFixed()).toBe('0')
+    expect(r.total.toFixed()).toBe('0')
+    expect(r.shortfallUsed.toFixed()).toBe('300000')
+  })
+  it('STCG 3,00,000, other income 2,00,000: 1,00,000 taxable at 20% = 20,000 + cess 800', () => {
+    const r = cg({ otherIncome: d(200000), basicExemption: d(400000) })
+    expect(r.taxableGain.toFixed()).toBe('100000')
+    expect(r.total.toFixed()).toBe('20800')
+  })
+  it('LTCG equity 6,00,000, other income 1,00,000: 6L - 3L unused - 1.25L = 1.75L at 12.5% = 21,875', () => {
+    const r = cg({ buyDate: '2024-01-10', sellPrice: d(1100000), otherIncome: d(100000), basicExemption: d(400000) })
+    expect(r.term).toBe('long')
+    expect(r.taxableGain.toFixed()).toBe('175000')
+    expect(r.tax.toFixed()).toBe('21875')
+  })
+  it('other income above the limit, or not given: exactly as before', () => {
+    expect(cg({ otherIncome: d(900000), basicExemption: d(400000) }).total.toFixed()).toBe('62400')
+    expect(cg({}).total.toFixed()).toBe('62400')
+    expect(cg({}).shortfallUsed.toFixed()).toBe('0')
+  })
+  it('property with indexation: both methods are reduced, the lower tax still wins', () => {
+    const r = cg({ asset: 'property', buyDate: '2024-06-01', sellDate: '2026-06-02', buyPrice: d(3630000), sellPrice: d(4000000), otherIncome: d(0), basicExemption: d(300000) })
+    expect(r.indexed!.gain.toFixed()).toBe('0') // 1,60,000 indexed gain, all inside the 3,00,000 unused limit
+    expect(r.tax.toFixed()).toBe('0')
+  })
+})

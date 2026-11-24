@@ -75,7 +75,11 @@ screenshots looked at (damaged 100%/200%, save-failed).
   above to your own." (or "under More options" only when they all are there). rates.test.ts pins the list (fails without);
   phase3 and qa-tools T-114 updated (EMI now has an example field; T-114 uses Percentage as the no-example tool).
 
-**Next:** ranks 6 (C3 capital gains exemption), L7, L5, 12 (C5/C6 labels), 14b (harness), 15 (CLAUDE.md truth).
+- C3 capital gains: the unused basic exemption (Act 2025 s.196(2), 197(2), 198(3)) now comes off the gain when the person
+  gives their other income (new optional fields `cgOther`, `regime`, `age` on capital-gains; ids added, none changed).
+  Blank = exactly the old answer. Engine tests + spec tests fail without it. Screenshots looked at (100%/200%).
+
+**Next:** ranks 10 (A1 sticky bar over the field), L7, L5, 12 (C5/C6 labels), 14b (harness), 15 (CLAUDE.md truth).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
