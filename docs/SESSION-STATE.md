@@ -1,5 +1,41 @@
 # Session state: resume here
 
+## Round 32 (2026-11-24): the build is on the phone, and the real app can no longer be updated from this Mac
+
+**Owner's prompts:** "Phone build", "wireless debugging activated", "install it once the build finishes".
+
+**Calc QA is running today's build on the OnePlus and B-23 is fixed on a real keyboard.** Full write-up:
+`docs/PHONE-TEST-2026-11-24.md`. Typing `-500` keeps the minus, shows the hint, refuses the save and puts focus
+back; `1e5` likewise; `500` saves. Before the fix the first two saved silently as ₹500 and ₹15.
+
+**The machine had no toolchain.** No Java, no Android SDK, no adb, no Zscaler trust list — `~/.local` had been
+recreated that morning. All reinstalled per `docs/BUILD-ANDROID.md` section 1 (Temurin 21.0.13.1, platform 36,
+build-tools 36.0.0, platform-tools 37.0.3). First Gradle build 4m 18s.
+
+**⚠ The finding that matters: the debug signing key is gone.** `~/.android/debug.keystore` was recreated by
+today's build. Both apps on the phone are signed by the OLD key (`signatures:[19b4b24a]`, the same for both), so:
+
+- **Calc QA** failed with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`; uninstalled and installed fresh (its data was
+  copied off first and pushed back, see below).
+- **The real Calc cannot be updated from this Mac at all, by any future build.** The only routes are recovering
+  the original keystore or uninstalling, which destroys the real budget data unless it is carried across by hand.
+
+**Decided with the owner: leave the real Calc alone** until the back-up-and-restore round trip is proved on QA.
+That is P2 item 6 in `docs/E2E-STATUS-2026-11-11.md`, open precisely because that round trip was never tested.
+It has stopped being a nice-to-have: it is now the gate on the owner's real app ever getting a fix again.
+
+**A route that works, proved today.** Both builds are `DEBUGGABLE`, so `run-as` reads and writes their own data
+without root. QA's 11,734-byte `CapacitorStorage.xml` was copied off, the app reinstalled, the file pushed back
+before first launch, and everything came through — "7 to review", ₹1,090 spent, both entries, nothing reset.
+Commands in `docs/PHONE-TEST-2026-11-24.md` section 2.
+
+**⚠ Remember:** a debug keystore is not a throwaway. It is the only thing that lets a debug-signed app on a phone
+be updated. If this Mac is ever rebuilt again, copy `~/.android/debug.keystore` off it first.
+
+**Left as found:** the ₹500 test entry was deleted (budget back to ₹1,090, 2 entries). Port forward removed.
+Wireless debugging is still on on the phone and this Mac is paired with it — turn it off when done.
+
+
 ## Round 31 (2026-11-24): P1 money. One bug was real and worse than described; the other was never a bug
 
 **Owner's prompt:** "Yes, start P1".

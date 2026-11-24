@@ -13,7 +13,7 @@ The long-term plans live in `docs/THE-PLAN.md` (everything) and `docs/SMS-INBOX-
 | **App** | Calc: a personal Android calculator + budget + notes + reminders app (React, TypeScript, Vite, Capacitor). One user, the owner |
 | **Repo / branch** | `github.com/vaibhavk93/calculator`, branch `dev` (about 200 commits). Local folder: `~/Desktop/Personal/Cowork/Calculator` |
 | **Pushed to GitHub** | The local remote-tracking ref says `origin/dev` is at `2ed0cf0` (2026-11-12 14:21), so everything up to there is pushed; **2 commits are local only** as of 2026-11-24 (`9bf2220`, `3d492dd`), plus the docs commit after them. Nothing is pushed until the owner says so |
-| **On the owner's phone** | Build installed 11:44 (SMS capture, Inbox, modes, learning). OnePlus CPH2573, Android 16, installed over Wi-Fi debugging |
+| **On the owner's phone** | **Calc QA**: today's build (`6c36060`), installed 2026-11-24 19:49 over wireless debugging. **The real Calc**: still the 2026-11-11 20:58 build, and **it can no longer be updated from this Mac** — the debug signing key was lost, see Round 32 and `docs/PHONE-TEST-2026-11-24.md` |
 | **Tests** | `npm run check` = typecheck + unit tests. **3,828 pass / 16 skipped / 144 files** (2026-11-24 18:55). `e2e/smoke.mjs` is current again and passes 82/82; the bigger `e2e/` suites have known pre-existing failures, classified in `docs/E2E-STATUS-2026-11-11.md` (which supersedes section 6 below) |
 
 ---
@@ -29,6 +29,7 @@ The long-term plans live in `docs/THE-PLAN.md` (everything) and `docs/SMS-INBOX-
 6. Design rules are enforced by `src/architecture.test.ts` (no raw colours outside `src/lib/theme.ts`, radius tokens only, hairlines not cards, 44px targets). Read `CLAUDE.md`.
 7. Money is never a JavaScript `number`. Use `D` / `Dec` from the engine.
 8. Big feature suggestions get ONE critic review first (owner's rule in `~/.claude/CLAUDE.md`).
+9. **Never lose `~/.android/debug.keystore`.** It is the only key that can update a debug-signed app already on the phone. It was lost on 2026-11-24, and the owner's real Calc is now stuck on its 11 November build: any update means uninstalling it and carrying the real data across by hand. Copy it off before this Mac is ever rebuilt.
 
 ---
 
