@@ -1,5 +1,32 @@
 # Session state: resume here
 
+## Round 34 (2026-11-24): the backup round trip is now a permanent test
+
+**Owner's prompt:** "Check what we were doing and accordingly continue." Picked up Round 33's item 3, the one that needs no phone.
+
+**Added `src/store/backupRoundTrip.test.ts` (23 tests).** One fixture fills every field of every persisted type (settings,
+history, cards, tape lines, reminders, payments, ignore rules, budget, categories, instruments, expenses, edits, recurring,
+rules, inbox, learned, payee kinds, auto-log, holdings, values, drafts), optional fields included. It goes through
+`buildBackup` → `parseBackup` → `restore` → storage → `loadPersisted` and must come back equal. A second block reads the
+21 interfaces from source (`?raw` imports, since the layering gate rules out `node:fs` in `store/`) and fails when a declared
+field is missing from the fixture. **A field added later breaks this test until it is covered.**
+
+**Proved it bites:** deleting the `refKey` line from `sanitizeInbox` made both round-trip tests fail on exactly that field.
+
+**No sanitiser bugs found.** The first runs showed differences, but every one was my fixture breaking a rule the app itself keeps:
+income and card-bill entries have no payment mode (`store/app.ts:444`), inbox / auto-log / smsSeen ids are message
+fingerprints, `notSpend` only on a rejected item, `direction` only stored when `'in'`, `leads` biggest first with
+`leadDays` = the biggest. The fixture now holds exactly what the app writes.
+
+**Verified:** `npm run check` 3866 passed / 16 skipped (was 3842). No UI change, so no browser pass needed.
+
+**⚠ Still open from Round 33 (both need the phone):**
+1. Calc QA is still on the OLD build `9745d62`. `adb install -r android/app/build/outputs/apk/qa/app-qa.apk` puts today's
+   back. (adb is not on PATH in this shell; it lives in the SDK reinstalled per `docs/BUILD-ANDROID.md` section 1.)
+2. The on-phone Export a backup → Restore from a backup file-picker step has never run.
+3. Wireless debugging is still on on the phone. Turn it off when done.
+The real Calc is still left alone (debug key lost, see Round 32).
+
 ## Round 33 (2026-11-24): the backup round trip is lossless, proved with real old-build data
 
 **Owner's prompt:** "Yes, do the round trip". **Stopped early: the owner's usage limit was reached.**
