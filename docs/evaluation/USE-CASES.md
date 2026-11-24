@@ -44,6 +44,10 @@ wrong answers from what the screens do around the maths.
 
 ## 3. The top gaps, ranked by harm × how many people hit it
 
+> **Owner decision, 2026-11-24:** pre-filled values in calculators are intended ("this is fine"). Gap 1 below is kept as a record of
+> what was found, but it is **not** to be fixed or re-proposed. Choices that change what a number *means* (A/B lift type, pack units,
+> the 24K label, GPA credits) are a separate question and stay open.
+
 | # | Gap | Jobs | Checked | Harm |
 |---|---|---|---|---|
 | 1 | **Pre-filled values count as real input.** 199 number fields open with a value in 65 of 71 calculators; 4 are flagged as examples. Income tax opens with ₹2 lakh home-loan interest, ₹1.5 lakh 80C, ₹25,000 80D; Extra EMI with ₹5,000 a month; advance tax with ₹50,000 TDS; A/B test with "absolute" lift (460× off); GPA with credits 4/3/2 | J28, J40, J44, J46, J47, J30, J63, J64, J72, J96 | **yes** (`tax.ts:73`, `loans.ts:271`, `metrics.ts:271`, `COVERAGE-MATRIX.md` §4) | Wrong tax and money figures, confidently shown |
