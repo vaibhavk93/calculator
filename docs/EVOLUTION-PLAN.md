@@ -97,7 +97,7 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
 | A1 | **The sticky result bar covers the field being edited in landscape** | screenshot `tool-emi-dark-landscape` (bar over "Yearly interest rate") | Usable in landscape | Can't see what you type | S–M | **done**: the bar steps aside (invisible, space kept) while a text box in the form has focus; BAR01-03 in `e2e/tap-after-typing.test.mjs` |
-| A2 | **At 200% font: picker value clipped** ("Review first" shows "first") | `settings-dark-360-200pct` | Readable | Wrong reading | S | open |
+| A2 | **At 200% font: picker value clipped** ("Review first" shows "first") | `settings-dark-360-200pct` | Readable | Wrong reading | S | **done**: end pickers keep their word width (flex: none, max 62%) and break only between words; every end picker in Settings measured to fit at 100% and 200% |
 | A3 | At 200% font: tab labels truncate ("Calc…") | all `*-360-200pct` | Readable tabs | Mild | S | open |
 | A4 | At 200% font: the scientific keypad runs off the screen | `scientific-dark-360-200pct` | Usable | Unreachable keys | M | open |
 | A5 | TalkBack has never been run on the current build | `docs/TESTING.md` section 4 | Real screen-reader proof | Unknown | — | **needs owner** (phone) |
@@ -225,7 +225,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 8 | C4 example-value flag on every assumed default | — | **done** |
 | 9 | I1 snackbar never covers content or a sheet | — | **done** (the backup reminder; other snackbars are short Undo notices) |
 | 10 | A1 sticky result bar never covers the field being edited | — | **done** |
-| 11 | A2 picker clipped at 200% | — | open |
+| 11 | A2 picker clipped at 200% | — | **done** |
 | 12 | C6 + C5 periods and assumptions in result labels | — | open |
 | 13 | I2 "Due 1 day overdue" | — | **done** |
 | 14 | T1 triage | — | **done**; L1 lost tap **done** |

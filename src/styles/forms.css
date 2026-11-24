@@ -155,16 +155,21 @@
 
 /* In a settings row the picker is as wide as its value, at the right. */
 .pick--end {
+  /* Keeps the width of its words (up to 62%) instead of shrinking to one letter at 200% font ("Review first" showed as
+     "first", EVOLUTION-PLAN A2). When it does not fit beside the label, the row wraps and it takes its own line, on the right. */
+  flex: none;
   width: auto;
   max-width: 62%;
+  margin-left: auto;
   justify-content: flex-end;
   padding-left: var(--s-2);
 }
 
-/* A word (Ask each time, Budget) is set in sans. Mono is for numbers only. */
+/* A word (Ask each time, Budget) is set in sans. Mono is for numbers only. Breaks between words, never inside one. */
 .pick--end .pick__value {
   font-size: 0.9375rem;
   text-align: right;
+  overflow-wrap: normal;
 }
 
 .pick__search {

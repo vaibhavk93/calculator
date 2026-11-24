@@ -82,7 +82,10 @@ screenshots looked at (damaged 100%/200%, save-failed).
 - A1 answer bar: invisible (space kept, so nothing moves) while a text box in the form has focus. BAR01 fails without it.
   answerbar 7/7, tool-hero 1105/1105, smoke 82/82.
 
-**Next:** L7, L5, A2 (picker clipped at 200%), 12 (C5/C6 labels), 14b (harness), 15 (CLAUDE.md truth).
+- A2 end-aligned pickers (Settings and anywhere `.pick--end` is used) no longer shrink to one word at 200% font.
+  layout-contract 240/240, smoke 82/82, screenshot pick-200 looked at.
+
+**Next:** L7, L5, 12 (C5/C6 labels), 14b (harness), 15 (CLAUDE.md truth).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
