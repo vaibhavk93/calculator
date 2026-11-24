@@ -23,6 +23,11 @@ A visual pass over the revamped screens follows once the in-flight UI work lands
 | J13 | Back up and restore | works | Buried in Settings. Worth a one-time nudge |
 | J14 | First launch | partly | Empty states say what goes where, but nothing teaches "tap a result to act on it" |
 
+**Status update, 2026-11-19 (findings above left as the original dated snapshot):** J3 and J4's "missing" is now
+**partly** — History rows gained "To list" and "Remind me" (`HistoryRowSheet.tsx`, 2026-11-19), and unequal splits
+with who-owes-whom shipped in the "Tip and split" tool. J11's "missing" is now **works** — `UseInSheet.tsx`. J9 and
+J10 are unchanged (still partly: no scenario comparison, no image/PDF share). See `docs/BACKLOG.md`'s shipped section.
+
 ## 2. Cross-cutting findings
 
 | Area | Finding | Fix |
@@ -55,8 +60,11 @@ Tap a result  ->  [ Copy ] [ Save as note ] [ Remind me ] [ Split ] [ Add to lis
 A split and a tape are the **same object** with a "checklist" switch. Shares always sum exactly to the total (100 / 3 gives 33.34, 33.33, 33.33).
 Data change: schema v3 with a tested upgrade. `kind` gains `note`, `checklist` is added to cards, `done` to tape lines.
 
-**Deliberately later:** use a number in another calculator, unequal splits and who-owes-whom, pasting a list to make a checklist.
-These are listed, not built, so the first version stays simple.
+**Deliberately later, at the time this was written:** use a number in another calculator, unequal splits and
+who-owes-whom, pasting a list to make a checklist. These were listed, not built, so the first version stayed simple.
+**Since built:** use a number in another calculator (`UseInSheet.tsx`) and unequal splits / who-owes-whom (the "Tip and
+split" tool's Percent/Shares/Exact modes plus a "Who paid the bill?" field, `src/engine/convert/split.ts`) — see
+`docs/BACKLOG.md`'s shipped section. **Still not built:** pasting a list to make a checklist (`docs/BACKLOG.md` #21).
 
 ## 4. Visual findings (360px browser, after the revamp)
 

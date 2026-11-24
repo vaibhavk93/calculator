@@ -12,9 +12,9 @@ The long-term plans live in `docs/THE-PLAN.md` (everything) and `docs/SMS-INBOX-
 |---|---|
 | **App** | Calc: a personal Android calculator + budget + notes + reminders app (React, TypeScript, Vite, Capacitor). One user, the owner |
 | **Repo / branch** | `github.com/vaibhavk93/calculator`, branch `dev` (about 200 commits). Local folder: `~/Desktop/Personal/Cowork/Calculator` |
-| **Pushed to GitHub** | Up to `677e6c3` (2026-11-11 11:45). **79 commits are local only**, including `c709f64`/`0885c58`. Nothing is pushed until the owner says so |
+| **Pushed to GitHub** | The local remote-tracking ref says `origin/dev` is at `2ed0cf0` (2026-11-12 14:21), so everything up to there is pushed; **2 commits are local only** as of 2026-11-24 (`9bf2220`, `3d492dd`), plus the docs commit after them. Nothing is pushed until the owner says so |
 | **On the owner's phone** | Build installed 11:44 (SMS capture, Inbox, modes, learning). OnePlus CPH2573, Android 16, installed over Wi-Fi debugging |
-| **Tests** | `npm run check` = typecheck + unit tests. **3,685 pass / 16 skipped** (2026-11-11 13:20). Browser tests (`e2e/`) have known pre-existing failures (section 6) |
+| **Tests** | `npm run check` = typecheck + unit tests. **3,828 pass / 16 skipped / 144 files** (2026-11-24 18:55). `e2e/smoke.mjs` is current again and passes 82/82; the bigger `e2e/` suites have known pre-existing failures, classified in `docs/E2E-STATUS-2026-11-11.md` (which supersedes section 6 below) |
 
 ---
 
@@ -22,6 +22,7 @@ The long-term plans live in `docs/THE-PLAN.md` (everything) and `docs/SMS-INBOX-
 
 1. **Never `git add -A` or `git add .`.** A builder once committed a `node_modules` symlink; merging it replaced the real folder with a self-pointing link and broke every test. Always `git add <specific files>`. After any merge check `git ls-files node_modules | wc -l` is **0**.
 2. **Read real test output, not exit codes.** A broken `node_modules` once made `npm run check` "pass" while running nothing. Look for `Test Files ... passed` and a test count.
+   **And check the gate's file mode.** On 2026-11-24 the pre-commit hook was found enabled, correct and non-executable (100644): git skips such a hook *silently*, so a red suite was committed over for eleven days. `ls -l scripts/githooks/pre-commit` must show `rwx`; `scripts/build-android.sh` and `android/gradlew` had lost it too.
 3. **Do not push without the owner asking.** Do not install over the owner's real app while testing: use `scripts/build-android.sh qa install` (a separate "Calc QA" copy with empty data).
 4. **No real message text or real data in logs, tool output or tests.** Messages are masked (`src/lib/maskText.ts`). Capacitor logging is off (`capacitor.config.ts`, `loggingBehavior: 'none'`).
 5. **Do not tap the owner's real phone screen blindly.** Use screenshots only, or the QA copy.

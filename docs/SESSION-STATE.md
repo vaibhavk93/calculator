@@ -1,5 +1,35 @@
 # Session state: resume here
 
+## Round 30 (2026-11-24): the suite had been red for eleven days, and the reason was a lost `chmod +x`
+
+**Owner's prompts:** "Check what you were doing and help you understand what we should do next", then "Yes, fix and commit".
+
+Two things were found on arrival: **a whole session's work sitting uncommitted** (2026-11-18/19, never logged here),
+and **`npm run check` red** — 15 failures in 3 files, none of them caused by that work.
+
+| What | Finding |
+|---|---|
+| **Root cause of all of it** | `scripts/githooks/pre-commit`, `scripts/build-android.sh` and `android/gradlew` had all lost their executable bit (100755 → 100644), most likely in a file sync. **Git skips a non-executable hook silently.** The pre-commit hook was enabled the whole time (`core.hooksPath` → `scripts/githooks`) and simply never ran, so red commits sailed through from about 13 November. Restored with `chmod +x`; the hook has since fired on every commit this round |
+| Failure 1 (14 tests) | Node 22+ ships its own `globalThis.localStorage`, undefined without `--localstorage-file`. Vitest's jsdom env skips keys globalThis already owns, so Node's dead getter won and jsdom's real one never landed. Killed all of `currencyRates.test.ts` and `logger.test.ts` — and silently disabled the `typeof localStorage` branch inside `currencyRates.ts` itself. Fixed by `src/test-localstorage.ts`, wired as `setupFiles` |
+| Failure 2 (1 test) | `portfolio.test.ts` pinned a trashed holding at a frozen 2026-11-06 but booted a **real** store, which purges Trash on the real clock. It crossed the 7-day line on 13 November. Now relative to `Date.now()` |
+| Backlog item 36 | **Was already built and already enabled** — the 2026-11-18 session missed it and wrote a weaker second copy at `.githooks/`, then recorded it as "not yet enabled". That duplicate is still untracked; deleting it is the owner's call |
+
+**Both fixes were canaried, not assumed:** making the logger write to storage turns `logger.test` red (so the
+`Storage.prototype` spy really is watching the shim), and backdating the fixture 8 days turns `portfolio.test` red.
+
+**Committed:** `9bf2220` (test fixes), `3d492dd` (the 18/19 Nov batch: backlog 8, 10, 12, 14 + a Yearly SIP switch),
+and the docs commit after it. Verified each time: check 3828 passed / 16 skipped / 144 files — the same count as the
+2026-11-11 baseline — build clean, `e2e/smoke.mjs` 82/82 with the screenshots looked at. "Remind me" on a History row
+has no automated case, so it was driven by hand in a real browser: sheet pre-fills, the note lands in Notes with a
+due date, "Saved. Undo" shows.
+
+**⚠ Remember:** when a gate stops catching things, check the file mode before the code. `ls -l scripts/githooks/pre-commit`
+must show `rwx`. A hook that is enabled, correct and non-executable looks exactly like a hook that is working.
+
+**Not done this round:** nothing was pushed, nothing was installed on the phone, and the P1 money bugs
+(negative amounts saving as positive, B-23; bill-payment delete not restoring Owes, ST12) are still open.
+
+
 ## Round 29 (2026-11-11/12): the full test pass ran; zero new failures; improvement plan written
 
 **Owner's prompts:** "continue the ongoing test from other account", then "create a improvement plan".
