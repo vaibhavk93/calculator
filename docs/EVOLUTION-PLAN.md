@@ -68,7 +68,7 @@ calculator without retyping (`UseInSheet.tsx`).
 
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
-| I1 | **The backup nudge covers content and sheet buttons.** It is an 8-second snackbar above everything (z-index 40, over sheets at 31); at 200% font it is 3–4 lines and hides about a fifth of the screen, including a sheet's main button | screenshots `note-open-dark-360`, `settings-dark-360-200pct`, `tool-emi-dark-landscape`; `global.css:29-33,759` | Nothing important is ever covered | Missed taps, hidden answers | S | open |
+| I1 | **The backup nudge covers content and sheet buttons.** It is an 8-second snackbar above everything (z-index 40, over sheets at 31); at 200% font it is 3–4 lines and hides about a fifth of the screen, including a sheet's main button | screenshots `note-open-dark-360`, `settings-dark-360-200pct`, `tool-emi-dark-landscape`; `global.css:29-33,759` | Nothing important is ever covered | Missed taps, hidden answers | S | **done**: a line at the top of every tab except Calculate, in the page flow, with Close (once per 14 days as before). Calculator display may shrink to min(7.5rem, 26dvh) and never grows |
 | I2 | "Due 1 day overdue" in the Notes list and in phone notifications ("due 1 day overdue") | `SavedScreen.tsx:231,316`, `notifications.ts:63` | Correct words | Looks broken | S | **done**: `dueWords()` in lib/reminders, tested |
 | I3 | The Settings page shows the backup nudge twice (in page and as a snackbar) | screenshot `settings-dark-360` | — | Noise | S | open |
 | I4 | "New here?" tour links are large underlined accent text, 2–4 lines at 200% | screenshots `due-dark-360-200pct`, `budget-dark-360` | Calm screens | Pushes content down | S | open |
@@ -223,7 +223,7 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 6 | C3 capital gains basic-exemption | — | open |
 | 7 | D3 nudge points at the real screen | — | **done** |
 | 8 | C4 example-value flag on every assumed default | — | open |
-| 9 | I1 snackbar never covers content or a sheet | — | open |
+| 9 | I1 snackbar never covers content or a sheet | — | **done** (the backup reminder; other snackbars are short Undo notices) |
 | 10 | A1 sticky result bar never covers the field being edited | — | open |
 | 11 | A2 picker clipped at 200% | — | open |
 | 12 | C6 + C5 periods and assumptions in result labels | — | open |

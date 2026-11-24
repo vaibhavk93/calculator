@@ -352,8 +352,13 @@ T('R02', 'POS', 'Settings: reminder time is saved, and the test reminder says it
 })
 T('R03', 'POS', 'Backup nudge: shown once on Settings with 25+ items and no backup, and Dismiss hides it', async () => {
   const { page: p } = await open(seed({ cards: Array.from({ length: 25 }, (_, i) => emi('c' + i, 'Item ' + i)) })); await wait(300)
-  has(await snackText(p), '25 items and no backup yet')
-  await p.getByRole('button', { name: 'Settings' }).click(); has(await text(p, '.screen__body'), '25 items and no backup yet')
+  // A line at the top of the app (it was a snackbar that covered the keypad), with its own Close. Not on Calculate.
+  eq(await p.locator('.storage-banner').count(), 0, 'not on the calculator')
+  await notes(p)
+  has(await text(p, '.storage-banner'), '25 items and no backup yet')
+  eq(await p.locator('.snack').count(), 0, 'no snackbar over the keypad')
+  await p.getByRole('button', { name: 'Close this notice' }).click(); eq(await p.locator('.storage-banner').count(), 0, 'closed')
+  await tab(p, 'Calculate'); await p.getByRole('button', { name: 'Settings' }).click(); has(await text(p, '.screen__body'), '25 items and no backup yet')
   await p.getByRole('button', { name: 'Dismiss' }).click(); lacks(await text(p, '.screen__body'), 'no backup yet')
 })
 T('N42', 'RUNTIME', 'Reload keeps cards, tags, pinned, note, reminders', async () => {

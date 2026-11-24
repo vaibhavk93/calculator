@@ -234,7 +234,8 @@ button:disabled {
   /* It may give way (flex-shrink) when something above takes room, e.g. a StorageBanner at 200% font, but never grows. */
   flex: 0 1 26dvh;
   height: auto;
-  min-height: 0;
+  /* ...but never below room for the expression and the result (rem, so it grows with system font). Below that the page scrolls. */
+  min-height: min(7.5rem, 26dvh);
   display: flex;
   flex-direction: column;
   align-items: flex-end;

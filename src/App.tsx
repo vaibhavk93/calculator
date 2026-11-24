@@ -126,7 +126,7 @@ function useBackupNudge() {
     const now = Date.now()
     const text = backupNudge(countItems(s), s.settings.lastBackupAt, s.settings.backupNudgedAt, now)
     if (!text) return
-    s.toast(text)
+    store.setState({ launchNotice: text })
     s.updateSettings({ backupNudgedAt: now })
   }, [store])
 }

@@ -65,7 +65,12 @@ screenshots looked at (damaged 100%/200%, save-failed).
   wait for the state (it failed at HEAD without my changes too: timing, as the triage said). notes-todo 46/48 -> N45 only
   (a test whose title and assert disagree) + N43 fixed. smoke 82/82.
 
-**Next:** ranks 6 (C3 capital gains exemption), 8 (C4 example flags), 9 (I1 snackbar), L7, L5, 14b (harness).
+- I1 backup reminder: no longer a snackbar over the keypad (it covered "=" at 412 px and a fifth of any screen at 200%).
+  Now a line at the top of every tab except Calculate (store `launchNotice`, rendered by StorageBanner), with Close; the
+  once-per-14-days rule is unchanged. R03 updated. Calculator: display min-height min(7.5rem, 26dvh) so it never
+  collapses; screenshots at 360/412/200% match the originals except where the snackbar used to cover keys.
+
+**Next:** ranks 6 (C3 capital gains exemption), 8 (C4 example flags), L7, L5, 14b (harness).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 

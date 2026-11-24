@@ -185,6 +185,11 @@ export interface AppState {
   snack: Snack | null
   /** Null when storage is fine. Not persisted. */
   storageProblem: StorageProblem | null
+  /**
+   * A once-at-launch line (the backup reminder), shown at the top of the app in the page flow until closed. It was a
+   * snackbar, which sat on top of the "=" key (412px) and covered a fifth of the screen at 200% font. Not persisted.
+   */
+  launchNotice: string | null
 
   press: (key: Key) => void
 
@@ -660,6 +665,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       lastExpression: null,
       snack: null,
       storageProblem: null,
+      launchNotice: null,
 
       press: (key) => {
         const { input, settings, history, selection } = get()
