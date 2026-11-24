@@ -1,5 +1,8 @@
 # Prompt: evolve Calc in every direction
 
+> **Replaced on 2026-11-24 by `EVALUATE-AND-EVOLVE.md`**, which covers all of this plus user jobs, simulated users, oracles,
+> performance and per-feature evolution. Kept as history; use the new one.
+
 Written 2026-11-24 for **Claude Opus 5.5**. Before you paste, set the model and effort in the new session: `/model opus` (Opus 5.5)
 and `/effort high`. Then paste everything under "The prompt" as the **first message of a new Claude Code session** in this repository.
 

@@ -4,9 +4,9 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
-## Where things stand (2026-11-24, after Round 39)
+## Where things stand (2026-11-24, after Round 40)
 
-**Last prompt:** "fix the two things you found" (the stale smoke-test note, and this file's size).
+**Last prompt:** a single prompt to evaluate the app from first principles and design thinking, end to end (Round 40).
 
 | Area | State |
 |---|---|
@@ -18,7 +18,24 @@ archive file) the same way, and keep this status table current.
 | Phone setting | **Wireless debugging is still on.** Turn off when done |
 | P1 money | 22 of 34 calculators never checked against an outside source. Rates expire 31 Dec 2026: checklist ready in `docs/DATA-FRESHNESS.md`, run it ~30 Dec |
 | P2 data | Backup round trip and Trash purge closed. B-107 (import Add/Skip wording) open |
-| Next big piece | `docs/prompts/EVOLVE-EVERYTHING.md` (whole-app evolution, Opus 5.5) |
+| Next big piece | `docs/prompts/EVALUATE-AND-EVOLVE.md` (one prompt: first principles, simulated users, oracles, performance, evolution; Opus 5.5). Replaces `EVOLVE-EVERYTHING.md` |
+
+## Round 40 (2026-11-24): one prompt to evaluate the app end to end
+
+**Owner's prompt (summary):** what do the prompts so far not cover; evaluate from first principles and design thinking; how it works
+(janky frames); how to be sure everything works; how a user gets one job done (the yearly lump-sum SIP case); a method that thinks like
+users for each part of the app and predicts how it should evolve; one prompt, no others needed.
+
+Wrote `docs/prompts/EVALUATE-AND-EVOLVE.md` (Opus 5.5, several sessions, writes to `docs/evaluation/`). Six phases: first principles;
+simulated users with a use-case card per job (in the persona's own words, tried in the real app, against an independently computed
+answer, with a gap type); a coverage matrix plus property and metamorphic tests; performance budgets measured in the browser and with
+`dumpsys gfxinfo` on the QA app; per-feature evolution (Kano, value × reach ÷ effort); build and report. Simulated findings are marked
+observed / predicted and the owner confirms the top 10 predicted. `EVOLVE-EVERYTHING.md` marked as replaced.
+
+**Checked for the worked example in the prompt:** the yearly SIP now exists (`3d492dd`) and assumes deposits at the **start** of each
+year. ₹1,00,000 a year, 12%, 10 years: app ₹19,65,458; independent Python decimal: ₹19,65,458 at the start, ₹17,54,874 at the end
+(₹2,10,585 apart). There is no start/end choice, only the formula line says it, and "XIRR" in the user's words points at a different
+calculator. Not fixed: left as the first case for the evaluation to find and handle at app level.
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
