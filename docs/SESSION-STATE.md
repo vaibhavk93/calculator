@@ -1,5 +1,34 @@
 # Session state: resume here
 
+## Round 33 (2026-11-24): the backup round trip is lossless, proved with real old-build data
+
+**Owner's prompt:** "Yes, do the round trip". **Stopped early: the owner's usage limit was reached.**
+
+**Result: 0 diffs.** The owner's REAL Calc QA data, captured off the phone from the old build
+(`CapacitorStorage.xml`, schema 3), was wrapped by `buildBackup`, fed through today's `parseBackup` and
+`restore()`, and snapshotted. Every field came back identical: 10 categories, 2 expenses, 11 inbox items,
+12 smsSeen fingerprints, 2 learned payees, 1 history entry, settings, memory, input. Nothing reset, nothing
+dropped. The optional fields absent from the old data (`portfolio`, `drafts`, `recurring`, `rules`,
+`overallByMonth`, `payeeKinds`, `autoLog`) stayed absent rather than being invented.
+
+**Why the risk was lower than the P2 item assumed:** between `9745d62` (the build the owner's real app runs)
+and today, **nothing in `src/store/` or `src/engine/` changed at all** — only UI files, plus one test. The
+persisted shape is byte-identical between the two builds. The P2 worry ("fields were added daily this week")
+is real in general, but not between these two particular builds.
+
+**⚠ Left undone, pick up here:**
+1. **Calc QA is running the OLD build (`9745d62`) right now**, not today's. It was installed to produce an
+   authentic old backup. Today's APK is still at `android/app/build/outputs/apk/qa/app-qa.apk` — one
+   `adb install -r` puts it back (both are signed with today's key, so data survives).
+2. **The UI half was never run**: tapping "Export a backup" on the phone and restoring that file through
+   "Restore from a backup". The data half is proved; the file-picker half is not. The owner picked up their
+   phone mid-test (another app came to the front), so driving it stopped there — correctly.
+3. **No permanent test was written.** The round trip above ran as a throwaway script. The guard worth having:
+   a fixture holding EVERY persisted field with non-default values, round-tripped and asserted equal, plus a
+   source-level check that every key declared in `PersistedData` and `BudgetData` appears in that fixture, so
+   a newly added field fails the test until it is covered. That is what would actually close P2 item 6.
+
+
 ## Round 32 (2026-11-24): the build is on the phone, and the real app can no longer be updated from this Mac
 
 **Owner's prompts:** "Phone build", "wireless debugging activated", "install it once the build finishes".
