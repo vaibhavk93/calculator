@@ -662,7 +662,8 @@ export function migrate(raw: unknown): PersistedData {
 /** Where the raw text of a saved file that could not be read is kept, so a damaged load never destroys it (B-01). */
 export const BAD_KEY = 'vkcalc.data.bad'
 
-export type Loaded = { data: PersistedData; failed: 'none' | 'damaged' | 'unreadable' }
+/** `newer`: written by a newer version of the app. Shown, but never written back: a save would drop what this version does not know. */
+export type Loaded = { data: PersistedData; failed: 'none' | 'damaged' | 'unreadable' | 'newer' }
 
 /**
  * Like `loadPersisted`, but says whether the load went wrong. `damaged`: the text was there but is not valid; a copy is
@@ -681,7 +682,8 @@ export async function loadChecked(storage: KeyValueStorage): Promise<Loaded> {
     const json: unknown = JSON.parse(text)
     // Valid JSON that is not an object (null, [], 42, "x") is not our file: treat it like a damaged one so a copy is kept (QA-F4).
     if (!isObject(json)) throw new Error('not an object')
-    return { data: migrate(json), failed: 'none' }
+    const v = json.schemaVersion
+    return { data: migrate(json), failed: typeof v === 'number' && v > CURRENT_SCHEMA ? 'newer' : 'none' }
   } catch {
     try {
       await storage.set(BAD_KEY, text)

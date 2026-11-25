@@ -26,7 +26,7 @@ Both apps on the phone are signed by the OLD key (`signatures:[19b4b24a]`, ident
 | **The real Calc** | **Cannot be updated from this Mac at all, ever, while it is signed by the old key.** Not by this build, not by any future one. The only routes are to recover the original keystore, or to uninstall it — which destroys the real budget data unless it is carried across by hand |
 
 **Do not uninstall the real Calc to "just reinstall it".** Decided with the owner on 2026-11-24: leave it alone
-until the back-up-and-restore round trip has been proved on QA (`docs/E2E-STATUS-2026-11-11.md` P2 item 6, open
+until the back-up-and-restore round trip has been proved on QA (`docs/history/E2E-STATUS-2026-11-11.md` P2 item 6, open
 precisely because that round trip was never tested).
 
 **A route that works, proved today.** Both builds are `DEBUGGABLE`, so `run-as` can read and write their own data
@@ -67,7 +67,7 @@ field like every other message.
 
 ## 5. Still not tested on a phone
 
-Everything in `docs/PHONE-TEST-2026-11-12.md` section 1 that needed the owner: the permission-denied path, the
+Everything in `docs/history/PHONE-TEST-2026-11-12.md` section 1 that needed the owner: the permission-denied path, the
 restricted-settings path, a reminder after a real restart. Also untouched today: the picker-over-Settings back
 bug, and the two bank-message wordings that were dropped silently.
 

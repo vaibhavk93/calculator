@@ -5,7 +5,7 @@ import { capitalGains, type Asset } from '../../engine/tax/capitalGains'
 import { gratuity } from '../../engine/tax/gratuity'
 import { harvestLtcg, type Holding } from '../../engine/tax/harvest'
 import { hraExemption } from '../../engine/tax/hra'
-import { compareRegimes, inHandSalary, presumptive, type Regime, type TaxResult } from '../../engine/tax/incomeTax'
+import { basicExemption, compareRegimes, inHandSalary, presumptive, type Regime, type TaxResult } from '../../engine/tax/incomeTax'
 import { RATES_AS_OF, RULES_FY2026_27 as R, taxNote, type AgeBand } from '../../engine/tax/rules.FY2026-27'
 import { yearsMonthsText } from '../../engine/duration'
 import { junkOptional, need, parseNum, type Field, type ResultRow, type ResultTable, type ToolSpec, type Values } from '../../lib/tool'
@@ -123,10 +123,10 @@ const incomeTaxSpec: ToolSpec = {
     const rows: ResultRow[] = [
       // No tone when both regimes cost the same: there is nothing good or bad about a tie.
       { label: verdict, value: c.saving, fmt: 'money', main: true, ...(c.cheaper === 'same' ? {} : { tone: 'positive' as const }) },
-      { label: 'Tax, new regime', value: c.new.total, fmt: 'money' },
-      { label: 'Tax, old regime', value: c.old.total, fmt: 'money' },
-      { label: 'Taxable income, new regime', value: c.new.totalIncome, fmt: 'money' },
-      { label: 'Taxable income, old regime', value: c.old.totalIncome, fmt: 'money' },
+      { label: 'Tax a year, new regime', value: c.new.total, fmt: 'money' },
+      { label: 'Tax a year, old regime', value: c.old.total, fmt: 'money' },
+      { label: 'Taxable income a year, new regime', value: c.new.totalIncome, fmt: 'money' },
+      { label: 'Taxable income a year, old regime', value: c.old.totalIncome, fmt: 'money' },
       { label: `Tax as share of income, ${regimeName(pick.regime).toLowerCase()}`, value: pick.effectivePct, fmt: 'percent' },
     ]
     return {
@@ -190,7 +190,7 @@ const salarySpec: ToolSpec = {
       rows: [
         { label: 'Take-home a month', value: s.monthlyInHand, fmt: 'money', main: true },
         { label: 'Take-home a year', value: s.annualInHand, fmt: 'money' },
-        { label: `Income tax (${regimeName(s.regime).toLowerCase()}, the cheaper one)`, value: s.incomeTax, fmt: 'money' },
+        { label: `Income tax a year (${regimeName(s.regime).toLowerCase()}, the cheaper one)`, value: s.incomeTax, fmt: 'money' },
       ],
       table: {
         title: 'Where the CTC goes, per year',
@@ -224,6 +224,7 @@ const slabOptions = ['0', '5', '10', '15', '20', '25', '30'].map((x) => ({ value
 
 const cgSpec: ToolSpec = {
   id: 'capital-gains',
+  heroIsPayment: true,
   rates: RATES_AS_OF,
   title: 'Capital gains tax',
   blurb: 'Tax on selling shares, property or gold',
@@ -250,6 +251,10 @@ const cgSpec: ToolSpec = {
     money('expenses', 'Selling costs', '', 'Brokerage, agent fees and similar.', true),
     { id: 'slab', label: 'Your tax slab', kind: 'select', default: '30', options: slabOptions, hint: 'Used where the gain is taxed at slab rates.', advanced: true },
     { ...money('used', 'LTCG exemption already used', '', 'The ₹1,25,000 limit covers all equity sales this year.', true), visibleIf: (v) => v.asset === 'equity' } as Field,
+    // EVOLUTION-PLAN C3: low other income means part of the basic exemption limit is unused and comes off the gain.
+    money('cgOther', 'Your other taxable income this year', '', 'Salary and other income after deductions. Leave blank if it is above the basic limit (₹4 lakh in the new regime). Residents only.', true),
+    { ...regimeField, advanced: true, visibleIf: (v) => String(v.cgOther ?? '').trim() !== '' } as Field,
+    { ...ageField, visibleIf: (v) => String(v.cgOther ?? '').trim() !== '' && v.regime === 'old' } as Field,
   ],
   compute: (v) => {
     const r = need(v, [
@@ -257,7 +262,7 @@ const cgSpec: ToolSpec = {
       { id: 'sell', label: 'Sale price' },
     ])
     if (!r.ok) return r
-    const junkIds = v.asset === 'equity' ? ['expenses', 'used'] : ['expenses']
+    const junkIds = v.asset === 'equity' ? ['expenses', 'used', 'cgOther'] : ['expenses', 'cgOther']
     const junk = junkOptional(v, cgSpec.fields.filter((f) => junkIds.includes(f.id)))
     if (junk) return junk
     const out = capitalGains(
@@ -270,6 +275,9 @@ const cgSpec: ToolSpec = {
         expenses: opt(v, 'expenses'),
         slabPct: new D(String(v.slab)),
         exemptionUsed: v.asset === 'equity' ? opt(v, 'used') : ZERO,
+        ...(String(v.cgOther ?? '').trim() !== ''
+          ? { otherIncome: opt(v, 'cgOther'), basicExemption: basicExemption((v.regime as Regime) ?? 'new', (v.age as AgeBand) ?? 'below60', R) }
+          : {}),
       },
       R,
     )
@@ -279,6 +287,7 @@ const cgSpec: ToolSpec = {
       { label: 'Tax on this gain, with cess', value: out.total, fmt: 'money', main: true },
       { label: 'Holding type', value: `${term} (held ${out.monthsHeld === 1 ? '1 month' : `${out.monthsHeld} months`}${out.monthsHeld >= 12 ? `, ${yearsMonthsText(out.monthsHeld)}` : ''})` },
       { label: out.gain.isNegative() ? 'Loss' : 'Gain', value: out.gain.abs(), fmt: 'money' },
+      ...(out.shortfallUsed.gt(0) ? [{ label: 'Unused basic limit taken off the gain', value: out.shortfallUsed, fmt: 'money' } as ResultRow] : []),
       { label: 'Taxable gain', value: out.taxableGain, fmt: 'money' },
       { label: out.rateKind === 'slab' ? 'Rate (your slab)' : 'Rate', value: out.ratePct, fmt: 'percent' },
     ]
@@ -314,6 +323,7 @@ const cgSpec: ToolSpec = {
 
 const advanceSpec: ToolSpec = {
   id: 'advance-tax',
+  heroIsPayment: true,
   rates: RATES_AS_OF,
   title: 'Advance tax',
   blurb: 'Instalments, due dates and late interest',
@@ -666,7 +676,7 @@ const presumptiveSpec: ToolSpec = {
   id: 'presumptive-44ada',
   rates: RATES_AS_OF,
   title: 'Freelancer tax (44ADA)',
-  blurb: 'Presumptive 50% profit vs your actual books',
+  blurb: 'Tax on 50% of receipts (44ADA) vs your real expenses',
   category: 'tax',
   keywords: ['44ada', 'freelancer', 'presumptive', 'professional', 'consultant', 'section 58'],
   fields: [
@@ -703,8 +713,8 @@ const presumptiveSpec: ToolSpec = {
     return {
       rows: [
         { label: verdict, value: diff.abs(), fmt: 'money', main: true },
-        { label: 'Tax, presumptive method', value: p.presumptive.total, fmt: 'money' },
-        { label: 'Tax, actual books', value: p.actual.total, fmt: 'money' },
+        { label: 'Tax a year, using the 50% flat rule', value: p.presumptive.total, fmt: 'money' },
+        { label: 'Tax a year, using your real expenses', value: p.actual.total, fmt: 'money' },
         { label: 'Presumptive profit (50%)', value: p.presumptiveIncome, fmt: 'money' },
         { label: 'Actual profit', value: p.actualProfit, fmt: 'money' },
       ],

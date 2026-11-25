@@ -4,38 +4,134 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
-## Where things stand (2026-11-24, after Round 40)
+## Where things stand (2026-11-24, Round 40 in progress)
 
-**Last prompt:** a single prompt to evaluate the app from first principles and design thinking, end to end (Round 40).
+**Last prompt:** the EVOLVE-EVERYTHING prompt (whole-app audit, ranked plan, then build). Owner, mid-session: "keep saving
+progress for token limit reaching case" -> commit small, update this file and `docs/EVOLUTION-PLAN.md` after each batch.
+
+**Resume here:** read `docs/EVOLUTION-PLAN.md` section 14 (ranked list) and take the next open item. Section 15 holds the
+decisions waiting for the owner.
 
 | Area | State |
 |---|---|
-| Branch | `dev`, 120+ commits ahead of `origin`. **Nothing pushed.** |
-| Unit tests | `npm run check`: 3874 passed, 16 skipped |
-| Browser | `smoke.mjs` 82/82. `notes-todo` 44/48: N36, N43, N45 known; N39 a stale test (expects "Saved to Notes"). `qa-tools` 67 of 163 failing, `qa-cross` 25 of 44: not triaged (P3) |
-| Calc QA on the phone | Build `085cb65` (Round 36). Rounds 37's Trash and PPF changes are not on it |
-| Real Calc on the phone | Old build `9745d62`. **Cannot be updated from this Mac** (debug key lost, Round 32). Plan: a permanent signing key, then backup, reinstall, restore, with the owner at the phone |
-| Phone setting | **Wireless debugging is still on.** Turn off when done |
-| P1 money | 22 of 34 calculators never checked against an outside source. Rates expire 31 Dec 2026: checklist ready in `docs/DATA-FRESHNESS.md`, run it ~30 Dec |
-| P2 data | Backup round trip and Trash purge closed. B-107 (import Add/Skip wording) open |
-| Next big piece | `docs/prompts/EVALUATE-AND-EVOLVE.md` (one prompt: first principles, simulated users, oracles, performance, evolution; Opus 5.5). Replaces `EVOLVE-EVERYTHING.md` |
+| Branch | `dev`, 44 commits ahead of `origin/dev` (26 from Round 40). **Nothing pushed.** |
+| Unit tests | `npm run check`: 3936 passed, 16 skipped |
+| Browser | `smoke.mjs` 82/82. `layout-contract` 240/240. `tool-hero` 1105/1105. `notes-todo` 48/48. `qa-tools` 5 of 163 failing (was 67), each classified in EVOLUTION-PLAN T5. `qa-budget-new` B-02 41/41. Calculator suite 33/282 failing, unchanged in count; the moving ids are clipboard cases (flaky). New: `storage-banner`, `tap-after-typing`, `select-all` (all pass) |
+| Calc QA on the phone | Build `085cb65` (Round 36). **None of Round 40 is on the phone.** |
+| Real Calc on the phone | Old build `9745d62`. Cannot be updated until there is a release key: EVOLUTION-PLAN Q1 |
+| Phone setting | Wireless debugging was left on (Round 35). Turn off when done |
+| Plan | `docs/EVOLUTION-PLAN.md`: ranked list (section 14), 10 owner decisions (section 15) |
+| Left running, not mine | A Gradle 8.2 daemon and a Kotlin daemon on JDK 17 (the one this round started, JDK 21, was stopped) |
 
-## Round 40 (2026-11-24): one prompt to evaluate the app end to end
+## Round 40 (2026-11-24): whole-app audit and the evolution plan
 
-**Owner's prompt (summary):** what do the prompts so far not cover; evaluate from first principles and design thinking; how it works
-(janky frames); how to be sure everything works; how a user gets one job done (the yearly lump-sum SIP case); a method that thinks like
-users for each part of the app and predicts how it should evolve; one prompt, no others needed.
+**Owner's prompt:** the EVOLVE-EVERYTHING prompt (pasted). Part 1 = audit + `docs/EVOLUTION-PLAN.md`; Part 2 = build what
+needs no decision; Part 3 = decisions.
 
-Wrote `docs/prompts/EVALUATE-AND-EVOLVE.md` (Opus 5.5, several sessions, writes to `docs/evaluation/`). Six phases: first principles;
-simulated users with a use-case card per job (in the persona's own words, tried in the real app, against an independently computed
-answer, with a gap type); a coverage matrix plus property and metamorphic tests; performance budgets measured in the browser and with
-`dumpsys gfxinfo` on the QA app; per-feature evolution (Kano, value × reach ÷ effort); build and report. Simulated findings are marked
-observed / predicted and the owner confirms the top 10 predicted. `EVOLVE-EVERYTHING.md` marked as replaced.
+**Audit inputs:** baseline `npm run check` 3874/16, build clean (884 KB chunk). Six subagent reports (docs drift, copy and
+units, front-end, two screenshot reviews, tax against primary sources) plus my own reads of storage, Android, privacy, the
+Due total. Every subagent claim used in the plan was checked against a file, a screenshot or a test first.
 
-**Checked for the worked example in the prompt:** the yearly SIP now exists (`3d492dd`) and assumes deposits at the **start** of each
-year. ₹1,00,000 a year, 12%, 10 years: app ₹19,65,458; independent Python decimal: ₹19,65,458 at the start, ₹17,54,874 at the end
-(₹2,10,585 apart). There is no start/end choice, only the formula line says it, and "XIRR" in the user's words points at a different
-calculator. Not fixed: left as the first case for the evaluation to find and handle at app level.
+**Built so far (each with a test that fails without it):**
+- D1/D2 storage failures shown: `components/StorageBanner.tsx`, `storageProblem` on the store (never saved), set in
+  `store/boot.ts`. 5 unit tests in `boot.test.ts`. Browser: `e2e/storage-banner.test.mjs`.
+- `lib/storage.ts`: a refused browser write now throws instead of silently landing in memory (3 tests, `storage.test.ts`).
+- C1 advance tax interest rounded down to Rs 100 (Rules 2026 r.269(c)): `engine/tax/advanceTax.ts`, pinned in
+  `engine/tax/primarySources.test.ts` (19 tests citing Gazette pages, written by the engine-builder agent).
+- D3 backup nudge and Budget tour pointed at "Settings > Your data", which does not exist; now "Backup and export".
+
+- Calculator layout: the display may now shrink (never grow) and the keypad keeps its rows' minimum; when even that does
+  not fit (200% font + banner) the calculator scrolls instead of drawing keys under the tab bar. Normal screens are
+  pixel-identical before and after (14 calculator shots compared with `cmp`; only the nudge text differs).
+
+**Verified:** `npm run check` green; `smoke.mjs` 82/82; `layout-contract calculate` 24/24; `storage-banner` all pass;
+screenshots looked at (damaged 100%/200%, save-failed).
+
+**Commits:** `04bb5e1` plan, `b2582c6` tax rounding, `b317f64` nudge text, then the storage banner.
+
+- C2 Due total: only money owed counts (EMI, bills, tax due; not a SIP's future value). Rows: "Mark paid" only for money
+  owed, otherwise "Done"; a projection shows its own words ("Future value: ...") instead of a bare amount.
+  Verified: duePayment.test.ts (fails without the fix), reminders-lists all pass, notes-todo 45/48 (N36/N39/N45 known),
+  smoke 82/82, screenshots due-dark/light-360.
+- Test triage report (qa-verifier) folded into EVOLUTION-PLAN section 8 (next step).
+
+- L1 lost tap after typing: the last-typed field's hint now stays open until another text field is focused
+  (`keepHintOpen` in ToolScreen, `[data-hint]` in tools.css). `e2e/tap-after-typing.test.mjs` fails without it at all 3 sizes.
+  smoke 82/82, layout-contract 240/240.
+- Triage folded into EVOLUTION-PLAN section 8 (T1, T5, T6 and the L-items).
+
+- Batch: L3 "Saved to Notes" + Undo (was "Saved. Undo Undo"); I2 `dueWords` (Notes list + notifications no longer say
+  "Due 1 day overdue"); L2 the add-expense sheet says which card was taken off when the mode changes (PM18 now a real
+  check); L4 a card from a calculator that no longer exists opens a plain screen instead of nothing (N36). N43 made to
+  wait for the state (it failed at HEAD without my changes too: timing, as the triage said). notes-todo 46/48 -> N45 only
+  (a test whose title and assert disagree) + N43 fixed. smoke 82/82.
+
+- I1 backup reminder: no longer a snackbar over the keypad (it covered "=" at 412 px and a fifth of any screen at 200%).
+  Now a line at the top of every tab except Calculate (store `launchNotice`, rendered by StorageBanner), with Close; the
+  once-per-14-days rule is unchanged. R03 updated. Calculator: display min-height min(7.5rem, 26dvh) so it never
+  collapses; screenshots at 360/412/200% match the originals except where the snackbar used to cover keys.
+
+- C4 example values: 23 assumption fields flagged at their source (`ex()` in invest.ts, the shared loan `rateField`, and
+  inline in savings/gold/everyday). `exampleNote()` in lib/tool.ts: "Uses example values for X, not a forecast. Change it
+  above to your own." (or "under More options" only when they all are there). rates.test.ts pins the list (fails without);
+  phase3 and qa-tools T-114 updated (EMI now has an example field; T-114 uses Percentage as the no-example tool).
+
+- C3 capital gains: the unused basic exemption (Act 2025 s.196(2), 197(2), 198(3)) now comes off the gain when the person
+  gives their other income (new optional fields `cgOther`, `regime`, `age` on capital-gains; ids added, none changed).
+  Blank = exactly the old answer. Engine tests + spec tests fail without it. Screenshots looked at (100%/200%).
+
+- A1 answer bar: invisible (space kept, so nothing moves) while a text box in the form has focus. BAR01 fails without it.
+  answerbar 7/7, tool-hero 1105/1105, smoke 82/82.
+
+- A2 end-aligned pickers (Settings and anywhere `.pick--end` is used) no longer shrink to one word at 200% font.
+  layout-contract 240/240, smoke 82/82, screenshot pick-200 looked at.
+
+- CLAUDE.md: a "Start here (five minutes)" block; the false lines fixed (expressions never logged to storage; reminders
+  at the Settings time, not 9:00 only; the QA copy does run current builds); the real hook path named.
+
+- N2: Android version comes from `package.json` (versionCode = MAJOR*10000+MINOR*100+PATCH). Verified by building the QA
+  APK offline (`./gradlew :app:assembleQa --offline`, JDK 21 from ~/.local/jdks): aapt reports versionCode 100,
+  versionName 0.1.0-P1. Not installed on the phone (needs the owner). Code 100 > the phone's 1, so updates still work.
+
+- L7: Save with a reminder but no date now says "Pick a date, or turn the reminder off" (was: nothing). N45 test fixed to
+  the app's real behaviour (search clears when you leave Notes). notes-todo 48/48, reminders-lists all pass, smoke 82/82.
+
+- L5: Spending summary at 200% font: "₹9,99,99,999.99 100%" no longer runs off the screen (the % may drop a line; money
+  never breaks). qa-budget-new B-02 41/41. Screenshot sum200 looked at.
+
+- C6: tax results say "a year" (income tax both regimes, in-hand salary's tax line, 44ADA in plain words). C5 left:
+  the C4 note covers it, and the headlines are golden-pinned by label for old saved cards.
+
+- C8: a missing box is always named by its on-screen label (`errorText`, one place for every calculator). C7: durations
+  and counts use the shared helpers ("20 years 5 months", "1 day"). tools1 date cases updated (one pinned "1 days").
+  T1-DATE-age-leap-birthday fails before and after (pre-existing, triage UNSURE). smoke 82/82.
+
+- L12 (new, found fixing the harness): typing over a select-all gave the wrong number ("12" -> 21; "7" -> 127). Fixed in
+  Display (ignore cursor reports while a lone number hides the line) and useKeyboard (Ctrl/Cmd+A selects the expression).
+  `e2e/select-all.test.mjs`. Calculator suite: 33 failing vs the triage's run; diffed by id: the 4 "new" ones are 3
+  clipboard cases that pass alone (flaky, as classified) and CALC-307 (100 key presses in 6 s), which fails the same at
+  `5750fc2` in a throwaway worktree: this machine, not a regression.
+- Harness: `noBad` (52 cases never tested), ControlOrMeta+a, `setRows` null rows, stale T-050/091/115/118/052.
+  **qa-tools 67 -> 5 failing**, each classified in EVOLUTION-PLAN T5.
+
+- L9 loan compare: "Its yearly rate with fee" is now nominal like the offers typed in (fee-free 8.5% reads 8.5%, was
+  8.84%). Engine tests + tools1 T1-MATH-loan-compare (independent recomputation) pass; it failed before.
+- E1 measured: summarise 0.8 ms / monthFlow 0.5 ms at 20,000 entries on the Mac. Not worth memo code.
+
+- V1 History: hairline rows in both themes. Calculator suite 33 failing, same as before; the ids that moved are all
+  clipboard/paste cases that flip run to run (triaged flaky). smoke 82/82. Screenshots history-dark/light-360 looked at.
+
+- L10: Calculate's "Calc" label is now its h1 (pixel-identical); QX-A05 passes.
+
+- D6: data on the phone written by a NEWER Calc opens read-only with a banner and is never written back (a save would
+  have dropped what this version does not know). Restoring a newer BACKUP is unchanged (earlier deliberate choice,
+  QA-D2/N-173): raised as Q10. smoke 82/82, storage-banner all pass.
+
+- E6: `features/placeholders/ComingSoon.tsx` removed (imported nowhere).
+
+**Round 40 ends here.** Next session, in order: EVOLUTION-PLAN rank 18 (V5 one-line titles, V6 tax answer first), 22
+(design polish batch), T5 rest (qa-cross colour-mix parser, Recents scroller cases), E6 rest, then whatever the owner
+answers in section 15 (Q1 release key and Q2 automatic backup are the two that matter most).
 
 ## Round 39 (2026-11-24): the two doc problems found in Round 38, fixed
 
@@ -45,7 +141,7 @@ calculator. Not fixed: left as the first case for the evaluation to find and han
    and ten other docs still said "stale, taps removed buttons", and four of them told readers not to trust it. Corrected in
    CLAUDE.md, TESTING.md (which now also says what the smoke run does not reach), REVIEW-FLOWS, FEATURES, E2E-STATUS item 10,
    the FABLE-TEST-EVERYTHING prompt, and marked "was stale when written" in the dated plans (BUDGET-PLAN, ROADMAP,
-   IMPROVEMENT-PLAN, NOTES-TODO-PLAN). Left as history: `CALC-AUDIT-2026-11-05.md` and the 2026-11-11 run record in E2E-STATUS.
+   IMPROVEMENT-PLAN, NOTES-TODO-PLAN). Left as history: `history/CALC-AUDIT-2026-11-05.md` and the 2026-11-11 run record in E2E-STATUS.
 2. **This file was 106 KB.** Rounds 4 to 29 moved word for word to `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`
    (checked line by line: no original line lost). This file is now about 24 KB, with the status table CLAUDE.md asks for at the top.
    The three docs that pointed at old rounds (THE-PLAN B11, TEST-REPORT-tools1, FABLE-5-2-IMPROVE) now point at the archive.
@@ -238,7 +334,7 @@ today's build. Both apps on the phone are signed by the OLD key (`signatures:[19
   the original keystore or uninstalling, which destroys the real budget data unless it is carried across by hand.
 
 **Decided with the owner: leave the real Calc alone** until the back-up-and-restore round trip is proved on QA.
-That is P2 item 6 in `docs/E2E-STATUS-2026-11-11.md`, open precisely because that round trip was never tested.
+That is P2 item 6 in `docs/history/E2E-STATUS-2026-11-11.md`, open precisely because that round trip was never tested.
 It has stopped being a nice-to-have: it is now the gate on the owner's real app ever getting a fix again.
 
 **A route that works, proved today.** Both builds are `DEBUGGABLE`, so `run-as` reads and writes their own data

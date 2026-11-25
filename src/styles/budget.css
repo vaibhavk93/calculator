@@ -198,11 +198,15 @@
   text-align: left;
 }
 
-/* Money never breaks in the middle: the row wraps around it instead. */
+/* Money never breaks in the middle (it has no spaces and never breaks inside a word); the row wraps around it instead.
+   What follows the money after a space ("100%", "so far") may drop to its own line, so at 200% font the pair never runs
+   off the screen (B-02, EVOLUTION-PLAN L5). */
 .spend__amt {
   flex: none;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
   overflow-wrap: normal;
+  text-align: right;
 }
 
 .spend__pct {

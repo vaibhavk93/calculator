@@ -3,7 +3,7 @@ import { RATES_AS_OF as GST } from '../../engine/convert/gstRates'
 import { EXAMPLE, PPF, RATES_AS_OF as INVEST } from '../../engine/investments/rates'
 import { RATES_AS_OF as LOANS } from '../../engine/loans/rules'
 import { RULES_FY2026_27 as TAX_RULES, RATES_AS_OF as TAX } from '../../engine/tax/rules.FY2026-27'
-import { defaultValues, exampleFieldsInUse, labelOf } from '../../lib/tool'
+import { defaultValues, exampleFieldsInUse, exampleNote, labelOf } from '../../lib/tool'
 import { ALL_TOOLS } from './registry'
 
 const tool = (id: string) => ALL_TOOLS.find((t) => t.id === id)!
@@ -20,16 +20,30 @@ describe('rule packs', () => {
 })
 
 describe('example values note', () => {
-  it('lists the hidden example fields while they still hold their default', () => {
+  it('lists the example fields while they still hold their default', () => {
     const nps = tool('nps')
-    expect(exampleFieldsInUse(nps, defaultValues(nps))).toEqual(['Share put into annuity', 'Yearly annuity rate'])
-    expect(exampleFieldsInUse(nps, { ...defaultValues(nps), annuity: '30' })).toEqual(['Yearly annuity rate'])
-    expect(exampleFieldsInUse(nps, { ...defaultValues(nps), annuity: '30', annuityRate: '5.5' })).toEqual([])
+    expect(exampleFieldsInUse(nps, defaultValues(nps))).toEqual(['Expected yearly return', 'Share put into annuity', 'Yearly annuity rate'])
+    expect(exampleFieldsInUse(nps, { ...defaultValues(nps), annuity: '30' })).toEqual(['Expected yearly return', 'Yearly annuity rate'])
+    expect(exampleFieldsInUse(nps, { ...defaultValues(nps), rate: '9', annuity: '30', annuityRate: '5.5' })).toEqual([])
   })
   it('covers the EPF ceiling and the FD slab; a tool with no example fields says nothing', () => {
-    expect(exampleFieldsInUse(tool('epf'), defaultValues(tool('epf')))).toEqual(['Pension wage ceiling'])
-    expect(exampleFieldsInUse(tool('fd'), defaultValues(tool('fd')))).toEqual(['Your tax slab'])
-    expect(exampleFieldsInUse(tool('emi'), defaultValues(tool('emi')))).toEqual([])
+    expect(exampleFieldsInUse(tool('epf'), defaultValues(tool('epf')))).toEqual(['Yearly salary rise', 'Yearly EPF interest rate', 'Pension wage ceiling'])
+    expect(exampleFieldsInUse(tool('fd'), defaultValues(tool('fd')))).toEqual(['Yearly interest rate', 'Your tax slab'])
+    expect(exampleFieldsInUse(tool('percentage'), defaultValues(tool('percentage')))).toEqual([])
+  })
+  // EVOLUTION-PLAN C4 (2026-11-24): a 12% return or an 8.5% loan rate default read like advice; only 4 fields said so.
+  it('every assumed rate, return, inflation or market price is an example', () => {
+    const want = ['sip.rate', 'step-up-sip.rate', 'lumpsum.rate', 'goal-sip.rate', 'swp.rate', 'fd.rate', 'rd.rate', 'nps.rate', 'epf.growth', 'epf.rate', 'inflation.infl', 'inflation.medical', 'goal-sip-date.rate', 'fd-maturity.rate', 'gold-bill.rate', 'fuel-cost.price', 'card-emi.rate', 'emi.rate', 'amortisation.rate', 'prepayment.rate', 'reverse-emi.rate', 'balance-transfer.oldRate', 'balance-transfer.newRate']
+    const flagged = new Set(ALL_TOOLS.flatMap((t) => t.fields.filter((f) => f.kind === 'number' && f.example).map((f) => `${t.id}.${f.id}`)))
+    for (const id of want) expect(flagged.has(id), id).toBe(true)
+    // Official rates are facts with a source, not examples.
+    for (const id of ['ppf.rate', 'ssy.rate', 'nsc.rate', 'scss.rate', 'mis.rate']) expect(flagged.has(id), id).toBe(false)
+  })
+  it('the note says where the values are: above for the main form, More options only when they all are there', () => {
+    expect(exampleNote(tool('emi'), defaultValues(tool('emi')))).toBe('Uses example values for yearly interest rate, not a forecast. Change it above to your own.')
+    expect(exampleNote(tool('emi'), { ...defaultValues(tool('emi')), rate: '9.1' })).toBeNull()
+    const nps = tool('nps')
+    expect(exampleNote(nps, { ...defaultValues(nps), rate: '9' })).toBe('Uses example values for share put into annuity, yearly annuity rate, not a forecast. Change them under More options.')
   })
 })
 
@@ -67,7 +81,7 @@ describe('date difference span', () => {
   })
 })
 
-// Added 2026-11-06 with the primary-source research (`docs/RESEARCH-BLOCKED-2026-11-06.md`).
+// Added 2026-11-06 with the primary-source research (`docs/history/RESEARCH-BLOCKED-2026-11-06.md`).
 // These numbers now have a government document behind them, so a silent revert to the old
 // "example value" guesses should fail loudly rather than ship a confidently wrong figure.
 describe('numbers upgraded to a primary source on 2026-11-06', () => {

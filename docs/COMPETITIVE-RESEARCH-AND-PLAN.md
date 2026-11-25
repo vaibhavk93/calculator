@@ -5,7 +5,7 @@
 
 ## ⚠ Read this before anything else
 
-`docs/REVIEW-NEW-FEATURES.md` already did a competitor sweep on the same day. It covered
+`docs/history/REVIEW-NEW-FEATURES.md` already did a competitor sweep on the same day. It covered
 Splitwise, CRED, Walnut, YNAB, Money Manager, ClevCalc, Samsung, Groww and Zerodha, and it
 produced 25 candidates and a three-release order. **This file does not repeat it.**
 
@@ -26,15 +26,15 @@ schemes Calc is missing — and nothing else worth building.
 **Fit** is judged against Calc's stated promise: offline, no account, almost no permissions,
 money is never a JavaScript `number`, and *"a missing calculator is recoverable; a confidently
 wrong tax figure is not."*
-**New?** = not already in `BACKLOG.md`, `ROADMAP.md`, `REVIEW-NEW-FEATURES.md`, `BUDGET-PLAN.md`
+**New?** = not already in `history/BACKLOG.md`, `history/ROADMAP.md`, `history/REVIEW-NEW-FEATURES.md`, `BUDGET-PLAN.md`
 or `NOTES-TODO-PLAN.md`.
 
 ### From the sibling repos
 
 | Idea | Source | Fits? | New? | One line |
 |---|---|---|---|---|
-| Emergency-fund months by **situation** (3 / 6 / 12 / 18–24; near-subsistence ≈ 1 month of income) | Retirement Plan `ROADMAP.md` §3b | **Yes** | **New** | Calc's planned D16 defaults to one number; a freelancer must never be shown "3 months" silently |
-| Every rule-of-thumb carries **three fields: the number, the condition it assumes, what changes it** | Retirement Plan `ROADMAP.md` §3b | **Yes** | **New** | A design rule, not a feature. Pairs with backlog #4 ("checked against X") and costs almost nothing |
+| Emergency-fund months by **situation** (3 / 6 / 12 / 18–24; near-subsistence ≈ 1 month of income) | Retirement Plan `history/ROADMAP.md` §3b | **Yes** | **New** | Calc's planned D16 defaults to one number; a freelancer must never be shown "3 months" silently |
+| Every rule-of-thumb carries **three fields: the number, the condition it assumes, what changes it** | Retirement Plan `history/ROADMAP.md` §3b | **Yes** | **New** | A design rule, not a feature. Pairs with backlog #4 ("checked against X") and costs almost nothing |
 | **Two inflation rates** — general vs medical — instead of one | Retirement Plan `APP-PLAN.md` §5 | **Yes** | **New** | Calc's D11 blends them into one number, which that repo calls the standard error |
 | **Different return rate for the saving years and the withdrawing years** | Retirement Plan `research/03-competitive.md` | **Yes** | **New** | Calc's SWP takes one rate; one source there calls a single rate "one of the most common errors" |
 | **Largest-remainder allocation** so split parts sum to the whole exactly | Financial Advisor `26-financial-calculation-specifications.md` CALC-RULE-004 | **Yes** | **New** | A ₹100 bill split 3 ways must total ₹100.00, not ₹99.99. Affects tip split today and backlog #20 |
@@ -178,7 +178,7 @@ One line each, so none of these has to be re-derived later.
 
 | Idea | Who does it | Why not |
 |---|---|---|
-| Read SMS to log spending | Walnut and clones | Already rejected in `PRD.md`, `BACKLOG.md`, `BUDGET-PLAN.md` §I and `REVIEW-NEW-FEATURES.md` §D. **Confirmed from the PRD**: capture "breaks the 'no account, almost no permissions' promise" |
+| Read SMS to log spending | Walnut and clones | Already rejected in `PRD.md`, `history/BACKLOG.md`, `BUDGET-PLAN.md` §I and `history/REVIEW-NEW-FEATURES.md` §D. **Confirmed from the PRD**: capture "breaks the 'no account, almost no permissions' promise" |
 | Bank linking / Account Aggregator | CRED, Fold, INDmoney | Needs a licence and a server. **Both sibling repos reached this independently**: AA access requires you to already be regulated, and EPF/PPF are not even available on it |
 | Statement PDF or email ingestion | Financial Advisor FEAT-ING-011/013 | A large new parsing and privacy surface for a one-person offline app |
 | Accounts, cloud sync, shared or household budgets | Splitwise, Goodbudget, Monarch | Breaks "no account". Splitwise's real value is a *shared* ledger, which a one-person offline app cannot provide — so the ledger half stays out and only the split maths comes in (already decided in `REVIEW-NEW-FEATURES` C8) |
@@ -195,7 +195,7 @@ The rule is quoted so the argument does not restart.
 
 | Idea | Who does it | The rule it breaks |
 |---|---|---|
-| Pie, donut, treemap or Sankey spending charts | Monarch, Money Manager, PhonePe, Spendee | No chart library, and `ROADMAP.md` §3: *"a picture replaces a number only when it shows something the number cannot"*. A pie hides small slices. Plain bars with exact numbers are already the plan |
+| Pie, donut, treemap or Sankey spending charts | Monarch, Money Manager, PhonePe, Spendee | No chart library, and `history/ROADMAP.md` §3: *"a picture replaces a number only when it shows something the number cannot"*. A pie hides small slices. Plain bars with exact numbers are already the plan |
 | A user-chosen colour per category or per note | Google Keep (11 colours), Monefy, Spendee | `DESIGN-SYSTEM.md`: *"A tint is identity, never state"*; tints must stay out of red, green and the accent, and are enforced by test. Eight section tints are the whole palette |
 | Red/green rings, gradient progress arcs, coloured side stripes | CRED, most trackers | No gradients, no `box-shadow`, no coloured side-stripe borders. `positive`/`negative` only where good and bad are unambiguous, and **never as the only signal** |
 | A category card inside a group card | Monarch, CRED | *"One level of card. A section card holds rows, not cards"* |
@@ -213,8 +213,8 @@ The rule is quoted so the argument does not restart.
 
 | Idea | Why not |
 |---|---|
-| YNAB-style "give every rupee a job", rollover, age of money | A behaviour-change product. `ROADMAP.md` §4 quotes the owner's own earlier planning note: *"abandoned in week two"* |
-| Any new Budget feature before a month of real use | **Corroborated three ways now.** `ROADMAP.md` §4 sets the gate; `Financial Advisor` defers budgeting out of its own MVP for the same reason; and `Retirement Plan`'s M10 — the owner's own manual expense tracker, shipped — records: *"manual entry has poor real-world sustained use — this is honest as an occasional pre-check-in tool, not a live daily tracker."* Three independent arrivals at the same conclusion |
+| YNAB-style "give every rupee a job", rollover, age of money | A behaviour-change product. `history/ROADMAP.md` §4 quotes the owner's own earlier planning note: *"abandoned in week two"* |
+| Any new Budget feature before a month of real use | **Corroborated three ways now.** `history/ROADMAP.md` §4 sets the gate; `Financial Advisor` defers budgeting out of its own MVP for the same reason; and `Retirement Plan`'s M10 — the owner's own manual expense tracker, shipped — records: *"manual entry has poor real-world sustained use — this is honest as an occasional pre-check-in tool, not a live daily tracker."* Three independent arrivals at the same conclusion |
 | Net-worth **tracker** (as opposed to the planned one-off D14 snapshot) | Needs constant updating. `Financial Advisor` rejects it as *"exactly the 'fabricated financial fact'"* its own principles forbid |
 | "100 minus age" asset allocation | `Retirement Plan` §3b: the evidence says do not use it; one study found it among the worst performers in a downturn |
 | Another retirement corpus calculator | `Retirement Plan` `research/03-competitive.md`: *"There is no wedge in building another corpus calculator. It is free, crowded and already decent"* |
@@ -231,33 +231,33 @@ Nothing below is a new suggestion. This section exists so a future reader can te
 
 | Idea | Where it already lives |
 |---|---|
-| Reminder time picker, "Send a test reminder" | `BACKLOG.md` #6, #35; `IMPROVEMENT-PLAN.md` now-4 and now-6 |
+| Reminder time picker, "Send a test reminder" | `history/BACKLOG.md` #6, #35; `history/IMPROVEMENT-PLAN.md` now-4 and now-6 |
 | Daily / weekly / "every N days" / weekday repeats | `NOTES-TODO-PLAN.md` phases 2 and 4 |
 | Natural-language quick add ("pay rent fri !") | `NOTES-TODO-PLAN.md` phase 3; `PRD.md` F3 |
 | Subtasks / steps, priority flags, Today view, undated inbox | `NOTES-TODO-PLAN.md` phases 1 and 2 (phase 1 is built, unproven) |
 | Tags, pin, search over notes and tasks | **Built** (`SavedScreen.tsx` has the search box) |
 | Snooze, Mark paid, overdue first, 30-day due total | **Built** (Due tab) |
 | "Remind me X days before" | **Built** — `Reminder.leadDays`, used by `notifications.ts` |
-| Recurring bills and subscriptions with a per-year total | `REVIEW-NEW-FEATURES.md` #11 / C3 |
-| Statement-month view and a card bill reminder | `ROADMAP` 7f; `REVIEW-NEW-FEATURES.md` #12 / C7 |
-| Unequal split and who-owes-whom | `BACKLOG.md` #20; `REVIEW-NEW-FEATURES.md` #8 / C8 |
-| CSV **export** for a CA or ITR | `REVIEW-NEW-FEATURES.md` #20 / C4 |
-| Text search over expenses | `REVIEW-NEW-FEATURES.md` #14 |
-| "Add expense" from a calculator result | `REVIEW-NEW-FEATURES.md` #13 / C5 |
-| Use a result in another tool | `PRD` A22; `BACKLOG.md` #19; `REVIEW-NEW-FEATURES.md` #1 / C6 |
-| HRA exemption **and a rent receipt** | `BACKLOG.md` #23; `REVIEW-NEW-FEATURES.md` #5 |
+| Recurring bills and subscriptions with a per-year total | `history/REVIEW-NEW-FEATURES.md` #11 / C3 |
+| Statement-month view and a card bill reminder | `ROADMAP` 7f; `history/REVIEW-NEW-FEATURES.md` #12 / C7 |
+| Unequal split and who-owes-whom | `history/BACKLOG.md` #20; `history/REVIEW-NEW-FEATURES.md` #8 / C8 |
+| CSV **export** for a CA or ITR | `history/REVIEW-NEW-FEATURES.md` #20 / C4 |
+| Text search over expenses | `history/REVIEW-NEW-FEATURES.md` #14 |
+| "Add expense" from a calculator result | `history/REVIEW-NEW-FEATURES.md` #13 / C5 |
+| Use a result in another tool | `PRD` A22; `history/BACKLOG.md` #19; `history/REVIEW-NEW-FEATURES.md` #1 / C6 |
+| HRA exemption **and a rent receipt** | `history/BACKLOG.md` #23; `history/REVIEW-NEW-FEATURES.md` #5 |
 | Refunds as negative entries | `BUDGET-PLAN.md` §I and open question 2; `ROADMAP` 7h |
 | Subcategories, instruments, settlements, spend summary, filters | `BUDGET-PLAN.md` D–F (**built**, FEATURES rows 19–25) |
 | Limit alerts at 80% / reached / over, in words | `BUDGET-PLAN.md` §F (**built**, 80% line unproven) |
-| Trip or event label with its own total | `REVIEW-NEW-FEATURES.md` #15 |
+| Trip or event label with its own total | `history/REVIEW-NEW-FEATURES.md` #15 |
 | Reward helper from **user-typed** rates only | `BUDGET-PLAN.md` §E; `ROADMAP` 7g |
 | Net worth, debt-to-income, emergency fund, savings rate | `PRD` D14–D17; `FEATURES.md` phase 4, all **Planned** |
 | Card minimum-due trap, card annual fee verdict, runway, multi-loan avalanche/snowball | `PRD` C12–C15; `FEATURES.md` phase 3, all **Planned** |
 | Exit settlement (full and final) incl. leave encashment | `PRD` E8 — **Gated**: rules unchecked |
-| Tax-date reminder packs (advance tax) | `REVIEW-NEW-FEATURES.md` #18 / C2 |
-| App lock, widgets, quick tile, share-sheet intake | `PRD` H9–H13; `BACKLOG.md` #27; `REVIEW-NEW-FEATURES.md` #23–#25 |
-| Backup nudge; "checked against X" on every result | `BACKLOG.md` #18, #4 |
-| World clock that ticks, split bar, line chart, date span | `ROADMAP.md` §3; `BACKLOG.md` #41 |
+| Tax-date reminder packs (advance tax) | `history/REVIEW-NEW-FEATURES.md` #18 / C2 |
+| App lock, widgets, quick tile, share-sheet intake | `PRD` H9–H13; `history/BACKLOG.md` #27; `history/REVIEW-NEW-FEATURES.md` #23–#25 |
+| Backup nudge; "checked against X" on every result | `history/BACKLOG.md` #18, #4 |
+| World clock that ticks, split bar, line chart, date span | `history/ROADMAP.md` §3; `history/BACKLOG.md` #41 |
 
 ### 4b. Genuinely new in this pass
 
@@ -285,7 +285,7 @@ Grouped by where they would go. Everything here is absent from every existing pl
 
 ## 6. Summary in six lines
 
-1. `REVIEW-NEW-FEATURES.md` already did the competitor sweep. **This file is only the delta**, and section 4a lists the 28 ideas that are already planned.
+1. `history/REVIEW-NEW-FEATURES.md` already did the competitor sweep. **This file is only the delta**, and section 4a lists the 28 ideas that are already planned.
 2. The sibling repos' real contribution is **rules, not features**: exact split allocation, posting-date cycles, and "every rule of thumb shows its condition".
 3. The five cheapest wins are all arithmetic over data Calc already has: exact splits, the condition rule, the emergency-fund situation table, a medical inflation rate, and a withdrawal-phase return rate.
 4. The one unused asset in the app is the **stored credit limit** — one subtraction gives utilisation.

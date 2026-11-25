@@ -11,6 +11,7 @@ const MAKING_LABEL = { percent: 'Making charge (% of gold value)', perGram: 'Mak
 
 const goldSpec: ToolSpec = {
   id: 'gold-bill',
+  heroIsPayment: true,
   rates: GOLD_AS_OF,
   title: 'Gold jewellery bill',
   blurb: 'Gold, making charge and 3% GST',
@@ -29,6 +30,7 @@ const goldSpec: ToolSpec = {
     {
       id: 'rate',
       label: '24K gold rate per gram',
+      example: true,
       kind: 'number',
       unit: 'rupee',
       default: '12000',

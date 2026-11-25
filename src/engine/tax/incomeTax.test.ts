@@ -36,8 +36,8 @@ describe('new regime slab tax', () => {
 })
 
 describe('new regime rebate and its marginal relief (s.156(2))', () => {
-  // Not externally verified with a published figure for 2026-27: independent recomputation.
-  // At 12,10,000: slab tax 61,500. Rebate leaves tax = income above 12 lakh = 10,000; +4% cess = 10,400.
+  // No published figure for 2026-27 could be opened; the rule TEXT (Act 2025 s.156(2)) is matched in
+  // primarySources.test.ts. At 12,10,000: slab tax 61,500. Rebate leaves tax = income above 12 lakh = 10,000; +4% cess = 10,400.
   it('at, just below and just above 12 lakh', () => {
     expect(onIncome('new', 1199990).total.toFixed()).toBe('0')
     expect(onIncome('new', 1200000).total.toFixed()).toBe('0')
@@ -104,7 +104,8 @@ describe('old regime', () => {
 
 describe('surcharge and its marginal relief', () => {
   // Rates: Finance Bill 2026 Memorandum, Part A.II (10% > 50L, 15% > 1Cr, 25% > 2Cr, 37% > 5Cr old only,
-  // new regime capped at 25%). Not externally verified with published figures: independent recomputation.
+  // new regime capped at 25%). No published figures; the rule TEXT (Finance Act 2026 s.3(4)-(5), Para F) is
+  // matched in primarySources.test.ts.
   it('nothing at exactly 50 lakh; 10,80,000 x 1.04', () => {
     const r = onIncome('new', 5000000)
     expect(r.surcharge.toFixed()).toBe('0')

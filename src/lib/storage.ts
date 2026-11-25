@@ -32,9 +32,11 @@ export function createMemoryStorage(initial: Record<string, string> = {}): KeyVa
 /**
  * localStorage, guarded. It can throw or be absent (private windows, blocked
  * site data), and the app must still run, just without remembering anything.
+ * Reads that fail give nothing. A write that cannot be kept THROWS: it used to land in
+ * memory instead, so a full browser store lost every change on reload with no word.
+ * The caller decides what to say (store/boot.ts shows StorageBanner).
  */
 export function createLocalStorage(): KeyValueStorage {
-  const fallback = createMemoryStorage()
   const ls = (): Storage | null => {
     try {
       return globalThis.localStorage ?? null
@@ -45,20 +47,15 @@ export function createLocalStorage(): KeyValueStorage {
   return {
     async get(key) {
       try {
-        const s = ls()
-        return s ? s.getItem(key) : await fallback.get(key)
+        return ls()?.getItem(key) ?? null
       } catch {
-        return fallback.get(key)
+        return null
       }
     },
     async set(key, value) {
-      try {
-        const s = ls()
-        if (s) s.setItem(key, value)
-        else await fallback.set(key, value)
-      } catch {
-        await fallback.set(key, value)
-      }
+      const s = ls()
+      if (!s) throw new Error('This browser is not keeping data for Calc')
+      s.setItem(key, value)
     },
     async remove(key) {
       try {
@@ -66,7 +63,6 @@ export function createLocalStorage(): KeyValueStorage {
       } catch {
         /* nothing to do */
       }
-      await fallback.remove(key)
     },
   }
 }

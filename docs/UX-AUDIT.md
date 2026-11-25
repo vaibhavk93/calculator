@@ -26,7 +26,7 @@ A visual pass over the revamped screens follows once the in-flight UI work lands
 **Status update, 2026-11-19 (findings above left as the original dated snapshot):** J3 and J4's "missing" is now
 **partly** — History rows gained "To list" and "Remind me" (`HistoryRowSheet.tsx`, 2026-11-19), and unequal splits
 with who-owes-whom shipped in the "Tip and split" tool. J11's "missing" is now **works** — `UseInSheet.tsx`. J9 and
-J10 are unchanged (still partly: no scenario comparison, no image/PDF share). See `docs/BACKLOG.md`'s shipped section.
+J10 are unchanged (still partly: no scenario comparison, no image/PDF share). See `docs/history/BACKLOG.md`'s shipped section.
 
 ## 2. Cross-cutting findings
 
@@ -64,7 +64,7 @@ Data change: schema v3 with a tested upgrade. `kind` gains `note`, `checklist` i
 who-owes-whom, pasting a list to make a checklist. These were listed, not built, so the first version stayed simple.
 **Since built:** use a number in another calculator (`UseInSheet.tsx`) and unequal splits / who-owes-whom (the "Tip and
 split" tool's Percent/Shares/Exact modes plus a "Who paid the bill?" field, `src/engine/convert/split.ts`) — see
-`docs/BACKLOG.md`'s shipped section. **Still not built:** pasting a list to make a checklist (`docs/BACKLOG.md` #21).
+`docs/history/BACKLOG.md`'s shipped section. **Still not built:** pasting a list to make a checklist (`docs/history/BACKLOG.md` #21).
 
 ## 4. Visual findings (360px browser, after the revamp)
 

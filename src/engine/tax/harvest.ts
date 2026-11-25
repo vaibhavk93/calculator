@@ -7,7 +7,7 @@ import { RULES_FY2026_27, type TaxRules } from './rules.FY2026-27'
  * year inside the Rs 1,25,000 exemption (Act s.198(2)(a)), and which holdings to sell for it. Selling and
  * buying back resets the cost, so the gain booked now is gain that never meets the 12.5% rate later.
  *
- * Rules, all primary, Act text (`docs/RESEARCH-BLOCKED-2026-11-06.md` section 5):
+ * Rules, all primary, Act text (`docs/history/RESEARCH-BLOCKED-2026-11-06.md` section 5):
  *  - s.198(2)(a): 12.5% on equity LTCG "exceeding Rs 125000". s.196(1)(i): 20% on short-term, STT paid.
  *  - s.2(101): long-term means held MORE than 12 months for listed securities and equity-fund units.
  *  - s.90(7)-(8) grandfathering: bought before 1 Feb 2018, the cost is the higher of the real cost and the

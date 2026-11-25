@@ -377,6 +377,6 @@ The owner opened a "set a limit" sheet by accident because a row did not look li
 | A number or value you can tap to copy or edit | A small icon beside it (copy, edit), or a label "Tap to edit". |
 | Something that is NOT tappable | Never gets a chevron, an accent colour, a border like a button or a pressed state. |
 
-Shared CSS (`global.css`): `.tap-row` on the button and `<Icon name="chevron" size={18} className="tap-row__chev" />` last inside it. Disabled buttons use a quiet border and text from the tokens (`.btn:disabled`), never opacity, and show `cursor: not-allowed`. The selected tab has a 2px line on top as well as bold text. An unchosen option row shows `.radio-ring`. The full list of elements and what each needs is in `docs/TAP-AUDIT.md`.
+Shared CSS (`global.css`): `.tap-row` on the button and `<Icon name="chevron" size={18} className="tap-row__chev" />` last inside it. Disabled buttons use a quiet border and text from the tokens (`.btn:disabled`), never opacity, and show `cursor: not-allowed`. The selected tab has a 2px line on top as well as bold text. An unchosen option row shows `.radio-ring`. The full list of elements and what each needs is in `docs/history/TAP-AUDIT.md`.
 
 Audit rule: for every `onClick` in `src/features`, the element it is on must match one line above. Apply the same rule to every new screen.

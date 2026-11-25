@@ -15,7 +15,7 @@ export function CalculatorScreen() {
   return (
     <div className="calc">
       <header className="calc__bar">
-        <span className="calc__title">Calc</span>
+        <h1 className="calc__title">Calc</h1>
         <button type="button" className="icon-btn" aria-label="History" title="History" onClick={() => setOverlay('history')}>
           <Icon name="history" size={21} />
         </button>

@@ -23,7 +23,7 @@ export const GST_PRESETS: { value: string; label: string }[] = [
 ]
 
 /**
- * Gold jewellery GST, read 2026-11-06 (`docs/RESEARCH-BLOCKED-2026-11-06.md` section 4), re-checked the same day.
+ * Gold jewellery GST, read 2026-11-06 (`docs/history/RESEARCH-BLOCKED-2026-11-06.md` section 4), re-checked the same day.
  *
  * - **3% on jewellery.** Notification 9/2025-Central Tax (Rate), 17 Sep 2025, G.S.R. 641(E), from 22 Sep 2025:
  *   "Schedule IV- 1.5%", serial 10, heading 7113 "Articles of jewellery and parts thereof, of precious metal or of

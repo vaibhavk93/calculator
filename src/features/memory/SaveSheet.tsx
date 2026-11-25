@@ -57,6 +57,8 @@ export function SaveSheet({
   const [afterError, setAfterError] = useState<string | null>(null)
   const [custom, setCustom] = useState('')
   const [titleError, setTitleError] = useState<string | null>(null)
+  /** A reminder with no date used to make Save do nothing at all, with no word (B-18). */
+  const [dateError, setDateError] = useState<string | null>(null)
 
   const allTags = mergeTags(known.flatMap((c) => c.tags), tags, DEFAULT_TAGS)
   const toggle = (t: string) => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))
@@ -74,9 +76,10 @@ export function SaveSheet({
   const done = () => {
     const cleanTitle = title.trim()
     if (!cleanTitle) return setTitleError('Give this a name')
-    if (remind !== 'off' && dueAt === null) return
+    if (remind !== 'off' && dueAt === null) return setDateError('Pick a date, or turn the reminder off')
     if (remind !== 'off' && after !== null && afterDays === null) return setAfterError('Enter a number of days from 1 to 365')
     setTitleError(null)
+    setDateError(null)
     setAfterError(null)
     if (card) {
       updateCard(card.id, { title: cleanTitle, tags, note, inputs: draft.inputs, summary: draft.summary, amount: draft.amount, lines: draft.lines }, reminderDraft)
@@ -153,10 +156,9 @@ export function SaveSheet({
                 ]}
               />
               <div className="save__when">
-                <label className="field-row">
-                  <span className="field-label">{remind === 'none' ? 'Due on' : 'First due on'}</span>
-                  <input className="field field--mono" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-                </label>
+                <FormField label={remind === 'none' ? 'Due on' : 'First due on'} htmlFor="save-date" error={dateError}>
+                  <input id="save-date" className="field field--mono" type="date" value={date} onChange={(e) => { setDate(e.target.value); setDateError(null) }} aria-invalid={dateError ? true : undefined} />
+                </FormField>
               </div>
               <AfterDone days={after} onChange={(v) => { setAfter(v); setAfterError(null); if (v !== null) setRemind('none') }} error={afterError} idPrefix="save" />
               <LeadPills value={leads} onChange={setLeads} />

@@ -14,7 +14,7 @@ The long-term plans live in `docs/THE-PLAN.md` (everything) and `docs/SMS-INBOX-
 | **Repo / branch** | `github.com/vaibhavk93/calculator`, branch `dev` (about 200 commits). Local folder: `~/Desktop/Personal/Cowork/Calculator` |
 | **Pushed to GitHub** | The local remote-tracking ref says `origin/dev` is at `2ed0cf0` (2026-11-12 14:21), so everything up to there is pushed; **2 commits are local only** as of 2026-11-24 (`9bf2220`, `3d492dd`), plus the docs commit after them. Nothing is pushed until the owner says so |
 | **On the owner's phone** | **Calc QA**: today's build (`6c36060`), installed 2026-11-24 19:49 over wireless debugging. **The real Calc**: still the 2026-11-11 20:58 build, and **it can no longer be updated from this Mac** — the debug signing key was lost, see Round 32 and `docs/PHONE-TEST-2026-11-24.md` |
-| **Tests** | `npm run check` = typecheck + unit tests. **3,828 pass / 16 skipped / 144 files** (2026-11-24 18:55). `e2e/smoke.mjs` is current again and passes 82/82; the bigger `e2e/` suites have known pre-existing failures, classified in `docs/E2E-STATUS-2026-11-11.md` (which supersedes section 6 below) |
+| **Tests** | `npm run check` = typecheck + unit tests. **3,828 pass / 16 skipped / 144 files** (2026-11-24 18:55). `e2e/smoke.mjs` is current again and passes 82/82; the bigger `e2e/` suites have known pre-existing failures, classified in `docs/history/E2E-STATUS-2026-11-11.md` (which supersedes section 6 below) |
 
 ---
 
@@ -57,7 +57,7 @@ committed by hand as `c709f64`, and the stale browser checks as `0885c58`. See "
 | **Findability** | SMS features easy to find; then category sections + payee clubbing in the Inbox | Findability committed (`dc57a0d`); **Inbox grouping finished by hand, `c709f64`** |
 | **Design screens** | Five restyled screens; then grouping in the manual-scan list | Screens committed; **scan grouping finished by hand, `c709f64`** |
 | **Reminders** | Survive reboot/timezone change; skip one occurrence; quiet hours | **All four accounted for.** Skip `c734f5c`; quiet hours built `9836a31`; reboot and time zone were already working (see below) |
-| **Tests and docs** | Parser coverage, classify the 12 failing browser suites, docs hygiene | Parser and docs committed; **`docs/E2E-STATUS-2026-11-11.md` was never written** |
+| **Tests and docs** | Parser coverage, classify the 12 failing browser suites, docs hygiene | Parser and docs committed; **`docs/history/E2E-STATUS-2026-11-11.md` was never written** |
 | **Calculators** | Extra EMI, Goal SIP by date, FD maturity date, Break-even | **All four done** (`55810bb`, `c75221f`) |
 
 ### What was finished for them (2026-11-11, `c709f64`)
@@ -126,7 +126,7 @@ perpetual schedules, which this app never creates. **No native fix is needed, an
 |---|---|
 | ~~Review the agents' work and run the full check~~ | **Done 2026-11-11 13:20:** check 3685, build clean, layout-contract 216/216, smsinbox 27/27, import 21/21 |
 | ~~Confirm boot rescheduling and quiet hours~~ | **Done 2026-11-11.** Reboot and time zone were already working; quiet hours was genuinely missing and is now built (`9836a31`) |
-| Write `docs/E2E-STATUS-2026-11-11.md` (classify the failing browser suites) | The tests agent never got to it. notes-todo's 6 and qa-budget-new's 5 are already classified in section 6 |
+| Write `docs/history/E2E-STATUS-2026-11-11.md` (classify the failing browser suites) | The tests agent never got to it. notes-todo's 6 and qa-budget-new's 5 are already classified in section 6 |
 | Install on the owner's phone over Wi-Fi, then push | Section 7 |
 | Day view, due-card and design polish | Small |
 | Calendar view in Due, remaining underline search fields, light-theme and 200%-font review of newer screens | After the above |
@@ -153,7 +153,7 @@ perpetual schedules, which this app never creates. **No native fix is needed, an
 | `layout-contract` | 216/216 |
 | `smsinbox`, `dayview`, `portfolio`, `rules`, `import` e2e | Green |
 | `budget.test`, `qa-budget-new` | Pre-existing failures: ST12, B-02 x2 (summary and export sheet at 200% font), B-22, B-23, B-104, B-105, B-107, B-117, B-401. They fail the same way on commit `3fed36e` |
-| Everything else | **See `docs/E2E-STATUS-2026-11-11.md`** (written 2026-11-12): all 24 suites classified against baseline `15a53bc`, zero new failures, plus the ranked improvement plan. The table above is superseded by it |
+| Everything else | **See `docs/history/E2E-STATUS-2026-11-11.md`** (written 2026-11-12): all 24 suites classified against baseline `15a53bc`, zero new failures, plus the ranked improvement plan. The table above is superseded by it |
 
 ---
 

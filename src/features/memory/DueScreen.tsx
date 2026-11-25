@@ -12,6 +12,7 @@ import { useApp } from '../../components/StoreProvider'
 import { formatCell } from '../../lib/toolFormat'
 import { D } from '../../engine'
 import { billForCard } from '../../lib/recurring'
+import { cardAmountIsPayment } from '../tools/registry'
 import { advanceTaxPack, afterDaysLabel, canSkip, dueLabel, dueSoonTotal, groupReminders } from '../../lib/reminders'
 import type { Reminder } from '../../store/types'
 import { CardView } from './CardView'
@@ -69,7 +70,7 @@ export function DueScreen() {
   // A reminder whose card is in Trash stays quiet until the card is restored.
   const live = all.filter((r) => cards.some((c) => c.id === r.cardId && c.deletedAt === null))
   const g = groupReminders(live, now)
-  const total = dueSoonTotal(live, cards, now)
+  const total = dueSoonTotal(live, cards, now, cardAmountIsPayment)
   const open = cards.find((c) => c.id === openId && c.deletedAt === null)
   const moreR = live.find((r) => r.id === moreId)
   const more = moreR ? { id: moreR.id, title: cards.find((c) => c.id === moreR.cardId)?.title ?? 'Reminder' } : null
@@ -109,7 +110,9 @@ export function DueScreen() {
             const card = cards.find((c) => c.id === r.cardId)!
             // A bill or card-bill reminder belongs to a record in Budget: paying it adds the entry, and Remove ends the bill.
             const bill = billForCard(budget, r.cardId)
-            const doneWord = card.kind === 'task' && !bill ? 'Done' : 'Mark paid'
+            // "Mark paid" only for money owed: a bill, or a card whose amount is a payment (an EMI, not a SIP's future value).
+            const owes = card.kind !== 'task' && card.amount !== null && (card.amountFmt ?? 'money') === 'money' && cardAmountIsPayment(card)
+            const doneWord = bill || owes ? 'Mark paid' : 'Done'
             const pays = doneWord === 'Mark paid'
             // A bill (or a saved amount) is paid with a worded button; a plain task keeps the round check.
             const doneBtn = pays ? (
@@ -133,13 +136,15 @@ export function DueScreen() {
                 <button type="button" className="link-btn link-btn--danger" onClick={() => { remove(r.id); setAskId(null) }}>{bill ? 'Yes, stop it' : 'Yes, remove'}</button>
               </div>
             )
-            const amount = card.amount !== null ? formatCell(new D(card.amount), card.amountFmt ?? 'money', { system, decimals }) : null
+            // A projection (a SIP's future value) keeps its own words ("Future value: ...") so it never reads as a sum owed.
+            const asNumber = owes || !!bill || card.kind !== 'tool'
+            const amount = card.amount === null ? null : asNumber ? formatCell(new D(card.amount), card.amountFmt ?? 'money', { system, decimals }) : card.summary || null
             // ONE meta line: when, how often, (in the list) how much, and how many payments are left.
             const meta = (withAmount: boolean) => (
               <span className={overdue ? 'row__hint due__alert' : 'row__hint'}>
                 {dueLabel(r.dueAt, now)} · {WHEN.format(r.dueAt)}
                 {r.afterDays ? ` · repeats ${afterDaysLabel(r.afterDays)}` : r.repeat !== 'none' ? ` · ${r.repeat}` : ''}
-                {withAmount && amount && <> · <span className="due__amt">{amount}</span></>}
+                {withAmount && amount && <> · {asNumber ? <span className="due__amt">{amount}</span> : amount}</>}
                 {bill?.remaining ? ` · ${bill.remaining} ${bill.remaining === 1 ? 'payment' : 'payments'} left` : ''}
               </span>
             )
@@ -148,7 +153,7 @@ export function DueScreen() {
                 <div className="due-card__top">
                   <button type="button" className="due-card__body" style={bill ? dotStyle(budget.categories, bill.categoryId) : undefined} onClick={() => setOpenId(card.id)}>
                     <span className="row__label">{bill && <span className="catdot" aria-hidden="true" />}{card.title}</span>
-                    {amount && <span className="due-card__amt">{amount}</span>}
+                    {amount && (asNumber ? <span className="due-card__amt">{amount}</span> : <span className="row__hint">{amount}</span>)}
                     {meta(false)}
                   </button>
                   {moreBtn}

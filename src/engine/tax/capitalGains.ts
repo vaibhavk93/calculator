@@ -22,6 +22,14 @@ export interface CgInput {
   slabPct: Dec
   /** Equity only: how much of the Rs 1.25 lakh LTCG exemption other sales this year already used. */
   exemptionUsed: Dec
+  /**
+   * Residents only, optional. Other taxable income this year (after deductions) and the basic exemption limit for the
+   * person's regime and age. When other income is below the limit, the unused part reduces the gain first: Income-tax Act
+   * 2025 s.196(2), s.197(2), s.198(3) (matched against the Gazette text, EVOLUTION-PLAN C3). Absent = assume the limit is
+   * already used up by other income, which is what this calculator did before.
+   */
+  otherIncome?: Dec
+  basicExemption?: Dec
 }
 
 export interface CgResult {
@@ -36,6 +44,8 @@ export interface CgResult {
   tax: Dec
   cess: Dec
   total: Dec
+  /** The part of the basic exemption limit other income left unused, taken off the gain (0 when not given or none left). */
+  shortfallUsed: Dec
   /** Property bought before 23 Jul 2024: both computations, the lower one used. */
   indexed?: { ciiBuy: number; ciiSell: number; indexedCost: Dec; gain: Dec; tax: Dec; flatTax: Dec; chosen: 'indexed' | 'flat' }
 }
@@ -77,7 +87,7 @@ export function capitalGains(i: CgInput, r: TaxRules = RULES_FY2026_27): CgResul
   if (!b || !s || isNaN(Date.UTC(b.y, b.m - 1, b.d)) || isNaN(Date.UTC(s.y, s.m - 1, s.d))) return { error: 'Enter both dates' }
   if (i.sellDate < i.buyDate) return { error: 'The sale date is before the purchase date' }
   if (i.sellDate < r.fyStart || i.sellDate > r.fyEnd) return { error: `These rules are for sales from ${r.fyStart} to ${r.fyEnd}` }
-  if (i.buyPrice.isNegative() || i.sellPrice.isNegative() || i.expenses.isNegative() || i.exemptionUsed.isNegative()) return { error: 'Amounts cannot be negative' }
+  if (i.buyPrice.isNegative() || i.sellPrice.isNegative() || i.expenses.isNegative() || i.exemptionUsed.isNegative() || i.otherIncome?.isNegative() || i.basicExemption?.isNegative()) return { error: 'Amounts cannot be negative' }
   if (i.asset === 'equity' && i.buyDate < c.equityGrandfatherBefore)
     return { error: 'Not supported yet: shares bought before 1 Feb 2018 need the 31 Jan 2018 price rule' }
   if (i.asset === 'property' && i.buyDate < c.ciiBaseFrom)
@@ -87,6 +97,15 @@ export function capitalGains(i: CgInput, r: TaxRules = RULES_FY2026_27): CgResul
   const alwaysShort = i.asset === 'debtFund' && i.buyDate >= c.debtFundAlwaysShortFrom
   const term = !alwaysShort && i.sellDate > addMonths(i.buyDate, months) ? 'long' : 'short'
   const gain = i.sellPrice.minus(i.buyPrice).minus(i.expenses)
+  // The unused basic exemption (s.196(2), s.197(2), s.198(3)): what other income leaves below the limit comes off the gain.
+  const shortfall = i.otherIncome !== undefined && i.basicExemption !== undefined ? D.max(0, i.basicExemption.minus(i.otherIncome)) : new D(0)
+  let shortfallUsed = new D(0)
+  /** The gain after the unused exemption, remembering how much of it was used (never more than the gain). */
+  const lessShortfall = (g: Dec) => {
+    const used = D.min(shortfall, D.max(0, g))
+    if (used.gt(shortfallUsed)) shortfallUsed = used
+    return D.max(0, g.minus(used))
+  }
   const cessOf = (t: Dec) => t.times(r.cessPct).div(100)
   const out = (taxableGain: Dec, ratePct: Dec, rateKind: 'flat' | 'slab', tax: Dec, indexed?: CgResult['indexed']): CgResult => ({
     term,
@@ -98,6 +117,7 @@ export function capitalGains(i: CgInput, r: TaxRules = RULES_FY2026_27): CgResul
     tax,
     cess: cessOf(tax),
     total: tax.plus(cessOf(tax)),
+    shortfallUsed,
     indexed,
   })
 
@@ -105,31 +125,35 @@ export function capitalGains(i: CgInput, r: TaxRules = RULES_FY2026_27): CgResul
   if (gain.lte(0)) return out(zero, zero, 'flat', zero)
 
   if (term === 'short') {
+    const g = lessShortfall(gain)
     if (i.asset === 'equity') {
       const rate = new D(c.equityStcgPct)
-      return out(gain, rate, 'flat', gain.times(rate).div(100))
+      return out(g, rate, 'flat', g.times(rate).div(100))
     }
-    return out(gain, i.slabPct, 'slab', gain.times(i.slabPct).div(100))
+    // At slab rates the income below the limit is untaxed anyway; taking the unused part off keeps the flat slab estimate honest.
+    return out(g, i.slabPct, 'slab', g.times(i.slabPct).div(100))
   }
 
   const lt = new D(c.ltcgPct)
   if (i.asset === 'equity') {
+    // s.198(3): the gain is first reduced by the unused limit, then tax is on what exceeds Rs 1.25 lakh.
     const left = D.max(0, new D(c.equityLtcgExemption).minus(i.exemptionUsed))
-    const taxable = D.max(0, gain.minus(left))
+    const taxable = D.max(0, lessShortfall(gain).minus(left))
     return out(taxable, lt, 'flat', taxable.times(lt).div(100))
   }
-  const flatTax = gain.times(lt).div(100)
-  if (i.asset !== 'property' || i.buyDate >= c.propertyIndexationBoughtBefore) return out(gain, lt, 'flat', flatTax)
+  const flatGain = lessShortfall(gain)
+  const flatTax = flatGain.times(lt).div(100)
+  if (i.asset !== 'property' || i.buyDate >= c.propertyIndexationBoughtBefore) return out(flatGain, lt, 'flat', flatTax)
 
   // s.197(3): the excess of the 12.5% tax over 20%-with-indexation is ignored, so the lower one applies.
   const ciiBuy = c.cii[fyOf(i.buyDate)]
   const ciiSell = c.cii[fyOf(i.sellDate)]
   if (!ciiBuy || !ciiSell) return { error: 'No Cost Inflation Index for one of these years' }
   const indexedCost = i.buyPrice.times(ciiSell).div(ciiBuy)
-  const indexedGain = D.max(0, i.sellPrice.minus(indexedCost).minus(i.expenses))
+  const indexedGain = lessShortfall(D.max(0, i.sellPrice.minus(indexedCost).minus(i.expenses)))
   const ip = new D(c.propertyIndexedPct)
   const indexedTax = indexedGain.times(ip).div(100)
   const chosen = indexedTax.lt(flatTax) ? 'indexed' : 'flat'
   const detail = { ciiBuy, ciiSell, indexedCost, gain: indexedGain, tax: indexedTax, flatTax, chosen } as const
-  return chosen === 'indexed' ? out(indexedGain, ip, 'flat', indexedTax, detail) : out(gain, lt, 'flat', flatTax, detail)
+  return chosen === 'indexed' ? out(indexedGain, ip, 'flat', indexedTax, detail) : out(flatGain, lt, 'flat', flatTax, detail)
 }

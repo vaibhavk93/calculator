@@ -141,7 +141,8 @@ export interface RatesStamp {
 }
 
 /** An error may name the field id it is about (`field`); the screen then marks exactly that input. Without it the screen works it out. */
-export type Computed = Output | { error: string; field?: string }
+/** `missing`: a required box is empty or not a number (from `need`); the screen names it by its visible label (errorText). */
+export type Computed = Output | { error: string; field?: string; missing?: true }
 
 export interface ToolSpec {
   id: string
@@ -155,6 +156,12 @@ export interface ToolSpec {
   verified?: { source: string }
   /** Set when the answer depends on a rate or rule that changes: shows "Rates as of ..." under the result. One stamp per rule pack (`RATES_AS_OF` next to its constants). */
   rates?: RatesStamp
+  /**
+   * The headline (`main`) result is money you pay or owe (an EMI, a bill, a tax due), so a reminder on a saved card of this
+   * calculator adds it to Due's "Amounts due in the next 30 days". Unset for projections (maturity, future value), savings
+   * and income: a SIP's future value is not a bill (EVOLUTION-PLAN C2).
+   */
+  heroIsPayment?: true
   fields: Field[]
   compute: (values: Values) => Computed
 }
@@ -188,17 +195,27 @@ export function junkOptional(values: Values, fields: { id: string; label: string
 export function need(
   values: Values,
   fields: { id: string; label: string }[],
-): { ok: true; n: Record<string, Dec> } | { ok: false; error: string; field: string } {
+): { ok: true; n: Record<string, Dec> } | { ok: false; error: string; field: string; missing: true } {
   const n: Record<string, Dec> = {}
   for (const f of fields) {
     const v = parseNum(values[f.id])
-    if (v === null) return { ok: false, error: `Enter ${f.label.toLowerCase()}`, field: f.id }
+    if (v === null) return { ok: false, error: `Enter ${f.label.toLowerCase()}`, field: f.id, missing: true }
     n[f.id] = v
   }
   return { ok: true, n }
 }
 
-export const isError = (c: Computed): c is { error: string; field?: string } => 'error' in c
+export const isError = (c: Computed): c is { error: string; field?: string; missing?: true } => 'error' in c
+
+/**
+ * The words for an error. A missing box is named by the label the person SEES (labelOf, which follows the mode), not by the
+ * label the compute code passed to `need` ("Enter investment amount" under a box called "Monthly investment", EVOLUTION-PLAN C8).
+ */
+export function errorText(spec: ToolSpec, v: Values, c: { error: string; field?: string; missing?: true }): string {
+  if (!c.missing || !c.field) return c.error
+  const f = spec.fields.find((x) => x.id === c.field)
+  return f ? `Enter ${labelOf(f, v).toLowerCase()}` : c.error
+}
 
 /** The starting values of a spec: every field's default. */
 export function defaultValues(spec: ToolSpec): Values {
@@ -212,10 +229,25 @@ export function defaultValues(spec: ToolSpec): Values {
   return out
 }
 
-/** Labels of the example-value fields that still hold their default, in field order. Empty when the person has changed them all. */
-export function exampleFieldsInUse(spec: ToolSpec, v: Values): string[] {
-  return spec.fields
+const examplesLeft = (spec: ToolSpec, v: Values) =>
+  spec.fields
     .filter((f): f is Extract<Field, { kind: 'number' }> => f.kind === 'number' && f.example === true && (!f.visibleIf || f.visibleIf(v)))
     .filter((f) => (typeof v[f.id] === 'string' ? (v[f.id] as string).trim() : '') === (f.default ?? ''))
-    .map((f) => labelOf(f, v))
+
+/** Labels of the example-value fields that still hold their default, in field order. Empty when the person has changed them all. */
+export function exampleFieldsInUse(spec: ToolSpec, v: Values): string[] {
+  return examplesLeft(spec, v).map((f) => labelOf(f, v))
+}
+
+/**
+ * The line under a result built on example values: names them and says where they are. "Under More options" only when they
+ * all are there; a rate on the main form is "above" (it used to say More options for every field).
+ */
+export function exampleNote(spec: ToolSpec, v: Values): string | null {
+  const left = examplesLeft(spec, v)
+  if (left.length === 0) return null
+  const names = left.map((f) => labelOf(f, v)).join(', ').toLowerCase()
+  const it = left.length === 1 ? 'it' : 'them'
+  const where = left.every((f) => f.advanced) ? `Change ${it} under More options.` : `Change ${it} above to your own.`
+  return `Uses example values for ${names}, not a forecast. ${where}`
 }

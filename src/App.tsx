@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { StorageBanner } from './components/StorageBanner'
 import { SnackBar } from './components/SnackBar'
 import { useApp, useAppStore } from './components/StoreProvider'
 import { TabBar } from './components/TabBar'
@@ -125,7 +126,7 @@ function useBackupNudge() {
     const now = Date.now()
     const text = backupNudge(countItems(s), s.settings.lastBackupAt, s.settings.backupNudgedAt, now)
     if (!text) return
-    s.toast(text)
+    store.setState({ launchNotice: text })
     s.updateSettings({ backupNudgedAt: now })
   }, [store])
 }
@@ -199,6 +200,7 @@ export function App() {
 
   return (
     <div className="app">
+      <StorageBanner />
       <ErrorBoundary resetKey={tab} onHome={() => { store.getState().setOverlay('none'); store.getState().setTab('calculate') }}>
         <main className="app__body" {...behind}>
           {tab === 'calculate' && <CalculatorScreen />}

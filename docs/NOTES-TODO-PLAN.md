@@ -65,7 +65,7 @@
 
 | Question | Answer | Why |
 |---|---|---|
-| New tab? | **No.** Tabs stay at five | Five labels at 200% font are still unchecked (`docs/HANDOFF.md` section 3) |
+| New tab? | **No.** Tabs stay at five | Five labels at 200% font are still unchecked (`docs/history/HANDOFF.md` section 3) |
 | Where? | **Notes, a switch: `Notes` / `To-do`** | Capture and keep belong together |
 | What is a task? | **A `SavedCard` with `kind: 'task'`** and no calculator fields | The critic's point, checked in code: a card already has most of what a task needs |
 | Its date? | **A normal `Reminder`** on that card | "Reminder reuse" as asked. Due, notifications, snooze work as they are |
@@ -228,7 +228,7 @@ Reminder    (src/lib/memory.ts)
 **Plain truth:** a task reminder is a hint, not a promise. The list is the truth.
 | Fact | Source | What it means |
 |---|---|---|
-| Every reminder fires at **9:00 am** today. Nothing is proven on a phone that kills background apps | `docs/HANDOFF.md`, `docs/TESTING.md` | Do not rely on task reminders until Phase 0 passes |
+| Every reminder fires at **9:00 am** today. Nothing is proven on a phone that kills background apps | `docs/history/HANDOFF.md`, `docs/TESTING.md` | Do not rely on task reminders until Phase 0 passes |
 | `applyNotifications` cancels everything and schedules all again on each change (`allowWhileIdle`, exact only if allowed) | `src/lib/notifications.ts` | More tasks, a longer list. Plan only the nearest 60 and re-plan on app open (my choice) |
 | Android 12+: an inexact alarm may fire up to an hour late, more under Doze or Battery Saver | [Schedule alarms](https://developer.android.com/training/scheduling/alarms) | A 6:00 pm task may arrive at 6:50. Settings should say "may be late" |
 | "Alarms & reminders" is off by default for new installs on Android 13+, can be revoked, and revoking cancels exact alarms | [Android 14 changes](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms) | Settings already shows it. Re-check on app open |
@@ -242,9 +242,9 @@ Reminder    (src/lib/memory.ts)
 1. Today and Due are the source of truth. The notification only points at them.
 2. Never re-notify overdue tasks.
 3. Re-plan on app open and on resume. This heals missed schedules.
-4. **Build "Send a test reminder" first** (`docs/BACKLOG.md` item 6). Without it nobody can tell "app is wrong" from "phone killed it".
+4. **Build "Send a test reminder" first** (`docs/history/BACKLOG.md` item 6). Without it nobody can tell "app is wrong" from "phone killed it".
 5. If notifications are blocked, Today shows one quiet line: "Reminders are off. Tasks still show here."
-6. The time picker is the same work as `IMPROVEMENT-PLAN.md` item 6. Build it once, for bills and tasks.
+6. The time picker is the same work as `history/IMPROVEMENT-PLAN.md` item 6. Build it once, for bills and tasks.
 
 ---
 

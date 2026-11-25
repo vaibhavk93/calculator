@@ -6,7 +6,7 @@ import { useApp } from '../../components/StoreProvider'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useBackHandler } from '../../components/useBackHandler'
 import { matchesCard, matchSnippet } from '../../lib/cardSearch'
-import { dueLabel } from '../../lib/reminders'
+import { dueWords } from '../../lib/reminders'
 import { inputLines } from '../../lib/shareText'
 import { LINE_STATE_WORD, lineState, listProgress, tapeTotal } from '../../lib/tape'
 import { formatCell } from '../../lib/toolFormat'
@@ -228,7 +228,7 @@ function CardRow({ card, due, found, onOpen, onPin }: { card: SavedCard; due: nu
         {found && <span className="row__hint row__found">{found}</span>}
         {(card.tags.length > 0 || due !== undefined) && (
           <span className="row__hint">
-            {[...card.tags, due !== undefined ? `Due ${dueLabel(due, Date.now()).toLowerCase()}` : ''].filter(Boolean).join(' · ')}
+            {[...card.tags, due !== undefined ? dueWords(due, Date.now()) : ''].filter(Boolean).join(' · ')}
           </span>
         )}
       </button>
@@ -313,7 +313,7 @@ function CardTile({ card, due, found, onOpen, onPin }: { card: SavedCard; due: n
         {found && <span className="row__hint row__found">{found}</span>}
         {(card.tags.length > 0 || due !== undefined) && (
           <span className="row__hint">
-            {[...card.tags, due !== undefined ? `Due ${dueLabel(due, Date.now()).toLowerCase()}` : ''].filter(Boolean).join(' · ')}
+            {[...card.tags, due !== undefined ? dueWords(due, Date.now()) : ''].filter(Boolean).join(' · ')}
           </span>
         )}
       </button>

@@ -411,6 +411,7 @@ const GOAL_UNITS = { id: 'duration', unit: 'years' as const, units: ['years' as 
 
 const goalDateSpec: ToolSpec = {
   id: 'goal-sip-date',
+  heroIsPayment: true,
   title: 'Goal SIP by date',
   blurb: 'Monthly SIP to reach a target by a date',
   category: 'invest',
@@ -429,7 +430,7 @@ const goalDateSpec: ToolSpec = {
     },
     { id: 'byDate', label: 'By this date', kind: 'date', default: toIso(addMonths(localToday(), 60)), visibleIf: (v) => v.when !== 'duration', hint: 'Months to go are counted from today. A part month counts as a full month.' },
     { id: 'duration', label: 'Time to go', kind: 'number', unit: 'years', units: ['years', 'months'], default: '5', visibleIf: (v) => v.when === 'duration', hint: 'Whole months only. 1.5 years is 18 months.' },
-    { id: 'rate', label: 'Expected yearly return', kind: 'number', unit: 'percent', default: '12', hint: 'Example return, enter your own. Not guaranteed.' },
+    { example: true, id: 'rate', label: 'Expected yearly return', kind: 'number', unit: 'percent', default: '12', hint: 'Example return, enter your own. Not guaranteed.' },
     { id: 'existing', label: 'Already saved for this', kind: 'number', unit: 'rupee', default: '0', hint: 'Leave blank for none. It grows at the same return.' },
     { id: 'stepUp', label: 'Raise the SIP every year by', kind: 'number', unit: 'percent', default: '0', advanced: true, hint: 'A yearly step-up, e.g. 10. Leave at 0 for a flat SIP.' },
   ],
@@ -506,7 +507,7 @@ const fdMaturitySpec: ToolSpec = {
   keywords: ['fd', 'fixed deposit', 'maturity date', 'maturity value', 'term deposit', 'when does my fd mature', 'start date', 'tenure in days', 'cumulative', 'simple interest'],
   fields: [
     { id: 'principal', label: 'Deposit amount', kind: 'number', unit: 'rupee', default: '100000' },
-    { id: 'rate', label: 'Yearly interest rate', kind: 'number', unit: 'percent', default: '7', hint: 'Example rate, enter your bank’s.' },
+    { example: true, id: 'rate', label: 'Yearly interest rate', kind: 'number', unit: 'percent', default: '7', hint: 'Example rate, enter your bank’s.' },
     { id: 'start', label: 'Start date', kind: 'date', default: toIso(localToday()) },
     { id: 'period', label: 'Deposit period', kind: 'number', unit: 'years', units: ['years', 'months', 'days'], default: '1', hint: 'Fractions are fine for years and months, e.g. 1.5. Days must be whole.' },
     {

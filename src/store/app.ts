@@ -85,6 +85,13 @@ import { isTaskDone, nextOccurrence, parseDay, shortDate, taskSummary } from '..
 import { lineState, listSummary, nextLineState, repeatLines, tapeTotal, withLineState } from '../lib/tape'
 
 export type Overlay = 'none' | 'settings' | 'history'
+
+/**
+ * Something is wrong with where the app keeps its data, and the person must be told (never silent, see components/StorageBanner):
+ * `unreadable` storage threw on start, so nothing is written this session; `damaged` the saved text was not valid, the app started empty
+ * and a copy was kept; `save-failed` the last write was refused (phone full). Set only by store/boot.ts. Never saved.
+ */
+export type StorageProblem = 'unreadable' | 'damaged' | 'save-failed' | 'newer'
 export type Panel = 'none' | 'more' | 'scientific'
 
 export interface Notice {
@@ -176,6 +183,13 @@ export interface AppState {
   /** The expression "=" just evaluated, for the line above the result. Null when nothing was computed. */
   lastExpression: string | null
   snack: Snack | null
+  /** Null when storage is fine. Not persisted. */
+  storageProblem: StorageProblem | null
+  /**
+   * A once-at-launch line (the backup reminder), shown at the top of the app in the page flow until closed. It was a
+   * snackbar, which sat on top of the "=" key (412px) and covered a fifth of the screen at 200% font. Not persisted.
+   */
+  launchNotice: string | null
 
   press: (key: Key) => void
 
@@ -650,6 +664,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       notice: null,
       lastExpression: null,
       snack: null,
+      storageProblem: null,
+      launchNotice: null,
 
       press: (key) => {
         const { input, settings, history, selection } = get()

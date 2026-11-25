@@ -155,7 +155,7 @@ Plain language on purpose.
 | A real bank message through the whole flow | Only synthetic messages used |
 | The permission-denied and Android 15 "restricted settings" paths | adb installs are exempt; Android showed no dialog. The owner is resetting the QA permission to retest |
 | Behaviour after a real reboot, with battery savers, or after days force-stopped | Needs the real phone over time |
-| Browser suites outside those listed | Several fail and predate this work; `docs/E2E-STATUS-2026-11-11.md` was never written |
+| Browser suites outside those listed | Several fail and predate this work; `docs/history/E2E-STATUS-2026-11-11.md` was never written |
 
 ---
 
@@ -175,7 +175,7 @@ Plain language on purpose.
 
 ## 10. What is left
 
-**Needs me (no decision from the owner):** finish and verify the two running agents; wire the new fields into the screens ("Your own money" section, merged count, self/other choice); the failing-browser-suite classification (`docs/E2E-STATUS-2026-11-11.md`); Due calendar view; remaining underline search fields; light-theme and 200% text reviews; Budget limit alert and month-end summary; tags, split and "owed back" (each needs a critic first).
+**Needs me (no decision from the owner):** finish and verify the two running agents; wire the new fields into the screens ("Your own money" section, merged count, self/other choice); the failing-browser-suite classification (`docs/history/E2E-STATUS-2026-11-11.md`); Due calendar view; remaining underline search fields; light-theme and 200% text reviews; Budget limit alert and month-end summary; tags, split and "owed back" (each needs a critic first).
 
 **Needs the owner:** rescan real messages and send the masked examples; reset and retest the permission dialog on the QA copy; move old holdings to exact kinds; try Review first for about a week before Auto-add; the reboot reminder test; Play Store go or no-go and review of the policy drafts; the logger privacy fix (their docs say ask first).
 

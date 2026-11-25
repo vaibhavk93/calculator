@@ -1,6 +1,6 @@
 /**
  * Every investment rate, limit and rule that can change. Checked 2026-11-06.
- * Full reading, with the host named for every document: `docs/RESEARCH-BLOCKED-2026-11-06.md` section 1.
+ * Full reading, with the host named for every document: `docs/history/RESEARCH-BLOCKED-2026-11-06.md` section 1.
  *
  * CONFIRMED from a primary source:
  * - PPF deposit limits, 15-year term, 5-year extension blocks: Public Provident Fund Scheme, 2019
@@ -74,7 +74,7 @@ export const DICGC = {
 } as const
 
 /**
- * Small-savings pack, read 2026-11-06 (`docs/RESEARCH-BLOCKED-2026-11-06.md` section 1).
+ * Small-savings pack, read 2026-11-06 (`docs/history/RESEARCH-BLOCKED-2026-11-06.md` section 1).
  * RATES: the Oct-Dec 2026 quarter is "unchanged from those notified for the second quarter"
  * (OM F.No.1/4/2019-NS, 30.09.2026, DEA Budget Division; read from the scan at
  * https://www.staffnews.in/wp-content/uploads/2026/10/ECE_15533.pdf, a staff-news host). The OM carries

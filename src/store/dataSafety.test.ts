@@ -5,7 +5,7 @@ import { bootStore } from './boot'
 import { BAD_KEY, STORAGE_KEY, defaultPersisted, sanitizeBudget } from './persistence'
 import { starterBudget } from './types'
 
-// Regression tests for docs/REVIEW-BUGS-STATIC.md B-01, B-02, B-03.
+// Regression tests for docs/history/REVIEW-BUGS-STATIC.md B-01, B-02, B-03.
 
 const goodText = () => {
   const d = defaultPersisted()

@@ -317,12 +317,15 @@ T('N38', 'POS', 'Sections: Pinned, Lists and Calculations separate', async () =>
   const { page: p } = await open(seed({ cards: [emi('a', 'Calc', { pinned: true }), tape('t', 'Trip', [{ label: 'x', value: '10' }]), emi('b', 'Calc2')] })); await notes(p)
   const t = await text(p, '.tools__list'); for (const h of ['Pinned', 'Lists', 'Calculations']) has(t, h)
 })
-T('N39', 'CORNER', 'Saving a calculation from Tools: new card with snack "Saved to Notes" and View link', async () => {
+T('N39', 'CORNER', 'Saving a calculation from Tools: snack "Saved to Notes" with Undo (View became Undo in 3d492dd); Undo moves the card to Trash', async () => {
   const { page: p } = await open(); await openEmi(p)
   await headerSave(p); await sheetSave(p)
-  const s = await snackText(p); has(s, 'Saved to Notes'); has(s, 'View')
-  await p.locator('.snack').getByRole('button', { name: 'View' }).click()
-  has(await text(p, '.tools__list'), 'Loan EMI')
+  const s = await snackText(p); has(s, 'Saved to Notes'); has(s, 'Undo')
+  if (/Undo\s*Undo/.test(s)) throw new Error(`the word Undo appears twice: "${s}"`)
+  await p.locator('.snack').getByRole('button', { name: 'Undo' }).click()
+  await p.waitForTimeout(400)
+  const live = await p.evaluate(() => (JSON.parse(localStorage.getItem('vkcalc.data') || '{}').cards || []).filter((c) => c.deletedAt === null).length)
+  eq(live, 0, 'live cards after Undo')
 })
 T('N40', 'UX', 'Save sheet closes with Escape and X; X is labelled', async () => {
   const { page: p } = await open(); await openEmi(p)
@@ -349,8 +352,13 @@ T('R02', 'POS', 'Settings: reminder time is saved, and the test reminder says it
 })
 T('R03', 'POS', 'Backup nudge: shown once on Settings with 25+ items and no backup, and Dismiss hides it', async () => {
   const { page: p } = await open(seed({ cards: Array.from({ length: 25 }, (_, i) => emi('c' + i, 'Item ' + i)) })); await wait(300)
-  has(await snackText(p), '25 items and no backup yet')
-  await p.getByRole('button', { name: 'Settings' }).click(); has(await text(p, '.screen__body'), '25 items and no backup yet')
+  // A line at the top of the app (it was a snackbar that covered the keypad), with its own Close. Not on Calculate.
+  eq(await p.locator('.storage-banner').count(), 0, 'not on the calculator')
+  await notes(p)
+  has(await text(p, '.storage-banner'), '25 items and no backup yet')
+  eq(await p.locator('.snack').count(), 0, 'no snackbar over the keypad')
+  await p.getByRole('button', { name: 'Close this notice' }).click(); eq(await p.locator('.storage-banner').count(), 0, 'closed')
+  await tab(p, 'Calculate'); await p.getByRole('button', { name: 'Settings' }).click(); has(await text(p, '.screen__body'), '25 items and no backup yet')
   await p.getByRole('button', { name: 'Dismiss' }).click(); lacks(await text(p, '.screen__body'), 'no backup yet')
 })
 T('N42', 'RUNTIME', 'Reload keeps cards, tags, pinned, note, reminders', async () => {
@@ -361,16 +369,21 @@ T('N42', 'RUNTIME', 'Reload keeps cards, tags, pinned, note, reminders', async (
 T('N43', 'UX', 'Tapping the Notes tab again closes an open card and clears search', async () => {
   const { page: p } = await open(seed({ cards: [emi('a')] })); await notes(p)
   await p.getByLabel('Search notes').fill('home'); await p.locator('.row__main').first().click()
-  await notes(p); eq(await p.locator('.screen').count(), 0, 'screen closed'); eq(await p.getByLabel('Search notes').inputValue(), '', 'search cleared')
+  await notes(p)
+  // Wait for the state, not a moment: the card's screen leaves after the tab tap is handled (triage 2026-11-24: counting at once was flaky).
+  await p.waitForFunction(() => document.querySelectorAll('.screen').length === 0, null, { timeout: 3000 }).catch(() => {})
+  eq(await p.locator('.screen').count(), 0, 'screen closed'); eq(await p.getByLabel('Search notes').inputValue(), '', 'search cleared')
 })
 T('N44', 'UX', 'Notes: Segmented switch Notes/To-do remembered after visiting another tab', async () => {
   const { page: p } = await open(); await notes(p); await modeTodo(p); await tab(p, 'Due'); await notes(p)
   eq(await p.getByRole('radio', { name: /^To-do/ }).getAttribute('aria-checked'), 'true', 'To-do still selected')
 })
-T('N45', 'UX', 'Search text typed in Notes is lost when you leave the tab (note the behaviour)', async () => {
+// Decided 2026-11-24 (EVOLUTION-PLAN T6): leaving Notes starts it fresh, like tapping a tab you are on (N43). The old
+// assertion said "kept" under a title that said "lost"; the app has always cleared it, and every list shows again.
+T('N45', 'UX', 'Search text typed in Notes is cleared when you leave the tab and come back (the full list shows again)', async () => {
   const { page: p } = await open(seed({ cards: [emi('a')] })); await notes(p)
   await p.getByLabel('Search notes').fill('home'); await tab(p, 'Due'); await notes(p)
-  eq(await p.getByLabel('Search notes').inputValue(), 'home', 'search text kept across tabs')
+  eq(await p.getByLabel('Search notes').inputValue(), '', 'search cleared after leaving the tab')
 })
 
 // ================================================================== RUN

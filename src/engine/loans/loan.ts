@@ -158,6 +158,18 @@ export function effectiveAnnualPct(received: Dec, payments: Dec[]): Dec | null {
   return lo.plus(1).pow(12).minus(1).times(100)
 }
 
+/**
+ * The same monthly rate of return as `effectiveAnnualPct`, stated the way a bank quotes a loan: monthly rate × 12 (nominal,
+ * "compounded monthly"). Compare it with an offer's own rate: with no fee it gives that rate back, so what the fee adds is the
+ * difference. The effective figure put a fee-free 8.5% loan at 8.84%, as if a fee had been charged (EVOLUTION-PLAN L9).
+ */
+export function nominalAnnualPctWithFee(received: Dec, payments: Dec[]): Dec | null {
+  const eff = effectiveAnnualPct(received, payments)
+  if (eff === null) return null
+  const monthly = eff.div(100).plus(1).pow(new D(1).div(12)).minus(1)
+  return monthly.times(12).times(100)
+}
+
 // ---- C8 balance transfer --------------------------------------------------------
 
 /** Same remaining tenure at a new rate, paying `fees` up front. Saving ignores the time value of money. */

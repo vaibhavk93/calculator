@@ -17,7 +17,7 @@ const base = (o: Partial<HraInput> = {}): HraInput => ({
 const n = (x: { toString(): string }) => Number(x.toString())
 
 describe('HRA exemption, Rule 279', () => {
-  it('matches the worked example in docs/RESEARCH-BLOCKED-2026-11-06.md section 2', () => {
+  it('matches the worked example in docs/history/RESEARCH-BLOCKED-2026-11-06.md section 2', () => {
     // That example is stated in YEARLY figures: salary 6,00,000, HRA 3,00,000, rent 2,40,000, Bengaluru.
     // Limbs: (a) 3,00,000  (b) 2,40,000 - 60,000 = 1,80,000  (c) 50% of 6,00,000 = 3,00,000.
     // Exempt 1,80,000, taxable HRA 1,20,000.

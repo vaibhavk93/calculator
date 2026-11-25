@@ -204,6 +204,8 @@ button:disabled {
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  /* Only when the screen is too short for every key (200% font with a StorageBanner): scroll, never draw keys under the tab bar. */
+  overflow-y: auto;
 }
 
 .calc__bar {
@@ -216,7 +218,10 @@ button:disabled {
 
 .calc__title {
   flex: 1;
+  /* The page's h1 (screen readers jump by heading; Calculate had none), styled exactly as the quiet label it was. */
+  margin: 0;
   font-size: 0.8125rem;
+  font-weight: 400;
   color: var(--ink-2);
 }
 
@@ -229,9 +234,11 @@ button:disabled {
 .display {
   /* A fixed share of the screen, never "as tall as its content": when it grew with the expression, the whole keypad
      slid down under the user's finger (seen on a real phone). The expression scrolls inside it instead. */
-  flex: none;
-  height: 26dvh;
-  min-height: 0;
+  /* It may give way (flex-shrink) when something above takes room, e.g. a StorageBanner at 200% font, but never grows. */
+  flex: 0 1 26dvh;
+  height: auto;
+  /* ...but never below room for the expression and the result (rem, so it grows with system font). Below that the page scrolls. */
+  min-height: min(7.5rem, 26dvh);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -396,7 +403,8 @@ button:disabled {
  */
 .keypad {
   flex: 1 1 0;
-  min-height: 0;
+  /* Its rows' own minimum (44px each), so the display gives way first instead of keys sliding under the tab bar. */
+  min-height: min-content;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: minmax(44px, 1fr);
@@ -521,7 +529,7 @@ button:disabled {
   .sci-screen .keypad {
     grid-auto-rows: clamp(44px, 6.6dvh, 64px);
   }
-  /* Paste/Copy/Undo/Backspace added a 4th fixed-height row (docs/BACKLOG.md #10); its own
+  /* Paste/Copy/Undo/Backspace added a 4th fixed-height row (docs/history/BACKLOG.md #10); its own
      bottom padding is the only slack left once .sci and the keypad are already at their floor. */
   .sci-screen .util {
     padding-bottom: 0;
@@ -773,6 +781,29 @@ button:disabled {
   font-size: 0.8125rem;
   color: var(--ink-2);
   animation: rise 160ms var(--ease-out);
+}
+
+/* Storage went wrong (components/StorageBanner): in the page flow at the top, so it never covers anything. */
+.storage-banner {
+  flex: none;
+  /* Never more than a third of the screen, even at 200% font: the rest of the text scrolls inside it. */
+  max-height: 33dvh;
+  overflow-y: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4);
+  background: var(--raised);
+  border-bottom: 1px solid var(--line);
+}
+
+.storage-banner__text {
+  flex: 1;
+  margin: 0;
+  padding-top: var(--s-1);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink);
 }
 
 /* ---------------------------------------------------------- empty / screens */

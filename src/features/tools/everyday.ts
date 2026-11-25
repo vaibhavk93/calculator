@@ -2,6 +2,7 @@ import { D, type Dec } from '../../engine'
 import { convertCurrency } from '../../engine/convert/currency'
 import { CURRENCY_NAMES, CURRENCY_SNAPSHOT } from '../../engine/convert/currencySnapshot'
 import { getCurrencyRates, primeCurrencyRates } from '../../lib/currencyRates'
+import { plural } from '../../lib/format'
 import { discount } from '../../engine/convert/discount'
 import { fuelCost, fuelEfficiency, type EfficiencyUnit } from '../../engine/convert/fuel'
 import { gst } from '../../engine/convert/gst'
@@ -178,6 +179,7 @@ const currencySpec: ToolSpec = {
 
 const discountSpec: ToolSpec = {
   id: 'discount',
+  heroIsPayment: true,
   title: 'Discount',
   blurb: 'Final price after discounts',
   category: 'everyday',
@@ -214,6 +216,7 @@ const discountSpec: ToolSpec = {
 
 const gstSpec: ToolSpec = {
   id: 'gst',
+  heroIsPayment: true,
   rates: RATES_AS_OF,
   title: 'GST',
   blurb: 'Add or remove GST from a price',
@@ -304,6 +307,7 @@ function unequalSplit(v: Values, bill: Dec, pct: Dec, mode: SplitMode): Computed
 
 const tipSpec: ToolSpec = {
   id: 'tip',
+  heroIsPayment: true,
   title: 'Tip and split',
   blurb: 'Tip, total and each person\'s share',
   category: 'everyday',
@@ -452,7 +456,7 @@ const dateSpec: ToolSpec = {
       const next = addYears(dob, a.years + 1)
       return {
         rows: [
-          { label: 'Age', value: `${a.years} years, ${a.months} months, ${a.days} days`, fmt: 'text', main: true },
+          { label: 'Age', value: `${plural(a.years, 'year', 'years')}, ${plural(a.months, 'month', 'months')}, ${plural(a.days, 'day', 'days')}`, fmt: 'text', main: true },
           { label: 'Days lived', value: new D(daysBetween(dob, now)), fmt: 'int' },
           { label: 'Next birthday in', value: new D(daysBetween(now, next)), fmt: 'int' },
         ],
@@ -468,8 +472,8 @@ const dateSpec: ToolSpec = {
     return {
       rows: [
         { label: 'Days apart', value: new D(days), fmt: 'int', timeUnit: 'days', main: true },
-        { label: 'Weeks and days', value: `${Math.floor(days / 7)} weeks, ${days % 7} days`, fmt: 'text' },
-        { label: 'Years, months, days', value: `${p.years} years, ${p.months} months, ${p.days} days`, fmt: 'text' },
+        { label: 'Weeks and days', value: `${plural(Math.floor(days / 7), 'week', 'weeks')}, ${plural(days % 7, 'day', 'days')}`, fmt: 'text' },
+        { label: 'Years, months, days', value: `${plural(p.years, 'year', 'years')}, ${plural(p.months, 'month', 'months')}, ${plural(p.days, 'day', 'days')}`, fmt: 'text' },
       ],
       span: { start: formatDate(a), end: formatDate(b), between: `${days} ${days === 1 ? 'day' : 'days'}` },
       formula: [`${formatDate(a)} to ${formatDate(b)}`, 'The start day is not counted, the end day is'],
@@ -572,6 +576,7 @@ const numberBaseSpec: ToolSpec = {
 
 const fuelCostSpec: ToolSpec = {
   id: 'fuel-cost',
+  heroIsPayment: true,
   title: 'Fuel cost',
   blurb: 'Fuel needed and cost for a trip',
   category: 'everyday',
@@ -579,7 +584,7 @@ const fuelCostSpec: ToolSpec = {
   fields: [
     { id: 'distance', label: 'Distance (km)', kind: 'number', default: '450' },
     { id: 'mileage', label: 'Mileage (km per litre)', kind: 'number', default: '15' },
-    { id: 'price', label: 'Fuel price per litre', hint: 'Example price. Enter today\'s price.', kind: 'number', unit: 'rupee', default: '100' },
+    { example: true, id: 'price', label: 'Fuel price per litre', hint: 'Example price. Enter today\'s price.', kind: 'number', unit: 'rupee', default: '100' },
   ],
   compute: (v) => {
     const r = need(v, [{ id: 'distance', label: 'the distance' }, { id: 'mileage', label: 'the mileage' }, { id: 'price', label: 'the fuel price' }])

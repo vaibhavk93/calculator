@@ -11,9 +11,9 @@ const STALE_MS = 30 * 86_400_000
 export function backupNudge(items: number, lastBackupAt: number | null, lastShownAt: number | null, now: number): string | null {
   if (items < NUDGE_MIN_ITEMS) return null
   if (lastShownAt !== null && now - lastShownAt < NUDGE_EVERY_MS) return null
-  if (lastBackupAt === null) return `You have ${items} items and no backup yet. Save one in Settings > Your data.`
+  if (lastBackupAt === null) return `You have ${items} items and no backup yet. Save one in Settings > Backup and export.`
   const days = Math.floor((now - lastBackupAt) / 86_400_000)
-  return now - lastBackupAt > STALE_MS ? `Your last backup is ${days} days old. Save a new one in Settings > Your data.` : null
+  return now - lastBackupAt > STALE_MS ? `Your last backup is ${days} days old. Save a new one in Settings > Backup and export.` : null
 }
 
 /** Things worth losing: expenses, notes, lists and tasks that are not in Trash. */

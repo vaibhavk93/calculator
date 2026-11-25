@@ -6,7 +6,7 @@ import {
   byYear,
   cardEmi,
   compoundInterest,
-  effectiveAnnualPct,
+  nominalAnnualPctWithFee,
   emi,
   maxLoan,
   prepay,
@@ -40,6 +40,7 @@ const rateField = (d = '8.5', id = 'rate', label = 'Yearly interest rate'): Fiel
   unit: 'percent',
   default: d,
   hint: 'Example rate. Enter your own.',
+  example: true,
 })
 /** One loan-term box: "18 months", "20 years", "1.5 years", "18m". A bare number takes the Years / Months switch under the box (Years until changed). */
 const termField: Field = {
@@ -82,7 +83,8 @@ function readLoan(v: Values): Loan | { error: string } {
 /** Grouped the Indian way, so the worked-out lines read ₹50,00,000 and not ₹5000000. */
 const money = (x: Dec) => `₹${formatDecimal(x, { system: 'indian', decimals: 2 })}`
 const pct = (x: Dec) => `${x.toFixed()}%`
-const yearsMonths = (m: number) => (m >= 12 ? `${Math.floor(m / 12)} y ${m % 12} m` : `${m} m`)
+/** "20 years 5 months", "1 year", "7 months" (was "20 y 5 m": unclear, and read as letters by a screen reader). */
+const yearsMonths = (m: number) => yearsMonthsText(m)
 
 function scheduleTable(rows: Row[], yearly: boolean, title?: string): ResultTable {
   const view = yearly ? byYear(rows) : rows
@@ -105,6 +107,7 @@ const emiFormula = (l: Loan, e: Dec) => [
 
 const emiSpec: ToolSpec = {
   id: 'emi',
+  heroIsPayment: true,
   title: 'Loan EMI',
   blurb: 'Monthly payment, interest and total payable',
   category: 'loans',
@@ -143,6 +146,7 @@ const emiSpec: ToolSpec = {
 
 const scheduleSpec: ToolSpec = {
   id: 'amortisation',
+  heroIsPayment: true,
   title: 'Repayment schedule',
   blurb: 'Interest and balance, year by year',
   category: 'loans',
@@ -360,6 +364,7 @@ const reverseSpec: ToolSpec = {
 
 const rateChangeSpec: ToolSpec = {
   id: 'rate-change',
+  heroIsPayment: true,
   title: 'Floating rate change',
   blurb: 'See what a rate change does',
   category: 'loans',
@@ -470,7 +475,7 @@ const compareSpec: ToolSpec = {
         interest,
         fee: f,
         total: p.plus(interest).plus(f),
-        eff: effectiveAnnualPct(p.minus(f), rows.map((x) => x.payment)) ?? new D(0),
+        eff: nominalAnnualPctWithFee(p.minus(f), rows.map((x) => x.payment)) ?? new D(0),
       })
     }
     if (results.length < 2) return { error: 'Add at least two offers' }
@@ -646,7 +651,7 @@ const transferSpec: ToolSpec = {
     return {
       rows: [
         { label: worth ? 'Net saving' : 'Net loss', value: out.netSaving.abs(), fmt: 'money', main: true },
-        { label: 'Breaks even after', value: out.breakeven === null ? 'Never, within the loan' : `${out.breakeven} months`, fmt: 'text' },
+        { label: 'Breaks even after', value: out.breakeven === null ? 'Never, within the loan' : plural(out.breakeven, 'month', 'months'), fmt: 'text' },
         { label: 'EMI now', value: out.oldEmi, fmt: 'money' },
         { label: 'EMI after transfer', value: out.newEmi, fmt: 'money' },
         { label: 'Saving each month', value: out.perMonth, fmt: 'money' },
@@ -759,7 +764,7 @@ const cardSpec: ToolSpec = {
   keywords: ['credit card', 'no cost emi', 'card emi', 'gst', 'processing fee'],
   fields: [
     { id: 'principal', label: 'Purchase amount', kind: 'number', unit: 'rupee', default: '60000' },
-    { id: 'rate', label: 'Yearly interest rate', kind: 'number', unit: 'percent', default: '15', hint: 'Example rate. Enter your own, or 0 for no-cost EMI.' },
+    { example: true, id: 'rate', label: 'Yearly interest rate', kind: 'number', unit: 'percent', default: '15', hint: 'Example rate. Enter your own, or 0 for no-cost EMI.' },
     { id: 'tenure', label: 'Months to repay', kind: 'number', unit: 'months', default: '12' },
     { id: 'fee', label: 'Processing fee', kind: 'number', unit: 'rupee', default: '199' },
   ],

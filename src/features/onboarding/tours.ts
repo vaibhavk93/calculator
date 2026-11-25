@@ -71,7 +71,7 @@ export const TOURS: Record<TourId, Tour> = {
       {
         id: 'export',
         heading: 'Keep a copy',
-        text: 'You can export your entries as a CSV file for a spreadsheet. Pick this month, the last 3 months, this year or everything. It is in Settings, under Your data, as Export expenses.',
+        text: 'You can export your entries as a CSV file for a spreadsheet. Pick this month, the last 3 months, this year or everything. It is in Settings > Backup and export, as Export expenses.',
       },
     ],
   },

@@ -1,7 +1,7 @@
 # Portfolio: plan (added to the roadmap 2026-11-03)
 
 **Owner request:** a Portfolio section where the user adds and updates logs of their portfolio, with portfolio type, categories, sub-categories, invested amount and other useful information, and checks growth from time to time.
-**Critic review (same day), verdict: build smaller.** The repo already rules out a *net-worth tracker* because hand-typed values go stale and the app gets abandoned (`MASTER-ROADMAP.md` Ruled-out table; `COMPETITIVE-RESEARCH-AND-PLAN.md` 3c: "manual entry has poor real-world sustained use"). `PRD.md` D14 already accepts a smaller thing: a net-worth *snapshot* with an as-of date. So: ship the owner's holdings log with dated value history, make updating cheap, label stale values loudly, and gate the extras on real use.
+**Critic review (same day), verdict: build smaller.** The repo already rules out a *net-worth tracker* because hand-typed values go stale and the app gets abandoned (`history/MASTER-ROADMAP.md` Ruled-out table; `COMPETITIVE-RESEARCH-AND-PLAN.md` 3c: "manual entry has poor real-world sustained use"). `PRD.md` D14 already accepts a smaller thing: a net-worth *snapshot* with an as-of date. So: ship the owner's holdings log with dated value history, make updating cheap, label stale values loudly, and gate the extras on real use.
 Status: **Planned. Nothing built yet.**
 
 ## What the user can do (v1)

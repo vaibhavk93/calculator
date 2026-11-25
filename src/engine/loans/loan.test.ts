@@ -6,6 +6,7 @@ import {
   cardEmi,
   compoundInterest,
   effectiveAnnualPct,
+  nominalAnnualPctWithFee,
   emi,
   maxLoan,
   prepay,
@@ -171,5 +172,22 @@ describe('cardEmi', () => {
     const out = cardEmi(d(30000), d(0), 6, d(199), d(18))
     expect(r2(out.extra)).toBe('234.82')
     expect(out.effective!.gt(0)).toBe(true)
+  })
+})
+
+// EVOLUTION-PLAN L9 (2026-11-24): the loan compare screen showed the EFFECTIVE yearly rate next to offers typed as
+// nominal (bank) rates, so a fee-free 8.5% loan read 8.84%. The nominal form gives the offer's own rate back.
+describe('rate with fee, as a bank quotes it', () => {
+  const pay = (p: string, pct: string, n: number) => Array.from({ length: n }, () => emi(new D(p), new D(pct), n))
+  it('no fee: exactly the offer rate (8.5% for 240 months)', () => {
+    expect(nominalAnnualPctWithFee(new D(1000000), pay('1000000', '8.5', 240))!.toDecimalPlaces(6).toFixed()).toBe('8.5')
+  })
+  it('the old effective figure for the same loan was 8.84%', () => {
+    expect(effectiveAnnualPct(new D(1000000), pay('1000000', '8.5', 240))!.toDecimalPlaces(2).toFixed()).toBe('8.84')
+  })
+  it('a fee raises it: 1% fee on a 5-year 10% loan is above 10% and below 11%', () => {
+    const r = nominalAnnualPctWithFee(new D(990000), pay('1000000', '10', 60))!
+    expect(r.gt(10)).toBe(true)
+    expect(r.lt(11)).toBe(true)
   })
 })

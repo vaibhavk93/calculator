@@ -86,6 +86,6 @@ failures, so test them first and put verification status in the app) and the num
 - [ ] `npm run build` passes (this also runs the architecture gate)
 - [ ] No two workers changed the same file (look at `git status`)
 - [ ] Open each changed screen in a browser at 360px, dark and light
-- [ ] Read each worker's "could not do" list and put it in `docs/BACKLOG.md`
-- [ ] Update `docs/HANDOFF.md`, `docs/VERIFICATION.md` and `CHANGELOG.md`
+- [ ] Read each worker's "could not do" list and put it in `docs/history/BACKLOG.md`
+- [ ] Update `docs/history/HANDOFF.md`, `docs/VERIFICATION.md` and `CHANGELOG.md`
 - [ ] Build, install on the phone, run the checklist in `docs/TESTING.md`
