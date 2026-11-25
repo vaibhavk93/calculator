@@ -4,6 +4,32 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## Round 43 (2026-11-25): SMS review cards, full redesign exploration, owner's pending list (IN PROGRESS)
+
+**Last prompt (owner, summarised):** (1) improve SMS reading: categorisation and detail extraction; (2) when a message
+lacks information, let the user pick (pills / dropdown on the card) rather than type, but still allow typing; swipe
+right/left to approve/dismiss a transaction, short vibration if required fields are missing; research what other apps do;
+(3) a text box that grows with long typed or dictated text still shows only one line at the top; (4) full design
+exploration with freedom to rehaul: every happy/edge/error/empty case, user flows, QA of the designs, ~10 exploratory
+themes -> best 3, each in dark and light; (5) owner's list: signing key IS backed up, Play App Signing later; move the real
+Calc's data to the new build NOW; privacy policy, Play SMS declaration, Play release ON HOLD (personal use for now);
+phone is free (wireless debugging on): weekly-backup second half, then clean up the phone; do everything that does not
+need the owner: phase A (tests), polish, speed (lazy loading etc.). Save progress often (token limits).
+
+| Stream | Who | State |
+|---|---|---|
+| Real Calc data move (`scripts/transfer-real-calc.sh`) | main session, phone | pending |
+| Weekly backup 8-day step (Calc QA only, simulated by backdating the stored last-backup date, phone clock untouched) | main | pending |
+| Phone clean-up (Lock Calc off in QA, test backup files removed, wireless debugging off LAST) | main | pending |
+| A: T6 stale tests + parseNum hex refusal | agent, worktree | pending |
+| Speed: E1/E2 budget memo+windowing, E3 lazy screens, E4 woff2, E6 dead code | agent, worktree | pending |
+| SMS parsing + categorisation improvements (on-device only) | agent, worktree | pending |
+| Research: how other apps handle SMS transaction review | agent (web) | pending |
+| Redesign canvas: themes, SMS review cards, all states and flows | fork | pending |
+| Text box shows one line | needs: which box (asked) | pending |
+
+Held on purpose: the visual polish batch (V2-V6, I4, I5) waits for the owner to pick the redesign, so it is not built twice.
+
 ## Round 42b (2026-11-25): Round 41 phone pass on Calc QA (done)
 
 **Release rebuilt after the lock fix (owner: "rebuild the signed release with the lock fix"), from `1368547`:**
