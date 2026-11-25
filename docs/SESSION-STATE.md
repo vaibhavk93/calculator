@@ -6,6 +6,12 @@ archive file) the same way, and keep this status table current.
 
 ## Round 42b (2026-11-25): Round 41 phone pass on Calc QA (done)
 
+**Release rebuilt after the lock fix (owner: "rebuild the signed release with the lock fix"), from `1368547`:**
+`app-release.aab` 3.6 MB + `app-release.apk` 3.8 MB (18:03), 0.1.0-P1 / code 100, upload key cert SHA-256 5f72...45a9
+(apksigner, jarsigner "jar verified"). Checked inside the files: `USE_BIOMETRIC` in the APK and AAB manifests; the
+web code has "Too small to show" and the new lock message. Same version code as the Round 41 build, which was never
+uploaded or installed, so it simply replaces it. Not installed anywhere.
+
 **Last prompt:** "sure phone is available"; paused once, then "ready" for the last lock check. Phone pass complete except the 8-day weekly-backup step.
 
 | TESTING.md row | Result on Calc QA (CPH2573, Android API 36) |
