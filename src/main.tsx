@@ -19,7 +19,7 @@ import './styles/budget.css'
 import './styles/forms.css'
 import './styles/onboarding.css'
 
-import { App } from './App'
+import { App, preloadFirstScreen } from './App'
 import { StoreProvider } from './components/StoreProvider'
 import { createStorage } from './lib/storage'
 import { applyTheme } from './lib/theme'
@@ -53,6 +53,8 @@ async function main() {
   // Colours before the first paint, so there is no flash of the wrong theme.
   const { theme, accent } = store.getState().settings
   applyTheme(theme, accent)
+  // Opening on a tab other than Calculate: its code first, so the first paint is that tab and not an empty page.
+  await preloadFirstScreen(store.getState().tab)
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

@@ -831,6 +831,36 @@ button:disabled {
   color: var(--ink-2);
 }
 
+/*
+ * A tab whose code is still arriving (components/lazyWithPreload.tsx). Normally that is a few milliseconds and this is just
+ * the page background. Only after half a second do placeholder rows fade in; with reduced motion they never do.
+ */
+.screen-wait {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-7) var(--s-4);
+  opacity: 0;
+  animation: wait-show 200ms var(--ease-out) 500ms forwards;
+}
+
+.screen-wait__row {
+  height: 2.75rem;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.screen-wait__row:nth-child(2) {
+  width: 70%;
+}
+
+@keyframes wait-show {
+  to {
+    opacity: 1;
+  }
+}
+
 .screen {
   position: absolute;
   inset: 0;
