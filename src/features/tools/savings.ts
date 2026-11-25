@@ -489,7 +489,7 @@ const goalDateSpec: ToolSpec = {
       ],
       note: p.sip.isZero()
         ? `What you have already saved grows to ${s(p.savedGrown)} by then, which reaches the target on its own.`
-        : `Convention: everything compounds monthly at the yearly return ÷ 12 (so 12% is 12.68% over a year), and each SIP goes in at the start of the month. Money you have already saved grows the same way. Open question: the older "SIP for a goal" tool grows saved money once a year instead (12% stays 12%), so it asks for a larger SIP when you have savings; which is closer depends on how your fund compounds. Months are counted from today and a part month counts as a full month. Returns are not guaranteed.`,
+        : `Convention: everything compounds monthly at the yearly return ÷ 12 (so 12% is 12.68% over a year), and each SIP goes in at the start of the month. Money you have already saved grows the same way. The "SIP for a goal" calculator grows saved money once a year instead (12% stays 12%), so with savings it asks for a slightly larger SIP. Neither is wrong: a fund's returns do not compound on a fixed schedule, so treat both as estimates. Months are counted from today and a part month counts as a full month. Returns are not guaranteed.`,
     }
   },
 }
