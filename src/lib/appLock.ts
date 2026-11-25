@@ -30,16 +30,17 @@ export async function lockAvailable(): Promise<boolean> {
   }
 }
 
-export type UnlockResult = 'ok' | 'cancelled' | 'no-lock'
+/** 'error': the phone's prompt could not be shown at all (not the same as the person cancelling it). */
+export type UnlockResult = 'ok' | 'cancelled' | 'no-lock' | 'error'
 
 export async function unlock(): Promise<UnlockResult> {
   if (!Capacitor.isNativePlatform()) return 'no-lock'
   try {
     const r = await plugin.authenticate({ title: 'Unlock Calc' })
     if (r.ok) return 'ok'
-    return r.reason === 'no-lock' ? 'no-lock' : 'cancelled'
+    return r.reason === 'no-lock' ? 'no-lock' : r.reason === 'error' ? 'error' : 'cancelled'
   } catch {
-    return 'cancelled'
+    return 'error'
   }
 }
 

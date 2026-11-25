@@ -372,6 +372,7 @@ function PrivacySection() {
     const r = await unlock()
     if (r === 'ok') update({ appLock: true })
     else if (r === 'no-lock') toast("This phone has no screen lock. Set one in the phone's settings first.")
+    else if (r === 'error') toast("Couldn't open the phone's lock prompt, so Lock Calc is still off")
     else toast('Not turned on: the phone did not confirm it was you')
   }
   return (

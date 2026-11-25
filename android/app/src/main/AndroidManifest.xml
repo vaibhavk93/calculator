@@ -54,6 +54,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- USE_BIOMETRIC: Settings > Lock Calc shows the system fingerprint/face/screen-lock prompt (AppLockPlugin). A normal
+         permission: granted at install, no prompt. Without it Android refuses the prompt and Lock Calc can never turn on
+         (found on the phone 2026-11-25; src/androidManifest.test.ts). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- READ_SMS: the manual "Scan messages" button reads the inbox once per tap. Also asked together with RECEIVE_SMS
          when the user turns on capture, so one prompt covers both. -->
     <uses-permission android:name="android.permission.READ_SMS" />

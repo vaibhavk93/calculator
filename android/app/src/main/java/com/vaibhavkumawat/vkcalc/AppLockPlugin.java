@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
+import android.util.Log;
 import android.os.Build;
 import android.os.CancellationSignal;
 import android.view.WindowManager;
@@ -31,6 +32,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  */
 @CapacitorPlugin(name = "AppLock")
 public class AppLockPlugin extends Plugin {
+    private static final String TAG = "CalcAppLock";
     static final String PREFS = "calc_privacy";
     static final String HIDE_KEY = "blankInRecents";
 
@@ -77,11 +79,14 @@ public class AppLockPlugin extends Plugin {
                         @Override
                         public void onAuthenticationError(int code, CharSequence msg) {
                             // Cancelled, too many tries, or the prompt was dismissed: stay locked, the screen offers "Unlock" again.
+                            // The code is logged (never the user's data) so a prompt that fails on one phone can be diagnosed.
+                            Log.w(TAG, "prompt error " + code + ": " + msg);
                             resolve(call, false, "cancelled");
                         }
                         // onAuthenticationFailed (a finger that did not match) is not final: the prompt stays up.
                     });
                 } catch (Exception e) {
+                    Log.w(TAG, "prompt could not start", e);
                     resolve(call, false, "error");
                 }
             });

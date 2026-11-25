@@ -24,7 +24,7 @@ export function LockScreen() {
       store.getState().toast("This phone has no screen lock, so Calc can't be locked. Set one in the phone's settings.")
       return
     }
-    setNote('Not unlocked. Tap Unlock to try again.')
+    setNote(r === 'error' ? "Couldn't open the phone's lock prompt. Tap Unlock to try again." : 'Not unlocked. Tap Unlock to try again.')
   }
 
   // Ask straight away once; after a cancel, only when Unlock is tapped.

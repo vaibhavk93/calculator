@@ -4,6 +4,18 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## Round 42b (2026-11-25): Round 41 phone pass on Calc QA (PAUSED by the owner mid-row 14)
+
+**Last prompt:** "sure phone is available", then "Can we pause for some time?". Resume with row 14's remaining checks.
+
+| TESTING.md row | Result on Calc QA (CPH2573, Android API 36) |
+|---|---|
+| 14 Lock Calc | **Bug found and fixed:** `USE_BIOMETRIC` was missing from the manifest, so Android refused the prompt (SecurityException) and Lock Calc could never turn on; the app wrongly said "the phone did not confirm it was you". Fixed in AndroidManifest.xml; `src/androidManifest.test.ts` fails without it; a prompt that cannot open now says "Couldn't open the phone's lock prompt" (appLock.ts 'error', Settings, LockScreen); AppLockPlugin logs the system's reason (tag CalcAppLock). After the fix: prompt opens (focus BiometricPrompt), owner confirmed, switch on. 10 s away: no lock (right). 65 s away: prompt opened at reopen and the owner's fingerprint passed it in 3 s (logcat 17:07:00-03), half-typed note survived. **Still to check:** Cancel leaves "Calc is locked" + Unlock with nothing behind; a shortcut while locked shows the lock first. Lock Calc is left ON in QA |
+| 15 Hide in recents | pass: FLAG_SECURE on, kept after a cold start, off again when switched off (checked with dumpsys, no device screenshot). Left OFF |
+| 16 Shortcuts | pass: all 3 registered; each opens its sheet/tab from closed and open app; Budget hidden -> Calculate + "Budget is turned off in Settings > Show in the app" (Budget switched back on) |
+| 17 Weekly backup | first half pass: switch on, `vkcalc-auto-backup-2026-11-25.json` written within a minute of launch, "Last saved today". 8-day date jump not done (would change the owner's phone clock) |
+| 18 Locked backup | pass: `vkcalc-backup-2026-11-25-locked.json` written; wrong passphrase refused in words; right one reaches Replace everything (cancelled, nothing restored). That test file is still in Download/Calc |
+
 ## Round 42 (2026-11-25): L8 finished (calculator paste, x² undo, tiny answers)
 
 **Last prompt:** the IMPROVE-CALC prompt (`docs/prompts/IMPROVE-CALC.md`, untracked): take the highest-ranked open item and
