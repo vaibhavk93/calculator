@@ -6,12 +6,15 @@
  * - metamorphic: change the input in a known way, the output must change in a known way (double the deposit, double the value).
  * Inputs come from a seeded generator, so every run checks the same cases and a failure can be reproduced.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { D, type Dec } from './decimal'
 import { annualInvestment, lumpsum, rd, sip, swp } from './investments/invest'
 import { goalSipMonths } from './investments/invest'
 import { goalSipByMonths } from './investments/goalSip'
 import { amortise, emi } from './loans/loan'
+
+// Hundreds of seeded cases per property: 6-10 s each on a loaded machine, over vitest's 5 s default.
+vi.setConfig({ testTimeout: 60_000 })
 
 /** Small seeded generator (mulberry32): the same 60 cases every run. */
 function rng(seed: number) {
