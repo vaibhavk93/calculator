@@ -173,7 +173,10 @@ function sanitizeIgnored(raw: unknown): IgnoreRule[] {
   return out
 }
 
-const PLAIN_NUMBER = /^-?\d{1,110}(\.\d{1,110})?$/
+// Room for every answer the engine can give: below 1e100 (at most 100 integer digits) and at least 1e-100 with 20
+// significant digits (at most 119 decimals). It was 110 decimals, so an answer like 10^-105 was dropped from History
+// on the next launch without a word (e2e CALC-275).
+const PLAIN_NUMBER = /^-?\d{1,110}(\.\d{1,120})?$/
 const RAW_EXPRESSION = /^[0-9a-z.+\-*/^()%!π√−×÷ ]*$/i
 
 export const isRawExpression = (v: string) => v.length <= 500 && RAW_EXPRESSION.test(v)

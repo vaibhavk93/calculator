@@ -84,7 +84,7 @@ export function computeDisplay(
   }
 
   // Half-typed or malformed: say nothing, except for real maths problems worth knowing about now.
-  const worthSaying = preview.code === 'div-zero' || preview.code === 'domain' || preview.code === 'overflow'
+  const worthSaying = preview.code === 'div-zero' || preview.code === 'domain' || preview.code === 'overflow' || preview.code === 'underflow'
   return {
     exprLine,
     resultLine: '',

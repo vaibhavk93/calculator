@@ -34,8 +34,8 @@ export function groupInteger(digits: string, system: NumberSystem): string {
  *     trimmed, only the letters E, + and digits; a negative exponent reads "E-12"). No grouping in the mantissa;
  *   - in "auto" decimals, a non-zero value too small for 10 places ("0.0000000000") reads "1E-12", never "0";
  *   - the words line (magnitudeWords) names a size only where a name exists, otherwise it is null;
- *   - the engine's own limit is 1e100: past it the calculator says "Too large to show" in words. Below that,
- *     every result is a number, never NaN, Infinity or undefined.
+ *   - the engine's own range is 1e-100 to 1e100: outside it the calculator says "Too large to show" or "Too small
+ *     to show" in words. Inside it, every result is a number, never NaN, Infinity or undefined.
  * Copy follows the same switch but keeps 20 significant digits and an ASCII minus, and the engine reads
  * "1.2345E+25" back as a number (tokenizer), so a copied huge number pastes and calculates.
  */

@@ -35,6 +35,7 @@ const FNS: FnKey[] = [
 /** The scientific calculator: the same input, history and settings as Calculate, with functions and memory. */
 export function ScientificScreen({ onBack }: { onBack: () => void }) {
   const press = useApp((s) => s.press)
+  const pressKeys = useApp((s) => s.pressKeys)
   const haptics = useApp((s) => s.settings.haptics)
   const angle = useApp((s) => s.settings.angle)
   const updateSettings = useApp((s) => s.updateSettings)
@@ -67,7 +68,7 @@ export function ScientificScreen({ onBack }: { onBack: () => void }) {
 
       <div className="sci" role="group" aria-label="Functions and memory">
         {FNS.map((k) => (
-          <button key={k.label} type="button" className="key key--op key--fn" aria-label={k.name} {...act(() => k.keys.forEach((key) => press(key)))}>
+          <button key={k.label} type="button" className="key key--op key--fn" aria-label={k.name} {...act(() => pressKeys(k.keys))}>
             {k.label}
           </button>
         ))}

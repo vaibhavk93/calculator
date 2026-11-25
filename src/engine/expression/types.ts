@@ -8,6 +8,7 @@ export type EvalErrorCode =
   | 'div-zero'
   | 'domain'
   | 'overflow'
+  | 'underflow'
   | 'too-long'
 
 export type EvalResult =
@@ -21,6 +22,7 @@ export const ERROR_MESSAGES: Record<EvalErrorCode, string> = {
   'div-zero': "Can't divide by zero",
   domain: 'Not defined for this value',
   overflow: 'Too large to show',
+  underflow: 'Too small to show',
   'too-long': 'Expression is too long',
 }
 

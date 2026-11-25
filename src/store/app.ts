@@ -6,6 +6,7 @@ import {
   applyKeyAt,
   evaluateExpression,
   evaluatePreview,
+  appendValue,
   insertExpressionAt,
   insertNumber,
   toPlain,
@@ -44,7 +45,7 @@ import {
   validateNewCategoryMonths,
   type ExpenseDraft,
 } from '../lib/budget'
-import { capHistory, isRawExpression, sanitizeSettings } from './persistence'
+import { capHistory, isPlainNumber, isRawExpression, sanitizeSettings } from './persistence'
 import { MAX_IGNORED, isIgnored, withRule, type IgnoreRule } from '../lib/smsIgnore'
 import { withPayeeKind } from '../lib/payeeKey'
 import { applyPlan, forgetPayee, driftTripped, logBad, noteCorrection, payeeKey, pendingItems, reclassify, recordConfirm, resuggest, suggestionConfirmed, type DrainPlan, type InboxItem } from '../lib/inbox'
@@ -196,6 +197,8 @@ export interface AppState {
   locked: boolean
 
   press: (key: Key) => void
+  /** One on-screen key that types several (x² is "^" then "2"): one undo step, and it stops at a key that does nothing. */
+  pressKeys: (keys: readonly Key[]) => void
 
   /**
    * Records something spent (or, with `draft.refund`, money coming back). Returns false (and says why) when the amount is not a positive number.
@@ -443,6 +446,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
   let taskUndo: { snackId: number; run: () => void } | null = null
 
   return createStore<AppState>()((set, get) => {
+    /** Said when a pasted or reused value is added with a "+" so it does not run into the number on screen. */
+    const JOINED = (): AppState['notice'] => ({ id: nextId(), text: 'Added with a + in between', tone: 'info' })
     /** Records the current input so it can be undone, if the next state actually differs. */
     const withUndo = (next: InputState): Pick<AppState, 'input' | 'undoStack'> => {
       const { input, undoStack } = get()
@@ -701,6 +706,17 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         set(patch)
       },
 
+      pressKeys: (keys) => {
+        const { input, undoStack } = get()
+        for (const key of keys) {
+          const before = get().input
+          get().press(key)
+          // x² on an empty line: "^" does nothing, so "2" must not be typed on its own.
+          if (sameInput(before, get().input)) break
+        }
+        if (!sameInput(input, get().input)) set({ undoStack: [...undoStack, input].slice(-MAX_UNDO) })
+      },
+
       setSelection: (start, end) => {
         const { input } = get()
         const len = input.expr.length
@@ -759,7 +775,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           return set({ ...withUndo({ expr, fresh: false }), notice: null, selection: caret < expr.length ? { expr, start: caret, end: caret } : null })
         }
         const base = input.fresh ? '' : input.expr
-        set({ ...withUndo({ expr: (base + raw).slice(0, 500), fresh: false }), notice: null })
+        const next = appendValue(base, raw)
+        set({ ...withUndo({ expr: next.expr.slice(0, 500), fresh: false }), notice: next.joined ? JOINED() : null })
       },
 
       reuseExpression: (id) => {
@@ -768,7 +785,9 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         // Adds to what is being typed instead of replacing it: picking "9*9" while
         // "1+2+3+" is on screen gives "1+2+3+(9*9)". Only an empty or just-finished
         // input is replaced outright.
-        set({ ...withUndo(insertExpressionAt(get().input, entry.expression)), overlay: 'none', panel: 'none' })
+        const { input } = get()
+        const joined = !input.fresh && input.expr !== '' && appendValue(input.expr, '(').joined
+        set({ ...withUndo(insertExpressionAt(input, entry.expression)), overlay: 'none', panel: 'none', notice: joined ? JOINED() : null })
       },
 
       reuseResult: (id) => {
@@ -799,7 +818,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const r = evaluateExpression(expr, { angle: get().settings.angle })
         if (!r.ok) return r.message
         const result = toPlain(r.value)
-        if (!/^-?\d{1,110}(\.\d{1,110})?$/.test(result)) return 'Too large to show'
+        if (!isPlainNumber(result)) return 'Check the expression'
         set({ history: get().history.map((h) => (h.id === id ? { ...h, expression: expr, result } : h)) })
         return null
       },

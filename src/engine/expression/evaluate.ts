@@ -9,8 +9,15 @@ import {
   type EvalResult,
 } from './types'
 
-/** Anything at or beyond this is "too large to show", like a hardware calculator. */
+/**
+ * The range an ANSWER may have: at or beyond LIMIT is "too large to show", a non-zero answer below SMALLEST is "too
+ * small to show", like a hardware calculator. Steps on the way may go further (up to STEP_LIMIT), so 1/10^120 is
+ * called too small (what it is), not too large (what 10^120 alone would be), and 10^120/10^110 is simply 10^10.
+ * Every answer inside the range is stored and restored as plain digits (store/persistence PLAIN_NUMBER).
+ */
 const LIMIT = new D('1e100')
+const SMALLEST = new D('1e-100')
+const STEP_LIMIT = new D('1e1000')
 /** Transcendental results are rounded here so sin(180°) is 0, not 1e-40. */
 const SCRUB_PLACES = 25
 const TINY = new D('1e-25')
@@ -20,7 +27,15 @@ const E = D.exp(1)
 
 const guard = (v: Dec): Dec => {
   if (v.isNaN()) throw new ExprError('domain')
-  if (!v.isFinite() || v.abs().gte(LIMIT)) throw new ExprError('overflow')
+  if (!v.isFinite() || v.abs().gte(STEP_LIMIT)) throw new ExprError('overflow')
+  return v
+}
+
+/** The answer itself must be showable. */
+const inRange = (v: Dec): Dec => {
+  if (v.isZero()) return new D(0)
+  if (v.abs().gte(LIMIT)) throw new ExprError('overflow')
+  if (v.abs().lt(SMALLEST)) throw new ExprError('underflow')
   return v
 }
 
@@ -36,7 +51,7 @@ function fromRadians(r: Dec, o: EvalOptions): Dec {
 
 function factorial(x: Dec): Dec {
   if (!x.isInteger() || x.isNegative()) throw new ExprError('domain')
-  // 70! already exceeds the 1e100 display limit.
+  // 70! already exceeds the 1e100 answer limit; past 100 there is no point working it out.
   if (x.gt(100)) throw new ExprError('overflow')
   let acc = new D(1)
   for (let i = 2; x.gte(i); i++) acc = guard(acc.times(i))
@@ -132,8 +147,7 @@ function fail(code: EvalErrorCode): EvalResult {
 export function evaluateExpression(src: string, opts: EvalOptions): EvalResult {
   if (src.trim() === '') return fail('empty')
   try {
-    const value = ev(parse(tokenize(src)), opts)
-    return { ok: true, value: value.isZero() ? new D(0) : value }
+    return { ok: true, value: inRange(guard(ev(parse(tokenize(src)), opts))) }
   } catch (e) {
     if (e instanceof ExprError) return fail(e.code)
     return fail('domain')

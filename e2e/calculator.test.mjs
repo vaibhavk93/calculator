@@ -267,10 +267,11 @@ C('CALC-128', 'ERR', '(-1)! and 2.5! are not defined; 101! too large', async ({ 
 })
 C('CALC-129', 'CORNER', 'Factorial key after an operator is ignored (5+ then !)', async ({ page }) => { await openSci(page); await tap(page, '5+'); await key(page, 'Factorial'); eq((await read(page)).expr, '5 +') })
 C('CALC-130', 'CORNER', 'Backspace removes a whole "sin(" in one tap', async ({ page }) => { await openSci(page); await key(page, 'Sine'); await key(page, 'Backspace'); eq((await read(page)).expr, '') })
-C('CALC-131', 'CORNER', 'x² key adds ^2 (two keys in one tap, one undo step?)', async ({ page }) => {
-  await openSci(page); await tap(page, '9'); await key(page, 'Square'); await key(page, 'Undo'); const e = (await read(page)).expr
-  ok(e === '9' || e === '9^', `after one Undo the line is "${e}"; expected 9 (one tap = one undo step)`)
-  eq(e, '9', 'x² is two key presses so Undo leaves "9^"')
+C('CALC-131', 'CORNER', 'x² is one tap, so one Undo takes it all away (was "9^", L8)', async ({ page }) => {
+  await openSci(page); await tap(page, '9'); await key(page, 'Square'); eq((await read(page)).expr, '9^2')
+  await key(page, 'Undo'); const r = await read(page)
+  // A lone typed number has no expression line (displayLogic): it shows in the result line.
+  eq(r.expr, '', 'after one Undo the expression line'); eq(r.res, '9', 'after one Undo the number')
 })
 C('CALC-132', 'CORNER', 'sin of a large angle in degrees stays exact-ish: sin(720)=0 not 1e-20', async ({ page }) => { await openSci(page); await key(page, 'Sine'); await tap(page, '720)='); eq((await read(page)).res, '0') })
 C('CALC-133', 'RUNTIME', 'Memory and angle persist after reload', async ({ page }) => {

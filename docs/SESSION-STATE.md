@@ -4,6 +4,40 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## Round 42 (2026-11-25): L8 finished (calculator paste, x² undo, tiny answers)
+
+**Last prompt:** the IMPROVE-CALC prompt (`docs/prompts/IMPROVE-CALC.md`, untracked): take the highest-ranked open item and
+finish it end to end. Owner: "mobile is free".
+
+**Chosen:** EVOLUTION-PLAN 14c. L11 (backup size) was already done in `bd2e94f` and only marked open; now marked done.
+L8's three open parts were each a wrong or lost number on the calculator, so L8 it was.
+
+| Part | Before | Now |
+|---|---|---|
+| B-20 paste after typed digits | typed 12, paste 34 = 1234 | 12+34, notice "Added with a + in between" (same rule as pasting several lines). One Undo removes paste and + |
+| History reuse after typed digits | 12 then reuse "81" = 1281; reuse "9*9" = 12(9*9) = 972 (implied multiplication) | 12+81, 12+(9*9), same notice. **Deliberate behaviour change** |
+| x² | two undo steps (Undo left "9^"); on an empty line typed a lone "2" | one step; on an empty line nothing |
+| B-24 tiny answers | 1/10^120 said "Too large to show"; 10^-95/3 was computed, then dropped from History on the next launch (115 decimals > the 110 the store accepted); History edit called it "Too large" | answer range 1e-100..1e100, "Too small to show" below; steps may reach 1e1000 (10^120/10^110 = 10^10 now works); store accepts 120 decimals (every answer the engine can give) |
+
+Files: `engine/expression/{evaluate,types,input,index}.ts`, `store/app.ts` (`pressKeys`, `insertExpression`,
+`reuseExpression`, `editHistoryExpression` uses `isPlainNumber`), `store/persistence.ts` (PLAIN_NUMBER decimals 120),
+`features/calculator/{ScientificScreen.tsx,displayLogic.ts}`, `lib/format.ts` (comment), tests
+`engine/expression/answerRange.test.ts`, `store/calcInputFixes.test.ts`, `e2e/calculator.test.mjs` CALC-131 (read the
+result line: a lone number has no expression line by design, `displayLogic.ts:31`).
+
+**Verified:** `npm run check` 4242 passed + 2 expected-fail + 16 skipped. The 14 new tests run against the old source:
+10 fail, the 4 guards pass. `npm run build` clean. `smoke.mjs` 82/82 (twice). Calculator suite, old build vs new on the
+same suite: 33 failing before, 28 and 31 after; fixed CALC-131, 195, 274; nothing new except clipboard cases CALC-180/212
+in one run only, both passed on two reruns (known flaky). Screenshots looked at: paste notice at 360 px/200% dark and
+412 px light, "Too small to show". **Phone (Calc QA only, installed 16:43):** paste 12 then 34 = "12 + 34" = 46 with the
+notice, Undo = 12; 9 x² = 81, Undo = 9; x² on empty = nothing; 1/10^120 = "Too small to show". The test wrote "34" to the
+phone's clipboard. Forward removed. Real Calc not touched.
+
+**Not done / next:** the Round 41 phone pass (lock prompt, recents card, shortcuts, weekly backup file) now has a current
+QA build on the phone but needs the owner at the phone for the fingerprint prompt. The real-Calc data transfer (Round 41)
+is the owner's call and was not touched. Then EVOLUTION-PLAN 14b/T6 (the 23 tools1 failures, mostly stale tests) and 18-19.
+Still open from L6: refuse `0x`/`0b`/`0o` in `parseNum` (lib/tool.ts) and drop the guard's radix check.
+
 ## Where things stand (2026-11-25, Round 41 in progress: the owner's Q1 to Q10)
 
 **Last prompt:** "Let's solve all of the points from q 1 to q 10" (EVOLUTION-PLAN section 15). Taken as the go-ahead for

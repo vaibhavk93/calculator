@@ -250,5 +250,16 @@ export function insertExpressionAt(state: InputState, expression: string): Input
   const isLoneNumber = /^-?(?:\d+\.?\d*|\.\d+)$/.test(bare)
   const text = isLoneNumber ? bare : `(${bare})`
   if (state.fresh || state.expr === '') return { expr: bare.slice(0, 500), fresh: false }
-  return { expr: (state.expr + text).slice(0, 500), fresh: false }
+  return { expr: appendValue(state.expr, text).expr.slice(0, 500), fresh: false }
+}
+
+/**
+ * Appends a whole value (pasted text, a reused calculation) to what is being typed. When the line ends in a value
+ * and the new text starts with one, a "+" goes between them: typed 12, pasted 34 is 12+34, never 1234, and typed 12,
+ * reused (9*9) is 12+(9*9), never 12×81 by implied multiplication. "+" because that is what pasting several lines
+ * already does (they are added). `joined` says a "+" was put in, so the screen can say so.
+ */
+export function appendValue(expr: string, text: string): { expr: string; joined: boolean } {
+  const joined = /[0-9.)%!πe]$/.test(expr) && /^[0-9.(πe√]|^[a-z]+\(/i.test(text)
+  return { expr: expr + (joined ? '+' : '') + text, joined }
 }
