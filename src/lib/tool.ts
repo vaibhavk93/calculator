@@ -221,6 +221,13 @@ export function junkOptional(values: Values, fields: { id: string; label: string
   return bad ? { error: `${bad.label} isn't a number` } : null
 }
 
+/**
+ * A label as it reads inside a sentence ("Enter loan amount", "Uses example values for yearly interest rate"). Only a capital
+ * that merely starts the label is lowered: an acronym, a month or a unit keeps its capitals, so a blank box says "Enter yearly
+ * CTC (total package)" and "Enter EMI you can pay", not "ctc" and "emi" (19 boxes in 16 calculators did, 2026-11-25).
+ */
+export const inSentence = (label: string): string => (/^[A-Z][a-z]/.test(label) ? label[0]!.toLowerCase() + label.slice(1) : label)
+
 /** Reads required numbers by id. Returns the first missing label as an error, so the screen says what to fill in. */
 export function need(
   values: Values,
@@ -229,7 +236,7 @@ export function need(
   const n: Record<string, Dec> = {}
   for (const f of fields) {
     const v = parseNum(values[f.id])
-    if (v === null) return { ok: false, error: `Enter ${f.label.toLowerCase()}`, field: f.id, missing: true }
+    if (v === null) return { ok: false, error: `Enter ${inSentence(f.label)}`, field: f.id, missing: true }
     n[f.id] = v
   }
   return { ok: true, n }
@@ -244,7 +251,7 @@ export const isError = (c: Computed): c is { error: string; field?: string; miss
 export function errorText(spec: ToolSpec, v: Values, c: { error: string; field?: string; missing?: true }): string {
   if (!c.missing || !c.field) return c.error
   const f = spec.fields.find((x) => x.id === c.field)
-  return f ? `Enter ${labelOf(f, v).toLowerCase()}` : c.error
+  return f ? `Enter ${inSentence(labelOf(f, v))}` : c.error
 }
 
 /** The starting values of a spec: every field's default. */
@@ -276,7 +283,7 @@ export function exampleFieldsInUse(spec: ToolSpec, v: Values): string[] {
 export function exampleNote(spec: ToolSpec, v: Values): string | null {
   const left = examplesLeft(spec, v)
   if (left.length === 0) return null
-  const names = left.map((f) => labelOf(f, v)).join(', ').toLowerCase()
+  const names = left.map((f) => inSentence(labelOf(f, v))).join(', ')
   const it = left.length === 1 ? 'it' : 'them'
   const where = left.every((f) => f.advanced) ? `Change ${it} under More options.` : `Change ${it} above to your own.`
   return `Uses example values for ${names}, not a forecast. ${where}`

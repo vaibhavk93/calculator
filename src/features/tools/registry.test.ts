@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultValues, isError, labelOf, type Field } from '../../lib/tool'
+import { defaultValues, errorText, isError, labelOf, type Field } from '../../lib/tool'
 import { ALL_TOOLS } from './registry'
 
 /** Every optional number field, by tool id, that reads with `?? 0` -- junk here must error, not vanish into 0. */
@@ -58,6 +58,21 @@ describe('every calculator spec', () => {
         for (const f of spec.fields) if (f.kind !== 'select' && f.kind !== 'rows') blank[f.id] = ''
         const out = spec.compute(blank)
         expect(JSON.stringify(out)).not.toMatch(/NaN|Infinity/)
+      })
+
+      // "Enter yearly ctc (total package)", "Enter months after 31 mar 2027": 19 boxes lost their capitals (2026-11-25).
+      it('names a blank box with its acronyms, months and units as the label writes them', () => {
+        const base = defaultValues(spec)
+        const lost: string[] = []
+        for (const f of spec.fields) {
+          if ((f.kind !== 'number' && f.kind !== 'text' && f.kind !== 'date') || (f.visibleIf && !f.visibleIf(base))) continue
+          const v = { ...base, [f.id]: '' }
+          const out = spec.compute(v)
+          if (!isError(out) || !out.missing) continue
+          const words = errorText(spec, v, out)
+          for (const w of labelOf(f, v).slice(1).match(/\b\w*[A-Z]\w*\b/g) ?? []) if (!words.includes(w)) lost.push(`${f.id}: "${words}" lost "${w}"`)
+        }
+        expect(lost).toEqual([])
       })
 
       // App-level (L6): every number box and every number cell of a list, not just the ones listed above. Each one is named
