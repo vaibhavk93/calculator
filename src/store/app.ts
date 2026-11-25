@@ -190,6 +190,10 @@ export interface AppState {
    * snackbar, which sat on top of the "=" key (412px) and covered a fifth of the screen at 200% font. Not persisted.
    */
   launchNotice: string | null
+  /** A launcher shortcut waiting for its screen to act on it (Budget opens Add expense, Notes opens a new note). Not persisted. */
+  launchAction: 'add-expense' | 'new-note' | null
+  /** The app lock screen covers everything (features/lock). Set at start when Settings > Lock Calc is on. Not persisted. */
+  locked: boolean
 
   press: (key: Key) => void
 
@@ -369,6 +373,8 @@ export interface AppState {
 
   updateSettings: (patch: Partial<Settings>) => void
   setTab: (tab: Tab) => void
+  /** A launcher shortcut (lib/shortcuts.ts). One whose area is hidden in Settings opens Calculate and says why. */
+  runShortcut: (s: 'add-expense' | 'new-note' | 'due') => void
   setNav: (patch: Partial<ToolsNav>) => void
   /** Goes to the Notes tab with this card open. */
   showCard: (id: string | null) => void
@@ -666,6 +672,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       snack: null,
       storageProblem: null,
       launchNotice: null,
+      locked: initial.settings.appLock,
+      launchAction: null,
 
       press: (key) => {
         const { input, settings, history, selection } = get()
@@ -1684,6 +1692,14 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         // Tapping the tab you are already on means "take me back to its start".
         if (tab === current) return set({ overlay: 'none', tabTap: tabTap + 1, nav: tab === 'tools' ? TOOLS_HOME : get().nav })
         set({ tab, overlay: 'none' })
+      },
+      runShortcut: (s) => {
+        const tab: Tab = s === 'add-expense' ? 'budget' : s === 'new-note' ? 'saved' : 'due'
+        if (!tabOn(get().settings, tab)) {
+          set({ tab: 'calculate', overlay: 'none', launchAction: null })
+          return get().toast(`${tab === 'budget' ? 'Budget' : 'Notes and reminders'} is turned off in Settings > Show in the app`)
+        }
+        set({ tab, overlay: 'none', launchAction: s === 'due' ? null : s })
       },
       setNav: (patch) => set({ nav: { ...get().nav, ...patch } }),
       showCard: (id) => set(id === null ? { openCard: null } : tabOn(get().settings, 'saved') ? { openCard: id, tab: 'saved', overlay: 'none' } : { openCard: null, tab: 'calculate', overlay: 'none' }),

@@ -3,6 +3,7 @@ import { Icon } from '../../components/Icon'
 import { PickerSelect, type PickOption } from '../../components/PickerSelect'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useApp } from '../../components/StoreProvider'
+import { lockAvailable, onPhone, unlock } from '../../lib/appLock'
 import { backupNudge, countItems } from '../../lib/backupNudge'
 import { checkReminderPermissions, ensurePermission, notificationsSupported, openExactAlarmSettings, scheduleTestReminder, type ReminderPermissions } from '../../lib/notifications'
 import { moduleOn, startTab, tabOn, withModule } from '../../lib/modules'
@@ -320,6 +321,8 @@ export function SettingsScreen() {
           </Row>
         </Section>
 
+        {onPhone() && <PrivacySection />}
+
         <Section title="Behaviour">
           <Row label="Opens on">
             <PickerSelect label="Opens on" title="Open the app on" align="end" value={opensOn} onChange={chooseOpensOn} options={openOptions} above={(pick) => <RecentTools onPick={(id) => pick(`tool:${id}`)} />} />
@@ -349,5 +352,39 @@ export function SettingsScreen() {
       {page === 'backup' && <BackupScreen onBack={() => setPage('none')} />}
       {page === 'tips' && <TipsAndToursScreen onBack={() => setPage('none')} />}
     </div>
+  )
+}
+
+/**
+ * Privacy (EVOLUTION-PLAN Q4). Phone only: on the web there is no screen lock to ask and no app switcher to hide from.
+ * Turning the lock on asks for the fingerprint/screen lock once first, so it is proved to work before it can lock anyone out.
+ */
+function PrivacySection() {
+  const s = useApp((x) => x.settings)
+  const update = useApp((x) => x.updateSettings)
+  const toast = useApp((x) => x.toast)
+  const [secure, setSecure] = useState<boolean | null>(null)
+  useEffect(() => {
+    void lockAvailable().then(setSecure)
+  }, [])
+  const chooseLock = async (on: boolean) => {
+    if (!on) return update({ appLock: false })
+    const r = await unlock()
+    if (r === 'ok') update({ appLock: true })
+    else if (r === 'no-lock') toast("This phone has no screen lock. Set one in the phone's settings first.")
+    else toast('Not turned on: the phone did not confirm it was you')
+  }
+  return (
+    <Section title="Privacy">
+      <Row
+        label="Lock Calc"
+        hint={secure === false ? "Needs a screen lock on the phone. Set one in the phone's settings first." : 'Asks for your fingerprint, face or screen lock when Calc opens, and after a minute away'}
+      >
+        {secure !== false && <Toggle label="Lock Calc" checked={s.appLock} onChange={(v) => void chooseLock(v)} />}
+      </Row>
+      <Row label="Hide Calc in recent apps" hint="Shows a blank card in the app switcher. Screenshots of Calc are blocked too">
+        <Toggle label="Hide Calc in recent apps" checked={s.blankInRecents} onChange={(blankInRecents) => update({ blankInRecents })} />
+      </Row>
+    </Section>
   )
 }

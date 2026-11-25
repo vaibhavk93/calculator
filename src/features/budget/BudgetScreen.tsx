@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Sheet'
-import { useApp } from '../../components/StoreProvider'
+import { useApp, useAppStore } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
 import { D } from '../../engine'
 import { limitState, monthFlow, monthKey, monthLabel, monthShortLabel, needsAttention, paceLeft, summarise } from '../../lib/budget'
@@ -86,6 +86,17 @@ export function BudgetScreen() {
     else if (a === 'manage' || a === 'import' || a === 'bills') setPage(a)
     else if (a === 'summary') goSummary('summary')
   })
+
+  // Launcher shortcut "Add expense" (lib/shortcuts.ts): straight to the add sheet on the Budget home.
+  const launch = useApp((x) => x.launchAction)
+  const store = useAppStore()
+  useEffect(() => {
+    if (launch !== 'add-expense') return
+    store.setState({ launchAction: null })
+    setPage('home')
+    setView('spending')
+    setSheet({ id: null })
+  }, [launch, store])
 
   const sheets = sheet !== null && <ExpenseSheet expense={budget.expenses.find((e) => e.id === sheet.id)} onClose={() => setSheet(null)} />
   const pages = (

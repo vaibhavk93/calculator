@@ -9,6 +9,13 @@ def appVersionCode = { String v ->
     p[0] * 10000 + p[1] * 100 + p[2]
 }(appVersion)
 
+// Release signing (EVOLUTION-PLAN Q1). The upload key and its passwords never enter the repo: they are read from a
+// properties file outside it, by default ~/.calc-signing/keystore.properties (override with CALC_KEYSTORE_PROPERTIES).
+// Keys: storeFile, storePassword, keyAlias, keyPassword. Without the file, a release build is simply left unsigned.
+def signingProps = new Properties()
+def signingFile = file(System.getenv('CALC_KEYSTORE_PROPERTIES') ?: "${System.getProperty('user.home')}/.calc-signing/keystore.properties")
+if (signingFile.exists()) signingFile.withInputStream { signingProps.load(it) }
+
 android {
     namespace = "com.vaibhavkumawat.vkcalc"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -25,6 +32,16 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (signingProps.getProperty('storeFile')) {
+            release {
+                storeFile file(signingProps.getProperty('storeFile'))
+                storePassword signingProps.getProperty('storePassword')
+                keyAlias signingProps.getProperty('keyAlias')
+                keyPassword signingProps.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         // "Calc QA": the same app with its own id and its own empty data, installed NEXT TO the owner's real Calc.
         // All automated phone taps go to this one, so nothing can touch real entries. Build it with
@@ -35,6 +52,7 @@ android {
             matchingFallbacks = ['debug']
         }
         release {
+            if (signingProps.getProperty('storeFile')) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

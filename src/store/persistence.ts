@@ -134,6 +134,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     lastBackupAt: stamp(r.lastBackupAt),
     autoBackup: bool(r.autoBackup, d.autoBackup),
     lastAutoBackupAt: stamp(r.lastAutoBackupAt),
+    appLock: bool(r.appLock, d.appLock),
+    blankInRecents: bool(r.blankInRecents, d.blankInRecents),
     backupNudgedAt: stamp(r.backupNudgedAt),
     backupDismissedAt: stamp(r.backupDismissedAt),
     dismissedTips: Array.isArray(r.dismissedTips) ? [...new Set(r.dismissedTips.filter((t): t is string => typeof t === 'string' && /^[a-z0-9-]{1,40}$/.test(t)))].slice(0, 20) : [],

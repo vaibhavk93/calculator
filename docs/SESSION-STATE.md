@@ -4,7 +4,28 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
-## Where things stand (2026-11-24, Round 40 in progress)
+## Where things stand (2026-11-25, Round 41 in progress: the owner's Q1 to Q10)
+
+**Last prompt:** "Let's solve all of the points from q 1 to q 10" (EVOLUTION-PLAN section 15). Taken as the go-ahead for
+each decision, including the ones that need it (new screens/settings, data shape, native code, vite/vitest, docs moves).
+
+**Round 41 so far:**
+- Q8 done: 10 agent worktrees removed (only file-mode changes, 0 unmerged commits) and their branches deleted; stale /tmp
+  worktrees pruned. `.claude/worktrees/evaluation` KEPT: branch `eval/evaluate-and-evolve` has 19 commits not on dev.
+- Q7 done (`6193119`): 29 finished docs moved to `docs/history/` with every link updated; `docs/history/README.md`.
+- Q2/Q3/Q10 done (`bd2e94f`): locked backups (AES-GCM, PBKDF2 600k), weekly automatic copy keeping 3 (phone only),
+  warning before restoring a newer backup, size checked before reading. `e2e/backup-lock.test.mjs` 19 checks x2 pass.
+- Q1: upload key made at `~/.calc-signing/` (outside the repo); `build.gradle` signs release from it;
+  `scripts/build-android.sh release` makes a signed .aab. Owner must back up the key (docs/BUILD-ANDROID.md section 6).
+- Q4: Settings > Privacy (phone only): Lock Calc (system fingerprint/screen-lock prompt, relock after 1 min away) and
+  Hide Calc in recent apps (FLAG_SECURE). Native `AppLockPlugin.java`, no new library.
+- Q9: launcher shortcuts Add expense / New note / Due (dynamic, MainActivity), read via @capacitor/app.
+- Q6: running in a separate worktree (subagent); not merged yet.
+- Q5: being measured before deciding the split.
+- **None of Round 41 is on the phone** (the phone is not free). Needs a phone pass: lock prompt, recents card, shortcuts,
+  weekly backup file in Download/Calc.
+
+## Where things stand at the end of Round 40 (2026-11-24)
 
 **Last prompt:** the EVOLVE-EVERYTHING prompt (whole-app audit, ranked plan, then build). Owner, mid-session: "keep saving
 progress for token limit reaching case" -> commit small, update this file and `docs/EVOLUTION-PLAN.md` after each batch.

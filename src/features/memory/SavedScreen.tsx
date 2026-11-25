@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Sheet'
-import { useApp } from '../../components/StoreProvider'
+import { useApp, useAppStore } from '../../components/StoreProvider'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useBackHandler } from '../../components/useBackHandler'
 import { matchesCard, matchSnippet } from '../../lib/cardSearch'
@@ -83,6 +83,16 @@ export function SavedScreen() {
 
   const open = view.kind === 'card' ? live.find((c) => c.id === view.id) : undefined
   const back = () => setView({ kind: 'list' })
+  // Launcher shortcut "New note" (lib/shortcuts.ts).
+  const launch = useApp((x) => x.launchAction)
+  const appStore = useAppStore()
+  useEffect(() => {
+    if (launch !== 'new-note') return
+    appStore.setState({ launchAction: null })
+    setAdding(false)
+    setMode('notes')
+    setView({ kind: 'newNote' })
+  }, [launch, appStore])
   // The Add sheet closes before the next screen opens, so two sheets are never open together.
   const choose = (c: AddChoice) => {
     setAdding(false)

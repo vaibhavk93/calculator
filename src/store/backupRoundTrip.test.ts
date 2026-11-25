@@ -55,6 +55,8 @@ const FULL: PersistedData = {
     quietHours: { from: '22:00', until: '07:00' },
     lastBackupAt: NOW - 1000,
     autoBackup: false,
+    appLock: true,
+    blankInRecents: true,
     lastAutoBackupAt: NOW - 3 * 86_400_000,
     backupNudgedAt: NOW - 2000,
     backupDismissedAt: NOW - 3000,

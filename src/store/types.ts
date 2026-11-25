@@ -42,6 +42,10 @@ export interface Settings {
   /** When the last automatic backup was saved, in ms. Null: none yet. Separate from lastBackupAt: an automatic copy stays
    * on this phone, so it does not stop the reminder to keep a copy somewhere else. */
   lastAutoBackupAt: number | null
+  /** Ask for the fingerprint or screen lock when Calc opens, and after a minute in the background (Q4). Off by default. */
+  appLock: boolean
+  /** A blank card in the app switcher, and no screenshots (Android FLAG_SECURE, Q4). Off by default. */
+  blankInRecents: boolean
   /** When the launch reminder to back up was last shown, in ms. At most one per 14 days. */
   backupNudgedAt: number | null
   /** When the backup line at the top of Settings was last dismissed, in ms. */
@@ -93,6 +97,8 @@ export const DEFAULT_SETTINGS: Settings = {
   lastBackupAt: null,
   autoBackup: true,
   lastAutoBackupAt: null,
+  appLock: false,
+  blankInRecents: false,
   backupNudgedAt: null,
   backupDismissedAt: null,
   dismissedTips: [],

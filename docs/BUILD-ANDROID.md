@@ -90,12 +90,23 @@ was raised to 120000 in `android/gradle/wrapper/gradle-wrapper.properties`.
 - Debug builds are signed with `~/.android/debug.keystore`. Reinstalling from the same Mac keeps your data. A build from
   another computer has a different key and cannot update it: export a backup first (Settings).
 
-## 6. Before a release build
+## 6. Release builds and the upload key (EVOLUTION-PLAN Q1)
 
-Not done yet: a release keystore, `assembleRelease`, and a signed APK. Create a keystore once, keep it outside the repo,
-back it up, and use it for every release. Lose it and you cannot update the app.
+- **The key:** `~/.calc-signing/calc-upload.jks` (PKCS12, RSA 4096, alias `calc-upload`, valid to 2054), made 2026-11-25.
+  Its passwords are in `~/.calc-signing/keystore.properties` (owner-only, 0600). Neither is in the repo; `android/.gitignore`
+  also ignores `*.jks`, `*.keystore` and `keystore.properties` in case one is ever copied in.
+  SHA-256 of the certificate: `5F:72:32:26:4C:CB:46:78:EB:57:04:39:56:4A:D8:61:93:65:7C:47:AA:07:A6:29:8D:66:AD:60:22:55:45:A9`.
+- **Back it up now (only the owner can):** put both files and the password in your password manager, plus one offline copy
+  (a USB stick kept somewhere else). Lose them and, without Play App Signing, the app can never be updated again.
+- **Play App Signing:** on the first upload, choose "Let Google manage and protect your app signing key". Google then holds
+  the key that signs what phones get, and this file is only the *upload* key: if it is lost, Play support can reset it.
+- **Build:** `scripts/build-android.sh release` makes `android/app/build/outputs/bundle/release/app-release.aab`, refuses to run
+  without the key settings, checks the bundle is signed, and never installs it. Gradle reads the settings from
+  `CALC_KEYSTORE_PROPERTIES` or the default path above (`android/app/build.gradle`).
+- The release app id is `com.vaibhavkumawat.vkcalc`, the same as the owner's current debug-signed Calc. Android will not
+  install a release build over that copy (different key): export a backup, uninstall, install from Play, restore.
 
-## 5. Backup folder plugin (Download/Calc)
+## 7. Backup folder plugin (Download/Calc)
 
 `android/app/src/main/java/com/vaibhavkumawat/vkcalc/BackupFilePlugin.java` is a small local Capacitor plugin (Java, not Kotlin: the project has no Kotlin Gradle plugin). It is registered in `MainActivity` before `super.onCreate`. The web side is `src/lib/backupFile.ts`.
 

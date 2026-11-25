@@ -1317,3 +1317,41 @@ button:disabled {
 .due__pack .note {
   margin: 0;
 }
+
+/* ---------------------------------------------------------- app lock (features/lock, EVOLUTION-PLAN Q4) */
+
+/* Everything but the lock screen is hidden (not unmounted: a half-typed form survives) and inert (App.tsx). */
+.app[data-locked] > :not(.lock) {
+  visibility: hidden;
+}
+
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--bg);
+  text-align: center;
+}
+
+.lock__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.lock__text {
+  margin: 0;
+  max-width: 28rem;
+  color: var(--ink-2);
+}
+
+.lock__btn {
+  min-width: 12rem;
+}

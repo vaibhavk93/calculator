@@ -25,6 +25,9 @@ import { applyTheme } from './lib/theme'
 import { backupNudge, countItems } from './lib/backupNudge'
 import { AUTO_KEEP, AUTO_PREFIX, autoBackupDue, autoBackupFilename } from './lib/autoBackup'
 import { saveAutoBackup } from './lib/backupFile'
+import { LockScreen, useRelock } from './features/lock/LockScreen'
+import { setBlankInRecents } from './lib/appLock'
+import { onShortcut } from './lib/shortcuts'
 import { buildBackup } from './store/backup'
 
 /** Keeps the document's colours, and the screen's wake lock, in step with settings. */
@@ -167,6 +170,23 @@ function useAutoBackup() {
   }, [store])
 }
 
+/** Launcher shortcuts (long-press the icon): Add expense, New note, Due. With the app lock on, they open behind the lock. */
+function useShortcuts() {
+  const store = useAppStore()
+  useEffect(() => {
+    const stop = onShortcut((s) => store.getState().runShortcut(s))
+    return () => void stop.then((f) => f())
+  }, [store])
+}
+
+/** Settings > Hide Calc in recent apps: kept in step with the phone (also after a restore brings a different choice). */
+function useBlankInRecents() {
+  const on = useApp((s) => s.settings.blankInRecents)
+  useEffect(() => {
+    void setBlankInRecents(on)
+  }, [on])
+}
+
 /**
  * "Capture bank messages": whenever the app opens or comes back to the front, and when capture is switched on, pull what the phone caught
  * into the Inbox. It saves first and only then lets the phone forget the messages (lib/inbox.ts drainQueue). Quiet: no notice, no badge.
@@ -225,18 +245,23 @@ export function App() {
   useReminderNotifications()
   useBackupNudge()
   useAutoBackup()
+  useRelock()
+  useBlankInRecents()
+  useShortcuts()
   useSmsDrain()
   useHardwareBack()
   const tab = useApp((s) => s.tab)
   const overlay = useApp((s) => s.overlay)
+  const locked = useApp((s) => s.locked)
   const store = useAppStore()
 
   // While a sheet or the settings screen is open, the page behind it is out of reach
   // of the keyboard and of screen readers.
-  const behind = overlay !== 'none' ? ({ inert: '' } as Record<string, string>) : {}
+  const behind = overlay !== 'none' || locked ? ({ inert: '' } as Record<string, string>) : {}
 
   return (
-    <div className="app">
+    <div className="app" data-locked={locked ? '' : undefined}>
+      {locked && <LockScreen />}
       <StorageBanner />
       <ErrorBoundary resetKey={tab} onHome={() => { store.getState().setOverlay('none'); store.getState().setTab('calculate') }}>
         <main className="app__body" {...behind}>
