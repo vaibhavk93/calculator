@@ -141,7 +141,7 @@ answers in section 15 (Q1 release key and Q2 automatic backup are the two that m
    and ten other docs still said "stale, taps removed buttons", and four of them told readers not to trust it. Corrected in
    CLAUDE.md, TESTING.md (which now also says what the smoke run does not reach), REVIEW-FLOWS, FEATURES, E2E-STATUS item 10,
    the FABLE-TEST-EVERYTHING prompt, and marked "was stale when written" in the dated plans (BUDGET-PLAN, ROADMAP,
-   IMPROVEMENT-PLAN, NOTES-TODO-PLAN). Left as history: `CALC-AUDIT-2026-11-05.md` and the 2026-11-11 run record in E2E-STATUS.
+   IMPROVEMENT-PLAN, NOTES-TODO-PLAN). Left as history: `history/CALC-AUDIT-2026-11-05.md` and the 2026-11-11 run record in E2E-STATUS.
 2. **This file was 106 KB.** Rounds 4 to 29 moved word for word to `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`
    (checked line by line: no original line lost). This file is now about 24 KB, with the status table CLAUDE.md asks for at the top.
    The three docs that pointed at old rounds (THE-PLAN B11, TEST-REPORT-tools1, FABLE-5-2-IMPROVE) now point at the archive.
@@ -334,7 +334,7 @@ today's build. Both apps on the phone are signed by the OLD key (`signatures:[19
   the original keystore or uninstalling, which destroys the real budget data unless it is carried across by hand.
 
 **Decided with the owner: leave the real Calc alone** until the back-up-and-restore round trip is proved on QA.
-That is P2 item 6 in `docs/E2E-STATUS-2026-11-11.md`, open precisely because that round trip was never tested.
+That is P2 item 6 in `docs/history/E2E-STATUS-2026-11-11.md`, open precisely because that round trip was never tested.
 It has stopped being a nice-to-have: it is now the gate on the owner's real app ever getting a fix again.
 
 **A route that works, proved today.** Both builds are `DEBUGGABLE`, so `run-as` reads and writes their own data

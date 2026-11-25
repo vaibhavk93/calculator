@@ -1,7 +1,7 @@
 # Budget plan: spend summary, payment methods, subcategories
 
 Written 2026-11-02. A plan, not code. Nothing here is built. **Unproven** means no evidence yet that it
-helps. The Budget tab itself is still unproven on a phone (`docs/ROADMAP.md` section 4).
+helps. The Budget tab itself is still unproven on a phone (`docs/history/ROADMAP.md` section 4).
 
 **Bottom line:** keep the Budget home small. Move every "where did it go" view to a new **Spend
 Summary** page. Give each entry a **leaf category** (so subcategories work) and an optional

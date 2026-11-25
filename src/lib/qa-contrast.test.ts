@@ -30,7 +30,7 @@ describe('QA-A1 text on every section tint', () => {
       //   B. Stop using ink-3 for hint text; hints become ink-2 (already passes). Ramp is kept, but
       //      ink-3's role narrows to borders and disabled text, against its documented "tertiary text" job.
       //   C. Accept 3.60-4.32 on tints and write the exception into the design system.
-      // Tracked in docs/UX-IMPROVEMENT-PLAN-2026-11-04.md (C3). The guard below still fails if it gets WORSE.
+      // Tracked in docs/history/UX-IMPROVEMENT-PLAN-2026-11-04.md (C3). The guard below still fails if it gets WORSE.
       it(`${theme} tint ${i + 1}: ink-3 (hints) does not get worse than it is today`, () => {
         expect(contrastRatio(p.ink3, tint), 'ink-3').toBeGreaterThanOrEqual(theme === 'dark' ? 3.6 : AA)
       })

@@ -22,7 +22,7 @@ left the one job it exists for — "do the tests tell the truth?" — as a wish 
 | **Triage order for 26 browser suites** | `npm run e2e` is long. Without an order it runs out of room half way and reports a partial pass as a pass |
 | **A cap on test repairs** | Allowing "fix a wrong test" with no limit turns a test pass into a fixing session |
 | **The four blocks from the improve-prompt** | Finishing work, Verifying your work, Communicating clearly, Keeping state. All four come from Anthropic's Fable guidance and all four were missing |
-| **A written output file** | `docs/E2E-STATUS-2026-11-11.md` is already an outstanding to-do in `RESUME-HERE.md`. This pass produces it anyway |
+| **A written output file** | `docs/history/E2E-STATUS-2026-11-11.md` is already an outstanding to-do in `RESUME-HERE.md`. This pass produces it anyway |
 | **"Docs are history, not orders"** | This prompt quotes failure lists that age. Without that line, a stale list becomes an instruction |
 | **A full caveats section** | Disk, the pre-commit hook, the usage limit, the proxy, `cap sync`, `npm audit` noise, and the git tracking trap. Each has already cost someone a session |
 | **Layer 5: the numbers themselves (audit)** | The biggest hole. Running the repo's own tests cannot catch a wrong formula that has a matching wrong test. `VERIFICATION.md` grades 34 calculators A to D: **22 are C or D**, meaning no outside source was ever checked. That is where a confidently wrong tax figure hides |
@@ -445,7 +445,7 @@ evidence for. **Never report a pass you did not see.** If a suite did not run, s
 a related suite or from the code looking correct. If a number appears in your report, it came from output you read.
 
 # Keeping state
-Write the classified failure list into `docs/E2E-STATUS-2026-11-11.md` (it is already an outstanding to-do) and update
+Write the classified failure list into `docs/history/E2E-STATUS-2026-11-11.md` (it is already an outstanding to-do) and update
 `docs/SESSION-STATE.md` with where you got to. I switch sessions and accounts, and those files are how the next one
 resumes. If you run out of room, stop at a clean point and say plainly what you did **not** reach. Do not quietly narrow
 the scope and report done.

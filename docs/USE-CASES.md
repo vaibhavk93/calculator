@@ -31,7 +31,7 @@ think of more — see **Future ideas** at the bottom.
 |---|---|---|
 | sin/cos/tan/asin/acos/atan/log/ln/√/π/e, deg\|rad toggle | ✅ | PRD A3, `ScientificScreen.tsx` |
 | M+ / M− / MR / MC memory keys | ✅ | PRD A7, `ScientificScreen.tsx` |
-| Paste, Copy, Undo on the Scientific screen | ⏳ | Space constraint at 360×640 — basic calculator only (`docs/HANDOFF.md` #5) |
+| Paste, Copy, Undo on the Scientific screen | ⏳ | Space constraint at 360×640 — basic calculator only (`docs/history/HANDOFF.md` #5) |
 
 ## Everyday converters (15 calculators)
 
@@ -141,7 +141,7 @@ think of more — see **Future ideas** at the bottom.
 | Mark paid auto-advances a recurring reminder | ✅ | PRD G5, `lib/reminders.ts` (`advance()`) |
 | Due tab: Overdue → This week → Later, total due in 30 days | ✅ | PRD G6, `DueScreen.tsx` |
 | Smart suggestion chip after a calculation ("Remind me", "To list") | ✅ | PRD G7, `ResultActions.tsx` |
-| Reminder time picker (not fixed to 9am) | ⏳ | Backlog, `docs/IMPROVEMENT-PLAN.md` item 6 |
+| Reminder time picker (not fixed to 9am) | ⏳ | Backlog, `docs/history/IMPROVEMENT-PLAN.md` item 6 |
 
 ## Settings
 

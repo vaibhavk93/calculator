@@ -1,4 +1,4 @@
-// Browser tests for the Budget area (docs/TEST-REPORT-budget.md). Run: node e2e/budget.test.mjs [idPrefix ...]
+// Browser tests for the Budget area (docs/history/TEST-REPORT-budget.md). Run: node e2e/budget.test.mjs [idPrefix ...]
 // Prints one line per case: PASS|FAIL <id> <type> <title> :: <actual if fail>. Exits non-zero on any FAIL.
 // Every case gets a fresh page with data it seeds itself (never real data). "Today" is frozen at 2026-11-15 10:00 IST.
 // Env: APP_URL=http://127.0.0.1:PORT/  uses an already served build (faster while developing); CONC=4 sets parallel cases.
@@ -15,7 +15,7 @@ const eq = (a, b, m = '') => { if (J(a) !== J(b)) fail(`${m ? m + ': ' : ''}got 
 const ok = (c, m = 'condition false') => { if (!c) fail(m) }
 const has = (text, part, m = '') => { if (!String(text).includes(part)) fail(`${m ? m + ': ' : ''}${JSON.stringify(String(text).slice(0, 220))} lacks ${JSON.stringify(part)}`) }
 const lacks = (text, part, m = '') => { if (String(text).includes(part)) fail(`${m ? m + ': ' : ''}${JSON.stringify(String(text).slice(0, 220))} contains ${JSON.stringify(part)}`) }
-// Known bugs from docs/REVIEW-BUGS-STATIC.md: the case checks the RIGHT behaviour, so it FAILs with 'known B-xx, confirmed' while the bug exists.
+// Known bugs from docs/history/REVIEW-BUGS-STATIC.md: the case checks the RIGHT behaviour, so it FAILs with 'known B-xx, confirmed' while the bug exists.
 const bug = (id, present, detail = '') => { if (present) fail(`known ${id}, confirmed: ${detail}`) }
 
 // ------------------------------------------------------------------ data builder (schema 3, see src/store/types.ts)

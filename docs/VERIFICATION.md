@@ -81,7 +81,7 @@ A result carries a quiet "Checked against <source>" line only for tools rated **
 | In-hand salary | C | Built on the income-tax engine. Professional tax is a user input | Real payslip |
 | **CII 384** | **A** | CBDT Notification 85/2026, S.O. 3889(E), 15 Jul 2026, s.72(8)(a), Gazette CG-DL-E-15072026-274522 (https://egazette.gov.in/WriteReadData/2026/274522.pdf), read 2026-11-24: Table Sl.1 "2026-27 384", applies to tax year 2026-27 and later. Earlier years (2001-02 to 2025-26) were not re-read | — |
 | **Finance Act 2026 as finally passed** | **Read for the parts used** | Gazette copy https://egazette.gov.in/WriteReadData/2026/271439.pdf (Act 4 of 2026, 30 Mar 2026) read 2026-11-24 for surcharge (s.3(4)-(5), Part I-B Para F) and for amendments to ss.58, 156, 424, 425; earlier reading of a secondary-hosted copy is in `rules.FY2026-27.ts` source 2b | Re-check before the next FY |
-| **HRA exemption** | **A** | Income-tax Rules 2026 Rule 279 (G.S.R. 198(E)) read from a Gazette copy; worked example from `docs/RESEARCH-BLOCKED-2026-11-06.md` section 2 reproduced in `hra.test.ts` | — |
+| **HRA exemption** | **A** | Income-tax Rules 2026 Rule 279 (G.S.R. 198(E)) read from a Gazette copy; worked example from `docs/history/RESEARCH-BLOCKED-2026-11-06.md` section 2 reproduced in `hra.test.ts` | — |
 
 ## Product metrics
 
@@ -91,7 +91,7 @@ A result carries a quiet "Checked against <source>" line only for tools rated **
 | CAC/LTV, payback, funnel, ARR/MRR, retention, Rule of 40 | D | Standard definitions, hand-worked numbers |
 | Markup and margin | B | Textbook example recalled, not fetched live: cost 80, price 100 gives markup 25% (on cost) and margin 20% (on price); second method margin = markup ÷ (1 + markup), so 50% markup = 33.33% margin. Both tested in `markup.test.ts` |
 
-## Calculators from the 2026-11-06 research (`docs/RESEARCH-BLOCKED-2026-11-06.md`)
+## Calculators from the 2026-11-06 research (`docs/history/RESEARCH-BLOCKED-2026-11-06.md`)
 
 | Calculator | Status | Basis | Next cross-check |
 |---|---|---|---|

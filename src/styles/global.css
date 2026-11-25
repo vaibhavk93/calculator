@@ -529,7 +529,7 @@ button:disabled {
   .sci-screen .keypad {
     grid-auto-rows: clamp(44px, 6.6dvh, 64px);
   }
-  /* Paste/Copy/Undo/Backspace added a 4th fixed-height row (docs/BACKLOG.md #10); its own
+  /* Paste/Copy/Undo/Backspace added a 4th fixed-height row (docs/history/BACKLOG.md #10); its own
      bottom padding is the only slack left once .sci and the keypad are already at their floor. */
   .sci-screen .util {
     padding-bottom: 0;

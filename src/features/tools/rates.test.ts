@@ -81,7 +81,7 @@ describe('date difference span', () => {
   })
 })
 
-// Added 2026-11-06 with the primary-source research (`docs/RESEARCH-BLOCKED-2026-11-06.md`).
+// Added 2026-11-06 with the primary-source research (`docs/history/RESEARCH-BLOCKED-2026-11-06.md`).
 // These numbers now have a government document behind them, so a silent revert to the old
 // "example value" guesses should fail loudly rather than ship a confidently wrong figure.
 describe('numbers upgraded to a primary source on 2026-11-06', () => {

@@ -12,11 +12,11 @@ have decided not to do**. Status words: **Done** · **Next** · **Later** · **B
 
 | Merged into this file (stop editing them) | Still the source of truth (keep) |
 |---|---|
-| `MASTER-ROADMAP.md`, `ROADMAP.md`, `BACKLOG.md`, `IMPROVEMENT-PLAN.md` | `PRD.md` — what each calculator does |
-| `UI-UX-PLAN.md`, `UX-AUDIT.md`, `TOOLS-UX-REVIEW.md`, `TAP-AUDIT.md` | `DESIGN-SYSTEM.md`, `UX-GUIDELINES.md`, `FORMS-AND-SHEETS.md` |
-| `UX-IMPROVEMENT-PLAN-2026-11-04.md` | `ARCHITECTURE.md`, `TECH-DECISIONS.md` |
-| `CAPABILITY-GAPS-2026-11-03.md`, `TEST-PLAN-REMAINING.md` | `DATA-FRESHNESS.md` — rates and their sources |
-| `REVIEW-*.md` (6 files), `AUDIT-2026-11-02-FOLLOWUP.md` | `VERIFICATION.md` — how each formula was checked |
+| `history/MASTER-ROADMAP.md`, `history/ROADMAP.md`, `history/BACKLOG.md`, `history/IMPROVEMENT-PLAN.md` | `PRD.md` — what each calculator does |
+| `UI-UX-PLAN.md`, `UX-AUDIT.md`, `TOOLS-UX-REVIEW.md`, `history/TAP-AUDIT.md` | `DESIGN-SYSTEM.md`, `UX-GUIDELINES.md`, `FORMS-AND-SHEETS.md` |
+| `history/UX-IMPROVEMENT-PLAN-2026-11-04.md` | `ARCHITECTURE.md`, `TECH-DECISIONS.md` |
+| `history/CAPABILITY-GAPS-2026-11-03.md`, `history/TEST-PLAN-REMAINING.md` | `DATA-FRESHNESS.md` — rates and their sources |
+| `REVIEW-*.md` (6 files), `history/AUDIT-2026-11-02-FOLLOWUP.md` | `VERIFICATION.md` — how each formula was checked |
 | `COMPETITIVE-RESEARCH-AND-PLAN.md`, `GTM-STRATEGY.md` | `BUILD-ANDROID.md`, `TESTING.md`, `SMS-CAPTURE.md` |
 | the "what's left" halves of `BUDGET-PLAN.md`, `NOTES-TODO-PLAN.md`, `PORTFOLIO-PLAN.md`, `FEATURES.md` | the "how it works" halves of those same three plans |
 | `TEST-REPORT-*.md` (6 files) — findings pulled into §3 | `SESSION-STATE.md` — where the current session stopped |
@@ -36,7 +36,7 @@ history, not plans.
 | **Notes** | saved calculations, lists (label + amount), to-dos, **plain text notes** (Block C, 2026-11-05) |
 | **Due** | reminders, lead times, repeats, advance-tax pack, battery-settings guide |
 | **Platform** | offline, no account, no analytics. Android only. Local backup file |
-| **Tests** | 3508 unit tests pass, 16 skipped (126 files, `npm run check`, commit f4182bf, 2026-11-11) + 26 browser (e2e) suites; what passes and fails today: `docs/E2E-STATUS-2026-11-11.md` |
+| **Tests** | 3508 unit tests pass, 16 skipped (126 files, `npm run check`, commit f4182bf, 2026-11-11) + 26 browser (e2e) suites; what passes and fails today: `docs/history/E2E-STATUS-2026-11-11.md` |
 
 **⚠ The old roadmap's status column was a whole session out of date.** Verified in code on 2026-11-04:
 every Phase 1 item and nearly every Phase 2 item it marked "Planned" is actually built — reminder time
@@ -188,7 +188,7 @@ reminder with no sign anything is wrong.** It belongs here, not in Later.
 
 ### Block G — Calculator units and improvements *(owner, 2026-11-05: "everything is in years; should be days, months and more")*
 
-Audit first: `docs/CALC-AUDIT-2026-11-05.md` (every calculator's inputs and units, the engine's day/month/year basis, one reusable
+Audit first: `docs/history/CALC-AUDIT-2026-11-05.md` (every calculator's inputs and units, the engine's day/month/year basis, one reusable
 unit-control design that keeps every existing field id and saved value valid, other missing inputs/presets/validation, a batched
 work list C-U1...). Rules that stay: **field and tool ids never change** (saved items store inputs by field id); an old saved value
 must keep its old meaning (default unit = what the field means today); where a rule needs a primary source we lack, it stays BLOCKED.
@@ -261,7 +261,7 @@ None of these can be proven in a browser.
 
 | Question | Decision | What follows |
 |---|---|---|
-| **B9: which screen still feels wrong** | **"All of them except the basic calculator page."** The calculator page is the quality bar | Audit every other screen against it: `docs/B9-UI-AUDIT-2026-11-04.md`, then a numbered work list (B10+) |
+| **B9: which screen still feels wrong** | **"All of them except the basic calculator page."** The calculator page is the quality bar | Audit every other screen against it: `docs/history/B9-UI-AUDIT-2026-11-04.md`, then a numbered work list (B10+) |
 | **`ink-3` contrast on tints** | **B**: hints become `ink-2`; `ink-3` stays for borders and fills only | Change every `color: var(--ink-3)` text use to `ink-2` |
 | **Dates** | **Indian first**: force `en-IN` everywhere | One shared `DATE_LOCALE` constant, replace every `Intl.DateTimeFormat(undefined, ...)` and bare `toLocaleDateString()` |
 | **Phase 7 "turn modules on/off"** | **Build it** | The project rule still sends it through one critic first, to shrink it, not to reopen the decision |

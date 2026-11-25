@@ -4,7 +4,7 @@ This file is for assistants other than Claude Code (Codex, Cursor, Gemini, Copil
 `CLAUDE.md`, which holds the same rules in more detail. If the two ever disagree, **`CLAUDE.md` wins**.
 
 **Calc** is a personal calculator for Android (iOS later): maths, loans, India investment and tax tools, notes, lists
-and reminders. React + TypeScript + Vite, wrapped with Capacitor. Start with `docs/HANDOFF.md`.
+and reminders. React + TypeScript + Vite, wrapped with Capacitor. Start with `docs/history/HANDOFF.md`.
 
 ## Commands
 
@@ -56,11 +56,11 @@ git commands unless asked, and report anything you could not do.
 
 | Need | Read |
 |---|---|
-| Current state, what is not done | `docs/HANDOFF.md` |
+| Current state, what is not done | `docs/history/HANDOFF.md` |
 | Folder map, data flow, how to add things | `docs/ARCHITECTURE.md` |
 | Building and installing on a phone | `docs/BUILD-ANDROID.md` |
 | Test strategy and the device checklist | `docs/TESTING.md` |
-| What to build next | `docs/BACKLOG.md` |
+| What to build next | `docs/history/BACKLOG.md` |
 | Colours, type, layout, components | `docs/DESIGN-SYSTEM.md` |
 | Interaction, copy, navigation | `docs/UX-GUIDELINES.md` |
 | Screen-by-screen improvement plan | `docs/UI-UX-PLAN.md` |

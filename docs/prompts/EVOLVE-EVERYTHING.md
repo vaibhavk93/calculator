@@ -27,7 +27,7 @@ use with one thumb at 11 pm.
 ### Where to start reading
 
 `CLAUDE.md`, then `docs/THE-PLAN.md` (the plan, the decisions I made in section 5, what is ruled out in section 9), the top rounds of
-`docs/SESSION-STATE.md` (where the last session stopped), `docs/ARCHITECTURE.md`, and `docs/E2E-STATUS-2026-11-11.md` (the ranked
+`docs/SESSION-STATE.md` (where the last session stopped), `docs/ARCHITECTURE.md`, and `docs/history/E2E-STATUS-2026-11-11.md` (the ranked
 open list). When docs disagree, the code wins, then `THE-PLAN.md`. Then **use the app**: run it, take screenshots at 360 and 412 px,
 at 100% and 200% font, dark and light, and look at them yourself. A judgement about a screen you have not seen is a guess.
 

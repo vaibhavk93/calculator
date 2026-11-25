@@ -43,7 +43,7 @@
  *    Confirms: old-regime slabs by age (Part I-B Para A); surcharge with the 15% cap on ss.196-198 gains
  *    (Para F); cess 4% (s.3(15)); TDS 10% on bank interest (First Schedule Part II para 1(a)(i)).
  *    It amends s.202(2)(a), s.393 and Schedule III (adds 38A) but NOT ss.19, 90, 156, 196-198, or
- *    Schedule III Table Sl.11 (HRA). Full reading: `docs/RESEARCH-BLOCKED-2026-11-06.md` section 7.
+ *    Schedule III Table Sl.11 (HRA). Full reading: `docs/history/RESEARCH-BLOCKED-2026-11-06.md` section 7.
  * 3. Budget Speech 2025-26, Annexure to Part B (worked examples used in the tests):
  *    https://www.indiabudget.gov.in/budget2025-26/doc/budget_speech.pdf
  * 4. incometax.gov.in "Return applicable" page (old-regime cumulative slab tax and surcharge table, AY 2026-27):

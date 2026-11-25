@@ -1,6 +1,6 @@
 # Add from bank messages (SMS capture)
 
-**Status:** the manual scan is built (code), not yet proven on a phone with real messages. Owner decision, 2026-11-03: auto-logging from messages is a must-have, so it moved out of "Ruled out" in `MASTER-ROADMAP.md`.
+**Status:** the manual scan is built (code), not yet proven on a phone with real messages. Owner decision, 2026-11-03: auto-logging from messages is a must-have, so it moved out of "Ruled out" in `history/MASTER-ROADMAP.md`.
 **Always-on capture (phone side) built 2026-11-11** and proven on a phone with fake messages (section "Capture while the app is closed"). Owner decision, 2026-11-11: capture bank messages always, even when the app is closed, so they wait for review when the app opens. This replaces the old rules "No background receiver" and "Message text is never stored" below; the rest of the rules still hold.
 
 ## What it does

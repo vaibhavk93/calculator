@@ -31,7 +31,7 @@ Commit hook: `scripts/githooks/pre-commit` (`git config core.hooksPath scripts/g
 | Running several AI workers without collisions | `docs/PARALLEL-WORK.md` (and `.claude/agents/`) |
 | Building and installing on a phone, the proxy certificate fix | `docs/BUILD-ANDROID.md` |
 | Tests, the browser pass, the phone and reminder checklists | `docs/TESTING.md` |
-| What to build next, in order | `docs/EVOLUTION-PLAN.md` section 14 (BACKLOG and IMPROVEMENT-PLAN are older lists merged into THE-PLAN) |
+| What to build next, in order | `docs/EVOLUTION-PLAN.md` section 14 (older lists such as BACKLOG and ROADMAP are in `docs/history/`) |
 | How each formula was checked | `docs/VERIFICATION.md` |
 | UX audit and the screen-by-screen plan | `docs/UX-AUDIT.md`, `docs/UI-UX-PLAN.md`, `docs/TOOLS-UX-REVIEW.md` |
 | The logo and icon rules | `docs/BRAND.md` |

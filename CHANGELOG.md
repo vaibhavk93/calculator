@@ -75,7 +75,7 @@ All notable changes to Calc. Dates are when the work was done.
 - Status bar icons follow the theme. `SCHEDULE_EXACT_ALARM` stays removed.
 - Docs: HANDOFF, ARCHITECTURE, PARALLEL-WORK, BUILD-ANDROID, TESTING, BACKLOG, UX-AUDIT, UI-UX-PLAN, IMPROVEMENT-PLAN, BRAND; guidelines extended (DS 9 to 13, UX 11 to 19); AGENTS.md; `.claude/agents/`; `scripts/build-android.sh`.
 
-### Not done (see `docs/HANDOFF.md` section 4)
+### Not done (see `docs/history/HANDOFF.md` section 4)
 The phone still has the older build. Reminders are unproven on a device. History rows have no actions. Nothing is committed.
 
 ## [0.2.0] - 2026-11-02
