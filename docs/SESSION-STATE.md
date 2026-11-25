@@ -22,6 +22,10 @@ each decision, including the ones that need it (new screens/settings, data shape
 - `89e7e91` outside-source checks (C9, src/engine/outsideSources.test.ts): prepayment, FD, RD, SWP, gratuity agree;
   **EPF interest fixed** to EPF Scheme para 42 (credit earns from next month, year rounded): 4 tests fail without it.
   Unit 4226 + 2 expected-fail + 16 skipped. Smoke 82/82, layout 240/240, backup-lock pass.
+- tools1: 23 of 461 failing now, against 25 at both `719a7c4` and `59c82fc` (same suite, side by side): no new
+  failure, two fixed (CALC paste/hex cases). The 23 are older and mostly stale tests (e.g. rate-change parses
+  "22 years" expecting a months part; discount's "combined" now includes the flat amount). To triage (EVOLUTION-PLAN T6).
+- Built after all merges: release APK 3.8 MB + AAB 3.6 MB (upload key), Calc QA APK 6.0 MB.
 - Agent worktrees removed. `.claude/worktrees/eval-baseline` and `evaluation` belong to the other session: left alone.
 - Q8 done: 10 agent worktrees removed (only file-mode changes, 0 unmerged commits) and their branches deleted; stale /tmp
   worktrees pruned. `.claude/worktrees/evaluation` KEPT: branch `eval/evaluate-and-evolve` has 19 commits not on dev.
