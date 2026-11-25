@@ -69,3 +69,22 @@ its log here instead of in `docs/SESSION-STATE.md`. Merge into `dev` only when t
   - `STRATEGY.md`: competitors, store reviews, habit and delight (helper, web research).
   - `DESIGN-CRITIQUE.md`: every screen against the calculator page, before/after mock-ups (me, after the e2e run).
   - `PERFORMANCE.md`: browser timings after the e2e run; the phone (Calc QA) when the owner says it is free.
+
+## Step 1 fixes (owner: "start working on step 1 but do not screw around with the session that is going in parallel")
+
+**Coordination:** the other session runs its own whole-app plan (`docs/EVOLUTION-PLAN.md`, on `dev`). Before starting, `dev`'s
+committed work was merged into this branch (`f9b9ad5`); its uncommitted work (backup encryption, auto backup, storage) was not touched.
+Items it had already done were dropped from Step 1 (lost first tap = its L1; stale tests = its T6; plurals/durations = its C7). Items
+it has planned were left to it (start-up lazy loading = its E3; design polish incl. number wrapping and tab labels = its batch 22).
+Mark-paid duplicate / cap warnings wait: they touch `store/` files it is editing.
+
+| Item | Commit | Evidence |
+|---|---|---|
+| Tools search understands people's words | `b765054` | 43 tests from the personas' real phrases; "home loan emi" → Loan EMI first in the browser |
+| Number boxes read 10k, 1L, 10 lakh, 2.5 crore; exact digits shown on leaving the box | `b1159af` | 4 tests; browser: "50L" → ₹43,391.16 (independent 43,391.16), box shows 50,00,000. Phone number pad has no letters: helps paste and keyboards |
+| Goal SIP tools explain their difference; no "Open question" | `9f6694c` | tests updated to forbid the phrase |
+| Currency to 2 places, rate to 4 | `81d27d9` | 1,080 tool tests pass. Payback months left: it belongs to the Decimal places setting, not a one-off |
+| Advance tax: "Pay by <next date>" first; readable dates; false rounding note fixed | `a74a2cc` | 5 tests (J44 by hand: ₹90,000 by 15 Dec, ₹2,160 already due); screenshots 100% and 200% |
+
+Verification: `npm run check` 4004 passed / 16 skipped; build clean; `smoke.mjs` 82/82 (own port 4319); all 26 e2e suites running,
+failures to be compared by ID against `f9b9ad5` (the code before these fixes).
