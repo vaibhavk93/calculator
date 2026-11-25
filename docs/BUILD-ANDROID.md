@@ -103,6 +103,13 @@ was raised to 120000 in `android/gradle/wrapper/gradle-wrapper.properties`.
 - **Build:** `scripts/build-android.sh release` makes `android/app/build/outputs/bundle/release/app-release.aab`, refuses to run
   without the key settings, checks the bundle is signed, and never installs it. Gradle reads the settings from
   `CALC_KEYSTORE_PROPERTIES` or the default path above (`android/app/build.gradle`).
+- **Moving the owner's data to the release build:** `scripts/transfer-real-calc.sh pull` (read only: copies the old
+  Calc's data to `~/Calc-transfer/<time>/` through `run-as` and makes a normal backup file, printing its counts), then
+  `scripts/transfer-real-calc.sh install <folder> --yes-uninstall-old` (re-checks, refuses if the data changed since the
+  pull, uninstalls the old Calc, installs `app-release.apk`, puts the backup in Download/Calc). Then restore it in the app.
+  Dry-run on 2026-11-25 without a phone: a fake preferences file with `& " < > ₹` and Kannada text converted and restored
+  in the browser with every character intact. Captured-but-unreviewed bank texts waiting in the old app's encrypted queue
+  do not move (their key belongs to the old install): open the old Calc's Inbox first.
 - The release app id is `com.vaibhavkumawat.vkcalc`, the same as the owner's current debug-signed Calc. Android will not
   install a release build over that copy (different key): export a backup, uninstall, install from Play, restore.
 

@@ -19,7 +19,7 @@ TRUST="$HOME/.local/jdks/cacerts-with-zscaler"
 ADB="$SDK/platform-tools/adb"
 VARIANT=debug; TASK=assembleDebug
 if [ "${1:-}" = "qa" ]; then VARIANT=qa; TASK=assembleQa; shift; fi
-if [ "${1:-}" = "release" ]; then VARIANT=release; TASK=bundleRelease; shift; fi
+if [ "${1:-}" = "release" ]; then VARIANT=release; TASK="bundleRelease assembleRelease"; shift; fi
 APK="$ROOT/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
 [ "$VARIANT" = release ] && APK="$ROOT/android/app/build/outputs/bundle/release/app-release.aab"
 SIGNING="${CALC_KEYSTORE_PROPERTIES:-$HOME/.calc-signing/keystore.properties}"
@@ -61,7 +61,11 @@ fi
 echo "Built: $APK ($(du -h "$APK" | cut -f1))"
 if [ "$VARIANT" = release ]; then
   "$JAVA_HOME/bin/jarsigner" -verify "$APK" >/dev/null 2>&1 || fail "The bundle is not signed. Check $SIGNING."
-  echo "Signed with the upload key. Upload it in Play Console > Release (Play App Signing re-signs it for phones)."
+  RAPK="$ROOT/android/app/build/outputs/apk/release/app-release.apk"
+  [ -f "$RAPK" ] || fail "The release APK is missing."
+  "$(ls -d "$SDK"/build-tools/* | tail -1)/apksigner" verify --print-certs "$RAPK" | grep -q "SHA-256" || fail "The release APK is not signed."
+  echo "Signed with the upload key. Bundle (for Play): $APK"
+  echo "APK (to install directly, e.g. scripts/transfer-real-calc.sh): $RAPK ($(du -h "$RAPK" | cut -f1))"
 fi
 
 if [ "${1:-}" = "install" ]; then

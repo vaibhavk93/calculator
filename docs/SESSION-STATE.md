@@ -10,6 +10,12 @@ archive file) the same way, and keep this status table current.
 each decision, including the ones that need it (new screens/settings, data shape, native code, vite/vitest, docs moves).
 
 **Round 41 so far:**
+- Owner: key backed up; phone busy; merge the evaluation session and build; move the real Calc's data to the new build.
+  Done: evaluation branch merged at `98530f9` (`6fbc9be`), property tests given a 60 s limit (timed out at 5 s). Unit
+  4041 + 2 expected-fail + 16 skipped; smoke 82/82; layout 240/240; backup-lock, tap-after-typing, storage-banner pass.
+  Release build signed with the upload key (cert SHA-256 5f72...45a9), APK 3.8 MB + AAB 3.6 MB, 0.1.0-P1 / code 100.
+  `scripts/transfer-real-calc.sh` written and dry-run (no phone). **Waiting for the phone** to pull and move the data.
+  Two agents in worktrees: outside-source checks (C9) and the four small input bugs.
 - Q8 done: 10 agent worktrees removed (only file-mode changes, 0 unmerged commits) and their branches deleted; stale /tmp
   worktrees pruned. `.claude/worktrees/evaluation` KEPT: branch `eval/evaluate-and-evolve` has 19 commits not on dev.
 - Q7 done (`6193119`): 29 finished docs moved to `docs/history/` with every link updated; `docs/history/README.md`.
