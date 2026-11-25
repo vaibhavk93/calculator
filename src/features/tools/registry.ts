@@ -1,5 +1,6 @@
 import type { SavedCard } from '../../lib/memory'
 import type { ToolSpec } from '../../lib/tool'
+import { guardSpec } from '../../lib/toolGuard'
 import { TOOLS as everyday } from './everyday'
 import { TOOLS as gold } from './gold'
 import { TOOLS as invest } from './invest'
@@ -9,8 +10,11 @@ import { TOOLS as planning } from './planning'
 import { TOOLS as savings } from './savings'
 import { TOOLS as tax } from './tax'
 
-/** Every calculator the Tools tab lists. One file per module; add a spec there, not here. */
-export const ALL_TOOLS: ToolSpec[] = [...everyday, ...gold, ...loans, ...invest, ...savings, ...tax, ...metrics, ...planning]
+/**
+ * Every calculator the Tools tab lists. One file per module; add a spec there, not here. Each is wrapped by `guardSpec`
+ * (lib/toolGuard.ts): "0x10" in a box is refused, and money past ₹100 lakh crore is an error, not "₹6.67E+30".
+ */
+export const ALL_TOOLS: ToolSpec[] = [...everyday, ...gold, ...loans, ...invest, ...savings, ...tax, ...metrics, ...planning].map(guardSpec)
 
 /**
  * Does this card's amount count as money due (Due's 30-day total)? Notes, lists and tasks: yes, the person typed or built
