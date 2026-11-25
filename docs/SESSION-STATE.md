@@ -28,6 +28,15 @@ need the owner: phase A (tests), polish, speed (lazy loading etc.). Save progres
 | Redesign canvas: themes, SMS review cards, all states and flows | fork | pending |
 | Text box shows one line | needs: which box (asked) | pending |
 
+
+**Reminder test on the OnePlus (Calc QA, 2026-11-25):** two test notifications set for 20:00 (one exact, one without the
+exact permission). Both were shown by 20:03:25 (watcher polled every 10 s; nothing earlier), so about 3 min late. Calc QA's
+process stayed alive throughout (it was not killed or swiped away), so this shows the phone batches even exact alarms
+(dumpsys gave both a ~7.5 min window, `exactAllowReason=permission`) but does NOT yet answer the swiped-away case.
+Real Calc (release): notifications allowed, reminders re-armed after the restore but with a 1 h window because
+"Alarms and reminders" is not allowed. Calc QA now has notifications and exact alarms ON (owner/test); turn off after.
+All agents hit the 5-hour usage limit at ~20:00 and were resumed at 23:51.
+
 Held on purpose: the visual polish batch (V2-V6, I4, I5) waits for the owner to pick the redesign, so it is not built twice.
 
 ## Round 42b (2026-11-25): Round 41 phone pass on Calc QA (done)
