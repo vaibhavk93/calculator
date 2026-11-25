@@ -1175,15 +1175,6 @@ button:disabled {
     padding-bottom: var(--s-1);
   }
 
-  /* Five columns of 44px-tall buttons, three rows: room is spent on height, not width. */
-  .calc[data-panel] .panel__btn {
-    height: 44px;
-  }
-
-  .panel--more {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .keypad {
     grid-area: keys;
     min-height: 0;

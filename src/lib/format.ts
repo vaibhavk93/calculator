@@ -16,7 +16,6 @@ export interface FormatOptions {
 export const MINUS = '−'
 
 export const AUTO_MAX_DECIMALS = 10
-export const MAX_FIXED_DECIMALS = 10
 
 /** 1234567 -> "12,34,567" (Indian) or "1,234,567" (international). Digits only. */
 export function groupInteger(digits: string, system: NumberSystem): string {
