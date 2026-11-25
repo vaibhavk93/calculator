@@ -54,6 +54,8 @@ const FULL: PersistedData = {
     showAdvanceTaxOffer: true,
     quietHours: { from: '22:00', until: '07:00' },
     lastBackupAt: NOW - 1000,
+    autoBackup: false,
+    lastAutoBackupAt: NOW - 3 * 86_400_000,
     backupNudgedAt: NOW - 2000,
     backupDismissedAt: NOW - 3000,
     dismissedTips: ['tip-a'],

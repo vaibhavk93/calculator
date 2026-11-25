@@ -14,6 +14,7 @@ interface BackupFilePlugin {
   hasBackupFolder(): Promise<{ exists: boolean }>
   saveBackup(o: { filename: string; text: string; mime?: string }): Promise<{ uri: string; path: string }>
   openBackupFolder(o?: { uri?: string }): Promise<{ opened: 'folder' | 'downloads' }>
+  pruneBackups(o: { prefix: string; keep: number }): Promise<{ removed: number }>
 }
 
 export const FOLDER_OK_KEY = 'vkcalc.backupFolderOk'
@@ -60,3 +61,23 @@ export async function saveBackupFile(
 }
 
 const errText = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Could not save the backup.')
+
+/**
+ * The weekly automatic copy (lib/autoBackup.ts). Phone only: on the web it would be a surprise download every week, so it
+ * reports `skipped`. Never asks anything: it is on by default and described in Settings > Backup and export.
+ */
+export async function saveAutoBackup(filename: string, text: string, prefix: string, keep: number): Promise<'saved' | 'skipped' | 'failed'> {
+  if (!Capacitor.isNativePlatform()) return 'skipped'
+  try {
+    await plugin.saveBackup({ filename, text, mime: 'application/json' })
+    await Preferences.set({ key: FOLDER_OK_KEY, value: '1' })
+  } catch {
+    return 'failed'
+  }
+  try {
+    await plugin.pruneBackups({ prefix, keep })
+  } catch {
+    // an extra old copy is harmless
+  }
+  return 'saved'
+}

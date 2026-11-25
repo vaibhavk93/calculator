@@ -132,6 +132,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     showAdvanceTaxOffer: bool(r.showAdvanceTaxOffer, d.showAdvanceTaxOffer),
     quietHours: sanitizeQuietHours(r.quietHours),
     lastBackupAt: stamp(r.lastBackupAt),
+    autoBackup: bool(r.autoBackup, d.autoBackup),
+    lastAutoBackupAt: stamp(r.lastAutoBackupAt),
     backupNudgedAt: stamp(r.backupNudgedAt),
     backupDismissedAt: stamp(r.backupDismissedAt),
     dismissedTips: Array.isArray(r.dismissedTips) ? [...new Set(r.dismissedTips.filter((t): t is string => typeof t === 'string' && /^[a-z0-9-]{1,40}$/.test(t)))].slice(0, 20) : [],

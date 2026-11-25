@@ -37,6 +37,11 @@ export interface Settings {
   quietHours: { from: string; until: string } | null
   /** When a backup file was last saved from Settings, in ms. Null: never. */
   lastBackupAt: number | null
+  /** Weekly automatic backup into Download/Calc on the phone, keeping the last 3 (EVOLUTION-PLAN Q2). On by default. */
+  autoBackup: boolean
+  /** When the last automatic backup was saved, in ms. Null: none yet. Separate from lastBackupAt: an automatic copy stays
+   * on this phone, so it does not stop the reminder to keep a copy somewhere else. */
+  lastAutoBackupAt: number | null
   /** When the launch reminder to back up was last shown, in ms. At most one per 14 days. */
   backupNudgedAt: number | null
   /** When the backup line at the top of Settings was last dismissed, in ms. */
@@ -86,6 +91,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showAdvanceTaxOffer: false,
   quietHours: null,
   lastBackupAt: null,
+  autoBackup: true,
+  lastAutoBackupAt: null,
   backupNudgedAt: null,
   backupDismissedAt: null,
   dismissedTips: [],

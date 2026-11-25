@@ -104,6 +104,49 @@ public class BackupFilePlugin extends Plugin {
     }
 
     /**
+     * Keeps the newest `keep` files whose name starts with `prefix` in Download/Calc/ and deletes the rest (the weekly
+     * automatic backups, EVOLUTION-PLAN Q2). Names carry the date (prefix + YYYY-MM-DD), so name order is age order.
+     * Only files this app created are visible to it, so nothing else in the folder can be touched.
+     */
+    @PluginMethod
+    public void pruneBackups(PluginCall call) {
+        String prefix = call.getString("prefix");
+        int keep = call.getInt("keep", 3);
+        if (prefix == null || prefix.isEmpty() || keep < 1) {
+            call.reject("prefix and keep are required");
+            return;
+        }
+        JSObject out = new JSObject();
+        int removed = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContentResolver resolver = getContext().getContentResolver();
+            try (Cursor c = resolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    new String[] { MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME },
+                    MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?",
+                    new String[] { DIR, prefix + "%" },
+                    MediaStore.MediaColumns.DISPLAY_NAME + " DESC")) {
+                int seen = 0;
+                while (c != null && c.moveToNext()) {
+                    seen++;
+                    if (seen <= keep) continue;
+                    Uri u = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0));
+                    try {
+                        removed += resolver.delete(u, null, null);
+                    } catch (Exception ignored) {
+                        // leave it: an extra old file is harmless
+                    }
+                }
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? "Could not tidy old backups" : e.getMessage(), e);
+                return;
+            }
+        }
+        out.put("removed", removed);
+        call.resolve(out);
+    }
+
+    /**
      * Tries, in order: the Calc folder in the system Files app, then the Downloads list. Which one a given phone
      * honours is up to its Files app. The saved file's own URI is not used: that opens the file, not the folder.
      */

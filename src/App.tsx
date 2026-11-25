@@ -23,6 +23,9 @@ import { formatCell } from './lib/toolFormat'
 import { D } from './engine'
 import { applyTheme } from './lib/theme'
 import { backupNudge, countItems } from './lib/backupNudge'
+import { AUTO_KEEP, AUTO_PREFIX, autoBackupDue, autoBackupFilename } from './lib/autoBackup'
+import { saveAutoBackup } from './lib/backupFile'
+import { buildBackup } from './store/backup'
 
 /** Keeps the document's colours, and the screen's wake lock, in step with settings. */
 function useSettingsEffects() {
@@ -132,6 +135,39 @@ function useBackupNudge() {
 }
 
 /**
+ * Weekly automatic backup (lib/autoBackup.ts): checked when the app opens and whenever it comes back to the front. Never
+ * while the store has a problem: a damaged or unreadable start shows an empty app, and copying that would push a good
+ * older copy out of the last three.
+ */
+function useAutoBackup() {
+  const store = useAppStore()
+  useEffect(() => {
+    let running = false
+    const run = async () => {
+      const s = store.getState()
+      const now = Date.now()
+      if (running || s.storageProblem !== null) return
+      if (!autoBackupDue({ on: s.settings.autoBackup, items: countItems(s), lastAt: s.settings.lastAutoBackupAt, now })) return
+      running = true
+      try {
+        const r = await saveAutoBackup(autoBackupFilename(new Date(now)), buildBackup(s.snapshot(), new Date(now)), AUTO_PREFIX, AUTO_KEEP)
+        if (r === 'saved') store.getState().updateSettings({ lastAutoBackupAt: now })
+      } finally {
+        running = false
+      }
+    }
+    // After the first paint: the copy is not urgent and the launch should not wait for it.
+    const first = setTimeout(() => void run(), 3000)
+    const onShow = () => document.visibilityState === 'visible' && void run()
+    document.addEventListener('visibilitychange', onShow)
+    return () => {
+      clearTimeout(first)
+      document.removeEventListener('visibilitychange', onShow)
+    }
+  }, [store])
+}
+
+/**
  * "Capture bank messages": whenever the app opens or comes back to the front, and when capture is switched on, pull what the phone caught
  * into the Inbox. It saves first and only then lets the phone forget the messages (lib/inbox.ts drainQueue). Quiet: no notice, no badge.
  */
@@ -188,6 +224,7 @@ export function App() {
   useBlurAfterPointerClick()
   useReminderNotifications()
   useBackupNudge()
+  useAutoBackup()
   useSmsDrain()
   useHardwareBack()
   const tab = useApp((s) => s.tab)
