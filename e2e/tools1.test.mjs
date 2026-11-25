@@ -1406,7 +1406,9 @@ def('T1-TYPE-too-large', 'ERR', 'A rupee box above 10 lakh crore says it is too 
     fail(a.state !== 'error' || !/too large/i.test(a.err ?? '') || !/loan amount/i.test(a.err ?? '') ? `1e13+1 -> ${a.state} "${a.err}"` : '', b.state !== 'result' ? `1e13 -> ${b.state} "${b.err}"` : '')
   }),
 )
-def('T1-TYPE-too-large-nonrupee', 'CORNER', 'Counts and quantities (distance, people, unit value) above 1e13 are rejected or shown safely, not as raw E+ notation', () =>
+// Money is never shown in E+ notation (lib/toolGuard.ts refuses it). A non-money figure may be: 1,000 light years really is
+// 9.46E+15 km in a unit converter, and the calculator writes big numbers the same way.
+def('T1-TYPE-too-large-nonrupee', 'CORNER', 'Counts and quantities (distance, people, unit value) of 1e30 are rejected or shown safely: never money in E+ notation', () =>
   withPage({}, async ({ page }) => {
     const bad = []
     for (const [id, f, v] of [['fuel-cost', 'distance', '1e30'], ['tip', 'people', '1e30'], ['unit-converter', 'value', '1e30'], ['fuel-efficiency', 'value', '1e30']]) {
@@ -1415,7 +1417,7 @@ def('T1-TYPE-too-large-nonrupee', 'CORNER', 'Counts and quantities (distance, pe
         await setField(o.page, s, f, v)
         const sn = await snap(s)
         const txt = sn.state === 'result' ? (await rowsOf(s)).map((r) => r.join('=')).join(' ; ') : sn.err
-        if (sn.state === 'blank' || sn.bad || /E\+\d+/.test(txt ?? '')) bad.push(`${id}.${f}=${v}: ${sn.state} ${txt?.slice(0, 80)}`)
+        if (sn.state === 'blank' || sn.bad || /₹[\d.,]*E\+\d+/.test(txt ?? '')) bad.push(`${id}.${f}=${v}: ${sn.state} ${txt?.slice(0, 80)}`)
       })
     }
     fail(bad)
@@ -1441,14 +1443,15 @@ def('T1-TYPE-comma-decimal', 'CORNER', 'known B-06: "1,5" typed as a decimal in 
     fail(tipRow.eq(360) ? 'known B-06, confirmed: "1,5" became 15 (tip 360 instead of 36 or an error)' : '')
   }),
 )
-def('T1-TYPE-hex-literal', 'CORNER', 'known B-23: "0x10" and "1e5" accepted as numbers in tool boxes (confirm)', () =>
+// "1e1" is read as 10 on purpose (fieldInput.ts rawNumber: exponent notation from a spreadsheet is a real number).
+def('T1-TYPE-hex-literal', 'CORNER', '"0x10" in a tool box is refused in words (was read as 16, B-23); "1e1" reads as 10', () =>
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('tip'))
     await setField(page, s, 'pct', '0x10')
     const a = await snap(s)
     await setField(page, s, 'pct', '1e1')
     const b = await snap(s)
-    fail(a.state === 'result' ? 'known B-23, confirmed: "0x10" accepted (tip 16%)' : '', b.state === 'result' ? 'known B-23, confirmed: "1e1" accepted (tip 10%)' : '')
+    fail(a.state !== 'error' || !/isn't a number/.test(a.err ?? '') ? `"0x10" -> ${a.state} "${a.err}"` : '', b.state !== 'result' ? `"1e1" -> ${b.state} "${b.err}"` : '')
   }),
 )
 
