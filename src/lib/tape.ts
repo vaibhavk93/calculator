@@ -3,6 +3,10 @@ import type { FormatOptions } from './format'
 import type { TapeLine } from './memory'
 import { formatCell } from './toolFormat'
 import { decimalComma } from './decimalComma'
+import { maskDates } from './clipboard'
+
+/** Stands in for a date while a line's amount is found (a private-use character nobody types). */
+const DATE_MARK = '\uE000'
 
 export type TapeParse = { ok: true; label: string; value: Dec } | { ok: false; error: string }
 
@@ -13,12 +17,16 @@ export type TapeParse = { ok: true; label: string; value: Dec } | { ok: false; e
 export function parseTapeLine(text: string): TapeParse {
   // The real minus sign (U+2212, which the app shows and copies) and the en dash mean minus (B-14).
   text = text.replace(/[−–]/g, '-')
-  const m = /^(.*?)\s*([-+]?\s*[\d.(][\d.,+\-*/×÷()%\s]*)$/.exec(text.trim())
-  if (!m) return { ok: false, error: 'Add an amount, like "Flights 24000"' }
+  // A date is part of the label, never the amount: "Rent 25/11/2026" was 25 ÷ 11 ÷ 2026 (B-20). Each date is held
+  // out as one placeholder character while the amount is found, then put back.
+  const dates: string[] = []
+  const masked = maskDates(text, (d) => (dates.push(d), DATE_MARK))
+  const m = /^(.*?)\s*([-+]?\s*[\d.(][\d.,+\-*/×÷()%\s]*)$/.exec(masked.rest.trim())
+  if (!m) return { ok: false, error: masked.had ? 'That looks like a date. Add an amount after it, like "Rent 25/11/2026 24000"' : 'Add an amount, like "Flights 24000"' }
   const expr = decimalComma(m[2]!.trim()).replace(/[,\s]/g, '').replace(/×/g, '*').replace(/÷/g, '/')
   const r = evaluateExpression(expr, { angle: 'deg' })
   if (!r.ok) return { ok: false, error: ERROR_MESSAGES[r.code] }
-  return { ok: true, label: m[1]!.trim(), value: r.value }
+  return { ok: true, label: m[1]!.trim().replace(new RegExp(DATE_MARK, 'g'), () => dates.shift() ?? ''), value: r.value }
 }
 
 /** The sum of the lines that count: a skipped line is left out. */
