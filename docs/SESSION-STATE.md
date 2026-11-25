@@ -18,9 +18,9 @@ need the owner: phase A (tests), polish, speed (lazy loading etc.). Save progres
 
 | Stream | Who | State |
 |---|---|---|
-| Real Calc data move (`scripts/transfer-real-calc.sh`) | main session, phone | pending |
-| Weekly backup 8-day step (Calc QA only, simulated by backdating the stored last-backup date, phone clock untouched) | main | pending |
-| Phone clean-up (Lock Calc off in QA, test backup files removed, wireless debugging off LAST) | main | pending |
+| Real Calc data move (`scripts/transfer-real-calc.sh`) | main session, phone | **done**: pulled to ~/Calc-transfer/2026-11-25_193235 (44 history, 15 cards, 4 reminders, 25 budget, 7 holdings), parseBackup on the new code gives the same counts, old debug Calc uninstalled, release 0.1.0-P1/code 100 installed, restored (Replace everything, driven by uiautomator labels, no data read), notifications allowed, transfer file removed from the phone (Mac copy kept) |
+| Weekly backup 8-day step (Calc QA only, simulated by backdating the stored last-backup date, phone clock untouched) | main | **pass**: lastAutoBackupAt set 8 days back via run-as, QA opened, a new copy written within ~1 min (`vkcalc-auto-backup-2026-11-25 (1).json`, 6.8 KB). TESTING.md row 17 now passes in full |
+| Phone clean-up (Lock Calc off in QA, test backup files removed, wireless debugging off LAST) | main | Lock Calc off in QA (opens with no prompt), locked test backup and the extra auto copy removed. Wireless debugging still on (needed for the text-box check); turn off at the end |
 | A: T6 stale tests + parseNum hex refusal | agent, worktree | pending |
 | Speed: E1/E2 budget memo+windowing, E3 lazy screens, E4 woff2, E6 dead code | agent, worktree | pending |
 | SMS parsing + categorisation improvements (on-device only) | agent, worktree | pending |
