@@ -31,6 +31,33 @@ export const MAX_PASTE_CHARS = 500
 export type PastedExpression = { raw: string; lines: number } | { raw: null; reason: string }
 
 const NO_NUMBER = "There's no number in what you copied"
+export const LOOKS_LIKE_DATE = "That looks like a date, so it wasn't pasted"
+
+/**
+ * A date written the usual ways: 25/11/2026, 12/5/26, 25.11.2026, 25-11-2026, 2026-11-25. Pasted into a calculator it is
+ * never a sum: "25/11/2026" would become 25 ÷ 11 ÷ 2026 (B-20, L8). With a dash the year must have 4 digits, so a real
+ * subtraction like "10-2-50" stays a subtraction; "100/4" has only two parts and is never a date.
+ */
+const DATE = /(?<![\d.\/-])(?:(\d{4})([\/.-])(\d{1,2})\2(\d{1,2})|(\d{1,2})([\/.])(\d{1,2})\6(\d{4}|\d{2})|(\d{1,2})-(\d{1,2})-(\d{4}))(?![\d.\/-])/g
+
+/** True when the day and month could be a calendar date, either way round (25/11 or 11/25). */
+function realDayMonth(a: number, b: number): boolean {
+  return a >= 1 && b >= 1 && a <= 31 && b <= 31 && (a <= 12 || b <= 12)
+}
+
+/** The text with every date in it replaced by `mask(date)` (a space unless given), and whether there was one. */
+export function maskDates(text: string, mask: (date: string) => string = () => ' '): { rest: string; had: boolean } {
+  let had = false
+  const rest = text.replace(DATE, (m, iy, _s1, im, id, a, _s2, b, _y2, da, db) => {
+    const ok = iy !== undefined ? Number(im) >= 1 && Number(im) <= 12 && Number(id) >= 1 && Number(id) <= 31
+      : a !== undefined ? realDayMonth(Number(a), Number(b))
+        : realDayMonth(Number(da), Number(db))
+    if (!ok) return m
+    had = true
+    return mask(m)
+  })
+  return { rest, had }
+}
 
 /**
  * Turns pasted text into the engine's raw expression form ("23*36+5"). Handles notes-app text:
@@ -41,8 +68,11 @@ const NO_NUMBER = "There's no number in what you copied"
 export function parseClipboardExpression(text: string): PastedExpression {
   if (text.length > MAX_PASTE_CHARS) return { raw: null, reason: `That's too long. Paste up to ${MAX_PASTE_CHARS} characters.` }
 
-  const terms = text.split(/\r?\n/).map(parseLine).filter((t): t is string => t !== null)
-  if (terms.length === 0) return { raw: null, reason: NO_NUMBER }
+  // A date is taken out of its line first, so "Rent 500 on 25/11/2026" pastes 500, not 2026, and a line that is only a
+  // date is skipped like a heading. Nothing left but dates: say so, rather than "no number".
+  const lines = text.split(/\r?\n/).map((l) => maskDates(l))
+  const terms = lines.map((l) => parseLine(l.rest)).filter((t): t is string => t !== null)
+  if (terms.length === 0) return { raw: null, reason: lines.some((l) => l.had) ? LOOKS_LIKE_DATE : NO_NUMBER }
 
   let raw = terms[0] ?? ''
   for (const t of terms.slice(1)) raw += t.startsWith('-') ? t : `+${t}`

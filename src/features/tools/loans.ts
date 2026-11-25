@@ -26,7 +26,7 @@ import { CARD_GST_PCT, HOME_LOAN_TAX, LOAN_RULES_AS_OF, PRESETS, RATES_AS_OF as 
 import { RATES_AS_OF as GST_RATES } from '../../engine/convert/gstRates'
 import { RATES_AS_OF as TAX_RATES } from '../../engine/tax/rules.FY2026-27'
 import { toWholeMonths, toYears, unitText, yearsMonthsText } from '../../engine/duration'
-import { junkOptional, need, parseNum, unitKey, unitOf, type Computed, type Field, type Output, type ResultTable, type TimeUnit, type ToolSpec, type Values } from '../../lib/tool'
+import { isJunk, junkOptional, need, parseNum, unitKey, unitOf, type Computed, type Field, type Output, type ResultTable, type TimeUnit, type ToolSpec, type Values } from '../../lib/tool'
 
 // ---- shared fields and helpers ------------------------------------------------
 
@@ -459,6 +459,7 @@ const compareSpec: ToolSpec = {
     const results: { p: Dec; e: Dec; interest: Dec; fee: Dec; total: Dec; eff: Dec }[] = []
     for (const [i, row] of offers.entries()) {
       const [p, rate, , fee] = row.map((c) => parseNum(c))
+      if (isJunk(row[3])) return { error: `Offer ${i + 1}: fee isn't a number` }
       if (!p || !rate || !(row[2] ?? '').trim()) return { error: `Fill in the loan amount, rate and tenure of offer ${i + 1}` }
       if (p.lte(0)) return { error: `Offer ${i + 1}: loan amount must be more than zero` }
       if (rate.lt(0) || rate.gt(100)) return { error: `Offer ${i + 1}: enter a yearly rate from 0 to 100%` }
@@ -829,7 +830,11 @@ const presetSpec: ToolSpec = {
   ],
   compute: (v) => {
     const pr = PRESETS[v.type as LoanType] ?? PRESETS.home
+    // The amount is optional (blank shows the rates alone), but junk or a negative must say so, not quietly drop the EMI.
+    const junk = junkOptional(v, [{ id: 'principal', label: 'Loan amount for example EMI' }])
+    if (junk) return { ...junk, field: 'principal' }
     const p = parseNum(v.principal)
+    if (p && p.lte(0)) return { error: 'Loan amount must be more than zero, or leave it empty', field: 'principal' }
     const rows: Output['rows'] = [
       { label: 'Typical rate', value: pr.rate ?? 'Not shown: no figure could be checked', fmt: 'text', main: true },
       { label: 'Usual loan term', value: pr.tenure, fmt: 'text' },

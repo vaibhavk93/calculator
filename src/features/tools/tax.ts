@@ -438,7 +438,7 @@ const gratuitySpec: ToolSpec = {
       { id: 'years', label: 'Years of service' },
     ])
     if (!r.ok) return r
-    const junk = junkOptional(v, [{ id: 'months', label: 'Extra months' }])
+    const junk = junkOptional(v, [{ id: 'months', label: 'Extra months' }, { id: 'received', label: 'Gratuity you actually got' }])
     if (junk) return junk
     const months = parseNum(v.months) ?? ZERO
     if (!r.n.years!.isInteger() || !months.isInteger()) return { error: 'Years and months must be whole numbers' }

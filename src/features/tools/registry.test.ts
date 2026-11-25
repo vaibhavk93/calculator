@@ -14,7 +14,8 @@ const OPTIONAL_NUMBER_FIELDS: Record<string, string[]> = {
   'home-loan-tax': ['used123'],
   'balance-transfer': ['fees'],
   'card-emi': ['fee'],
-  gratuity: ['months'],
+  gratuity: ['months', 'received'],
+  'loan-presets': ['principal'],
   'income-tax': ['other', 'basicDa', 'employerNps', 'sec123', 'healthSelf', 'healthParents', 'ownNps', 'homeLoan', 'hra', 'pt'],
   'in-hand-salary': ['ptMonthly', 'hra'],
   'capital-gains': ['expenses', 'used'],
@@ -57,6 +58,42 @@ describe('every calculator spec', () => {
         for (const f of spec.fields) if (f.kind !== 'select' && f.kind !== 'rows') blank[f.id] = ''
         const out = spec.compute(blank)
         expect(JSON.stringify(out)).not.toMatch(/NaN|Infinity/)
+      })
+
+      // App-level (L6): every number box and every number cell of a list, not just the ones listed above.
+      it('refuses junk ("12abc") and "0x10" in every number box and list cell, in words', () => {
+        const base = defaultValues(spec)
+        const quiet: string[] = []
+        for (const f of spec.fields) {
+          if (f.visibleIf && !f.visibleIf(base)) continue
+          if (f.kind === 'number') {
+            for (const bad of ['12abc', '0x10', '0b11']) if (!isError(spec.compute({ ...base, [f.id]: bad }))) quiet.push(`${f.id}=${bad}`)
+          }
+          if (f.kind === 'rows') {
+            f.columns.forEach((col, c) => {
+              if (col.kind !== 'number') return
+              for (const bad of ['12abc', '0x10']) {
+                const rows = f.defaultRows.map((r) => [...r])
+                rows[0]![c] = bad
+                if (!isError(spec.compute({ ...base, [f.id]: rows }))) quiet.push(`${f.id}[${col.id}]=${bad}`)
+              }
+            })
+          }
+        }
+        expect(quiet).toEqual([])
+      })
+
+      it('never shows money in scientific notation (₹6.67E+30) when a non-rupee box is huge', () => {
+        const base = defaultValues(spec)
+        const shown: string[] = []
+        for (const f of spec.fields) {
+          if (f.kind !== 'number' || f.unit === 'rupee' || (f.visibleIf && !f.visibleIf(base))) continue
+          const out = spec.compute({ ...base, [f.id]: '1e30' })
+          if (isError(out)) continue
+          const big = out.rows.find((r) => r.fmt === 'money' && typeof r.value !== 'string' && r.value.abs().gte('1e15'))
+          if (big) shown.push(`${f.id} -> ${big.label}`)
+        }
+        expect(shown).toEqual([])
       })
 
       for (const id of OPTIONAL_NUMBER_FIELDS[spec.id] ?? []) {

@@ -25,6 +25,14 @@ describe('parseTapeLine', () => {
     expect(ok('Flights')).toMatch(/amount/)
     expect(ok('Cake 5/0')).toMatch(/divide by zero/i)
   })
+  it('keeps a date in the label, never reads it as a division (B-20)', () => {
+    expect(ok('Rent 25/11/2026')).toMatch(/looks like a date/)
+    expect(ok('25/11/2026')).toMatch(/looks like a date/)
+    expect(ok('Rent 25/11/2026 24000')).toEqual(['Rent 25/11/2026', '24000'])
+    expect(ok('25-11-2026 Rent 500')).toEqual(['25-11-2026 Rent', '500'])
+    expect(ok('Paid 1/11/2026 and 2/11/2026 300')).toEqual(['Paid 1/11/2026 and 2/11/2026', '300'])
+    expect(ok('Pizza 100/4')).toEqual(['Pizza', '25']) // a real division stays one
+  })
 })
 
 describe('tapeTotal', () => {

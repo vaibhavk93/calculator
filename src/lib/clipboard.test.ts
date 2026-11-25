@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseClipboardExpression, parseClipboardNumber } from './clipboard'
+import { LOOKS_LIKE_DATE, parseClipboardExpression, parseClipboardNumber } from './clipboard'
 
 describe('parseClipboardNumber', () => {
   it.each([
@@ -99,5 +99,30 @@ describe('pasting scientific notation', () => {
     expect(parseClipboardExpression('1.2345e+25')).toMatchObject({ raw: '1.2345E+25' })
     expect(parseClipboardExpression('-1E-11')).toMatchObject({ raw: '-1E-11' })
     expect(parseClipboardExpression('2E+3*4')).toMatchObject({ raw: '2E+3*4' })
+  })
+})
+
+describe('pasting a date (B-20, L8)', () => {
+  it.each(['25/11/2026', '12/05/2026', '12/5/26', '11/25/2026', '25.11.2026', '25-11-2026', '2026-11-25', '2026/11/25', ' 25/11/2026 ', 'Due 25/11/2026'])(
+    '"%s" is refused as a date, not computed as a division',
+    (input) => {
+      expect(parseClipboardExpression(input)).toEqual({ raw: null, reason: LOOKS_LIKE_DATE })
+    },
+  )
+
+  it('keeps real divisions and subtractions that only look a bit like dates', () => {
+    for (const [input, want] of [['100/4', '100/4'], ['25/11', '25/11'], ['1/2/3', '1/2/3'], ['10-2-50', '10-2-50'], ['40/40/2026', '40/40/2026'], ['100/12/2026', '100/12/2026'], ['25/13/26', '25/13/26']]) {
+      expect(parseClipboardExpression(input!), input).toMatchObject({ raw: want })
+    }
+  })
+
+  it('takes the amount, not the year, from a line that also has a date', () => {
+    expect(parseClipboardExpression('Rent 25000 on 25/11/2026')).toMatchObject({ raw: '25000' })
+    expect(parseClipboardExpression('25/11/2026 Rent 25000')).toMatchObject({ raw: '25000' })
+    expect(parseClipboardExpression('25/11/2026 500')).toMatchObject({ raw: '500' })
+  })
+
+  it('skips a date line in a list like a heading, and sums the rest', () => {
+    expect(parseClipboardExpression('25/11/2026\n500\n300')).toEqual({ raw: '500+300', lines: 2 })
   })
 })
