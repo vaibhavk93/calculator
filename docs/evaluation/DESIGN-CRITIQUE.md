@@ -72,7 +72,7 @@ BEFORE                                   AFTER
 ```
 BEFORE                                   AFTER
 │ ‹ Income tax: old vs    📌 Save│        │ ‹ Old vs new tax     📌 Save │
-│   new                        │         │ New regime saves ₹38,220     │  ← answer strip, live (D4)
+│   new                        │         │ New regime saves ₹ …         │  ← answer strip, live (D4)
 │ Yearly salary before tax     │         │ ─────────────────────────────│
 │ ₹ 15,00,000                  │         │ Yearly salary before tax     │
 │ Section 80C ...              │         │ ₹ 15,00,000                  │
