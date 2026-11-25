@@ -20,7 +20,7 @@ each decision, including the ones that need it (new screens/settings, data shape
 - Q4: Settings > Privacy (phone only): Lock Calc (system fingerprint/screen-lock prompt, relock after 1 min away) and
   Hide Calc in recent apps (FLAG_SECURE). Native `AppLockPlugin.java`, no new library.
 - Q9: launcher shortcuts Add expense / New note / Due (dynamic, MainActivity), read via @capacitor/app.
-- Q6: running in a separate worktree (subagent); not merged yet.
+- Q6 done (`5916ebc`): vite 8.3.8, vitest 5.1.0, plugin-react 6.3.0; Node 22.12+ needed. Unit 3973 + 2 expected-fail + 16 skipped; build 904 KB main chunk (was 884); `npm audit --omit=dev` 0. Smoke 82/82, layout 240/240, six other suites pass on it.
 - Q5: measured and closed, not built: 20,000-entry save 9 ms (Mac), 26-29 ms at CPU x4-x6. Numbers in EVOLUTION-PLAN Q5.
 - Browser after Round 41: smoke 82/82, layout-contract 240/240, storage-banner, backup-lock, privacy-shortcuts all pass.
   qa-cross 24/44 failing, the SAME 24 case ids as at `719a7c4` (run side by side in a throwaway worktree).
