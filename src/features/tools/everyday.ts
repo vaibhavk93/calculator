@@ -163,8 +163,9 @@ const currencySpec: ToolSpec = {
     if (!c) return { error: 'Pick two currencies' }
     return {
       rows: [
-        { label: `Amount in ${to}`, value: c.result, main: true },
-        { label: `1 ${from} in ${to}`, value: c.rate },
+        // Money to 2 places and a rate to 4, as banks show them (was every digit of the division: 9,494.8727687049).
+        { label: `Amount in ${to}`, value: c.result.toDecimalPlaces(2), main: true },
+        { label: `1 ${from} in ${to}`, value: c.rate.toDecimalPlaces(4) },
         { label: 'Rates as of', value: rates.date, fmt: 'text' },
       ],
       formula: ['converted = amount × (rate of target ÷ rate of source), both per 1 INR', `${plain(r.n.amount!)} × (${rates.perInr[to]} ÷ ${rates.perInr[from]})`],
