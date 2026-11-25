@@ -121,8 +121,10 @@ Do not work around it.
 
 ## Known issues
 
-- `npm audit` reports advisories in **dev tooling only** (vite 5.x, vitest 2.x). Runtime
-  dependencies have none. The fixes are major upgrades (vite 8, vitest 5); take them deliberately.
+- Tooling is vite 8 / vitest 5 (Q6), which need Node 22.12+ (`.nvmrc` pins 22). npm 10 cannot resolve
+  vitest 5's optional peers when *adding or changing* dev packages (`Cannot read properties of null (reading
+  'edgesOut')`); use `npx npm@11 install ...` for that. `npm ci` with npm 10 works. `npm audit` reports 3
+  moderate advisories, all in `@capacitor/cli`'s rimraf/glob (dev only); runtime dependencies have none.
 - Android: the QA copy (Calc QA) runs current builds on the owner's phone (`docs/PHONE-TEST-2026-11-24.md`). The owner's real
   Calc runs an old build and cannot be updated until there is a release signing key (`docs/EVOLUTION-PLAN.md` Q1).
   Reminders ring at the time set in Settings (default 9:00), with quiet hours; still unproven on a phone that kills

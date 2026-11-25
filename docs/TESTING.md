@@ -5,7 +5,7 @@ What is tested by machine, what must be checked by eye, and the checklist for a 
 
 ## 0. Node version — read this before any e2e run
 
-e2e tests need Node 20+ (Playwright's floor). `.nvmrc` pins 22. **If your shell's default `node` is older,
+e2e tests need Node 20+ (Playwright's floor); unit tests and the build need Node 22.12+ (vitest 5, vite 8). `.nvmrc` pins 22. **If your shell's default `node` is older,
 Playwright fails or silently skips cases without saying why** — this was the single biggest reason layout and
 scroll bugs went uncaught for a long stretch (see `docs/THE-PLAN.md` §6). `npm run e2e` checks the version
 itself first and prints the fix if it's wrong.
