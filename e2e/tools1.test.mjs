@@ -247,10 +247,10 @@ def('T1-SEARCH-case', 'CORNER', 'Search ignores case and surrounding spaces', ()
     fail(!names.includes('Loan EMI') ? `got ${names.join(', ')}` : '')
   }),
 )
-def('T1-GROUPS-counts', 'UX', 'Each group row count matches the rows on its page (Math 2, Money 6, Units 3, Dates 5, Loans 13)', () =>
+def('T1-GROUPS-counts', 'UX', 'Each group row count matches the rows on its page (Math 2, Money 6, Units 3, Dates 5, Loans 14: extra-emi joined in f4182bf)', () =>
   withPage({}, async ({ page }) => {
     await tab(page, 'Tools')
-    const want = { 'Math and numbers': 2, 'Money and shopping': 6, 'Units and travel': 3, 'Dates and health': 5, 'Loans and EMI': 13 }
+    const want = { 'Math and numbers': 2, 'Money and shopping': 6, 'Units and travel': 3, 'Dates and health': 5, 'Loans and EMI': 14 }
     const bad = []
     for (const [g, n] of Object.entries(want)) {
       const shown = await page.locator('.gtiles[aria-label="Groups"] .gtile', { hasText: g }).locator('.gtile__count').innerText()
@@ -1972,17 +1972,42 @@ def('T1-FORM-labels', 'UX', 'Every input has a visible label tied to it (for/id)
     void page
   }),
 )
-def('T1-FORM-keyboard-type', 'UX', 'Number boxes ask the phone for a decimal keypad (inputmode=decimal); text box for hex asks for text', () =>
+// The loan term is a text box since fd3a5fa ("Typing 18 months works too"), so it must NOT ask for a number keypad:
+// "18 months" needs letters. Amount and rate stay decimal.
+def('T1-FORM-keyboard-type', 'UX', 'Number boxes ask the phone for a decimal keypad (inputmode=decimal); the loan term and the hex box, which take letters, do not', () =>
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('emi'))
-    const a = await s.locator('input.field').evaluateAll((els) => els.map((e) => e.inputMode))
+    const mode = (id) => field(s, id).evaluate((e) => e.inputMode || e.type)
+    const a = { principal: await mode('principal'), rate: await mode('rate'), tenure: await mode('tenure') }
     await page.locator('.screen button[aria-label="Back"]').last().click()
     await page.locator('.screen button[aria-label="Back"]').last().click()
     const s2 = await openTool(page, tool('number-base'))
     const b = await s2.locator('#f-value').evaluate((e) => e.inputMode || e.type)
-    fail(a.some((m) => m !== 'decimal') ? `emi inputmodes ${a}` : '', b === 'decimal' ? 'hex text box shows a number keypad (cannot type A-F)' : '')
+    fail(
+      a.principal !== 'decimal' || a.rate !== 'decimal' ? `emi amount/rate inputmodes ${JSON.stringify(a)}` : '',
+      ['decimal', 'numeric', 'number'].includes(a.tenure) ? `loan term box shows a number keypad (${a.tenure}): "18 months" cannot be typed` : '',
+      b === 'decimal' ? 'hex text box shows a number keypad (cannot type A-F)' : '',
+    )
   }),
 )
+// Every list row repeated the same ids ("f-unit" twice in Compare pack prices), so a label's for= and a test's #f-unit
+// both hit two boxes. Each cell now has its own id (f-<list>-<row>-<column>).
+def('T1-FORM-unique-ids', 'UX', 'No calculator form repeats an element id (list rows included, after adding a row)', async () => {
+  const bad = []
+  for (const t of TOOLS)
+    await withPage({}, async ({ page }) => {
+      const s = await openTool(page, t)
+      await openMore(s)
+      const add = s.locator('button', { hasText: /^\s*Add row\s*$/ })
+      if (await add.count()) await add.first().click()
+      const dup = await s.evaluate((root) => {
+        const ids = [...root.querySelectorAll('[id]')].map((e) => e.id)
+        return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))]
+      })
+      if (dup.length) bad.push(`${t.id}: ${dup.join(', ')}`)
+    })
+  fail(bad)
+})
 def('T1-FORM-negative-keyboard', 'UX', 'inputmode=decimal keypads have no minus key: boxes that accept negatives (rate change, date "How many") hint how', () =>
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('rate-change'))

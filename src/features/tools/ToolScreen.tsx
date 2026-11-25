@@ -145,8 +145,8 @@ const wordsFor = (value: string, system: NumberSystem) => {
   return n ? magnitudeWords(n, system) : null
 }
 
-/** One input. `value` is the typed text; the screen never parses it, the spec does. */
-function Input({ field, value, onChange, describedBy, invalid, words, chips }: {
+/** One input. `value` is the typed text; the screen never parses it, the spec does. `id` defaults to `f-<field id>`. */
+function Input({ field, value, onChange, describedBy, invalid, words, chips, id = `f-${field.id}` }: {
   field: Leaf
   value: string
   onChange: (v: string) => void
@@ -154,8 +154,8 @@ function Input({ field, value, onChange, describedBy, invalid, words, chips }: {
   invalid?: boolean
   words?: boolean
   chips?: boolean
+  id?: string
 }) {
-  const id = `f-${field.id}`
   if (field.kind === 'select') {
     return field.options.length <= 3 ? (
       <Segmented label={field.label} value={value} options={field.options} onChange={onChange} />
@@ -228,7 +228,8 @@ function FieldRow({ field: base, values, set, invalid, chips }: { field: Field; 
               field.columns.map((col, c) => (
                 <label className="rows__cell" key={col.id}>
                   <span className="rows__cap">{col.label}</span>
-                  <Input field={col} value={row[c] ?? ''} onChange={(v) => setCell(r, c, v)} />
+                  {/* One id per cell ("f-rows-2-unit"): with "f-unit" every row repeated the same ids (two in Compare pack prices). */}
+                  <Input field={col} id={`f-${field.id}-${r + 1}-${col.id}`} value={row[c] ?? ''} onChange={(v) => setCell(r, c, v)} />
                 </label>
               )),
             )}
