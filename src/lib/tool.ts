@@ -183,11 +183,19 @@ function shorthand(clean: string): { num: string; times: string } | null {
   return { num, times: s === 'k' ? '1000' : s.startsWith('c') ? '10000000' : '100000' }
 }
 
-/** A finite number from typed text, or null. Accepts "1,50,000", "₹", spaces, a unicode minus, and 10k / 1L / 2.5 crore. */
+/**
+ * "0x10", "0b11", "0o7": decimal.js reads these as hexadecimal, binary and octal (16, 3, 7), so a stray "x" turned a box
+ * into a different number with nothing said (L6 / B-23). Nobody types a price in hex, so here they are not numbers. This is
+ * exactly the prefix decimal.js treats as a radix (after one optional sign); tested after the formatting is dropped, so
+ * "₹ 0x10" and "−0b1" are refused too. The Binary and hex calculator reads its own text boxes and never comes here.
+ */
+const RADIX = /^[-+]?0[xbo]/i
+
+/** A finite number from typed text, or null. Accepts "1,50,000", "₹", spaces, a unicode minus, 1e5, and 10k / 1L / 2.5 crore. */
 export function parseNum(text: string | string[][] | undefined): Dec | null {
   if (typeof text !== 'string') return null
   const clean = decimalComma(text).replace(/[,₹\s]/g, '').replace(/−/g, '-')
-  if (clean === '' || clean === '-' || clean === '.') return null
+  if (clean === '' || clean === '-' || clean === '.' || RADIX.test(clean)) return null
   try {
     const sh = shorthand(clean)
     const v = sh ? new D(sh.num).times(sh.times) : new D(clean)

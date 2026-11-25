@@ -64,7 +64,8 @@ describe('goal-sip-date tool', () => {
     expect(run({ rate: '101' })).toEqual({ error: 'Enter a yearly return from 0 to 100%', field: 'rate' })
     expect(run({ rate: '-1' })).toEqual({ error: 'Enter a yearly return from 0 to 100%', field: 'rate' })
     expect(run({ existing: '-5' })).toEqual({ error: "Already saved can't be negative", field: 'existing' })
-    expect(run({ existing: '12abc' })).toEqual({ error: "Already saved isn't a number" })
+    // Junk is named and marked by the guard (lib/toolGuard.ts junkError) in the label the screen shows, not the spec's own.
+    expect(run({ existing: '12abc' })).toEqual({ error: "Already saved for this isn't a number", field: 'existing' })
     expect(run({ stepUp: '150' })).toEqual({ error: 'Enter a yearly raise from 0 to 100%', field: 'stepUp' })
     expect(run({ when: 'duration', duration: '1.55', duration__unit: 'years' })).toEqual({ error: 'Time must come to whole months, from 1 month to 60 years', field: 'duration' })
     expect(run({ when: 'duration', duration: '0' })).toEqual({ error: 'Time must come to whole months, from 1 month to 60 years', field: 'duration' })

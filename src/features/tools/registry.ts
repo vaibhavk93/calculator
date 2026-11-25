@@ -12,7 +12,8 @@ import { TOOLS as tax } from './tax'
 
 /**
  * Every calculator the Tools tab lists. One file per module; add a spec there, not here. Each is wrapped by `guardSpec`
- * (lib/toolGuard.ts): "0x10" in a box is refused, and money past ₹100 lakh crore is an error, not "₹6.67E+30".
+ * (lib/toolGuard.ts): a box holding text that isn't a number ("12abc", "0x10") is named in the same words everywhere, and
+ * money past ₹100 lakh crore is an error, not "₹6.67E+30".
  */
 export const ALL_TOOLS: ToolSpec[] = [...everyday, ...gold, ...loans, ...invest, ...savings, ...tax, ...metrics, ...planning].map(guardSpec)
 

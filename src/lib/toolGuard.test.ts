@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { D } from '../engine'
 import { isError, need, type ToolSpec } from './tool'
-import { guardSpec, radixNumber, TOO_LARGE_RESULT } from './toolGuard'
+import { guardSpec, junkError, TOO_LARGE_RESULT } from './toolGuard'
 
 /** A stand-in calculator: cost = distance × price, like fuel cost. */
 const trip: ToolSpec = {
@@ -24,24 +24,36 @@ const trip: ToolSpec = {
 const guarded = guardSpec(trip)
 const base = { km: '100', price: '10', legs: [['5']] }
 
-describe('radixNumber', () => {
-  it('spots hexadecimal, binary and octal text, with or without formatting', () => {
-    for (const t of ['0x10', '0X1F', '0b11', '0o7', '-0x10', '−0x10', '₹ 0x10', '0x1p4']) expect(radixNumber(t), t).toBe(true)
+describe('junkError', () => {
+  it('names the first box holding text that is not a number, by the label on the screen', () => {
+    for (const t of ['0x10', '0b11', '−0o7', '₹ 0x10', '12abc', '5l', '1..2', '--5'])
+      expect(junkError(trip.fields, { ...base, km: t }), t).toEqual({ error: "Distance (km) isn't a number", field: 'km' })
   })
-  it('leaves ordinary numbers, exponents, shorthand and blank alone', () => {
-    for (const t of ['10', '0.5', '0', '010', '1e5', '1L', '10k', '', ' ', '-5', '₹1,50,000']) expect(radixNumber(t), t).toBe(false)
-    expect(radixNumber(undefined)).toBe(false)
+  it('leaves blank boxes and real numbers to the calculator', () => {
+    for (const t of ['', ' ', '10', '0.5', '010', '1e5', '1L', '₹1,50,000', '-5']) expect(junkError(trip.fields, { ...base, km: t }), t).toBeNull()
+    expect(junkError(trip.fields, { ...base, legs: [['5'], ['']] })).toBeNull()
+  })
+  it('skips a box the screen hides', () => {
+    const fields = [{ id: 'gone', label: 'Hidden', kind: 'number' as const, visibleIf: () => false }]
+    expect(junkError(fields, { gone: '12abc' })).toBeNull()
   })
 })
 
 describe('guardSpec', () => {
   it('refuses "0x10" in a number box, naming the box (decimal.js alone reads it as 16)', () => {
-    expect(trip.compute({ ...base, km: '0x10' })).not.toHaveProperty('error') // the bug: 16 km, nothing said
+    // Refused at the source now (parseNum), so even the bare spec says no; the guard keeps the words the screen showed.
+    expect(trip.compute({ ...base, km: '0x10' })).toMatchObject({ error: 'Enter distance', missing: true })
     expect(guarded.compute({ ...base, km: '0x10' })).toEqual({ error: "Distance (km) isn't a number", field: 'km' })
   })
 
-  it('refuses "0x10" in a number cell of a list', () => {
+  it('names a box holding junk the same way, instead of "Enter distance" as if nothing were typed', () => {
+    expect(guarded.compute({ ...base, km: '12abc' })).toEqual({ error: "Distance (km) isn't a number", field: 'km' })
+    expect(guarded.compute({ ...base, km: '' })).toEqual(trip.compute({ ...base, km: '' })) // blank: the spec's own "Enter distance"
+  })
+
+  it('refuses "0x10" and junk in a number cell of a list', () => {
     expect(guarded.compute({ ...base, legs: [['5'], ['0b11']] })).toEqual({ error: "Leg km in row 2 isn't a number", field: 'legs' })
+    expect(guarded.compute({ ...base, legs: [['12abc']] })).toEqual({ error: "Leg km in row 1 isn't a number", field: 'legs' })
   })
 
   it('turns money in scientific-notation range into a plain error', () => {

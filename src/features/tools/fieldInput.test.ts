@@ -119,6 +119,9 @@ describe('quick-add chips', () => {
   it('never wipes text it cannot read', () => {
     expect(addAmount('12abc', '1000')).toBeNull()
     expect(addAmount('-', '1000')).toBeNull()
+    // "+1K" on a box holding "0x10" wrote 1016 into it: the chip read the box as hex 16 (L6; refused in parseNum now).
+    expect(addAmount('0x10', '1000')).toBeNull()
+    expect(addAmount('0b11', '1000')).toBeNull()
   })
   it('labels the lakh step the Indian way and the same amount in thousands elsewhere', () => {
     expect(chipSteps('indian').map((c) => c.label)).toEqual(['+1K', '+10K', '+1L'])

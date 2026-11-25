@@ -34,7 +34,8 @@ describe('extra-emi tool', () => {
     expect(run({ extra: '', lump: '' })).toEqual({ error: 'Enter an extra monthly amount, a yearly lump sum, or both', field: 'extra' })
     expect(run({ extra: '-5' })).toEqual({ error: "Extra monthly payment can't be negative", field: 'extra' })
     expect(run({ lump: '-5' })).toEqual({ error: "Yearly lump sum can't be negative", field: 'lump' })
-    expect(run({ extra: '12abc' })).toEqual({ error: "Extra paid with every EMI isn't a number" })
+    // Junk is named and marked by the guard (lib/toolGuard.ts junkError), in the label the screen shows.
+    expect(run({ extra: '12abc' })).toEqual({ error: "Extra paid with every EMI isn't a number", field: 'extra' })
     expect(run({ firstEmi: '2027-02-30' })).toEqual({ error: 'Enter the first EMI date as a real date', field: 'firstEmi' })
     expect(isError(run({ principal: '0' }))).toBe(true)
     expect(isError(run({ rate: '101' }))).toBe(true)
