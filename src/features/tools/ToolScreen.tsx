@@ -12,6 +12,7 @@ import {
   exampleNote,
   isError,
   labelOf,
+  expandShorthand,
   parseNum,
   unitKey,
   unitOf,
@@ -104,6 +105,12 @@ function NumberInput({ field, id, value, onChange, describedBy, invalid, words, 
             if (!group) return onChange(text)
             caret.current = significantBefore(text, e.target.selectionStart ?? text.length)
             onChange(rawNumber(text))
+          }}
+          // "1L" or "2.5 crore" (typed on a keyboard or pasted) becomes the exact digits once you leave the box, so the number
+          // used is always the number shown (parseNum already reads it while you type).
+          onBlur={() => {
+            const exact = group ? expandShorthand(value) : null
+            if (exact !== null) onChange(exact)
           }}
         />
         {field.unit && field.unit !== 'rupee' && unit && <span className="field-unit">{unit}</span>}

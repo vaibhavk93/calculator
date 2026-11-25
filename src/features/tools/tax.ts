@@ -1,5 +1,6 @@
 import { D, type Dec } from '../../engine'
 import { formatDecimal, plural } from '../../lib/format'
+import { DATE_LOCALE } from '../../lib/dateLocale'
 import { advanceTax } from '../../engine/tax/advanceTax'
 import { capitalGains, type Asset } from '../../engine/tax/capitalGains'
 import { gratuity } from '../../engine/tax/gratuity'
@@ -321,6 +322,9 @@ const cgSpec: ToolSpec = {
 
 // ---- E5 advance tax ----------------------------------------------------------------
 
+/** "2026-12-15" -> "15 Dec 2026". */
+const dayLabel = (iso: string) => { const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number); return new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d)) }
+
 const advanceSpec: ToolSpec = {
   id: 'advance-tax',
   heroIsPayment: true,
@@ -368,9 +372,20 @@ const advanceSpec: ToolSpec = {
         rows: [{ label: 'Advance tax due', value: ZERO, fmt: 'money', main: true }, { label: 'Tax left after TDS', value: a.net, fmt: 'money' }],
         note: `${NOTE} ${a.reason === 'senior' ? 'Residents aged 60+ with no business income pay no advance tax.' : 'Advance tax applies only when the tax left after TDS is ₹10,000 or more.'}`,
       }
+    // The question people bring is "what do I pay now?" (evaluation J44), so the next instalment from today leads.
+    const today = todayIso()
+    const next = a.rows.findIndex((x) => x.due >= today)
+    const missed = a.rows.slice(0, next === -1 ? a.rows.length : next).reduce((sum, x) => sum.plus(x.interest), ZERO)
+    const paidAll = a.rows[a.rows.length - 1]!.paidCum
+    const lead: ResultRow[] =
+      next === -1
+        ? [{ label: 'Pay now as self-assessment tax', value: D.max(ZERO, a.net.minus(paidAll)), fmt: 'money', main: true }]
+        : [{ label: `Pay by ${dayLabel(a.rows[next]!.due)}`, value: D.max(ZERO, a.rows[next]!.dueCum.minus(a.rows[next]!.paidCum)), fmt: 'money', main: true }]
+    if (missed.gt(0)) lead.push({ label: 'Interest already due for dates passed', value: missed, fmt: 'money', tone: 'negative' })
     return {
       rows: [
-        { label: 'Interest if paid as entered', value: a.totalInterest, fmt: 'money', main: true },
+        ...lead,
+        { label: 'Interest if you pay only as entered', value: a.totalInterest, fmt: 'money' },
         { label: 'Advance tax due for the year', value: a.net, fmt: 'money' },
         { label: 'Interest for late instalments (234C)', value: a.interest425, fmt: 'money', tone: 'negative' },
         { label: 'Interest for paying under 90% (234B)', value: a.interest424, fmt: 'money', tone: 'negative' },
@@ -379,14 +394,14 @@ const advanceSpec: ToolSpec = {
         title: 'Instalments',
         columns: ['Due by', 'Due so far', 'Paid so far', 'Shortfall', 'Interest'],
         fmts: ['text', 'money', 'money', 'money', 'money'],
-        rows: a.rows.map((x) => [x.due, x.dueCum, x.paidCum, x.shortfall, x.interest]),
+        rows: a.rows.map((x) => [dayLabel(x.due), x.dueCum, x.paidCum, x.shortfall, x.interest]),
       },
       formula: [
         'Due so far = advance tax × 15% / 45% / 75% / 100% by 15 Jun / Sep / Dec / Mar',
         '234C = shortfall × 3% for each of the first three dates, × 1% for March (none if 12% by June, 36% by September)',
         `234B = ₹${r0(a.shortfall424)} × 1% × ${plural(r.n.months!.toNumber(), 'month', 'months')} = ₹${r0(a.interest424)}`,
       ],
-      note: `${NOTE} The department rounds amounts down to ₹100 before working out interest; this does not.`,
+      note: `${NOTE} "Pay by" is what is due by the next instalment date from today, less what you have paid. Amounts are rounded down to ₹100 before interest is worked out, as the department does (Rules 2026 r.269(c)).`,
     }
   },
 }

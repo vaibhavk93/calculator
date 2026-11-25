@@ -168,17 +168,39 @@ export interface ToolSpec {
 
 // ---- helpers every spec uses ------------------------------------------------
 
-/** A finite number from typed text, or null. Accepts "1,50,000", "₹", spaces and a unicode minus. */
+/**
+ * Indian shorthand after a number: 10k, 1L / 1 lakh / 1 lac, 2.5cr / 2.5 crore. A capital "L" means lakh, as people write it
+ * ("50L"); a lowercase "l" alone does not, because in a unit box "5l" may mean litres, so it stays "not a number" rather than
+ * a silent guess. Returns the multiplier, or null when the text has no shorthand.
+ */
+const SHORTHAND = /^(-?(?:\d+\.?\d*|\.\d+))(k|L|lakhs?|lacs?|cr|crores?)$/i
+function shorthand(clean: string): { num: string; times: string } | null {
+  const m = SHORTHAND.exec(clean)
+  if (!m) return null
+  const [, num, suffix] = m as unknown as [string, string, string]
+  const s = suffix.toLowerCase()
+  if (s === 'l' && suffix !== 'L') return null
+  return { num, times: s === 'k' ? '1000' : s.startsWith('c') ? '10000000' : '100000' }
+}
+
+/** A finite number from typed text, or null. Accepts "1,50,000", "₹", spaces, a unicode minus, and 10k / 1L / 2.5 crore. */
 export function parseNum(text: string | string[][] | undefined): Dec | null {
   if (typeof text !== 'string') return null
   const clean = decimalComma(text).replace(/[,₹\s]/g, '').replace(/−/g, '-')
   if (clean === '' || clean === '-' || clean === '.') return null
   try {
-    const v = new D(clean)
+    const sh = shorthand(clean)
+    const v = sh ? new D(sh.num).times(sh.times) : new D(clean)
     return v.isFinite() ? v : null
   } catch {
     return null
   }
+}
+
+/** The digits a shorthand box means ("1L" -> "100000"), so the box can show the exact number once you leave it; null otherwise. */
+export function expandShorthand(text: string): string | null {
+  const clean = decimalComma(text).replace(/[,₹\s]/g, '').replace(/−/g, '-')
+  return shorthand(clean) ? parseNum(text)!.toFixed() : null
 }
 
 /** True for a box that has text which isn't blank but doesn't parse as a number -- "12abc", not "". An

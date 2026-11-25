@@ -251,7 +251,7 @@ const goalSpec: ToolSpec = {
       ],
       note: p.isZero()
         ? 'What you have already saved reaches the target on its own.'
-        : SIP_NOTE + (existing.gt(0) ? ' Saved money grows once a year while the monthly SIP grows every month, so the answer is on the cautious side.' : ''),
+        : SIP_NOTE + (existing.gt(0) ? ' Saved money grows once a year while the monthly SIP grows every month, so the answer is on the cautious side. "Goal SIP by date" grows savings monthly too, so it asks for a slightly smaller SIP; both are estimates.' : ''),
     }
   },
 }

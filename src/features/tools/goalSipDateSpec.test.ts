@@ -41,10 +41,11 @@ describe('goal-sip-date tool', () => {
     expect(Number(String(out.rows[0]!.value))).toBeLessThan(flat)
     expect(out.rows[1]!.label).toBe('Monthly SIP in the last year')
   })
-  it('says the compounding convention and the open question on screen', () => {
+  it('says the compounding convention, and how it differs from SIP for a goal, in plain words', () => {
     const note = ok().note!
     expect(note).toMatch(/monthly at the yearly return ÷ 12/)
-    expect(note).toMatch(/Open question/)
+    expect(note).toMatch(/SIP for a goal/)
+    expect(note).not.toMatch(/Open question/)
     expect(ok().formula!.join(' ')).toMatch(/every month/)
   })
   it('already saved money that reaches the goal needs no SIP, with a plain note and no table', () => {
