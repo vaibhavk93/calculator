@@ -19,12 +19,21 @@
  *   purposes of Chapter III of the Code on Social Security, replacing S.O. 2702(E) (Rs 15,000).
  *   https://www.labour.gov.in/static/uploads/2026/09/2b0f1dbbd3769fc388416186ec145328.pdf
  *   Still an editable input: it is the statutory ceiling, not necessarily what a given payslip uses.
+ * - EPF interest METHOD (not the rate), read 2026-11-25: Employees' Provident Funds Scheme, 2026,
+ *   G.S.R. 525(E), 29 Jun 2026, para 42(1)(a): opening balance earns 12 months, a credit earns from the month
+ *   after it, the year's total rounded to the rupee. https://egazette.gov.in/WriteReadData/2026/273957.pdf
+ *   Used by `epf()` in invest.ts; tests in src/engine/outsideSources.test.ts.
+ * - EPF and EPS contribution limits, read 2026-11-25: Code on Social Security s.16(1)(a), Gazette p.24-25,
+ *   employer "ten per cent. of the wages", "twelve per cent." for notified establishments; s.16(1)(b)(i), the
+ *   pension part "not exceeding eight and one-third per cent. of the wages". 8.33% is that upper limit; the
+ *   Pension Scheme's own paragraph was not read.
+ *   https://egazette.gov.in/WriteReadData/2020/222111.pdf
  *
  * NOT CONFIRMED from a primary source, so the app shows these only as example defaults, labelled
  * "example rate, enter your own":
  * - EPF interest 8.25%: a Central Board of Trustees *recommendation* for FY 2025-26 only, still awaiting
  *   Government notification; the FY 2026-27 rate is not declared at all. The EPFO circular URL 404s.
- * - EPS share 8.33% of wages: not re-checked against an EPFO circular.
+ * - EPS share 8.33% of wages: the Code's upper limit (above); the Pension Scheme text itself not read.
  * - NPS minimum annuity share and annuity rate: PFRDA exit rules have been revised; not checked.
  *
  * STILL BLOCKED, deliberately not built (a missing calculator is recoverable, a wrong number is not):

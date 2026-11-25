@@ -56,19 +56,27 @@
  *    year, a part year over 6 months counts as a year) and s.4(3) ceiling Rs 20 lakh.
  *    Re-read 2026-11-06 against the Code on Social Security, 2020 (in force 21 Nov 2025), which replaced
  *    that Act: https://egazette.gov.in/WriteReadData/2020/222111.pdf
- *    - Code s.53(2) says "fifteen days' wages ... based on the rate of wages last drawn" with NO divisor.
- *      The 26 below therefore rests on the REPEALED 1972 Act and is an assumption, not current statute.
- *      It stays an editable default on the screen. See `coveredDivisor` below.
- *    - Code s.53(3) caps gratuity at "such amount as may be notified". That notification was NOT found.
- *      The Ministry of Labour FAQ (primary, "As on 16.03.2026") says the maximum "is as notified by the
- *      Central Government which is currently Rs 20 lakhs":
+ *    - CORRECTED 2026-11-25: the 26 IS current statute. Code s.53(2) (Gazette p.41-42) gives "fifteen days'
+ *      wages ... based on the rate of wages last drawn", and s.53 Explanation 3 (p.42) says: "in the case of
+ *      a monthly rated employee, the fifteen days' wages shall be calculated by dividing the monthly rate of
+ *      wages last drawn by him by twenty-six and multiplying the quotient by fifteen." (The note here used to
+ *      say the Code had no divisor; it read s.53(2) without its Explanation.)
+ *    - Code s.53(3) caps gratuity at "such amount as may be notified". The amount: S.O. 1420(E), 29 Mar 2018,
+ *      under s.4(3) of the 1972 Act, Gazette p.2: "shall not exceed twenty lakh rupees"
+ *      (https://egazette.gov.in/WriteReadData/2018/184299.pdf, read 2026-11-25), kept in force by Code
+ *      s.164(2)(a): a notification under a repealed enactment is "deemed to have been done ... under the
+ *      corresponding provisions of this Code ... till they are repealed". No later s.53(3) notification was
+ *      found (searched 2026-11-25; the Rs 25 lakh in the press is the central government's CCS rules for its
+ *      own staff, a different law). The Ministry of Labour FAQ ("As on 16.03.2026") agrees, Rs 20 lakh:
  *      https://www.labour.gov.in/static/uploads/2026/03/a4ccf4c6d97c4f1f36a6d83f8c64213d.pdf
- *      So Rs 20 lakh has a primary FAQ behind it, but still not the s.53(3) notification itself.
  *    - Which s.19(1) entry a Code-covered employee uses is unsettled in the text: Sl.5 still names the
  *      repealed 1972 Act, Sl.6 is the "not covered" half-month formula. THIS ENGINE FOLLOWS Sl.5 for a
  *      covered employee and Sl.6 only when the user says they are not covered.
- *    - Not-covered exemption limit Rs 20 lakh: CBDT notification S.O. 1213(E), 8 Mar 2019, kept in force by
- *      s.536(2)(j). Secondary only — the notification itself could not be opened.
+ *    - Not-covered exemption limit Rs 20 lakh: CBDT S.O. 1213(E), Notification 16/2019, 8 Mar 2019, under
+ *      s.10(10)(iii) of the 1961 Act: "twenty lakh rupees as the limit", for retirement or death on or after
+ *      29 Mar 2018 (https://egazette.gov.in/WriteReadData/2019/199504.pdf, read 2026-11-25). Kept in force by
+ *      s.536(2)(j) of the 2025 Act.
+ *    Tests: src/engine/outsideSources.test.ts.
  * 7. HRA — NOW CONFIRMED (2026-11-06), was previously absent from this file for want of a source.
  *    Income-tax Rules, 2026, **Rule 279**, G.S.R. 198(E), 20 Mar 2026, in force 1 Apr 2026, Gazette p.1776:
  *    https://www.staffnews.in/wp-content/uploads/2026/03/Income-Tax-Rules-2026.pdf
@@ -235,11 +243,7 @@ export const RULES_FY2026_27 = {
   gratuity: {
     /** Covered: days' wages per year / days in a month. */
     coveredDays: '15',
-    /**
-     * ASSUMED, not current statute. The 26 comes from the repealed Payment of Gratuity Act 1972 s.4(2);
-     * the Code on Social Security s.53(2) that replaced it gives no divisor at all (source 6 in the header).
-     * Keep it editable on screen and never present it as the law.
-     */
+    /** Code on Social Security s.53 Explanation 3: monthly wage ÷ 26 × 15 (source 6 in the header, confirmed 2026-11-25). */
     coveredDivisor: '26',
     /** A part year above this many months counts as a full year (covered only). */
     roundUpAfterMonths: 6,

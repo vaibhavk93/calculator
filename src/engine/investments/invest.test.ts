@@ -93,16 +93,19 @@ describe('PPF', () => {
 })
 
 describe('EPF', () => {
-  // Independent recomputation (not externally verified). Basic 10,000, 12% + 12%, EPS 8.33% (under the
-  // ceiling): employer EPF = 1,200 − 833 = 367, so 1,567 a month. Interest at 8.25%/12 on the running
-  // balance: 1,567 × (1+2+…+12) × 0.006875 = 840.30. Year 1 = 18,804 + 840.30.
+  // Interest method: EPF Scheme 2026 para 42(1)(a)(iii)-(iv), G.S.R. 525(E) (cited in full in
+  // src/engine/outsideSources.test.ts): a credit earns from the month after it, the year's total is rounded
+  // to the rupee. The contribution split is hand-worked, not externally verified. Basic 10,000, 12% + 12%,
+  // EPS 8.33% (under the ceiling): employer EPF = 1,200 − 833 = 367, so 1,567 a month.
+  // Interest: 1,567 × (0+1+…+11) × 0.006875 = 711.03, rounded 711. Year 1 = 18,804 + 711.
+  // (Before 2026-11-25 every credit earned one month more: 1,567 × (1+…+12) × 0.006875 = 840.30.)
   it('one year, salary under the ceiling', () => {
     const rows = epf({
       basic: new D(10000), employeePct: new D(12), employerPct: new D(12), growthPct: new D(0), years: 1,
       ratePct: new D('8.25'), epsSharePct: new D('8.33'), wageCeiling: new D(15000),
     })
     expect(rows[0]!.invested.toFixed()).toBe('18804')
-    expect(r2(rows[0]!.value)).toBe('19644.30')
+    expect(r2(rows[0]!.value)).toBe('19515.00')
   })
   it('caps the pension part at the wage ceiling', () => {
     const rows = epf({

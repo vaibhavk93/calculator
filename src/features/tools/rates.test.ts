@@ -109,8 +109,9 @@ describe('numbers upgraded to a primary source on 2026-11-06', () => {
       expect(TAX_RULES.hra.metroCities, c).toContain(c)
   })
 
-  it('the gratuity divisor stays 26 but is flagged as an assumption, not statute', () => {
-    // Code on Social Security s.53(2) has no divisor; 26 is from the repealed 1972 Act.
+  it('the gratuity divisor is 26', () => {
+    // Code on Social Security s.53, Explanation 3, divides by 26 (read 2026-11-25, src/engine/outsideSources.test.ts).
+    // This comment used to say the Code had no divisor; that was wrong.
     expect(TAX_RULES.gratuity.coveredDivisor).toBe('26')
   })
 })

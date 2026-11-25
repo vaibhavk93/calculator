@@ -165,8 +165,12 @@ export const ppf = annualInvestment
 
 /**
  * EPF. Monthly: employee share = basic × employee%; employer's EPF share = basic × employer% minus the
- * pension (EPS) part, which is epsShare% of basic capped at the wage ceiling. Interest is worked out on
- * the running monthly balance at rate/12 and credited once a year. Salary grows once a year.
+ * pension (EPS) part, which is epsShare% of basic capped at the wage ceiling. Salary grows once a year.
+ * Interest follows EPF Scheme 2026 para 42(1)(a) (G.S.R. 525(E), 29 Jun 2026; same words as the 1952 Scheme
+ * para 60(2)(a)): the opening balance earns 12 months; a sum credited in a month earns "from the 1st day of the
+ * month succeeding the month of credit", so April's contribution earns 11 months and March's none; the year's
+ * total is rounded to the nearest rupee, 50 paise up, and credited at the year end.
+ * ASSUMPTION: each month's contribution is credited in that same month (a later credit would earn a month less).
  */
 export function epf(o: {
   basic: Dec
@@ -189,11 +193,12 @@ export function epf(o: {
     const monthly = basic.times(pct(o.employeePct)).plus(employer)
     let interest = new D(0)
     for (let m = 0; m < 12; m++) {
+      // This month's interest is on what was credited before it; this month's credit starts earning next month.
+      interest = interest.plus(bal.times(mi))
       bal = bal.plus(monthly)
       invested = invested.plus(monthly)
-      interest = interest.plus(bal.times(mi))
     }
-    bal = bal.plus(interest)
+    bal = bal.plus(interest.toDecimalPlaces(0, D.ROUND_HALF_UP))
     out.push({ year: y, invested, value: bal })
     basic = basic.times(ONE.plus(pct(o.growthPct)))
   }
