@@ -249,6 +249,15 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 
 Each with a recommendation. Kept current; answered ones move to SESSION-STATE.
 
+**2026-11-25, the owner: "Let's solve all of the points from q 1 to q 10".** Outcome per decision:
+Q1 done (key in `~/.calc-signing`, signed `release` build; the owner still has to back the key up and enrol in Play App
+Signing). Q2, Q3, Q10 done (`bd2e94f`). Q4 done (Settings > Privacy, phone only). Q5 **measured and closed, not built**:
+one full save at the 20,000-entry cap is 9 ms on the Mac and 26-29 ms with the CPU slowed 4-6x (2,000 entries: 3 ms; 5,000:
+6-8 ms), against a ~100 ms "feels instant" line and with saves already batched (250 ms). Splitting keys would add a
+migration and a partial-write risk for no visible gain; revisit only if a phone measurement passes 100 ms. Q6 in a
+separate branch (see SESSION-STATE). Q7 done (`6193119`). Q8 done (10 worktrees; `evaluation` kept, it has 19 unmerged
+commits). Q9 done (launcher shortcuts; no widget, no share-to-Calc yet).
+
 | # | Decision | Recommendation | Cost either way |
 |---|---|---|---|
 | Q1 | **Release signing key** (N1) | Create an upload key now (`keytool`), keep it and its password in your password manager plus one offline copy, enrol in Play App Signing. I wire `build.gradle` to read it from an untracked `keystore.properties` | Yes: 15 minutes and a safe place. No: the next lost key blocks every update of the Play app |

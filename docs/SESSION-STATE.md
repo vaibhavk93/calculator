@@ -21,7 +21,10 @@ each decision, including the ones that need it (new screens/settings, data shape
   Hide Calc in recent apps (FLAG_SECURE). Native `AppLockPlugin.java`, no new library.
 - Q9: launcher shortcuts Add expense / New note / Due (dynamic, MainActivity), read via @capacitor/app.
 - Q6: running in a separate worktree (subagent); not merged yet.
-- Q5: being measured before deciding the split.
+- Q5: measured and closed, not built: 20,000-entry save 9 ms (Mac), 26-29 ms at CPU x4-x6. Numbers in EVOLUTION-PLAN Q5.
+- Browser after Round 41: smoke 82/82, layout-contract 240/240, storage-banner, backup-lock, privacy-shortcuts all pass.
+  qa-cross 24/44 failing, the SAME 24 case ids as at `719a7c4` (run side by side in a throwaway worktree).
+- Phone checklist rows 14-18 added to docs/TESTING.md for the new native parts.
 - **None of Round 41 is on the phone** (the phone is not free). Needs a phone pass: lock prompt, recents card, shortcuts,
   weekly backup file in Download/Calc.
 
