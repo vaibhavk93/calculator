@@ -6,14 +6,13 @@ import { tintStyle } from '../../components/tint'
 import { useBackHandler } from '../../components/useBackHandler'
 import { plural } from '../../lib/format'
 import type { ToolSpec } from '../../lib/tool'
+import { searchTools } from '../../lib/toolSearch'
 import { ScientificScreen } from '../calculator/ScientificScreen'
 import { groupById, groupOfTool, GROUPS, type ToolGroup } from './groups'
 import { RecentTools, GROUP_ICON } from './RecentTools'
 import { ALL_TOOLS } from './registry'
 import { ToolScreen } from './ToolScreen'
 
-const matches = (t: ToolSpec, q: string) =>
-  [t.title, t.blurb, ...t.keywords].some((s) => s.toLowerCase().includes(q))
 
 const specsOf = (g: ToolGroup) => g.tools.map((id) => ALL_TOOLS.find((t) => t.id === id)).filter((t): t is ToolSpec => !!t)
 
@@ -27,7 +26,7 @@ function GroupPage({ group, onBack, onOpen }: { group: ToolGroup; onBack: () => 
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const specs = specsOf(group)
-  const shown = q ? specs.filter((t) => matches(t, q)) : specs
+  const shown = q ? searchTools(specs, q) : specs
   const icon = GROUP_ICON[group.id] ?? 'calculate'
   return (
     // tintStyle puts the group colour in scope for the header dot and the tile icons below.
@@ -94,7 +93,8 @@ export function ToolsScreen() {
   useBackHandler(!!group, () => setNav({ category: null }))
   useBackHandler(nav.scientific, () => setNav({ scientific: false }))
 
-  const found = q ? GROUPS.flatMap((g) => specsOf(g).filter((t) => matches(t, q))) : []
+  // Best match first across all groups (searchTools ranks; a group-by-group list would bury the best answer).
+  const found = q ? searchTools(GROUPS.flatMap((g) => specsOf(g)), q) : []
 
   return (
     <div className="tools">
