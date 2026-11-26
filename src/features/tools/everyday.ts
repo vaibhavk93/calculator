@@ -439,10 +439,14 @@ const dateSpec: ToolSpec = {
       const start = get('start')
       const n = parseNum(v.n)
       if (!start) return { error: 'Enter a date' }
-      if (!n || !n.isInteger() || n.abs().gt(100000)) return { error: 'Enter a whole number' }
-      const k = n.toNumber()
+      if (!n || !n.isInteger()) return { error: 'Enter a whole number' }
+      // The answer must be a date this screen would accept as an input (years 1000 to 9999): 100000 years on used to show
+      // "Sat 31 Jan 102026", and 100000 years back "-97974". A count past 4 million of anything is far outside either way.
+      const k = n.abs().gt(4_000_000) ? NaN : n.toNumber()
       const unit = str(v, 'unit')
       const end = unit === 'days' ? addDays(start, k) : unit === 'weeks' ? addDays(start, k * 7) : unit === 'months' ? addMonths(start, k) : addYears(start, k)
+      const year = end.getUTCFullYear()
+      if (!Number.isFinite(k) || Number.isNaN(end.getTime()) || year < 1000 || year > 9999) return { error: 'The new date must fall between the years 1000 and 9999', field: 'n' }
       return {
         rows: [{ label: 'New date', value: formatDate(end), fmt: 'text', main: true }, { label: 'Days from the start', value: new D(daysBetween(start, end)), fmt: 'int' }],
         formula: [`${formatDate(start)} ${k < 0 ? '−' : '+'} ${Math.abs(k)} ${unit}`, 'Months and years keep the day number, or the last day of the month if it does not exist (31 Jan + 1 month = 28 Feb)'],
@@ -477,6 +481,8 @@ const dateSpec: ToolSpec = {
         { label: 'Years, months, days', value: `${plural(p.years, 'year', 'years')}, ${plural(p.months, 'month', 'months')}, ${plural(p.days, 'day', 'days')}`, fmt: 'text' },
       ],
       span: { start: formatDate(a), end: formatDate(b), between: `${days} ${days === 1 ? 'day' : 'days'}` },
+      // The span shows the dates in order, so without this the swap was silent (said only inside "How this is worked out").
+      ...(from > to ? { note: 'The end date is before the start date, so the two are counted the other way round.' } : {}),
       formula: [`${formatDate(a)} to ${formatDate(b)}`, 'The start day is not counted, the end day is'],
     }
   },

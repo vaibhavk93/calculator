@@ -62,7 +62,8 @@ describe('break-even tool', () => {
     expect(run({ variable: '-1' })).toEqual({ error: "Variable cost can't be negative", field: 'variable' })
     expect(run({ planned: '0' })).toEqual({ error: 'Planned units must be more than zero. Leave it blank to skip', field: 'planned' })
     expect(run({ planned: '-5' })).toEqual({ error: 'Planned units must be more than zero. Leave it blank to skip', field: 'planned' })
-    expect(run({ planned: '12abc' })).toEqual({ error: "Units you plan to sell isn't a number" })
+    // Junk is named and marked by the guard (lib/toolGuard.ts junkError), in the label the screen shows.
+    expect(run({ planned: '12abc' })).toEqual({ error: "Units you plan to sell isn't a number", field: 'planned' })
     expect(run({ fixed: '' })).toMatchObject({ error: 'Enter fixed costs', field: 'fixed' })
   })
   it('a tiny profit per unit gives a huge but plain number, not NaN', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultValues, isError, type Field } from '../../lib/tool'
+import { defaultValues, errorText, isError, labelOf, type Field } from '../../lib/tool'
 import { ALL_TOOLS } from './registry'
 
 /** Every optional number field, by tool id, that reads with `?? 0` -- junk here must error, not vanish into 0. */
@@ -60,14 +60,34 @@ describe('every calculator spec', () => {
         expect(JSON.stringify(out)).not.toMatch(/NaN|Infinity/)
       })
 
-      // App-level (L6): every number box and every number cell of a list, not just the ones listed above.
-      it('refuses junk ("12abc") and "0x10" in every number box and list cell, in words', () => {
+      // "Enter yearly ctc (total package)", "Enter months after 31 mar 2027": 19 boxes lost their capitals (2026-11-25).
+      it('names a blank box with its acronyms, months and units as the label writes them', () => {
         const base = defaultValues(spec)
-        const quiet: string[] = []
+        const lost: string[] = []
+        for (const f of spec.fields) {
+          if ((f.kind !== 'number' && f.kind !== 'text' && f.kind !== 'date') || (f.visibleIf && !f.visibleIf(base))) continue
+          const v = { ...base, [f.id]: '' }
+          const out = spec.compute(v)
+          if (!isError(out) || !out.missing) continue
+          const words = errorText(spec, v, out)
+          for (const w of labelOf(f, v).slice(1).match(/\b\w*[A-Z]\w*\b/g) ?? []) if (!words.includes(w)) lost.push(`${f.id}: "${words}" lost "${w}"`)
+        }
+        expect(lost).toEqual([])
+      })
+
+      // App-level (L6): every number box and every number cell of a list, not just the ones listed above. Each one is named
+      // in the same words ("Loan amount isn't a number") and marked, never "Enter loan amount" as if it were blank.
+      it('refuses junk ("12abc") and "0x10" in every number box and list cell, naming the box', () => {
+        const base = defaultValues(spec)
+        const wrong: string[] = []
+        const check = (key: string, out: ReturnType<typeof spec.compute>, words: string, field: string) => {
+          if (!isError(out)) wrong.push(`${key}: no error`)
+          else if (out.error !== words || out.field !== field) wrong.push(`${key}: "${out.error}" on ${out.field}`)
+        }
         for (const f of spec.fields) {
           if (f.visibleIf && !f.visibleIf(base)) continue
           if (f.kind === 'number') {
-            for (const bad of ['12abc', '0x10', '0b11']) if (!isError(spec.compute({ ...base, [f.id]: bad }))) quiet.push(`${f.id}=${bad}`)
+            for (const bad of ['12abc', '0x10', '0b11', '0o7']) check(`${f.id}=${bad}`, spec.compute({ ...base, [f.id]: bad }), `${labelOf(f, base)} isn't a number`, f.id)
           }
           if (f.kind === 'rows') {
             f.columns.forEach((col, c) => {
@@ -75,12 +95,12 @@ describe('every calculator spec', () => {
               for (const bad of ['12abc', '0x10']) {
                 const rows = f.defaultRows.map((r) => [...r])
                 rows[0]![c] = bad
-                if (!isError(spec.compute({ ...base, [f.id]: rows }))) quiet.push(`${f.id}[${col.id}]=${bad}`)
+                check(`${f.id}[${col.id}]=${bad}`, spec.compute({ ...base, [f.id]: rows }), `${col.label} in row 1 isn't a number`, f.id)
               }
             })
           }
         }
-        expect(quiet).toEqual([])
+        expect(wrong).toEqual([])
       })
 
       it('never shows money in scientific notation (₹6.67E+30) when a non-rupee box is huge', () => {

@@ -7,22 +7,54 @@
 //   await app.stop()
 import { chromium } from 'playwright-core'
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const ROOT = new URL('..', import.meta.url).pathname
 
-/** Builds the app into a temp folder and serves it. `port` is random unless given. */
-export async function startApp({ port = 4200 + Math.floor(Math.random() * 500), build = true } = {}) {
+/** A port nothing is listening on right now, chosen by the system. */
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const s = createServer()
+    s.on('error', reject)
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address()
+      s.close(() => resolve(port))
+    })
+  })
+
+/**
+ * Builds the app into a temp folder and serves it on a free port (or `port`, if given).
+ *
+ * The port used to be a random pick from 4200-4699. When that port was already taken (another session's suite, or a
+ * preview server a crashed run left behind), our server exited at once (--strictPort) and the wait loop below got its
+ * answer from the OTHER server: the whole suite then tested someone else's build and said nothing. Now the system picks
+ * the port, the wait loop asks for a file only this build folder has, and if that never comes back this throws.
+ */
+export async function startApp({ port, build = true } = {}) {
+  port ??= await freePort()
   const out = mkdtempSync(join(tmpdir(), 'calc-e2e-'))
   if (build) execFileSync('npx', ['vite', 'build', '--outDir', out, '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
+  const token = `${process.pid}-${Date.now()}-${Math.random()}`
+  writeFileSync(join(out, 'e2e-marker.txt'), token)
   // Run vite directly (not through npx) so server.kill() really stops it and no preview server is left behind.
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', out, '--port', String(port), '--host', '127.0.0.1', '--strictPort'], { cwd: ROOT, stdio: 'ignore' })
+  let exited = null
+  server.on('exit', (code) => { exited = code ?? 'signal' })
+  // A suite that throws before app.stop() must not leave its preview server running.
+  process.on('exit', () => { if (exited === null) server.kill() })
   const url = `http://127.0.0.1:${port}/`
-  for (let i = 0; i < 60; i++) {
-    try { if ((await fetch(url)).ok) break } catch { /* not up yet */ }
-    await new Promise((r) => setTimeout(r, 250))
+  let ours = false
+  for (let i = 0; i < 60 && !ours && exited === null; i++) {
+    // The preview answers any path with index.html, so only the exact token proves this is our server.
+    try { ours = (await (await fetch(`${url}e2e-marker.txt`)).text()) === token } catch { /* not up yet */ }
+    if (!ours) await new Promise((r) => setTimeout(r, 250))
+  }
+  if (!ours) {
+    server.kill()
+    throw new Error(`startApp: our preview server on port ${port} ${exited !== null ? `exited (${exited})` : 'never answered'}; nothing was tested`)
   }
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
   return { url, browser, async stop() { await browser.close(); server.kill() } }

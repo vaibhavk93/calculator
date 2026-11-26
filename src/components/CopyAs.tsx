@@ -17,20 +17,23 @@ interface Pending {
  * Asking shows both versions, so the choice is a tap on the text you want. When the two are the
  * same (no commas to argue about) it just copies.
  * Returns `copy` and the `sheet` to render once somewhere in the screen.
+ * `say` is where "Copied" is shown. The default, the store's notice, is drawn only by the calculator's display, so a
+ * screen elsewhere (a tool's Copy) must pass its own: before 2026-11-25 a tool's Copy said nothing, even on failure.
  */
-export function useCopyAs(): { copy: (withCommas: string, without?: string) => Promise<void>; sheet: ReactNode } {
+export function useCopyAs(say?: (text: string, tone: 'info' | 'error') => void): { copy: (withCommas: string, without?: string) => Promise<void>; sheet: ReactNode } {
   const format = useApp((s) => s.settings.copyFormat)
   const showNotice = useApp((s) => s.showNotice)
   const updateSettings = useApp((s) => s.updateSettings)
   const [remember, setRemember] = useState(false)
   const [pending, setPending] = useState<Pending | null>(null)
+  const tell = say ?? showNotice
 
   const write = useCallback(
     async (text: string) => {
       const ok = await copyText(text)
-      showNotice(ok ? 'Copied' : "Couldn't copy. Long-press the number instead.", ok ? 'info' : 'error')
+      tell(ok ? 'Copied' : "Couldn't copy. Long-press the number instead.", ok ? 'info' : 'error')
     },
-    [showNotice],
+    [tell],
   )
 
   const copy = useCallback(
