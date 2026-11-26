@@ -51,6 +51,23 @@ export function significantBefore(text: string, caret: number): number {
   return [...text.slice(0, caret)].filter((c) => SIGNIFICANT.test(c)).length
 }
 
+/**
+ * Backspace right after a grouping comma ("12,|345") deletes only the comma, and grouping puts it straight back, so the
+ * key did nothing (tools1 T1-TYPE-backspace-comma). When an edit removed exactly one comma, the press was meant for the
+ * digit beside it: before the comma for Backspace, after it for Delete (`inputType` "deleteContentForward").
+ * `shown` is the box before the edit, `typed` after it, `caret` the caret after it. Returns the corrected text and caret,
+ * or null when the edit was anything else.
+ */
+export function deleteAcrossComma(shown: string, typed: string, caret: number, inputType = ''): { text: string; caret: number } | null {
+  if (typed.length !== shown.length - 1 || shown[caret] !== ',' || typed !== shown.slice(0, caret) + shown.slice(caret + 1)) return null
+  if (inputType === 'deleteContentForward') {
+    if (!/\d/.test(shown[caret + 1] ?? '')) return null
+    return { text: shown.slice(0, caret + 1) + shown.slice(caret + 2), caret }
+  }
+  if (!/\d/.test(shown[caret - 1] ?? '')) return null
+  return { text: shown.slice(0, caret - 1) + shown.slice(caret), caret: caret - 1 }
+}
+
 /** Where the caret goes in `display` so it sits after the same `significant` characters as before. */
 export function caretFor(display: string, significant: number): number {
   if (significant <= 0) return 0
