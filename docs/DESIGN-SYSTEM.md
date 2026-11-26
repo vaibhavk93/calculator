@@ -296,6 +296,10 @@ competing. Plex was drawn for technical contexts, which is what this is.
 A fixed rem scale, ratio ~1.2. Not `clamp()` — fluid type doesn't serve product
 UI at consistent phone DPI.
 
+**One exception, the tab labels** (2026-11-26): `min(0.6875rem, (20cqw - 2px) / 4.5)`. They follow the system font
+size until their tab is full, then stop growing, because a tab is a fifth of the bar and cannot get wider. At 200% the
+plain rem size cut "Calculate" to "Calcu…" on every phone width. The tab's name is also its accessible name.
+
 | Step | Size / weight | Use |
 |---|---|---|
 | `display` | 44–52 / 300, mono | The live result |

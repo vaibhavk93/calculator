@@ -71,8 +71,8 @@ const S = (page) => page.locator('.sheet')
 const addBtn = (page) => page.getByRole('button', { name: 'Add expense', exact: true }).first()
 const openAdd = async (page) => { await addBtn(page).click(); await page.locator('.sheet').waitFor() }
 /**
- * Blurs whatever has focus and waits two frames. The Add expense form shows "Enter an amount above zero" the moment the empty
- * Amount box loses focus, and that line pushes everything below it down. A click lands on mouse-down, so if it is the click that
+ * Blurs whatever has focus and waits two frames. The Add expense form USED TO show "Enter an amount above zero" the moment the
+ * empty Amount box lost focus (fixed 2026-11-26: only a changed box is checked on leaving), and that line pushed everything below it down. A click lands on mouse-down, so if it is the click that
  * blurs the box, the button moves before mouse-up and the click is lost. That is why the CG07-10 and PM13-26 cases timed out:
  * the cases never reached the control. Call this before the first click on anything below Amount. (A real thumb can hit the same
  * shift: see docs/TESTING.md, "Add expense: first tap below an empty Amount".)
@@ -325,10 +325,14 @@ T('AM23', 'CORNER', 'two dots "1.2.3" never saves NaN or a wrong large number', 
   const a = (await budgetOnDisk(page)).expenses[0]?.amount
   ok(a === undefined || /^\d+(\.\d{1,2})?$/.test(a), 'saved ' + a)
 })
-T('AM24', 'UX', 'amount error shows when the box is left empty, and clears when fixed', async (c) => {
+// Since 2026-11-26 a field counts as touched only when it is left CHANGED: the amount box has the focus on open, and an
+// error for leaving it untouched moved the form under the first tap (QX-A03). A sheet checks on press (FORMS-AND-SHEETS 3).
+T('AM24', 'UX', 'amount: leaving it untouched says nothing; leaving it with a bad value shows the error, which clears when fixed', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page)
   await S(page).locator('#exp-amount').focus(); await S(page).locator('#exp-date').focus()
+  eq(await errs(page), [])
+  await S(page).locator('#exp-amount').fill('0'); await S(page).locator('#exp-date').focus()
   has((await errs(page)).join('|'), 'Enter an amount above zero')
   await S(page).locator('#exp-amount').fill('45')
   eq(await errs(page), [])

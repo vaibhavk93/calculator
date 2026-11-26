@@ -102,6 +102,21 @@ export function Display({ view, fresh, onCopy }: DisplayProps) {
     if (!el || input.fresh || !showLine || document.activeElement !== el) return
     setSelection(toRaw(el.selectionStart), toRaw(el.selectionEnd))
   }
+  // React's onSelect misses a cursor moved with nothing else happening: Chrome (and so the Android WebView) now fires
+  // "selectionchange" AT the text box, and React 18 drops that event because its target is inside the React root while
+  // React listens on the document. Dragging Android's cursor handle, or a long-press selection, is exactly that: no key
+  // goes up, no mouse goes up. The cursor moved on screen, the store kept the old one, and the next key went at the end
+  // (e2e T-303, 2026-11-26). So listen on the box itself. Echoes of our own setSelectionRange are harmless: setSelection
+  // ignores a selection it already has.
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
+  useEffect(() => {
+    const el = exprRef.current
+    if (!el) return
+    const on = () => onSelectRef.current()
+    el.addEventListener('selectionchange', on)
+    return () => el.removeEventListener('selectionchange', on)
+  }, [])
   // After "=": tapping the expression above the answer brings it back to edit.
   const onClick = () => {
     const el = exprRef.current

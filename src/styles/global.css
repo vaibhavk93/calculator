@@ -126,6 +126,8 @@ button:disabled {
   border-top: 1px solid var(--line);
   background: var(--bg);
   z-index: var(--z-tabbar);
+  /* The tabs size their labels to the bar (cqw below). */
+  container-type: inline-size;
 }
 
 .tab {
@@ -138,7 +140,10 @@ button:disabled {
   justify-content: center;
   gap: 5px;
   color: var(--ink-2);
-  font-size: 0.6875rem;
+  /* The label follows the system font size until its tab is full: "Calculate" in semibold is 4.4em wide, and a tab is a
+     fifth of the bar. At 200% on a 320-412px phone the full size cut it to "Calcu..." and "Budg..." (e2e SH-R08,
+     2026-11-26); now it stops growing at what fits (14-18px there, up from 11). DESIGN-SYSTEM section 4. */
+  font-size: min(0.6875rem, calc((20cqw - 2px) / 4.5));
 }
 
 /* The tab you are on: accent (you can act on the others), plus weight and a top line so colour is never the only signal. */
@@ -1139,6 +1144,8 @@ button:disabled {
 
   .tab {
     min-height: 44px;
+    /* In the side rail each tab is the rail's full width. */
+    font-size: min(0.6875rem, calc((100cqw - 4px) / 4.5));
   }
 
   .calc {

@@ -78,7 +78,7 @@ const TRAIL_SHOWN = 3
 type View = { v: 'form' } | { v: 'category' } | { v: 'inst' } | { v: 'newInst'; add: AddChoice }
 
 /**
- * Add or edit one entry. Checked when the field is left (after it was touched) and when Add or Save is pressed;
+ * Add or edit one entry. Checked when a field is left changed, and when Add or Save is pressed;
  * the button is never disabled. The store checks again before it saves. A list of choices or the card form takes the
  * place of this form inside the same sheet (docs/FORMS-AND-SHEETS.md: never stack a sheet on a sheet), then returns here.
  */
@@ -147,7 +147,11 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   const month = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : monthKey(new Date())
   const errors = validateExpense({ amount, date, categoryId, mode, instrumentId, settlement, income }, budget, new Date(), expense?.categoryId ?? null)
   const shown = (f: Field) => (submitted || touched[f] ? errors[f] : undefined)
-  const touch = (f: Field) => () => setTouched((t) => ({ ...t, [f]: true }))
+  // A field counts as touched when it is left CHANGED. Leaving it as it opened says nothing: the amount box has the focus
+  // when the sheet opens, so the first tap on anything else (a category, More, Cash) used to show "Enter an amount above
+  // zero" at once, and the line it added pushed the form down under the finger, so that tap missed (More did not open;
+  // e2e QX-A03 / SH-N19, 2026-11-26). docs/FORMS-AND-SHEETS.md section 3: a sheet checks on press.
+  const touch = (f: Field, changed: boolean) => () => { if (changed) setTouched((t) => ({ ...t, [f]: true })) }
   const aria = (f: Field, hint = false) => ({
     'aria-invalid': shown(f) ? (true as const) : undefined,
     'aria-describedby': shown(f) || hint ? `${FIELD_ID[f]}-msg` : undefined,
@@ -333,10 +337,10 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
         {storeError && <p className="ffield__error" role="alert">{storeError}</p>}
         <div className="save__card" style={tintStyle(7)}>
           <FormField label="Amount in rupees" htmlFor="exp-amount" required error={shown('amount')}>
-            <MoneyInput id="exp-amount" inputRef={amountRef} value={amount} onChange={setAmount} onBlur={touch('amount')} invalid={!!shown('amount')} describedBy={shown('amount') ? 'exp-amount-msg' : undefined} />
+            <MoneyInput id="exp-amount" inputRef={amountRef} value={amount} onChange={setAmount} onBlur={touch('amount', amount !== start.amount)} invalid={!!shown('amount')} describedBy={shown('amount') ? 'exp-amount-msg' : undefined} />
           </FormField>
           <FormField label="Date" htmlFor="exp-date" required error={shown('date')}>
-            <input id="exp-date" className="field field--mono field--date" type="date" aria-required="true" value={date} onChange={(e) => setDate(e.target.value)} onBlur={touch('date')} {...aria('date')} />
+            <input id="exp-date" className="field field--mono field--date" type="date" aria-required="true" value={date} onChange={(e) => setDate(e.target.value)} onBlur={touch('date', date !== start.date)} {...aria('date')} />
           </FormField>
         </div>
 

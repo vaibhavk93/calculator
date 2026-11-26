@@ -3,7 +3,7 @@
 // Prints one line per case: PASS|FAIL <id> <type> <title> :: <actual if fail>. Exits non-zero on any FAIL.
 // A FAIL is a bug or a mismatch with the project docs. Lines starting NOTE are observations (ideas), not failures.
 // Uses only e2e/lib.mjs helpers plus Playwright core. Seeds its own data. Never touches a phone.
-import { startApp, openApp, tab, keys, overflowing, stored } from './lib.mjs'
+import { startApp, openApp, tab, keys, overflowing, stored, openSettings as openSettingsReady } from './lib.mjs'
 import { chromium } from 'playwright-core'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -73,7 +73,7 @@ const hide = (page) => page.evaluate(() => { Object.defineProperty(document, 'vi
 const body = (page) => page.evaluate(() => document.body.innerText)
 const bad = /\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]|\bnull\b/
 const display = (page) => page.locator('.display__result').innerText()
-const openSettings = async (page) => { await page.click('[aria-label=Settings]'); await settle(page, 150) }
+const openSettings = async (page) => { await openSettingsReady(page); await settle(page, 150) }
 const openHistory = async (page) => { await page.click('[aria-label=History]'); await settle(page, 150) }
 const pickFrom = async (page, labelStart, optionText) => {
   await page.click(`button.pick[aria-label^="${labelStart}"]`); await settle(page, 150)
@@ -83,7 +83,8 @@ const bgOf = (page) => page.evaluate(() => getComputedStyle(document.body).backg
 const dataTheme = (page) => page.evaluate(() => document.documentElement.dataset.theme)
 const cssVar = (page, v) => page.evaluate((n) => document.documentElement.style.getPropertyValue(n).trim(), v)
 // Backup, restore and export live on the Settings sub-screen "Backup and export" (B17). Open it if it is not open yet.
-const inBackup = async (page) => { if ((await page.locator('.screen[aria-label="Backup and export"]').count()) === 0) { await page.click('text=Backup and export'); await settle(page, 150) } }
+// The row, by its role: 'text=Backup and export' also matches a sentence that mentions it (K20 tapped a <p>).
+const inBackup = async (page) => { if ((await page.locator('.screen[aria-label="Backup and export"]').count()) === 0) { await page.locator('.screen[aria-label="Settings"] button', { hasText: 'Backup and export' }).first().click(); await page.locator('.screen[aria-label="Backup and export"]').waitFor(); await settle(page, 150) } }
 // Leaving Settings from inside "Backup and export": close the sub-screen first, then Settings.
 const leaveSettings = async (page) => { if (await page.locator('.screen[aria-label="Backup and export"]').count()) { await page.locator('[aria-label=Back]').last().click(); await settle(page, 150) } await page.click('[aria-label=Back]') }
 const download = async (page, clickSel) => {
@@ -156,7 +157,20 @@ const scanFn = () => {
   if (lv.filter((x) => x === 1).length > 1) out.headIssues.push('more than one h1')
   for (let i = 1; i < lv.length; i++) if (lv[i] - lv[i - 1] > 1) out.headIssues.push(`skips h${lv[i - 1]} to h${lv[i]}`)
   // contrast
-  const parse = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
+  // Every colour Chrome reports: rgb()/rgba(); color(srgb r g b / a), which is what color-mix() computes to (the Spending
+  // summary's heat cells: read as "no colour", their dark text was measured against the dark page, 1.00:1); and anything
+  // else (oklab(), lab()...) through a 1x1 canvas, which reads every colour the browser can draw.
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+  const parse = (s) => {
+    if (!s || s === 'transparent') return null
+    let m = s.match(/rgba?\(([^)]+)\)/)
+    if (m) { const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
+    m = s.match(/^color\(srgb ([^)]+)\)$/)
+    if (m) { const [rgb, al] = m[1].split('/'); const p = rgb.trim().split(/\s+/).map((v) => (v === 'none' ? 0 : Number(v)) * 255); const a = al === undefined ? 1 : al.trim().endsWith('%') ? parseFloat(al) / 100 : Number(al); return { r: p[0], g: p[1], b: p[2], a } }
+    cx.clearRect(0, 0, 1, 1); cx.fillStyle = 'rgba(1, 2, 3, 0.5)'; cx.fillStyle = s
+    if (cx.fillStyle === 'rgba(1, 2, 3, 0.5)') return null
+    cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 }
+  }
   const bg = (el) => {
     const layers = []; let e = el
     while (e) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break } e = e.parentElement }
@@ -182,26 +196,59 @@ const scanFn = () => {
     const need = large ? 3 : 4.5; const rt = ratio(eff, base)
     if (rt < need) { const k = desc(el) + rt.toFixed(2); if (!seen.has(k)) { seen.add(k); out.contrast.push(`${desc(el)} ${rt.toFixed(2)}<${need}`) } }
   }
-  // non-text: the visible edge of a control must be 3:1 against what is behind it
+  // non-text: the visible edge of a control must be 3:1 against what is behind it. The edge is whatever the control draws: any
+  // border side (a field's edge is its UNDERLINE, the bottom border, DESIGN-SYSTEM section 9; only the top used to be read, so
+  // every field "had no edge"), its fill, or the track and thumb a switch draws with ::before / ::after. A control that draws
+  // nothing at all is measured by the box a wrapper draws around it alone (the Tools search: a filled box round field + icon).
+  const over = (c, g) => ({ r: c.r * c.a + g.r * (1 - c.a), g: c.g * c.a + g.g * (1 - c.a), b: c.b * c.a + g.b * (1 - c.a) })
+  const drawn = (cs, ground) => {
+    let best = 0
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+      const w = parseFloat(cs[`border${side}Width`]); const st = cs[`border${side}Style`]; const c = parse(cs[`border${side}Color`])
+      if (w > 0 && st !== 'none' && st !== 'hidden' && c && c.a > 0) best = Math.max(best, ratio(over(c, ground), ground))
+    }
+    const f = parse(cs.backgroundColor); if (f && f.a > 0) best = Math.max(best, ratio(over(f, ground), ground))
+    return best
+  }
   for (const el of document.querySelectorAll('input.field, textarea.field, select.field, .field, .btn:not(.btn--primary), .pick, .toggle, .chip')) {
     if (!vis(el) || el.closest('.sr-only') || el.disabled) continue
-    const cs = getComputedStyle(el); const behind = bg(el.parentElement)
-    const bw = parseFloat(cs.borderTopWidth); const bc = parse(cs.borderTopColor)
-    let best = 0
-    if (bw > 0 && cs.borderTopStyle !== 'none' && bc) best = Math.max(best, ratio(bc, behind))
-    const own = parse(cs.backgroundColor); if (own && own.a > 0) best = Math.max(best, ratio(bg(el), behind))
-    if (best < 3) out.boundary.push(`${desc(el)} ${best.toFixed(2)}<3`)
+    let best = drawn(getComputedStyle(el), bg(el.parentElement)); let what = ''
+    for (const p of ['::before', '::after']) {
+      const ps = getComputedStyle(el, p)
+      if (ps.content !== 'none' && ps.display !== 'none' && parseFloat(ps.width) > 0 && parseFloat(ps.height) > 0) best = Math.max(best, drawn(ps, bg(el)))
+    }
+    if (best === 0) {
+      for (let a = el.parentElement, i = 0; a && i < 2; a = a.parentElement, i++) {
+        if ([...a.querySelectorAll(sel)].filter(vis).length > 1) break
+        const d = drawn(getComputedStyle(a), bg(a.parentElement)); if (d > 0) { best = d; what = ' (its box)'; break }
+      }
+    }
+    if (best < 3) out.boundary.push(`${desc(el)}${what} ${best.toFixed(2)}<3`)
   }
-  // sideways overflow
+  // sideways overflow. Not an overflow: content of a deliberate one-line side-scroller that is itself on screen (the Recents
+  // tile row, a long number in the display). Its nearest scroll container must lay out one line on purpose (a nowrap flex
+  // row, or white-space nowrap); a page body that scrolls sideways is still reported, and so is a scroller that is off screen.
   const W = document.documentElement.clientWidth
+  const sideScrolled = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a)
+      if (cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') continue
+      const oneLine = (/flex/.test(cs.display) && cs.flexDirection.startsWith('row') && cs.flexWrap === 'nowrap') || /^(nowrap|pre)$/.test(cs.whiteSpace)
+      const r = a.getBoundingClientRect()
+      return oneLine && r.left >= -1 && r.right <= W + 1
+    }
+    return false
+  }
   for (const el of document.querySelectorAll('.app *')) {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height || el.closest('.sr-only') || el.closest('[inert]')) continue
-    if (r.right > W + 1 || r.left < -1) out.overflow.push(`${desc(el)} ${Math.round(r.left)}..${Math.round(r.right)}`)
+    if ((r.right > W + 1 || r.left < -1) && !sideScrolled(el)) out.overflow.push(`${desc(el)} ${Math.round(r.left)}..${Math.round(r.right)}`)
   }
   out.overflow = [...new Set(out.overflow)].slice(0, 6)
   out.hscroll = document.documentElement.scrollWidth > W + 1 || document.body.scrollWidth > W + 1
   // tab order: tabbable elements, in DOM order, must not jump back up the screen
-  const tabbables = interactive.filter((e) => !e.disabled && e.tabIndex >= 0 && !e.closest('.sr-only'))
+  // The tab bar is its own region, fixed at the bottom and last in the page: a page that scrolls has controls below the
+  // fold (y past the bar) before it in DOM order, which is the right order, not a jump back up.
+  const tabbables = interactive.filter((e) => !e.disabled && e.tabIndex >= 0 && !e.closest('.sr-only') && !e.closest('.tabbar'))
   let prevTop = -1
   for (const e of tabbables) {
     const r = e.getBoundingClientRect()
@@ -296,7 +343,8 @@ T('A11', 'NEG', 'stored value is a JSON primitive (null, [], 42, "x"): app opens
   }
 })
 T('A12', 'CORNER', 'huge stored JSON (~4.5 MB) opens in under 8 s', async (app) => {
-  const d = seed(); d.budget.expenses = manyExpenses(14000); d.history = Array.from({ length: 5000 }, (_, i) => ({ id: 'h' + i, expression: '1+1', result: '2', at: i }))
+  // 30,000 entries: entries got shorter since this was written, and 14,000 made only 2.2 MB.
+  const d = seed(); d.budget.expenses = manyExpenses(30000); d.history = Array.from({ length: 5000 }, (_, i) => ({ id: 'h' + i, expression: '1+1', result: '2', at: i }))
   const raw = JSON.stringify(d); ok(raw.length > 3.5e6, 'seed too small ' + raw.length)
   const t0 = Date.now(); const { page, up } = await open(app, { raw })
   ok(up, 'did not render'); const ms = Date.now() - t0
@@ -374,7 +422,12 @@ T('A22', 'RUNTIME', 'device language Arabic and Hindi do not change the app lang
 })
 
 // ================================================================== N. TABS, SCREENS, OVERLAYS
-const START = { Calculate: /^0/, Tools: /Scientific calculator\s+Groups/, Notes: /Notes[\s\S]*Home loan EMI/, Due: /Home loan EMI/, Budget: /Left this month/ }
+// Budget home's headline is "Spent this month" (or "Over budget by", or "No spending yet" when empty); "Left this month"
+// went with the home redesign. A screen opened from a tab root (a calculator, a card, the summary) is a .screen stacked
+// OVER the root, which stays in the page (innerText still has it), so "back at the root" means no .screen in the body.
+const BUDGET_HOME = /Spent this month|Over budget by|No spending yet/
+const stacked = (page) => page.locator('.app__body .screen').count()
+const START = { Calculate: /^0/, Tools: /Scientific calculator\s+Groups/, Notes: /Notes[\s\S]*Home loan EMI/, Due: /Home loan EMI/, Budget: BUDGET_HOME }
 for (const [name, re] of Object.entries(START)) {
   T('N0' + (Object.keys(START).indexOf(name) + 1), 'POS', `${name} tab opens and shows its start state, marked current`, async (app) => {
     const { page, errors } = await open(app, { data: seed() })
@@ -387,9 +440,9 @@ for (const [name, re] of Object.entries(START)) {
 }
 T('N06', 'POS', 'tab tap inside a calculator goes back to the Tools start', async (app) => {
   const { page } = await open(app, { data: seed({ settings: { startupTool: 'emi' } }) })
-  ok(!/Scientific calculator\s+Groups/.test(await body(page)), 'tool not open first')
+  ok(await page.locator('.app__body .tool').count() === 1, 'tool not open first')
   await tab(page, 'Tools'); await settle(page)
-  ok(/Scientific calculator\s+Groups/.test(await body(page)), 'did not return to the Tools start')
+  ok(await stacked(page) === 0 && /Scientific calculator\s+Groups/.test(await body(page)), 'did not return to the Tools start')
 })
 T('N07', 'POS', 'tab tap inside the Scientific calculator goes back to Tools start', async (app) => {
   const { page } = await open(app, { data: seed() })
@@ -400,20 +453,21 @@ T('N07', 'POS', 'tab tap inside the Scientific calculator goes back to Tools sta
 T('N08', 'POS', 'tab tap inside a Notes card goes back to the Notes list', async (app) => {
   const { page } = await open(app, { data: seed() })
   await tab(page, 'Notes'); await page.click('text=Home loan EMI'); await settle(page)
-  ok(!/Search notes/.test(await body(page)), 'card did not open')
+  ok(await stacked(page) === 1, 'card did not open')
   await tab(page, 'Notes'); await settle(page)
-  ok(/Search notes/.test(await body(page)), 'did not return to the list')
+  // "Search notes" is the search box's placeholder and name, never page text: look for the box.
+  ok(await stacked(page) === 0 && await page.locator('input[aria-label="Search notes"]').count() === 1, 'did not return to the list')
 })
 T('N09', 'POS', 'tab tap inside Budget summary goes back to Budget home', async (app) => {
   const { page } = await open(app, { data: seed() })
-  await SCREENS.summary(page); ok(!/Left this month/.test(await body(page)), 'summary not open')
+  await SCREENS.summary(page); ok(await page.locator('.screen[aria-label="Spending summary"]').count() === 1, 'summary not open')
   await tab(page, 'Budget'); await settle(page)
-  ok(/Left this month/.test(await body(page)), 'not back on the home')
+  ok(await stacked(page) === 0 && BUDGET_HOME.test(await body(page)), 'not back on the home')
 })
 T('N10', 'POS', 'tab tap inside Budget manage page returns home', async (app) => {
   const { page } = await open(app, { data: seed() })
-  await SCREENS.manage(page); await tab(page, 'Budget'); await settle(page)
-  ok(/Left this month/.test(await body(page)), 'not home')
+  await SCREENS.manage(page); ok(await stacked(page) === 1, 'manage page not open'); await tab(page, 'Budget'); await settle(page)
+  ok(await stacked(page) === 0 && BUDGET_HOME.test(await body(page)), 'not home')
 })
 T('N11', 'POS', 'typed calculator input survives switching to other tabs and back', async (app) => {
   const { page } = await open(app, { empty: true })
@@ -458,20 +512,25 @@ T('N17', 'POS', 'nested: scrim tap on the picker closes the picker, not Settings
 T('N18', 'POS', 'nested: History > row menu (More): Escape closes only the row menu', async (app) => {
   const { page } = await open(app, { data: seed() }); await openHistory(page)
   await page.locator('[aria-label^="More for"]').first().click(); await settle(page, 200)
-  ok(await page.locator('.sheet').count() === 2, 'expected 2 sheets, got ' + await page.locator('.sheet').count())
+  // The row's menu swaps in for the list inside the one sheet (FORMS-AND-SHEETS: never a sheet on a sheet). Escape leaves
+  // the menu and History comes back; it does not close History.
+  ok(await page.locator('.sheet').count() === 1 && (await page.locator('.sheet h2').allInnerTexts()).includes('Calculation'), 'the row menu did not open: ' + (await page.locator('.sheet h2').allInnerTexts()).join())
   await page.keyboard.press('Escape'); await settle(page, 200)
-  const n = await page.locator('.sheet').count()
-  ok(n === 1, `Escape closed ${2 - n} sheets, only the top one should close. (Both Sheets listen on document and stopPropagation does not stop a sibling listener)`)
+  const heads = await page.locator('.sheet h2').allInnerTexts()
+  ok(await page.locator('.sheet').count() === 1 && heads.includes('History'), `after Escape: ${await page.locator('.sheet').count()} sheets, headings ${heads.join()}`)
 })
 T('N19', 'POS', 'nested: Budget Add expense > category picker: Escape keeps the form open', async (app) => {
   const { page } = await open(app, { data: seed() }); await SCREENS.addExpense(page)
+  // The picker swaps in for the form inside the one sheet (FORMS-AND-SHEETS: never a sheet on a sheet). Escape leaves the
+  // picker; the form must come back with what was typed. Before 2026-11-26 the tap on the picker missed: leaving the
+  // focused, untouched amount box showed an error that moved the form under the finger.
+  await page.locator('#exp-amount').fill('42')
   const pick = page.locator('.sheet button.pick, .sheet [aria-haspopup=dialog]').first()
   ok(await pick.count() > 0, 'no picker on the form'); await pick.click(); await settle(page, 250)
-  const before = await page.locator('.sheet').count()
-  ok(before >= 2, 'picker did not open as a second sheet (' + before + ')')
+  ok(await page.locator('.sheet h2', { hasText: /^Category$/ }).count() === 1, 'the picker did not open')
   await page.keyboard.press('Escape'); await settle(page, 200)
-  const n = await page.locator('.sheet').count()
-  ok(n === before - 1, `Escape closed ${before - n} sheets; the form with typed data must stay`)
+  ok(await page.locator('.sheet').count() === 1, `Escape closed the sheet; only the picker should go`)
+  ok((await page.locator('#exp-amount').inputValue()) === '42', 'the form came back without the typed amount')
 })
 T('N20', 'POS', 'confirm inside a sheet: Clear all > Cancel keeps History open; CLEAR clears and offers Undo', async (app) => {
   const { page } = await open(app, { data: seed() }); await openHistory(page)
@@ -580,7 +639,8 @@ T('S11', 'POS', 'Angle control switches in Settings (Degrees/Radians radio)', as
 })
 T('S12', 'POS', 'Copy format "with commas" puts 3,33,333.33 on the clipboard', async (app) => {
   const { page } = await open(app, { data: seed({ input: { expr: '1000000/3', fresh: false }, settings: { copyFormat: 'with', decimals: 2 } }), permissions: ['clipboard-read', 'clipboard-write'] })
-  await page.click('.util >> text=Copy, .util button:has-text("Copy"), button:has-text("Copy")'); await settle(page, 250)
+  // The old selector chained ".util >> text=Copy, ..." and the text engine read the rest as one long text: no match ever.
+  await page.locator('.util__btn', { hasText: 'Copy' }).click(); await settle(page, 250)
   const clip = await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))
   ok(clip === '3,33,333.33', 'clipboard: ' + clip)
 })
@@ -639,9 +699,12 @@ T('S21', 'POS', 'Opens on: choose a calculator (EMI), reload, app opens inside i
   const { page } = await open(app, { data: seed() }); await openSettings(page)
   await page.click('button.pick[aria-label^="Opens on"]'); await settle(page, 150)
   await page.fill('.sheet input[type=search], .sheet input', 'EMI'); await settle(page, 150)
-  await page.locator('.sheet [role=option]').filter({ hasText: /^EMI/ }).first().click(); await settle(page, 600)
+  await page.locator('.sheet [role=option]').filter({ hasText: /^Loan EMI/ }).first().click(); await settle(page, 600) // the tool is "Loan EMI"
   ok((await stored(page)).settings.startupTool === 'emi', 'startupTool ' + (await stored(page)).settings.startupTool)
-  await page.reload(); await page.waitForSelector('.app'); ok(!/Scientific calculator\s+Groups/.test(await body(page)), 'tool not open')
+  // The Tools list stays under an open calculator (innerText still has it): look for the calculator itself.
+  await page.reload(); await page.waitForSelector('.app'); ok(await page.locator('.app__body .tool').count() === 1, 'tool not open')
+  // Settings is on Calculate's header (R06).
+  await tab(page, 'Calculate')
   await openSettings(page); await pickFrom(page, 'Opens on', 'Notes'); await settle(page, 600)
   const s = (await stored(page)).settings; ok(s.startupTool === null && s.startupTab === 'saved', JSON.stringify([s.startupTool, s.startupTab]))
 })
@@ -650,11 +713,13 @@ T('S22', 'POS', 'Opens on picker shows the chosen item with a tick and groups by
   ok(await page.locator('.sheet [aria-selected=true]').count() === 1, 'no selected option')
   ok(await page.locator('.sheet .pick__group').count() >= 5, 'groups ' + await page.locator('.sheet .pick__group').count())
 })
-T('S23', 'POS', 'Settings > Reminders section is native only: hidden in the browser', async (app) => {
+// The Reminders section now holds settings that matter everywhere (reminder time, quiet hours, the advance-tax offer);
+// only its permission rows are native (notificationsSupported()).
+T('S23', 'POS', 'Settings > Reminders: the section shows; its Android permission rows are hidden in the browser', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page)
   const heads = await page.locator('.screen h2').allInnerTexts()
-  ok(!heads.includes('Reminders'), 'Reminders section visible: ' + heads.join(','))
-  ok(!/Notifications: |Alarms and reminders:/.test(await body(page)), 'permission rows visible')
+  ok(heads.includes('Reminders') && await page.locator('input[aria-label="Reminder time"]').count() === 1, 'Reminders section missing: ' + heads.join(','))
+  ok(!/Notifications: |Alarms and reminders:|Reminders can show on your screen|Reminders arrive on time/.test(await body(page)), 'permission rows visible')
 })
 T('S24', 'POS', 'Categories and cards row (in Budget) opens Manage and Back returns to Budget; Settings no longer carries that row (B17)', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page)
@@ -721,12 +786,10 @@ T('K05', 'POS', 'export shows a confirmation with where it went', async (app) =>
   const { page } = await open(app, { data: seed() }); await openSettings(page); await download(page, 'text=Export a backup'); await settle(page, 150)
   ok(/Backup saved to/.test(await page.locator('.snack').innerText()), 'no confirmation')
 })
-T('K06', 'UX', 'known (new): the "Open folder" link on the web build does nothing', async (app) => {
+// Was a known issue (the link did nothing in the browser). The app now shows it only where it can open a folder.
+T('K06', 'UX', 'the "Open folder" link is not offered on the web build, where it has nowhere to go', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page); await download(page, 'text=Export a backup'); await settle(page, 150)
-  const link = page.locator('.snack__link'); ok(await link.count() === 1, 'no link')
-  await link.click(); await settle(page, 200)
-  // A working link would open something. In the browser the app should hide a link that has nowhere to go.
-  ok(false, 'a button that cannot do anything is shown on the web build (it just vanishes). Hide it when not native')
+  ok(await page.locator('.snack__link').count() === 0, 'an "Open folder" link that cannot do anything is shown on the web build')
 })
 T('K07', 'POS', 'restore: a valid backup into a fresh app, confirm text, Replace everything, data appears', async (app) => {
   const src = await open(app, { data: seed() }); await openSettings(src.page); const f = await download(src.page, 'text=Export a backup')
@@ -734,8 +797,8 @@ T('K07', 'POS', 'restore: a valid backup into a fresh app, confirm text, Replace
   const c = await page.locator('.confirm').innerText()
   ok(/everything/i.test(c) && /calculations \(8\)/.test(c) && /notes and lists \(3\)/.test(c) && /reminders \(1\)/.test(c) && /budget entries \(2\)/.test(c) && /settings/.test(c), 'confirm text: ' + c.replace(/\n/g, ' '))
   await page.click('.confirm .btn--primary'); await settle(page, 300)
-  ok(/Restored 8 calculations, 3 notes and lists, 1 reminders and 2 budget entries/.test(await body(page)), 'done note: ' + (await page.locator('.note[role=status]').innerText().catch(() => 'none')))
-  await leaveSettings(page); await tab(page, 'Budget'); ok(/Left this month/.test(await body(page)), 'budget not restored')
+  ok(/Restored 8 calculations, 3 notes and lists, 1 reminder and 2 budget entries/.test(await body(page)), 'done note: ' + (await page.locator('.note[role=status]').innerText().catch(() => 'none')))
+  await leaveSettings(page); await tab(page, 'Budget'); ok(/Spent this month/.test(await body(page)), 'budget not restored')
 })
 T('K08', 'UX', 'restore: confirm text lists what is replaced and says it is lost, and offers Cancel', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page); await upload(page, 'b.json', backupOf(seed()))
@@ -745,7 +808,7 @@ T('K08', 'UX', 'restore: confirm text lists what is replaced and says it is lost
 T('K09', 'POS', 'restore: "Save a backup of this phone first" downloads the current data and the confirm stays', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page); await upload(page, 'b.json', backupOf(seed({ history: [] })))
   await settle(page, 300)
-  const f = await download(page, '.confirm >> text=Save a backup of this phone first'); ok(JSON.parse(f.text).data.history.length === 8, 'did not save the CURRENT data')
+  const f = await download(page, '.confirm >> text=Back up this phone first'); // the button's words since the Backup screen (B17) ok(JSON.parse(f.text).data.history.length === 8, 'did not save the CURRENT data')
   ok(await page.locator('.confirm').count() === 1, 'confirm vanished after the safety backup')
 })
 T('K10', 'POS', 'restore: Cancel changes nothing', async (app) => {
@@ -761,8 +824,9 @@ T('K12', 'ERR', 'restore: JSON of the wrong kind is refused', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page); await upload(page, 'x.json', JSON.stringify({ kind: 'other-app', data: {} })); await settle(page, 300)
   ok(/isn't a Calc backup/.test(await page.locator('.note[role=status]').innerText()), 'no error')
 })
-T('K13', 'ERR', 'restore: a file bigger than 5 MB is refused with a plain message', async (app) => {
-  const { page } = await open(app, { data: seed() }); await openSettings(page); await upload(page, 'big.json', 'x'.repeat(5.2 * 1024 * 1024)); await settle(page, 600)
+// The limit is 25 MB since B-03 (a backup of 20,000 entries is over 5 MB); qa-cross D09 restores a 5 MB one.
+T('K13', 'ERR', 'restore: a file bigger than 25 MB is refused with a plain message', async (app) => {
+  const { page } = await open(app, { data: seed() }); await openSettings(page); await upload(page, 'big.json', 'x'.repeat(25 * 1024 * 1024 + 10)); await settle(page, 1500)
   ok(/too large/.test(await page.locator('.note[role=status]').innerText()), 'no size error')
 })
 T('K14', 'CORNER', 'restore: older schema (v1) backup is accepted and upgraded', async (app) => {
@@ -973,11 +1037,20 @@ T('Y06', 'UI', 'focus moves into a sheet when opened by keyboard and returns to 
   await page.keyboard.press('Escape'); await settle(page, 250)
   ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'History', 'focus not back on the opener: ' + await page.evaluate(() => document.activeElement?.tagName + ' ' + document.activeElement?.getAttribute('aria-label')))
 })
-T('Y07', 'UI', 'known B-26: after a TAP opens and closes a sheet, focus is not left on the page body', async (app) => {
-  const { page } = await open(app, { data: seed() }); await page.tap('[aria-label=History]').catch(async () => page.click('[aria-label=History]')); await settle(page, 250)
+// B-26, fixed 2026-11-26: focus went to <body>, so a TalkBack user started from the top after every sheet.
+T('Y07', 'UI', 'after a TAP opens and closes a sheet, focus goes back to where it was (the opener; on a calculator, its expression box, so Enter still means "=")', async (app) => {
+  const { page } = await open(app, { data: seed() })
+  await keys(page, '2', 'Add', '2')
+  await page.tap('[aria-label=History]').catch(async () => page.click('[aria-label=History]')); await settle(page, 250)
   await page.click('[aria-label="Close History"]'); await settle(page, 250)
-  const a = await page.evaluate(() => document.activeElement === document.body)
-  ok(!a, KNOWN('B-26', 'focus fell back to <body>, a TalkBack user loses their place after every sheet'))
+  const where = await page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.matches('[data-calc-input]') ? 'calc' : a.outerHTML.slice(0, 60) })
+  ok(where === 'calc', 'Calculate, after History: focus on ' + where)
+  await page.keyboard.press('Enter'); await settle(page, 150)
+  ok((await display(page)).trim() === '4', 'Enter after closing History did not mean "=": ' + await display(page))
+  await tab(page, 'Budget'); const add = page.getByRole('button', { name: 'Add expense', exact: true }).first()
+  await add.tap().catch(async () => add.click()); await page.locator('.sheet').waitFor(); await settle(page, 250)
+  await page.click('[aria-label="Close Add expense"]'); await settle(page, 250)
+  ok(await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Add expense'), 'Budget, after Add expense: focus on ' + await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 60)))
 })
 T('Y08', 'UI', 'focus is trapped in an open sheet: 25 Tab presses never reach the page behind', async (app) => {
   const { page } = await open(app, { data: seed() }); await openHistory(page)
@@ -999,7 +1072,8 @@ T('Y11', 'UI', 'reduced motion: animations and transitions are cut to ~1 ms', as
   ok(d.every((x) => x.split(',').every((v) => parseFloat(v) <= 0.002)), 'durations ' + d.join(' / '))
 })
 T('Y12', 'UI', 'normal motion keeps the sheet animation (so the reduced-motion rule is really what stops it)', async (app) => {
-  const { page } = await open(app, { data: seed() }); await openHistory(page)
+  // Pages open with reduced motion by default (steady geometry for the other checks); this case needs normal motion.
+  const { page } = await open(app, { data: seed(), reducedMotion: 'no-preference' }); await openHistory(page)
   const d = await page.evaluate(() => getComputedStyle(document.querySelector('.sheet')).animationDuration); ok(parseFloat(d) > 0.002, 'sheet has no animation to begin with: ' + d)
 })
 T('Y13', 'UI', 'keyboard focus ring is visible on buttons (focus-visible outline)', async (app) => {
@@ -1009,7 +1083,10 @@ T('Y13', 'UI', 'keyboard focus ring is visible on buttons (focus-visible outline
 })
 T('Y14', 'UI', 'tappable things look tappable: Settings rows that open something have a chevron, toggles have role=switch', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page)
-  ok(await page.locator('.tap-row .tap-row__chev').count() >= 3, 'chevrons: ' + await page.locator('.tap-row .tap-row__chev').count()); ok(await page.locator('[role=switch]').count() === 5, 'switches ' + await page.locator('[role=switch]').count())
+  ok(await page.locator('.tap-row .tap-row__chev').count() >= 3, 'chevrons: ' + await page.locator('.tap-row .tap-row__chev').count()); // Every on/off control is a switch. Their number grows with the settings (8 now: quiet hours, the advance-tax offer,
+  // automatic backup...), so the check is that each drawn toggle IS a switch, not a fixed count.
+  const toggles = await page.locator('.screen[aria-label="Settings"] .toggle').count(), switches = await page.locator('.screen[aria-label="Settings"] [role=switch]').count()
+  ok(toggles >= 5 && toggles === switches, `toggles ${toggles}, switches ${switches}`)
   for (const sw of await page.locator('[role=switch]').all()) ok(await sw.getAttribute('aria-checked') !== null, 'switch without aria-checked')
 })
 T('Y15', 'UI', 'radio groups (theme, number format, angle, accent) have a group name and exactly one checked item', async (app) => {
@@ -1107,7 +1184,7 @@ T('L-600h', 'UI', '600 history rows (cap 200) plus 100 named rows: History opens
 })
 T('L-20k', 'RUNTIME', '20,000 budget entries: Budget home and summary open in under 5 s', async (app) => {
   const d = seed(); d.budget.expenses = manyExpenses(20000); const { page, errors } = await open(app, { data: d })
-  let t0 = Date.now(); await tab(page, 'Budget'); await page.waitForSelector('text=/Left this month|Over budget/', { timeout: 8000 }); const a = Date.now() - t0
+  let t0 = Date.now(); await tab(page, 'Budget'); await page.waitForSelector('text=/Spent this month|Over budget by/', { timeout: 8000 }); const a = Date.now() - t0
   t0 = Date.now(); await openBudgetMore(page); await page.click('text=Spending summary'); await settle(page, 100); const b = Date.now() - t0
   ok(a < 5000 && b < 5000, `home ${a} ms, summary ${b} ms`); ok(errors.length === 0, errors.join(';')); note(`20k entries: Budget home ${a} ms, summary ${b} ms`)
 })
@@ -1125,7 +1202,8 @@ T('L-tour', 'RUNTIME', 'no NaN, undefined, Infinity or [object Object] text on a
 // ================================================================== P. PERFORMANCE AND MEMORY
 T('P01', 'RUNTIME', 'cold start: first contentful paint under 2 s and interactive (first key works) under 3 s', async (app) => {
   const { page } = await open(app, { empty: true, wait: false }); const t0 = Date.now()
-  await page.waitForSelector('.keypad'); await keys(page, '7'); await page.waitForFunction(() => document.querySelector('.display__expr')?.value.includes('7')); const tti = Date.now() - t0
+  // A lone number shows only as the big result (the line above stays empty until there is an operator).
+  await page.waitForSelector('.keypad'); await keys(page, '7'); await page.waitForFunction(() => document.querySelector('.display__result')?.textContent.trim() === '7'); const tti = Date.now() - t0
   const m = await page.evaluate(() => ({ fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime, nav: performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd }))
   note(`FCP ${Math.round(m.fcp)} ms, DOMContentLoaded ${Math.round(m.nav)} ms, first key response ${tti} ms after navigation settled`)
   ok(m.fcp < 2000, 'FCP ' + m.fcp); ok(tti < 3000, 'interactive ' + tti)
@@ -1189,16 +1267,23 @@ T('P07', 'RUNTIME', 'a key press shows on screen within 100 ms (p95 over 60 pres
 
 // ================================================================== F. OFFLINE AND NETWORK
 T('F01', 'RUNTIME', 'with the network switched off after load, every tab, Settings and History still work with zero errors', async (app) => {
-  const { page, errors, context, failed } = await open(app, { data: seed() }); await context.setOffline(true)
+  // "After load" includes the screens' code, which arrives in the background once the app is idle (the speed work);
+  // the Android app has it on the phone anyway. Wait for that, then cut the network.
+  // Fonts are fetched by the browser the first time some text needs them, so a face no screen has used yet would fail
+  // offline (on the phone every file is local). Load them all first: this case is about the app, not the browser cache.
+  const { page, errors, context, failed } = await open(app, { data: seed() }); await page.waitForLoadState('networkidle')
+  await page.evaluate(() => Promise.all([...document.fonts].map((f) => f.load().catch(() => null)))); await context.setOffline(true)
   for (const n of ['Tools', 'Notes', 'Due', 'Budget', 'Calculate']) { await tab(page, n); await settle(page, 120) }
   await keys(page, '2', 'Add', '2', 'Equals'); ok((await display(page)).trim() === '4', 'calc: ' + await display(page))
   await openSettings(page); await page.click('[aria-label=Back]'); await openHistory(page); await page.click('[aria-label="Close History"]')
-  ok(errors.length === 0, errors.join(';')); ok(failed.length === 0, 'failed requests: ' + failed.join(','))
+  ok(failed.length === 0, 'failed requests: ' + failed.join(',')); ok(errors.length === 0, errors.join(';'))
 })
 T('F02', 'NEG', 'the app makes no request outside its own origin during a full tour (no tracking, no CDN)', async (app) => {
   const { page, reqs } = await open(app, { data: seed() })
   for (const n of SCREEN_NAMES) { await page.reload(); await page.waitForSelector('.app'); await SCREENS[n](page) }
-  const out = reqs.filter((u) => !u.startsWith(app.url) && !u.startsWith('data:') && !u.startsWith('blob:')); ok(out.length === 0, 'external: ' + [...new Set(out)].slice(0, 4).join(', '))
+  // One documented exception: the currency rates (api.frankfurter.dev, docs/DATA-FRESHNESS.md), fetched when the Tools
+  // code loads; no data about the person goes with it. qa-cross R22 allows the same one.
+  const out = reqs.filter((u) => !u.startsWith(app.url) && !u.startsWith('data:') && !u.startsWith('blob:') && !/^https:\/\/api\.frankfurter\.dev\//.test(u)); ok(out.length === 0, 'external: ' + [...new Set(out)].slice(0, 4).join(', '))
 })
 T('F03', 'POS', 'fonts and icons are local (woff files come from the same origin and loaded)', async (app) => {
   const { page } = await open(app, { empty: true }); await settle(page, 400)
@@ -1227,7 +1312,8 @@ T('R01', 'RUNTIME', 'console error budget is zero over a long tour (all screens,
 T('R02', 'RUNTIME', '60 rapid tab taps in 1 s raise no errors and end on the right tab', async (app) => {
   const { page, errors } = await open(app, { data: seed() })
   await page.evaluate(() => { const tabs = [...document.querySelectorAll('.tabbar .tab')]; for (let i = 0; i < 60; i++) tabs[i % 5].click() }); await settle(page, 400)
-  ok(await page.locator('.tab[aria-current=page]').innerText() === 'Calculate', 'ended on ' + await page.locator('.tab[aria-current=page]').innerText()); ok(errors.length === 0, errors.join(';'))
+  // The 60th tap (i = 59) is tabs[59 % 5], the fifth tab, Budget; the old expectation (Calculate) was off by the order.
+  ok(await page.locator('.tab[aria-current=page]').innerText() === 'Budget', 'ended on ' + await page.locator('.tab[aria-current=page]').innerText()); ok(errors.length === 0, errors.join(';'))
 })
 T('R03', 'RUNTIME', 'two tabs of the same app: a change in one does not corrupt the other (last writer wins, no crash)', async (app) => {
   const { page, context, errors } = await open(app, { data: seed() }); const p2 = await context.newPage(); const e2 = []; p2.on('pageerror', (e) => e2.push(e.message)); await p2.goto(app.url); await p2.waitForSelector('.app')
@@ -1244,7 +1330,8 @@ T('R05', 'RUNTIME', 'bfcache/visibility: hiding then showing the page re-request
   ok(a >= 1, 'no wake lock at start'); ok(errors.length === 0, errors.join(';'))
 })
 T('R06', 'UX', 'Settings is reachable in 1 tap from Calculate; every tab in 1 tap; History in 1 tap', async (app) => {
-  const { page } = await open(app, { data: seed() }); await page.click('[aria-label=Settings]'); ok(await page.locator('.screen[aria-label=Settings]').count() === 1, 'settings'); await page.click('[aria-label=Back]')
+  // Settings' code loads on first open: wait for the screen (up to 5 s) rather than count it the instant after the tap.
+  const { page } = await open(app, { data: seed() }); await page.click('[aria-label=Settings]'); ok(await page.locator('.screen[aria-label=Settings]').waitFor({ timeout: 5000 }).then(() => true, () => false), 'settings'); await page.click('[aria-label=Back]')
   await page.click('[aria-label=History]'); ok(await page.locator('.sheet').count() === 1, 'history')
   note('Settings and History exist only on the Calculate screen. IMPROVE: Notes, Due and Budget have no path to Settings without going back to Calculate (2 taps).')
 })

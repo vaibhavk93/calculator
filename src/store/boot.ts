@@ -63,14 +63,19 @@ export async function bootStore(storage: KeyValueStorage): Promise<Booted> {
 
   if (purgedAtStart && failed === 'none') timer = setTimeout(() => void flush(), SAVE_DELAY_MS)
 
-  // Don't lose the last 250ms if the app is backgrounded or closed. Coming back to the front empties Trash that aged while
-  // the app stayed open (the subscriber above saves it).
+  // Don't lose the last 250ms if the app is backgrounded or closed: write what is still WAITING (or a write that was
+  // refused, to try again). Not everything every time: a second browser window that changed nothing used to write its
+  // old copy over the first window's changes when it was reloaded or closed (e2e SH-R03, 2026-11-26).
+  // Coming back to the front empties Trash that aged while the app stayed open (the subscriber above saves it).
+  const flushPending = () => {
+    if (timer !== undefined || store.getState().storageProblem === 'save-failed') void flush()
+  }
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') void flush()
+      if (document.visibilityState === 'hidden') flushPending()
       else store.getState().purgeTrash()
     })
-    window.addEventListener('pagehide', () => void flush())
+    window.addEventListener('pagehide', flushPending)
   }
 
   return { store, flush, persist }

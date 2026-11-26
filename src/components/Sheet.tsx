@@ -14,6 +14,34 @@ interface SheetProps {
   children: ReactNode
 }
 
+// The control a finger last pressed. A tapped button does not keep focus (App blurs it, so Enter on a hardware keyboard
+// means "=" and does not press it again), so when a tap opens a sheet, the sheet cannot find its opener in
+// document.activeElement. It looks here instead.
+let lastPressed: { el: Element; at: number } | null = null
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      const el = (e.target as Element | null)?.closest?.('button, [role=button], a[href], summary')
+      lastPressed = el ? { el, at: Date.now() } : null
+    },
+    true,
+  )
+}
+const tappedOpener = (): HTMLElement | null =>
+  lastPressed && Date.now() - lastPressed.at < 2000 && lastPressed.el instanceof HTMLElement && lastPressed.el.isConnected ? lastPressed.el : null
+
+/**
+ * Where focus goes when a sheet that a TAP opened closes (B-26: it fell to <body>, so a TalkBack user started again from
+ * the top after every sheet). Back to the opener; but on a calculator, to its expression box: a focused button there
+ * would take a hardware keyboard's Enter instead of "=", and the box is where the calculator's keys already go.
+ */
+function returnFocusAfterTap(opener: HTMLElement) {
+  const calc = opener.closest('.calc, .sci-screen')
+  const target = calc ? calc.querySelector<HTMLElement>('[data-calc-input]') : opener
+  if (target?.isConnected && document.activeElement === document.body) target.focus({ preventScroll: true })
+}
+
 /**
  * A bottom sheet. The title is on the left and a close button (X) on the right, so the sheet never needs
  * the system back button to leave. The main action lives in the footer, where the thumb already is.
@@ -28,10 +56,11 @@ export function Sheet({ title, onClose, action, footer, children }: SheetProps) 
   useBackHandler(true, () => closeRef.current())
 
   useEffect(() => {
-    // Return focus to the opener afterwards, but only if it still holds focus now, which is true
-    // when a keyboard user opened this. A tap leaves nothing focused, so there is nothing to restore.
+    // Return focus to the opener afterwards. A keyboard user's opener still holds focus now; a tapped one has been
+    // blurred, so it is the control the finger last pressed (returnFocusAfterTap).
     const opener = document.activeElement as HTMLElement | null
     const previous = opener && opener !== document.body ? opener : null
+    const tapped = previous ? null : tappedOpener()
     ref.current?.focus()
 
     // Several sheets can be open at once (a picker on top of a form). Each one's keydown listener
@@ -47,6 +76,8 @@ export function Sheet({ title, onClose, action, footer, children }: SheetProps) 
     return () => {
       document.removeEventListener('keydown', onKey)
       previous?.focus?.()
+      // After this sheet has gone (another sheet or screen may be taking focus in the same commit).
+      if (tapped) setTimeout(() => returnFocusAfterTap(tapped), 0)
     }
   }, [])
 

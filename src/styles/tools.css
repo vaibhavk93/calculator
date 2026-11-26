@@ -22,8 +22,16 @@
   margin: var(--s-2) var(--s-4) var(--s-1);
   padding: 0 var(--s-3);
   background: var(--raised);
+  /* The box is the field's edge, so it takes a control's border (DESIGN-SYSTEM section 9). The fill alone was 1.1:1
+     against the page, and with the underline dropped and .field's outline off, a focused search showed no change at
+     all. Turns accent on focus, as an underline does. (e2e SH-Y-EDGE-tools, 2026-11-26.) */
+  border: 1px solid var(--ink-3);
   border-radius: var(--r-md);
   color: var(--ink-2);
+}
+
+.tools__search:focus-within {
+  border-color: var(--accent);
 }
 
 /* The design's search is one filled box with a magnifier; the field inside drops its underline. */
