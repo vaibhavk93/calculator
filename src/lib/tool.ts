@@ -10,14 +10,6 @@ import { decimalComma } from './decimalComma'
 
 export type Category = 'everyday' | 'loans' | 'invest' | 'tax' | 'metrics'
 
-export const CATEGORY_LABEL: Record<Category, string> = {
-  everyday: 'Everyday',
-  loans: 'Loans and EMI',
-  invest: 'Investments',
-  tax: 'Tax and salary',
-  metrics: 'Product metrics',
-}
-
 /** Text typed by the user. Rows are lists of rows of text (unit-price rows, grade rows, cashflows). */
 export type Values = Record<string, string | string[][]>
 

@@ -84,11 +84,6 @@
   background: var(--key-digit-pressed);
 }
 
-.select--wide {
-  max-width: 58%;
-  text-overflow: ellipsis;
-}
-
 /* The answer follows you down a long form as a button at the bottom edge, so it can never be mistaken for a heading.
    A grid, not wrapping flex: the label and value stack in column 1 and the arrow holds column 2, so the arrow can
    never be pushed onto a line of its own. That also makes the bar's height predictable, which is what
@@ -621,39 +616,6 @@
   color: var(--ink-2);
 }
 
-/* A table never scrolls sideways. Anything with three or more columns is drawn as row blocks (see .rowcards). */
-.tool-table-wrap {
-  overflow: visible;
-}
-
-.tool-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.8125rem;
-}
-
-.tool-table th,
-.tool-table td {
-  padding: var(--s-2) var(--s-2);
-  text-align: right;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--line);
-}
-
-.tool-table th {
-  background: var(--bg);
-  font-family: var(--font-sans);
-  font-weight: 500;
-  color: var(--ink-2);
-}
-
-.tool-table th:first-child,
-.tool-table td:first-child {
-  text-align: left;
-}
-
 .chart {
   margin: var(--s-3) 0 0;
 }
@@ -846,20 +808,6 @@ textarea.field {
   gap: var(--s-4);
 }
 
-/* Search and the one Add control share a line. Add keeps its size. When the font is large and the search would be
-   cut ("Search not"), Add drops to its own line, at the right, instead of squeezing it. */
-.saved__find {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-1) var(--s-3);
-}
-
-.saved__find .field {
-  flex: 1 1 9rem;
-  min-width: 0;
-}
-
 .saved__add {
   flex: none;
   height: 40px;
@@ -963,22 +911,6 @@ textarea.field {
   align-items: center;
   border-bottom: 1px solid var(--line);
   padding-right: var(--s-2);
-}
-
-.tape__edit {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s-4);
-  min-height: 48px;
-  align-items: center;
-  padding: 0 var(--s-4);
-  text-align: left;
-}
-
-.tape__copy {
-  margin: var(--s-3) var(--s-4);
 }
 
 .tape__bar {
@@ -1381,12 +1313,6 @@ textarea.field {
   height: 10px;
   border-radius: var(--r-sm);
   background: var(--tint-ink);
-}
-
-/* A calculator's inputs sit on a tinted card, the result on a plain one: you can see where the typing ends. */
-.section-head--tint {
-  color: var(--tint-ink);
-  font-size: 0.875rem;
 }
 
 /* A calculator's inputs: one flat neutral panel, the bundle of controls (design reference, "Tool page").

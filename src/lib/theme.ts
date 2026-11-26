@@ -118,8 +118,6 @@ export const ACCENTS: Record<AccentName, AccentDef> = {
 }
 
 export const ACCENT_NAMES = Object.keys(ACCENTS) as AccentName[]
-export const DEFAULT_ACCENT: AccentName = 'citron'
-export const DEFAULT_THEME: ThemePreference = 'dark'
 
 export function resolveTheme(pref: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {
   if (pref === 'system') return systemPrefersDark ? 'dark' : 'light'

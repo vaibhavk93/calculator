@@ -86,10 +86,6 @@
   place-items: center;
 }
 
-.tape__line--done .tape__edit {
-  color: var(--ink-2);
-}
-
 .tape__tools {
   display: flex;
   flex-wrap: wrap;

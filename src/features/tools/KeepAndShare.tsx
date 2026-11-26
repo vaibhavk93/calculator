@@ -45,7 +45,8 @@ export function KeepAndShare({
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setMsg(''), 2200)
   }
-  const { copy, sheet } = useCopyAs()
+  // "Copied" goes in this row's message slot: the store's notice is drawn only on the calculator screen.
+  const { copy, sheet } = useCopyAs(say)
 
   const share = async () => {
     const r = await shareText(title, text)

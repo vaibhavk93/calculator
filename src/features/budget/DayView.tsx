@@ -87,7 +87,7 @@ export function DayView({ date: opened, onBack }: { date: string; onBack: () => 
   const title = dayTitle(date)
   const today = dayKey(new Date())
   const isToday = date === today
-  const near = neighbourDays(budget, date, today)
+  const near = useMemo(() => neighbourDays(budget, date, today), [budget, date, today])
   const noting = noteFor === null ? undefined : v.entries.find((e) => e.id === noteFor)
   const editing = sheet?.edit == null ? undefined : budget.expenses.find((e) => e.id === sheet.edit)
 

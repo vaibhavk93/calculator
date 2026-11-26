@@ -1,16 +1,14 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { ScreenWait, lazyWithPreload } from './components/lazyWithPreload'
 import { StorageBanner } from './components/StorageBanner'
 import { SnackBar } from './components/SnackBar'
 import { useApp, useAppStore } from './components/StoreProvider'
 import { TabBar } from './components/TabBar'
 import { CalculatorScreen } from './features/calculator/CalculatorScreen'
 import { HistorySheet } from './features/calculator/HistorySheet'
-import { BudgetScreen } from './features/budget/BudgetScreen'
-import { DueScreen } from './features/memory/DueScreen'
-import { SavedScreen } from './features/memory/SavedScreen'
-import { SettingsScreen } from './features/settings/SettingsScreen'
-import { ToolsScreen } from './features/tools/ToolsScreen'
+import { preloadResultSheets } from './features/memory/ResultActions'
+import type { Tab } from './store/types'
 import { goBack } from './lib/backStack'
 import { drainNow } from './store/smsRuntime'
 import { createWakeLock } from './lib/device'
@@ -29,6 +27,67 @@ import { LockScreen, useRelock } from './features/lock/LockScreen'
 import { setBlankInRecents } from './lib/appLock'
 import { onShortcut } from './lib/shortcuts'
 import { buildBackup } from './store/backup'
+
+/*
+ * Everything but the calculator loads after it (docs/rounds/R43-speed.md): the first download holds only what the
+ * Calculate tab needs, so the keypad is up sooner. Each screen below is fetched once the phone is idle after launch
+ * (usePreloadWhenIdle), so by the time a tab is tapped its code is normally already there and it opens at once.
+ */
+const ToolsScreen = lazyWithPreload(() => import('./features/tools/ToolsScreen').then((m) => m.ToolsScreen))
+const SavedScreen = lazyWithPreload(() => import('./features/memory/SavedScreen').then((m) => m.SavedScreen))
+const DueScreen = lazyWithPreload(() => import('./features/memory/DueScreen').then((m) => m.DueScreen))
+const BudgetScreen = lazyWithPreload(() => import('./features/budget/BudgetScreen').then((m) => m.BudgetScreen))
+const SettingsScreen = lazyWithPreload(() => import('./features/settings/SettingsScreen').then((m) => m.SettingsScreen))
+
+const TAB_SCREENS: Record<Exclude<Tab, 'calculate'>, { preload: () => Promise<unknown> }> = { tools: ToolsScreen, saved: SavedScreen, due: DueScreen, budget: BudgetScreen }
+
+/**
+ * main.tsx waits for this before the first paint, so an app set to open on another tab (Settings > Start on) shows that
+ * tab straight away instead of an empty page first. For the calculator it waits for nothing.
+ */
+export function preloadFirstScreen(tab: Tab): Promise<unknown> {
+  return tab === 'calculate' ? Promise.resolve() : TAB_SCREENS[tab].preload().catch(() => undefined)
+}
+
+/**
+ * In the order a person is likely to need them: the calculator's result sheets first, then the tabs, then Settings.
+ * History stays in the first download: it is part of the calculator, small, and opened right after launch often enough
+ * that a sheet arriving a moment after the tap (and after an Escape meant for it) would be worse than its few KB.
+ */
+const LATER: (() => Promise<unknown>)[] = [preloadResultSheets, ToolsScreen.preload, BudgetScreen.preload, SavedScreen.preload, DueScreen.preload, SettingsScreen.preload]
+
+/**
+ * After launch, fetches the screens that were left out of the first download, one at a time and only while the phone has
+ * nothing else to do, so it never competes with the first paint or with typing. A failed fetch is skipped: the screen
+ * then loads when it is opened.
+ */
+function usePreloadWhenIdle() {
+  useEffect(() => {
+    let stopped = false
+    let cancel = () => {}
+    // requestIdleCallback is missing on some WebViews (iOS): a short timeout stands in for it.
+    const whenIdle = (go: () => void) => {
+      if (typeof window.requestIdleCallback === 'function') {
+        const h = window.requestIdleCallback(go, { timeout: 2000 })
+        cancel = () => window.cancelIdleCallback(h)
+      } else {
+        const h = window.setTimeout(go, 50)
+        cancel = () => window.clearTimeout(h)
+      }
+    }
+    const next = (i: number) => {
+      if (stopped || i >= LATER.length) return
+      whenIdle(() => void LATER[i]!().catch(() => undefined).finally(() => next(i + 1)))
+    }
+    // Start once the first paint has settled.
+    const start = window.setTimeout(() => next(0), 400)
+    return () => {
+      stopped = true
+      window.clearTimeout(start)
+      cancel()
+    }
+  }, [])
+}
 
 /** Keeps the document's colours, and the screen's wake lock, in step with settings. */
 function useSettingsEffects() {
@@ -250,6 +309,7 @@ export function App() {
   useShortcuts()
   useSmsDrain()
   useHardwareBack()
+  usePreloadWhenIdle()
   const tab = useApp((s) => s.tab)
   const overlay = useApp((s) => s.overlay)
   const locked = useApp((s) => s.locked)
@@ -265,15 +325,18 @@ export function App() {
       <StorageBanner />
       <ErrorBoundary resetKey={tab} onHome={() => { store.getState().setOverlay('none'); store.getState().setTab('calculate') }}>
         <main className="app__body" {...behind}>
-          {tab === 'calculate' && <CalculatorScreen />}
-          {tab === 'tools' && <ToolsScreen />}
-          {tab === 'saved' && <SavedScreen />}
-          {tab === 'due' && <DueScreen />}
-          {tab === 'budget' && <BudgetScreen />}
+          <Suspense fallback={<ScreenWait />}>
+            {tab === 'calculate' && <CalculatorScreen />}
+            {tab === 'tools' && <ToolsScreen />}
+            {tab === 'saved' && <SavedScreen />}
+            {tab === 'due' && <DueScreen />}
+            {tab === 'budget' && <BudgetScreen />}
+          </Suspense>
         </main>
 
+        {/* Settings waits on its own, so while it loads the screen behind it is never blanked. */}
         {overlay === 'history' && <HistorySheet />}
-        {overlay === 'settings' && <SettingsScreen />}
+        {overlay === 'settings' && <Suspense fallback={null}><SettingsScreen /></Suspense>}
       </ErrorBoundary>
 
       <div className="app__nav" {...behind}>

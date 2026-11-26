@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Field } from '../../lib/tool'
-import { addAmount, advancedOpen, chipSteps, caretFor, groupTyped, migrateLegacyTerm, rawNumber, shouldGroup, significantBefore } from './fieldInput'
+import { addAmount, advancedOpen, chipSteps, caretFor, deleteAcrossComma, groupTyped, migrateLegacyTerm, rawNumber, shouldGroup, significantBefore } from './fieldInput'
 import { ALL_TOOLS } from './registry'
 import { isError, parseNum } from '../../lib/tool'
 
@@ -127,5 +127,37 @@ describe('quick-add chips', () => {
     expect(chipSteps('indian').map((c) => c.label)).toEqual(['+1K', '+10K', '+1L'])
     expect(chipSteps('international').map((c) => c.label)).toEqual(['+1K', '+10K', '+100K'])
     expect(chipSteps('indian').map((c) => c.step)).toEqual(chipSteps('international').map((c) => c.step))
+  })
+})
+
+// tools1 T1-TYPE-backspace-comma (2026-11-25): Backspace after a comma deleted only the comma, which grouping put back.
+describe('Backspace or Delete beside a grouping comma', () => {
+  // What the browser hands onChange after the key: the comma gone, the caret where it was.
+  const press = (shown: string, at: number, kind: 'back' | 'fwd') => {
+    const gone = kind === 'back' ? at - 1 : at
+    const typed = shown.slice(0, gone) + shown.slice(gone + 1)
+    const fix = deleteAcrossComma(shown, typed, gone, kind === 'back' ? 'deleteContentBackward' : 'deleteContentForward')
+    const text = fix?.text ?? typed
+    const caret = fix?.caret ?? gone
+    const raw = rawNumber(text)
+    const display = groupTyped(raw, 'indian')
+    return { raw, display, caret: caretFor(display, significantBefore(text, caret)) }
+  }
+  it('Backspace right after the comma removes the digit before it ("12,|345" -> "1,345", caret after the 1)', () => {
+    expect(press('12,345', 3, 'back')).toEqual({ raw: '1345', display: '1,345', caret: 1 })
+    // "50,00,|000": the 4th digit goes, three digits stay before the caret: "5,00,|000".
+    expect(press('50,00,000', 6, 'back')).toEqual({ raw: '500000', display: '5,00,000', caret: 4 })
+  })
+  it('Delete right before the comma removes the digit after it ("12|,345" -> "1,2|45")', () => {
+    expect(press('12,345', 2, 'fwd')).toEqual({ raw: '1245', display: '1,245', caret: 3 })
+  })
+  it('any other edit is left alone: deleting a digit, typing, a comma with no digit beside it', () => {
+    expect(deleteAcrossComma('12,345', '12,45', 3, 'deleteContentBackward')).toBeNull()
+    expect(deleteAcrossComma('12,345', '12,3456', 7, 'insertText')).toBeNull()
+    expect(deleteAcrossComma(',5', '5', 0, 'deleteContentBackward')).toBeNull()
+    expect(deleteAcrossComma('5,', '5', 1, 'deleteContentForward')).toBeNull()
+  })
+  it('an unknown key kind (an older WebView sends none) counts as Backspace, the key a phone keypad has', () => {
+    expect(deleteAcrossComma('12,345', '12345', 2)).toEqual({ text: '1,345', caret: 1 })
   })
 })

@@ -129,8 +129,6 @@ export function dueWords(dueAt: number, now: number): string {
 
 // ------------------------------------------------------------------ time of day
 
-export const DEFAULT_REMINDER_TIME = '09:00'
-
 /** "HH:MM" (24 hour) as [hour, minute], or null when it is not a real time. */
 export function parseTime(text: unknown): [number, number] | null {
   const m = typeof text === 'string' ? /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text) : null

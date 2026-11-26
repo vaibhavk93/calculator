@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { entriesWord } from '../../lib/format'
 import { Icon } from '../../components/Icon'
 import { type BudgetData, type Filter } from '../../lib/budget'
 import { paymentTree, type PayNode } from '../../lib/paymentTree'
 import { useMoney } from './SpendSummary'
 
-const entriesWord = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 
 /**
  * "Paid with": each way of paying (UPI, credit card...) with what actually paid under it (which bank account, which card).
@@ -13,7 +13,7 @@ const entriesWord = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 export function PaidWithTree({ budget, month, scope, onPick }: { budget: BudgetData; month: string; scope: Filter; onPick: (f: Filter) => void }) {
   const money = useMoney()
   const [open, setOpen] = useState<string | null>(null)
-  const tree = paymentTree(budget, month, scope)
+  const tree = useMemo(() => paymentTree(budget, month, scope), [budget, month, scope])
 
   const see = (n: PayNode) => (
     <button type="button" className="link-btn spend__link" aria-label={`See the ${entriesWord(n.count)} paid with ${n.label}`} onClick={() => onPick(n.filter)}>
