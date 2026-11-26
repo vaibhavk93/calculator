@@ -15,6 +15,7 @@ import { billForCard } from '../../lib/recurring'
 import { cardAmountIsPayment } from '../tools/registry'
 import { advanceTaxPack, afterDaysLabel, canSkip, dueLabel, dueSoonTotal, groupReminders } from '../../lib/reminders'
 import type { Reminder } from '../../store/types'
+import type { CardReturn } from '../../store/app'
 import { CardView } from './CardView'
 import { Segmented } from '../settings/controls'
 import { useTour } from '../onboarding/useTour'
@@ -63,8 +64,21 @@ export function DueScreen() {
   const [fixing, setFixing] = useState(false)
   const tour = useTour('due', (a) => a === 'reliable' && setFixing(true))
 
+  // What was typed in the open saved calculator when a hand-off left it (set by the effect below), else null.
+  const [returned, setReturned] = useState<Pick<CardReturn, 'inputs' | 'scroll'> | null>(null)
   // Tapping the Due tab while on it closes an open card.
-  useEffect(() => { setOpenId(null); setMoreId(null) }, [tabTap])
+  useEffect(() => { setOpenId(null); setMoreId(null); setReturned(null) }, [tabTap])
+  // Back from a list that a saved calculator here sent a number to ("Add to a list", store/toolTrail.ts): that
+  // calculator opens again as it was typed and scrolled. After the effect above, which also runs on mount.
+  const dueCard = useApp((s) => s.dueCard)
+  const showDueCard = useApp((s) => s.showDueCard)
+  useEffect(() => {
+    if (!dueCard) return
+    setOpenId(dueCard.card)
+    setReturned({ inputs: dueCard.inputs, scroll: dueCard.scroll })
+    showDueCard(null)
+  }, [dueCard, showDueCard])
+  const closeCard = () => { setOpenId(null); setReturned(null) }
 
   const now = Date.now()
   // A reminder whose card is in Trash stays quiet until the card is restored.
@@ -255,7 +269,7 @@ export function DueScreen() {
           </div>
         )}
       </div>
-      {open && <CardView card={open} onBack={() => setOpenId(null)} />}
+      {open && <CardView key={open.id} card={open} tab="due" inputs={returned?.inputs} scroll={returned?.scroll} onBack={closeCard} />}
       {more && (
         <Sheet title={more.title} onClose={() => setMoreId(null)}>
           <div className="group" aria-label="Reminder options">

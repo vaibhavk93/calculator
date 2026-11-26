@@ -9,13 +9,13 @@ import { TapeScreen } from './TapeScreen'
 import { TaskSheet } from './TaskSheet'
 
 /** Opens a saved card as what it is: a calculator with its inputs restored, a tape, or a note or task in its sheet. */
-export function CardView({ card, inputs, scroll, onBack }: { card: SavedCard; /** What was typed in a saved calculator before a hand-off left it; its saved inputs otherwise. */ inputs?: Values; scroll?: number; onBack: () => void }) {
+export function CardView({ card, inputs, scroll, tab = 'saved', onBack }: { card: SavedCard; /** What was typed in a saved calculator before a hand-off left it; its saved inputs otherwise. */ inputs?: Values; scroll?: number; /** The tab it is open in: a hand-off's Back returns there. */ tab?: 'saved' | 'due'; onBack: () => void }) {
   if (card.kind === 'task') return <TaskSheet card={card} onClose={onBack} />
   if (card.kind === 'text') return <NoteSheet card={card} onClose={onBack} />
   if (card.kind === 'tape') return <TapeScreen card={card} onBack={onBack} />
   const spec = ALL_TOOLS.find((t) => t.id === card.toolId)
   if (!spec) return <MissingTool card={card} onBack={onBack} />
-  return <ToolScreen spec={spec} initial={inputs ?? card.inputs ?? undefined} card={card} scroll={scroll} onBack={onBack} />
+  return <ToolScreen spec={spec} initial={inputs ?? card.inputs ?? undefined} card={card} cardTab={tab} scroll={scroll} onBack={onBack} />
 }
 
 /**

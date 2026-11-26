@@ -52,10 +52,16 @@ export function closeTool(nav: ToolsNav): ToolsNav {
   return { ...nav, tool: last.tool, from: nav.from.slice(0, -1), scroll: last.scroll }
 }
 
+/** A saved calculator to open again, with what was typed in it and how far down it was. */
+export interface CardReturn {
+  card: string
+  inputs: Values
+  scroll: number
+}
+
 /**
  * Where Back goes from a list that "Add to a list" opened: the tab the number came from (its calculator is still open
- * there, inputs in the draft), or, from a saved calculator in Notes, that saved calculator with what was typed in it.
+ * there, inputs in the draft), or, from a saved calculator, that saved calculator with what was typed in it, on the tab
+ * it was opened in: Notes, or Due (a reminder's calculator opens in Due, and Back returns there, not to Notes).
  */
-export type CardFrom =
-  | { tab: 'calculate' | 'tools' }
-  | { tab: 'saved'; card: string; inputs: Values; scroll: number }
+export type CardFrom = { tab: 'calculate' | 'tools' } | ({ tab: 'saved' | 'due' } & CardReturn)

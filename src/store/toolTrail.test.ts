@@ -100,4 +100,16 @@ describe('"Add to a list" remembers where it came from', () => {
     s.getState().showCard('list-1')
     expect(s.getState().openCardFrom).toBeNull()
   })
+
+  it('showDueCard opens Due with the saved calculator as typed; with Notes and reminders off it goes to Calculate', () => {
+    const s = make()
+    const r = { card: 'c1', inputs: { principal: '777777' }, scroll: 120 }
+    s.getState().showDueCard(r)
+    expect(s.getState()).toMatchObject({ tab: 'due', dueCard: r })
+    s.getState().showDueCard(null)
+    expect(s.getState().dueCard).toBeNull()
+    s.getState().updateSettings({ modules: { budget: true, notes: false } })
+    s.getState().showDueCard(r)
+    expect(s.getState()).toMatchObject({ tab: 'calculate', dueCard: null })
+  })
 })

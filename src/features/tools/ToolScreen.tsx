@@ -555,7 +555,7 @@ export function prefillDraft(store: AppStore, spec: ToolSpec, fieldId: string, v
  * One calculator. `scroll` is how far down to put it when it opens: where it was when it last left the page (Back from a
  * "Use in" target, or its tab coming back), 0 for a fresh open.
  */
-export function ToolScreen({ spec, onBack, initial, card, scroll = 0 }: { spec: ToolSpec; onBack: () => void; initial?: Values; card?: SavedCard; scroll?: number }) {
+export function ToolScreen({ spec, onBack, initial, card, cardTab = 'saved', scroll = 0 }: { spec: ToolSpec; onBack: () => void; initial?: Values; card?: SavedCard; /** The tab a saved `card` is open in (Notes or Due). */ cardTab?: 'saved' | 'due'; scroll?: number }) {
   const store = useAppStore()
   const [values, setValues] = useState<Values>(() => migrateLegacyTerm(spec.fields, { ...defaultValues(spec), ...(card ? initial : (store.getState().drafts[spec.id] ?? initial)) }))
   const set = (id: string, v: string | string[][]) => setValues((cur) => ({ ...cur, [id]: v }))
@@ -838,8 +838,9 @@ export function ToolScreen({ spec, onBack, initial, card, scroll = 0 }: { spec: 
       </div>
       {expensing && ok && computed.expense && <ExpenseSheet prefill={{ amount: computed.expense.amount.toDecimalPlaces(2).toFixed(), note: computed.expense.note }} onClose={() => setExpensing(false)} />}
       {using && link && <UseInSheet fromToolId={spec.id} fromScroll={() => scrollRef.current} value={link.value} text={linkText(link.value, link.fmt)} fmt={link.fmt} unit={link.unit} label={link.label} onClose={() => setUsing(false)} />}
-      {/* The list opens in Notes; its Back comes back here (to this calculator in Tools, or to this saved one, as typed). */}
-      {listing && listableAmount !== null && <ToListSheet value={listableAmount} onClose={() => setListing(false)} onDone={(id) => showCard(id, card ? { tab: 'saved', card: card.id, inputs: values, scroll: scrollRef.current } : { tab: 'tools' })} />}
+      {/* The list opens in Notes; its Back comes back here (to this calculator in Tools, or to this saved one, as typed, on
+          the tab it is open in: Notes or Due). */}
+      {listing && listableAmount !== null && <ToListSheet value={listableAmount} onClose={() => setListing(false)} onDone={(id) => showCard(id, card ? { tab: cardTab, card: card.id, inputs: values, scroll: scrollRef.current } : { tab: 'tools' })} />}
       {(saving || reminding) && (
         <SaveSheet
           draft={draft}

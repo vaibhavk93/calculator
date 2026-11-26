@@ -247,11 +247,18 @@ Logic and tests: `src/store/toolTrail.ts`, `toolTrail.test.ts`, `src/features/to
 | "Use in another tool" (a calculator's More) | The chosen calculator, one box filled | The calculator it came from. A calculator already in the chain is gone back to, not opened twice (A > B > A is A) |
 | "Add to a list" from a calculator in Tools | The list, in Notes | That calculator, in Tools |
 | "Add to a list" from a saved calculator in Notes | The list, in Notes | That saved calculator, with what was typed in it |
+| "Add to a list" from a saved calculator opened in Due (a reminder's calculator) | The list, in Notes | Due, with that saved calculator open as typed (not Notes: the user never went there) |
 | "Add to a list" from a Calculate result | The list, in Notes | Calculate, the result still showing |
 
 Not hand-offs (a sheet over the same screen, or a plain tab switch; Back already right): Save my share to Budget, Add
 expense from a result, Remind me, the "View" link on a Saved snackbar (opens the tab, like tapping it), a reminder
 notification. Tapping the tab you are on still resets that tab to its start and drops the chain.
+
+Coming back to Tools mounts it again with the group and the calculator both open, all at once. Each layer registers its
+own Android back (GroupPage, ToolScreen, ScientificScreen, siblings in that order), never the parent ToolsScreen: React
+runs a child's mount effects before its parent's, so a parent-level handler would land above the calculator's and the
+first Android back would close the group hidden under it. Rule for any tab whose place lives in the store: register the
+back handler in the layer's own component.
 
 **Gap:** only `PasteSheet` calls `useBackHandler`. Other sheets ignore it, so back probably closes the whole screen *under*
 the sheet and drops the draft (not run on a phone). **Fix once in `Sheet.tsx`:** `useBackHandler(true, requestClose)`.

@@ -54,8 +54,8 @@ import { MAX_HOLDINGS, cleanHoldingAmount, cleanHoldingName, validateHolding, va
 import { isHoldingKind, isLiability, withValue } from '../engine/investments/portfolio'
 import { dayText } from '../lib/tasks'
 import type { Values } from '../lib/tool'
-import { TOOLS_HOME, closeTool, handOffTool, type CardFrom, type ToolsNav } from './toolTrail'
-export { TOOLS_HOME, type CardFrom, type ToolReturn, type ToolsNav } from './toolTrail'
+import { TOOLS_HOME, closeTool, handOffTool, type CardFrom, type CardReturn, type ToolsNav } from './toolTrail'
+export { TOOLS_HOME, type CardFrom, type CardReturn, type ToolReturn, type ToolsNav } from './toolTrail'
 import {
   MAX_CATEGORIES,
   MAX_EXPENSES,
@@ -168,6 +168,8 @@ export interface AppState {
   openCard: string | null
   /** Where Back from `openCard` goes: the screen a hand-off ("Add to a list") came from. Null: back to the Notes list. */
   openCardFrom: CardFrom | null
+  /** A saved calculator the Due tab should open as soon as it shows (Back from a list its "Add to a list" made). Due clears it. */
+  dueCard: CardReturn | null
   /** Goes up by one each time the user taps the tab they are already on, so that tab's screens can return to their start. */
   tabTap: number
   overlay: Overlay
@@ -379,6 +381,8 @@ export interface AppState {
   closeTool: () => void
   /** Goes to the Notes tab with this card open. `from` is where its Back returns (a hand-off); without it, the Notes list. */
   showCard: (id: string | null, from?: CardFrom) => void
+  /** Goes to the Due tab with this saved calculator open as it was typed; null clears it. */
+  showDueCard: (r: CardReturn | null) => void
   /** Ticks a list on or off as a checklist. */
   setChecklist: (cardId: string, on: boolean) => void
   setOverlay: (overlay: Overlay) => void
@@ -669,6 +673,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       tabTap: 0,
       openCard: null,
       openCardFrom: null,
+      dueCard: null,
       overlay: 'none',
       panel: 'none',
       notice: null,
@@ -1701,7 +1706,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       // If the tab you are on was just switched off (Settings > Show in the app), go to Calculate. Nothing is deleted.
       updateSettings: (patch) => {
         const settings = sanitizeSettings({ ...get().settings, ...patch })
-        set(tabOn(settings, get().tab) ? { settings } : { settings, tab: 'calculate', openCard: null, openCardFrom: null })
+        set(tabOn(settings, get().tab) ? { settings } : { settings, tab: 'calculate', openCard: null, openCardFrom: null, dueCard: null })
       },
 
       setTab: (tab) => {
@@ -1731,6 +1736,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
               ? { openCard: id, openCardFrom: from ?? null, tab: 'saved', overlay: 'none' }
               : { openCard: null, openCardFrom: null, tab: 'calculate', overlay: 'none' },
         ),
+      showDueCard: (r) =>
+        set(r === null ? { dueCard: null } : tabOn(get().settings, 'due') ? { dueCard: r, tab: 'due', overlay: 'none' } : { dueCard: null, tab: 'calculate', overlay: 'none' }),
       setChecklist: (cardId, on) => {
         const { cards, settings } = get()
         const card = cards.find((c) => c.id === cardId && c.deletedAt === null && c.kind === 'tape')
@@ -1755,7 +1762,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
 
       restore: (data) =>
         set({
-          ...(tabOn(data.settings, get().tab) ? {} : { tab: 'calculate' as const, openCard: null, openCardFrom: null }),
+          ...(tabOn(data.settings, get().tab) ? {} : { tab: 'calculate' as const, openCard: null, openCardFrom: null, dueCard: null }),
           input: data.input,
           selection: null,
           undoStack: [],

@@ -459,6 +459,29 @@ C('T-100E', 'POS', 'Add to a list from a Calculate result: Back from the list re
   has(await page.locator('.tabbar .tab[aria-current=page]').innerText(), 'Calculate', 'Back went to')
   eq((await disp(page)).res, before.res, 'result kept')
 })
+// Review finding (R44): a saved calculator opened in Due used to hand "from Notes" to its list, so Back opened it inside
+// Notes and never returned to Due. Back now returns to Due with the calculator as typed. (The Android back takes the same
+// path, covered in src/features/tools/handOffBack.test.tsx; the browser has no Android back to press.)
+C('T-100F', 'POS', 'Add to a list from a saved calculator opened in Due: Back returns to Due with it open as typed, then the Due list', async ({ page }) => {
+  await tab(page, 'Due')
+  await page.locator('.due__main', { hasText: 'My loan' }).click(); await page.waitForSelector('.tool'); await settle(page)
+  await fill(page, 'principal', '7,77,777')
+  const moreBtn = page.locator('.keep__btn[aria-label="More"]'); await moreBtn.scrollIntoViewIfNeeded(); await moreBtn.click()
+  await page.locator('.sheet .navrow', { hasText: 'Add to a list' }).click(); await page.locator('.sheet .sheet__foot button.btn--primary').click(); await settle(page)
+  await page.locator('.screen .screen__title-input').waitFor(); has(await page.locator('.tabbar .tab[aria-current=page]').innerText(), 'Notes', 'list opens on')
+  await backBtn(page)
+  has(await page.locator('.tabbar .tab[aria-current=page]').innerText(), 'Due', 'Back went to')
+  eq(await topTitle(page), 'My loan', 'saved calculator open again'); eq(await f(page, 'principal').inputValue(), '7,77,777', 'as typed')
+  await backBtn(page)
+  has(await page.locator('.tabbar .tab[aria-current=page]').innerText(), 'Due', 'second Back stays on')
+  eq(await page.locator('.screen').count(), 0, 'second Back: the Due list')
+}, { data: (() => {
+  const now = Date.now(), due = now + 3 * 86400000
+  return seedWith({}, {
+    cards: [{ id: 'c1', title: 'My loan', kind: 'tool', toolId: 'emi', inputs: { principal: '500000', rate: '8.5', tenure: '20', tenureUnit: 'years' }, summary: 'Monthly EMI', amount: '4339.12', amountFmt: 'money', lines: [], note: '', tags: [], createdAt: now - 1000, updatedAt: now - 1000, pinned: false, deletedAt: null }],
+    reminders: [{ id: 'r1', cardId: 'c1', dueAt: due, repeat: 'monthly', anchorDay: new Date(due).getDate(), leadDays: 3, done: false, history: [] }],
+  })
+})() })
 C('T-101', 'POS', 'Suggestion chip: offered once, dismissed stays dismissed after reload, not offered on an error', async ({ page }) => {
   await open(page, 'emi'); const chip = page.getByRole('button', { name: 'Remind me every month on the 5th', exact: true })
   eq(await chip.count(), 1, 'offered'); await fill(page, 'rate', ''); eq(await page.locator('.suggest').count(), 0, 'on error'); await fill(page, 'rate', '8.5')

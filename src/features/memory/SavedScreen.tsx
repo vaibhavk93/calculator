@@ -55,6 +55,7 @@ export function SavedScreen() {
   const openCard = useApp((s) => s.openCard)
   const openCardFrom = useApp((s) => s.openCardFrom)
   const showCard = useApp((s) => s.showCard)
+  const showDueCard = useApp((s) => s.showDueCard)
   const setTab = useApp((s) => s.setTab)
   const tour = useTour('notes', (a) => {
     if (a === 'tools') setTab('tools')
@@ -92,10 +93,11 @@ export function SavedScreen() {
   const open = view.kind === 'card' ? live.find((c) => c.id === view.id) : undefined
   const back = () => setView({ kind: 'list' })
   // Back from a card a hand-off opened goes where the number came from (store/toolTrail.ts), the same on screen and on
-  // Android: the Calculate tab, the calculator in Tools, or the saved calculator here as it was typed.
+  // Android: the Calculate tab, the calculator in Tools, or the saved calculator as it was typed, here or in Due.
   const backFromCard = () => {
     const from = view.kind === 'card' ? view.from : undefined
     if (!from) return back()
+    if (from.tab === 'due') return showDueCard({ card: from.card, inputs: from.inputs, scroll: from.scroll })
     if (from.tab !== 'saved') return setTab(from.tab)
     if (!cards.some((c) => c.id === from.card && c.deletedAt === null)) return back()
     setMode('notes')
