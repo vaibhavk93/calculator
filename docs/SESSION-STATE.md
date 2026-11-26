@@ -4,7 +4,22 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
-## Round 43 (2026-11-25): SMS review cards, full redesign exploration, owner's pending list (IN PROGRESS)
+## Round 44 (2026-11-26, evening): resume after the laptop restart (IN PROGRESS)
+
+**Last prompt (owner):** usage limit hit and laptop restarted; read everything, continue where it stopped, explain why
+it takes so long, list what is pending.
+
+**Found on resume:** nothing running, no uncommitted work, every Round 43 agent branch already merged into dev
+(`worktree-agent-a8e650f` has 0 unmerged commits). `eval/evaluate-and-evolve` belongs to the other session: left alone.
+No phone connected. dev is 140 commits ahead of origin/dev (not pushed: owner's rule).
+
+| Stream | Who | State |
+|---|---|---|
+| Re-verify dev after restart (check, build, smoke) | qa-verifier agent | **pass** at 089b23c: check 175 files, 4474 + 2 expected-fail + 16 skipped; build clean (only the expected INEFFECTIVE_DYNAMIC_IMPORT notes for ToListSheet/SaveSheet, which stay in the first file on purpose); smoke 82/82; no servers left |
+| TalkBack reaches the list behind ~20 overlay screens (R43 e2e triage owner question) | ui-builder agent, worktree | **merged into dev**: `src/lib/modalLayer.ts`, used by `Sheet` and `ScreenHeader` (all 17 full screens); only the topmost layer is live, the rest `inert` + `aria-hidden`; full screens leave the tab bar live (tab-tap reset); Undo bar and lock screen `data-keep-live`. Merged dev: check 176 files, 4479 + 2 + 16; build clean; smoke 82/82; budget 121/121; agent ran shell 287/287, qa-cross 44/44. Limit: a future full screen without `ScreenHeader` is not covered |
+| Theme pick (Aurora / Graphite / Marigold), Back from "Use in", 29 Feb birthdays | owner | asked |
+
+## Round 43 (2026-11-25): SMS review cards, full redesign exploration, owner's pending list (done, see Round 44)
 
 **Last prompt (owner, summarised):** (1) improve SMS reading: categorisation and detail extraction; (2) when a message
 lacks information, let the user pick (pills / dropdown on the card) rather than type, but still allow typing; swipe
