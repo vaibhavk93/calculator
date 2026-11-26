@@ -345,6 +345,7 @@ Internal ids (`saved`, `tape`) may differ. Only the words a person reads follow 
 |---|---|
 | Tap the tab you are on | Returns that tab to its start (Tools to the top; Notes and Due close any open item) |
 | Android back | Closes Settings or History first, then goes up one level on the current screen, then goes to Calculate, then leaves the app |
+| After a hand-off | "Use in another tool" and "Add to a list" open another screen with a number; Back there returns to the screen the number came from, as a stack (`docs/FORMS-AND-SHEETS.md` section 6) |
 | Depth | Tools is at most three deep: home, a group, a calculator |
 | Every screen with a "back" | Registers `useBackHandler`. No screen traps the user |
 | Opens on | Any tab, or any single calculator |

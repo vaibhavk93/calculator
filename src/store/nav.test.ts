@@ -15,7 +15,7 @@ describe('tapping the tab you are already on', () => {
     s.getState().setNav({ category: 'money', tool: 'gst' })
     const before = s.getState().tabTap
     s.getState().setTab('tools')
-    expect(s.getState().nav).toEqual({ category: null, tool: null, scientific: false })
+    expect(s.getState().nav).toEqual({ category: null, tool: null, scientific: false, from: [], scroll: 0 })
     expect(s.getState().tabTap).toBe(before + 1)
   })
   it('switching to a different tab does not reset where you were, and does not bump tabTap', () => {

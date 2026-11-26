@@ -14,6 +14,8 @@ import { D, type Dec } from '../../engine'
 import { ALL_TOOLS } from '../tools/registry'
 import { groupTasks, taskItems, todayCount } from '../../lib/tasks'
 import type { SavedCard } from '../../store/types'
+import type { CardFrom } from '../../store/app'
+import type { Values } from '../../lib/tool'
 import { AddSheet, type AddChoice } from './AddSheet'
 import { CardView } from './CardView'
 import { NoteSheet } from './NoteSheet'
@@ -26,7 +28,11 @@ import { useTour } from '../onboarding/useTour'
 /** Which side of the Notes tab was last open. Kept while the app runs, forgotten on restart. */
 let lastMode: 'notes' | 'todo' = 'notes'
 
-type View = { kind: 'list' } | { kind: 'card'; id: string } | { kind: 'newTape' } | { kind: 'newNote' } | { kind: 'newTask' } | { kind: 'trash' }
+/**
+ * A card can carry where its Back goes (`from`, a hand-off: "Add to a list" opened it) and, for a saved calculator being
+ * returned to, what was typed in it and how far down it was (`inputs`, `scroll`).
+ */
+type View = { kind: 'list' } | { kind: 'card'; id: string; from?: CardFrom; inputs?: Values; scroll?: number } | { kind: 'newTape' } | { kind: 'newNote' } | { kind: 'newTask' } | { kind: 'trash' }
 
 export function SavedScreen() {
   const cards = useApp((s) => s.cards)
@@ -47,6 +53,7 @@ export function SavedScreen() {
   const setCardView = useApp((s) => s.updateSettings)
   const tabTap = useApp((s) => s.tabTap)
   const openCard = useApp((s) => s.openCard)
+  const openCardFrom = useApp((s) => s.openCardFrom)
   const showCard = useApp((s) => s.showCard)
   const setTab = useApp((s) => s.setTab)
   const tour = useTour('notes', (a) => {
@@ -67,9 +74,10 @@ export function SavedScreen() {
   // "Add to a list" sends the user here with the new list open.
   useEffect(() => {
     if (!openCard) return
-    setView({ kind: 'card', id: openCard })
+    setView({ kind: 'card', id: openCard, ...(openCardFrom ? { from: openCardFrom } : {}) })
     setMode(cards.find((c) => c.id === openCard)?.kind === 'task' ? 'todo' : 'notes')
     showCard(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openCard, showCard])
 
   // Tasks live on the To-do side; every card is Notes or To-do, never both.
@@ -83,6 +91,16 @@ export function SavedScreen() {
 
   const open = view.kind === 'card' ? live.find((c) => c.id === view.id) : undefined
   const back = () => setView({ kind: 'list' })
+  // Back from a card a hand-off opened goes where the number came from (store/toolTrail.ts), the same on screen and on
+  // Android: the Calculate tab, the calculator in Tools, or the saved calculator here as it was typed.
+  const backFromCard = () => {
+    const from = view.kind === 'card' ? view.from : undefined
+    if (!from) return back()
+    if (from.tab !== 'saved') return setTab(from.tab)
+    if (!cards.some((c) => c.id === from.card && c.deletedAt === null)) return back()
+    setMode('notes')
+    setView({ kind: 'card', id: from.card, inputs: from.inputs, scroll: from.scroll })
+  }
   // Launcher shortcut "New note" (lib/shortcuts.ts).
   const launch = useApp((x) => x.launchAction)
   const appStore = useAppStore()
@@ -214,7 +232,7 @@ export function SavedScreen() {
         </div>
       )}
 
-      {open && <CardView card={open} onBack={back} />}
+      {open && view.kind === 'card' && <CardView key={open.id} card={open} inputs={view.inputs} scroll={view.scroll} onBack={backFromCard} />}
       {view.kind === 'newTape' && <TapeScreen onBack={back} />}
       {view.kind === 'newNote' && <NoteSheet onClose={back} />}
       {view.kind === 'newTask' && <TaskSheet onClose={back} />}

@@ -79,6 +79,7 @@ function GroupPage({ group, onBack, onOpen }: { group: ToolGroup; onBack: () => 
 export function ToolsScreen() {
   const nav = useApp((s) => s.nav)
   const setNav = useApp((s) => s.setNav)
+  const closeTool = useApp((s) => s.closeTool)
   const tabTap = useApp((s) => s.tabTap)
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -163,7 +164,8 @@ export function ToolsScreen() {
         )}
       </div>
       {group && <GroupPage group={group} onBack={() => setNav({ category: null })} onOpen={(id) => setNav({ tool: id })} />}
-      {spec && <ToolScreen key={spec.id} spec={spec} onBack={() => setNav({ tool: null })} />}
+      {/* Back returns to the calculator a "Use in" came from, or to the list (store/toolTrail.ts). */}
+      {spec && <ToolScreen key={spec.id} spec={spec} onBack={closeTool} scroll={nav.scroll} />}
       {nav.scientific && <ScientificScreen onBack={() => setNav({ scientific: false })} />}
     </div>
   )

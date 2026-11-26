@@ -69,6 +69,7 @@ Not fixed:
 ## Owner question
 
 A 29 Feb birthday: Calc treats 28 Feb as the birthday in other years. On 28 Feb 2026, someone born 29 Feb 2000 is "26 years, 0 months, 0 days". This matches the app's month-end rule (31 Jan + 1 month = 28 Feb). The other common convention is 1 March. Which should Calc use?
+**Answered 2026-11-26 (owner delegated): keep 28 Feb.** Written into `docs/PRD.md` B8; the working under the age says so for a 29 Feb date of birth only; pinned in `dateSpec.test.ts`.
 
 ## Left open
 

@@ -72,7 +72,8 @@ export function ResultActions({ value, active }: { value: string; active: boolea
 
       <Suspense fallback={null}>
         {open === 'expense' && <ExpenseSheet prefill={{ amount: expenseAmount, note: 'from calculator' }} onClose={() => setOpen(null)} />}
-        {open === 'list' && <ToListSheet value={value} onClose={() => setOpen(null)} onDone={showCard} />}
+        {/* The list opens in Notes; its Back returns to this result (store/toolTrail.ts). */}
+        {open === 'list' && <ToListSheet value={value} onClose={() => setOpen(null)} onDone={(id) => showCard(id, { tab: 'calculate' })} />}
         {open === 'remind' && (
           <SaveSheet
             draft={{

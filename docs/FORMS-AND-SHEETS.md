@@ -237,6 +237,22 @@ only way. Sheets can look like pages, and gestures fail for some people. [S7]
 Order of back (already in `App.tsx`, keep): confirm, sheet, overlay (Settings, History), screen, tab, exit.
 It is a stack: the **newest** layer closes first.
 
+**A hand-off returns where it came from** (owner decision 2026-11-26). When an action sends a number to another screen,
+Back on that screen (the arrow and Android back alike) goes to the screen the number came from, as it was typed and
+scrolled, not to the list above the new screen. It is a stack: A > B > C, Back, Back lands on B, then A, then the list.
+Logic and tests: `src/store/toolTrail.ts`, `toolTrail.test.ts`, `src/features/tools/handOffBack.test.tsx`, e2e T-100 to T-100E.
+
+| Hand-off | Opens | Back goes to |
+|---|---|---|
+| "Use in another tool" (a calculator's More) | The chosen calculator, one box filled | The calculator it came from. A calculator already in the chain is gone back to, not opened twice (A > B > A is A) |
+| "Add to a list" from a calculator in Tools | The list, in Notes | That calculator, in Tools |
+| "Add to a list" from a saved calculator in Notes | The list, in Notes | That saved calculator, with what was typed in it |
+| "Add to a list" from a Calculate result | The list, in Notes | Calculate, the result still showing |
+
+Not hand-offs (a sheet over the same screen, or a plain tab switch; Back already right): Save my share to Budget, Add
+expense from a result, Remind me, the "View" link on a Saved snackbar (opens the tab, like tapping it), a reminder
+notification. Tapping the tab you are on still resets that tab to its start and drops the chain.
+
 **Gap:** only `PasteSheet` calls `useBackHandler`. Other sheets ignore it, so back probably closes the whole screen *under*
 the sheet and drops the draft (not run on a phone). **Fix once in `Sheet.tsx`:** `useBackHandler(true, requestClose)`.
 

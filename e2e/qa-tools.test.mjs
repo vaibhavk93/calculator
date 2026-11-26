@@ -391,22 +391,73 @@ C('T-091', 'CORNER', 'World time: the day DST starts (8 Mar 2026) and ends (1 No
   await fill(page, 'at', ''); ok(await err(page), 'blank time gave no error'); ok((await marked(page)) >= 1, 'blank time not marked')
 })
 // ---- Use in another tool, suggestion chip
-C('T-100', 'POS', 'Use in another tool: EMI into Emergency fund expenses; not offered when the result is an error', async ({ page }) => {
-  await open(page, 'emi'); const emi = num(await rv(page, 'Monthly EMI'))
-  // "Use in another tool" lives behind the tool page's own "More" button now (B16), not a direct icon.
-  const moreBtn = page.locator('.keep__btn[aria-label="More"]')
-  await moreBtn.scrollIntoViewIfNeeded()
-  await moreBtn.click()
+// "Use in another tool" from the open calculator: More, the action, the calculator (by name, or the first offered), its first
+// fitting box, Open. Returns the target's title.
+async function useIn(page, target = null) {
+  const moreBtn = page.locator('.screen:last-of-type .keep__btn[aria-label="More"]') // behind the tool page's own "More" (B16)
+  await moreBtn.scrollIntoViewIfNeeded(); await moreBtn.click()
   await page.locator('.sheet .navrow', { hasText: 'Use in another tool' }).click(); await settle(page)
-  await page.locator('.sheet .pick__opt', { hasText: 'Emergency fund' }).click(); await settle(page)
+  const opt = target ? page.locator('.sheet .pick__opt', { hasText: target }) : page.locator('.sheet .pick__opt').first()
+  const name = (await opt.locator('.pick__label').innerText()).trim()
+  await opt.click(); await settle(page)
   await page.locator('.sheet .pick__opt').first().click(); await page.locator('.sheet__foot .btn').click(); await page.waitForSelector('.tool'); await settle(page)
-  has(await page.locator('.screen__title').last().innerText(), 'Emergency fund', 'opened')
+  return name
+}
+const topTitle = (page) => page.locator('.screen:last-of-type .screen__title').innerText()
+const backBtn = async (page) => { await page.locator('.screen:last-of-type').getByRole('button', { name: 'Back', exact: true }).click(); await settle(page) }
+const bodyScroll = (page) => page.locator('.screen:last-of-type .screen__body').evaluate((e) => e.scrollTop)
+const atToolsTop = async (page, what) => { eq(await page.locator('.screen').count(), 0, `${what}: a screen is still open`); eq(await page.locator('h1').first().innerText(), 'Tools', what) }
+
+// Owner decision 2026-11-26 (R43 triage asked): Back from a "Use in" target returns to the calculator the number came
+// from, as a stack, as typed and scrolled where it was. Before, one Back went to the Tools list.
+C('T-100', 'POS', 'Use in another tool: EMI into Emergency fund; Back returns to Loan EMI as typed, then Tools; not offered on an error', async ({ page }) => {
+  await open(page, 'emi'); await fill(page, 'principal', '25,00,000'); const emi = num(await rv(page, 'Monthly EMI'))
+  const target = await useIn(page, 'Emergency fund')
+  has(target, 'Emergency fund', 'picked'); has(await topTitle(page), 'Emergency fund', 'opened')
   const got = num(await f(page, 'expenses').inputValue()); ok(got && got.minus(emi).abs().lt(1), `expenses ${got} vs EMI ${emi}`)
-  // The calculator you came from is replaced, not stacked: one Back goes to Tools (the old second Back waited 30 s for a
-  // button that is not there). Whether Back should return to Loan EMI instead is an owner question (R43-e2e-triage).
-  await page.getByRole('button', { name: 'Back', exact: true }).click(); await settle(page)
-  eq(await page.locator('h1').first().innerText(), 'Tools', 'Back from a Use-in target')
+  await backBtn(page)
+  eq(await topTitle(page), TITLE.emi, 'Back from a Use-in target')
+  eq(await f(page, 'principal').inputValue(), '25,00,000', 'principal kept')
+  eq(num(await rv(page, 'Monthly EMI')).toFixed(2), emi.toFixed(2), 'result kept')
+  await backBtn(page); await atToolsTop(page, 'second Back')
   await open(page, 'emi'); await fill(page, 'rate', ''); eq(await page.getByRole('button', { name: 'Use in another tool' }).count(), 0, 'Use in offered on an error')
+})
+C('T-100B', 'POS', 'Use in chain A > B > C: Back, Back, Back lands on B, then A, then Tools; A comes back scrolled where it was', async ({ page }) => {
+  await open(page, 'emi')
+  // Scroll Loan EMI to its Keep row, so "where it was" is not the top.
+  await page.locator('.keep__btn[aria-label="More"]').scrollIntoViewIfNeeded(); await settle(page)
+  const scrolled = await bodyScroll(page); ok(scrolled > 50, `EMI did not scroll (${scrolled})`)
+  const b = await useIn(page, 'Emergency fund'); const bExpenses = await f(page, 'expenses').inputValue()
+  const c = await useIn(page); ok(c !== b && c !== TITLE.emi, `third calculator ${c}`)
+  has(await topTitle(page), c, 'C open')
+  await backBtn(page); eq(await topTitle(page), b, 'first Back lands on B'); eq(await f(page, 'expenses').inputValue(), bExpenses, 'B as typed')
+  await backBtn(page); eq(await topTitle(page), TITLE.emi, 'second Back lands on A')
+  const back = await bodyScroll(page); ok(Math.abs(back - scrolled) <= 2, `A scrolled ${back}, was ${scrolled}`)
+  await backBtn(page); await atToolsTop(page, 'third Back')
+})
+C('T-100C', 'POS', 'Use in chain: tapping the Tools tab while on it goes to the top of Tools (the chain is dropped)', async ({ page }) => {
+  await open(page, 'emi'); await useIn(page, 'Emergency fund')
+  await tab(page, 'Tools'); await atToolsTop(page, 'tab tap')
+  // And a calculator opened after that starts a fresh chain: one Back to Tools.
+  await open(page, 'emergency-fund'); await backBtn(page); await atToolsTop(page, 'fresh open')
+})
+C('T-100D', 'POS', 'Add to a list from a calculator: the list opens in Notes; Back returns to the calculator as typed, not to the Notes list', async ({ page }) => {
+  await open(page, 'emi'); await fill(page, 'principal', '25,00,000')
+  const moreBtn = page.locator('.keep__btn[aria-label="More"]'); await moreBtn.scrollIntoViewIfNeeded(); await moreBtn.click()
+  await page.locator('.sheet .navrow', { hasText: 'Add to a list' }).click(); await page.locator('.sheet .sheet__foot button.btn--primary').click(); await settle(page)
+  await page.locator('.screen .screen__title-input').waitFor(); has(await page.locator('.tabbar .tab[aria-current=page]').innerText(), 'Notes', 'on Notes')
+  await backBtn(page)
+  has(await page.locator('.tabbar .tab[aria-current=page]').innerText(), 'Tools', 'Back went to')
+  eq(await topTitle(page), TITLE.emi, 'calculator open again'); eq(await f(page, 'principal').inputValue(), '25,00,000', 'as typed')
+})
+C('T-100E', 'POS', 'Add to a list from a Calculate result: Back from the list returns to Calculate with the result still there', async ({ page }) => {
+  await tap(page, '12*3='); const before = await disp(page)
+  await page.locator('.result-actions').getByRole('button', { name: 'Add to a list' }).click()
+  await page.locator('.sheet .sheet__foot button.btn--primary').click(); await settle(page)
+  await page.locator('.screen .screen__title-input').waitFor()
+  await backBtn(page)
+  has(await page.locator('.tabbar .tab[aria-current=page]').innerText(), 'Calculate', 'Back went to')
+  eq((await disp(page)).res, before.res, 'result kept')
 })
 C('T-101', 'POS', 'Suggestion chip: offered once, dismissed stays dismissed after reload, not offered on an error', async ({ page }) => {
   await open(page, 'emi'); const chip = page.getByRole('button', { name: 'Remind me every month on the 5th', exact: true })
