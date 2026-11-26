@@ -99,6 +99,12 @@ const num = (txt) => {
   if (!m) throw new Error(`no number in "${txt}"`)
   return D(m[0])
 }
+/** Months in a duration the app writes (engine yearsMonthsText): "22 years", "3 years 2 months", "1 month". NaN if neither part is there. */
+const monthsIn = (txt) => {
+  const y = /(\d+)\s*years?\b/.exec(txt)
+  const m = /(\d+)\s*months?\b/.exec(txt)
+  return y || m ? Number(y?.[1] ?? 0) * 12 + Number(m?.[1] ?? 0) : NaN
+}
 const rowVal = async (s, label) => {
   const r = (await rowsOf(s)).find(([l]) => l === label || l.startsWith(label))
   if (!r) throw new Error(`no result row "${label}"`)
@@ -112,6 +118,10 @@ const snap = async (s) => {
   const main = hasResult ? ((await rowsOf(s))[0] ?? ['', '']) : null
   return { state: hasResult ? 'result' : err ? 'error' : 'blank', err, bad: BAD.exec(text)?.[0] ?? null, main }
 }
+/** The bottom answer bar is always in the page (rule A1); "shown" means not answer--idle, visible, not aria-hidden. */
+const answerShown = (s) => s.locator('.answer').evaluate((e) => !e.classList.contains('answer--idle') && getComputedStyle(e).visibility !== 'hidden' && e.getAttribute('aria-hidden') !== 'true').catch(() => false)
+// visibility follows the class after a short transition, so wait for the computed style, not just the class.
+const waitAnswer = (page) => page.waitForFunction(() => { const a = document.querySelector('.answer'); return a && !a.classList.contains('answer--idle') && getComputedStyle(a).visibility !== 'hidden' }, null, { timeout: 3000 }).catch(() => {})
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
 
 // ---- field helpers -----------------------------------------------------------------------------------------------------
@@ -635,8 +645,7 @@ def('T1-MATH-rate-change', 'POS', 'Floating rate change: "Same EMI" mode new ter
       bal = bal.minus(e.minus(i))
     }
     const got = await rowVal(s, 'New loan term')
-    const mm = /(?:(\d+) y)?\s*(\d+) m/.exec(got)
-    const months = (mm?.[1] ? Number(mm[1]) * 12 : 0) + Number(mm?.[2] ?? NaN)
+    const months = monthsIn(got)
     fail(months !== m ? `page says ${got} (${months} months), simulation ${m}` : '')
   }),
 )
@@ -784,7 +793,10 @@ def('T1-MATH-discount', 'POS', 'Discount: 2,499 at 20% = 1,999.20; second 10% pl
     await openMore(s)
     await setField(page, s, 'd2', '10')
     await setField(page, s, 'flat', '100')
-    bad.push(near(num(await rowVal(s, 'Final price')), D(2499).times('0.8').times('0.9').minus(100), '0.001', 'final with d2 and flat'), near(num(await rowVal(s, 'Combined discount')), D(1).minus(D('0.8').times('0.9')).times(100), '0.001', 'combined'))
+    // "Combined discount" is the whole saving as a share of the MRP, the flat 100 included ((MRP - final) / MRP, engine
+    // convert/discount.ts since 6adf86e). The old expectation, 1 - 0.8 x 0.9 = 28%, left the flat amount out.
+    const final = D(2499).times('0.8').times('0.9').minus(100)
+    bad.push(near(num(await rowVal(s, 'Final price')), final, '0.001', 'final with d2 and flat'), near(num(await rowVal(s, 'Combined discount')), D(2499).minus(final).div(2499).times(100), '0.005', 'combined'))
     fail(bad)
   }),
 )
@@ -800,7 +812,12 @@ def('T1-MATH-tip-odd', 'CORNER', 'Tip and split: 1,000 + 15% over 3 = 383.33 eac
     await setField(page, s, 'bill', '1000')
     await setField(page, s, 'pct', '15')
     await setField(page, s, 'people', '3')
-    fail(near(num(await rowVal(s, 'Each person pays')), D(1150).div(3), '0.005', 'each'))
+    // Since Phase 1 (43481e0) an uneven split is shared to the paisa: the row says "Most people pay" 383.33 and a note
+    // says who pays the extra 0.01, so the three shares add up to the 1,150 total exactly.
+    const most = num(await rowVal(s, 'Most people pay'))
+    const total = num(await rowVal(s, 'Total with tip'))
+    const text = await s.innerText()
+    fail(!most.eq('383.33') ? `most pay ${most}` : '', !total.eq(1150) ? `total ${total}` : '', !/₹0\.01 extra goes to person 1/.test(text) ? 'no note naming who pays the extra paisa' : '', !most.times(3).plus('0.01').eq(total) ? 'shares do not add up to the total' : '')
   }),
 )
 def('T1-MATH-unit-price', 'POS', 'Compare pack prices: 45 for 500 g (90/kg) vs 85 for 1 kg (85/kg): Item 2 cheapest, Item 1 dearer by 5.88%', () =>
@@ -904,8 +921,10 @@ def('T1-MATH-currency', 'POS', 'Currency converter: amount = amount x the shown 
     const s = await openTool(page, tool('currency'))
     const amt = num(await rowVal(s, 'Amount in USD'))
     const rate = num(await rowVal(s, '1 INR in USD'))
-    const bad = [near(amt, rate.times(10000), amt.times('0.001').plus('0.01'), 'amount vs rate')]
-    await choose(page, s, 'to', 'INR Indian Rupee')
+    // The rate row is rounded to 4 places on purpose ("as banks show them", currency spec), so the shown rate can be off by
+    // half of 0.0001: times 10,000 that is up to 0.5, plus 0.005 for the amount's own rounding. (0.010532 shows as 0.0105.)
+    const bad = [near(amt, rate.times(10000), D('0.505'), 'amount vs rate')]
+    await choose(page, s, 'to', 'INR Indian rupee') // the picker writes names in sentence case (CURRENCY_NAMES)
     bad.push(near(num(await rowVal(s, 'Amount in INR')), 10000, '0.001', 'INR to INR'))
     fail(bad)
   }),
@@ -931,8 +950,8 @@ def('T1-MATH-loan-presets-emi', 'POS', 'Typical loan rates: example EMI matches 
     const rows = await rowsOf(s)
     const ex = rows.find(([l]) => l.startsWith('Example EMI'))
     if (!ex) throw new Error('no example EMI row for the default loan type')
-    const m = /at ([\d.]+)% for (?:(\d+) y)?\s*(?:(\d+) m)?/.exec(ex[0])
-    const n = Number(m[2] ?? 0) * 12 + Number(m[3] ?? 0)
+    const m = /at ([\d.]+)% for (.*)$/.exec(ex[0])
+    const n = monthsIn(m[2])
     fail(near(num(ex[1]), emiOf(3000000, m[1], n), '0.01', `EMI at ${m[1]}% for ${n} months`))
   }),
 )
@@ -1037,25 +1056,28 @@ def('T1-DATE-leap', 'CORNER', 'Date calculator: 29 Feb 2024 to 28 Feb 2025 is 36
     fail(!a.eq(365) ? `365 expected, got ${a}` : '', !b.eq(1) ? `1 expected, got ${b}` : '')
   }),
 )
-def('T1-DATE-invalid', 'NEG', 'Date calculator: invalid date (29 Feb 2027) or a cleared date gives a plain error, not a blank panel', () =>
-  withPage({}, async ({ page }) => {
+// A browser date box cannot be typed into with an impossible date (Playwright's fill refuses "2027-02-29": the harness,
+// not the app, threw). The only way one reaches the screen is from storage (a draft or a saved card), so that is how
+// it is fed here; the cleared box is typed for real.
+const DATE_CHECK = (out, v, sn) => {
+  if (sn.state === 'blank') out.push(`${JSON.stringify(v)}: blank`)
+  if (sn.state === 'error' && !/date/i.test(sn.err ?? '')) out.push(`${JSON.stringify(v)}: error "${sn.err}" does not mention a date`)
+  if (sn.state === 'result') out.push(`${JSON.stringify(v)}: still a result`)
+}
+def('T1-DATE-invalid', 'NEG', 'Date calculator: invalid date (29 Feb 2027, month 13) from storage, or a cleared date, gives a plain error, not a blank panel', async () => {
+  const out = []
+  for (const v of ['2027-02-29', '2026-13-01'])
+    await withPage({ data: { schemaVersion: 3, settings: {}, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false }, drafts: { date: { mode: 'diff', from: '2026-01-01', to: v } } } }, async ({ page }) => {
+      const s = await openTool(page, tool('date'))
+      DATE_CHECK(out, v, await snap(s))
+    })
+  await withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('date'))
-    const out = []
-    for (const v of ['2027-02-29', '', '2026-13-01']) {
-      try {
-        await setDate(page, s, 'to', v)
-      } catch (e) {
-        out.push(`fill ${v} threw`)
-        continue
-      }
-      const sn = await snap(s)
-      if (sn.state === 'blank') out.push(`${JSON.stringify(v)}: blank`)
-      if (sn.state === 'error' && !/date/i.test(sn.err ?? '')) out.push(`${JSON.stringify(v)}: error "${sn.err}" does not mention a date`)
-      if (sn.state === 'result') out.push(`${JSON.stringify(v)}: still a result (value now "${await field(s, 'to').inputValue()}")`)
-    }
-    fail(out)
-  }),
-)
+    await setDate(page, s, 'to', '')
+    DATE_CHECK(out, '', await snap(s))
+  })
+  fail(out)
+})
 def('T1-DATE-reversed', 'CORNER', 'Date calculator: start after end still gives the right days, and the screen says the dates were swapped', () =>
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('date'))
@@ -1137,7 +1159,11 @@ def('T1-DATE-add-fields', 'UX', 'Date calculator: switching to "Add time" shows 
     await choose(page, s, 'mode', 'Add time')
     const labels = await s.locator('.field-row label.field-label').allInnerTexts()
     const hint = await s.locator('.field-hint').allInnerTexts()
-    fail(!labels.includes('Starting date') || !labels.includes('How many') ? `labels ${labels}` : '', labels.includes('Start date') ? 'diff fields still visible' : '', !hint.some((h) => /minus/i.test(h)) ? `hint ${hint}` : '')
+    // The count's label names the unit ("How many months", labelFor in the date spec, Phase 3); it follows the unit picked.
+    const before = labels.includes('How many months')
+    await choose(page, s, 'unit', 'Days')
+    const after = await s.locator('.field-row label.field-label').allInnerTexts()
+    fail(!labels.includes('Starting date') || !before ? `labels ${labels}` : '', !after.includes('How many days') ? `after picking Days: ${after}` : '', labels.includes('Start date') ? 'diff fields still visible' : '', !hint.some((h) => /minus/i.test(h)) ? `hint ${hint}` : '')
   }),
 )
 def('T1-DATE-age', 'POS', 'Date calculator, age: born 15 Jun 1990, on 2 Nov 2026 is 36 years, 4 months, 18 days; next birthday in 225 days', () =>
@@ -1182,7 +1208,11 @@ def('T1-DATE-age-leap-birthday', 'CORNER', 'Date calculator, age: born 29 Feb 20
   return (async () => {
     const a = await run(Date.UTC(2026, 1, 28, 6))
     const b = await run(Date.UTC(2026, 2, 1, 6))
-    fail(a.age !== '25 years, 11 months, 30 days' && !/^25 years, 11 months/.test(a.age) ? `28 Feb: ${a.age}` : '', !/^26 years, 0 months, (0 days|1 day)$/.test(b.age) ? `1 Mar: ${b.age}` : '', num(a.next).lte(0) || num(b.next).lte(0) ? `next birthday ${a.next}/${b.next}` : '')
+    // The app has one rule for a day a month lacks: the last day of that month (31 Jan + 1 month = 28 Feb, and 29 Feb
+    // 2024 + 1 year = 28 Feb 2025, pinned by T1-DATE-add-month-end). So a 29 Feb birthday falls on 28 Feb in other
+    // years. The old expectation (25 years until 1 March) is the other common convention; which one Calc should use
+    // is an owner question (docs/rounds/R43-tests.md), so this pins the app's consistent one rather than guessing.
+    fail(a.age !== '26 years, 0 months, 0 days' ? `28 Feb: ${a.age}` : '', b.age !== '26 years, 0 months, 1 day' ? `1 Mar: ${b.age}` : '', !num(a.next).eq(365) ? `next birthday on 28 Feb: ${a.next}` : '', !num(b.next).eq(364) ? `next birthday on 1 Mar: ${b.next}` : '')
   })()
 })
 def('T1-DATE-ovulation-edges', 'CORNER', 'Ovulation: cycles 21 and 45 work; 20, 46 and 28.5 give an error naming the cycle', () =>
@@ -1374,7 +1404,10 @@ def('T1-TYPE-backspace-comma', 'UX', 'Backspace right after a comma removes the 
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('Backspace')
     const v = await el.inputValue()
-    fail(v === '12,345' ? 'first Backspace changed nothing (it only deleted the comma, then the commas were put back)' : '')
+    // The next character typed lands where the 2 was: the caret stayed after the 1.
+    await page.keyboard.type('9')
+    const w = await el.inputValue()
+    fail(v === '12,345' ? 'first Backspace changed nothing (it only deleted the comma, then the commas were put back)' : v !== '1,345' ? `after Backspace "${v}", want "1,345"` : '', w !== '19,345' ? `typing 9 then gave "${w}", want "19,345"` : '')
   }),
 )
 def('T1-TYPE-international', 'POS', 'With the international number system set, typing 1234567 shows 1,234,567 and "1.23 million"', () =>
@@ -1503,14 +1536,26 @@ def('T1-SAVE-error-clears', 'UX', 'The "Give this a name" error disappears as so
     fail((await page.locator('.sheet .ffield__error').count()) ? 'error stays' : '')
   }),
 )
-def('T1-SAVE-snack-view', 'POS', 'Save shows the "Saved to Notes" snack with a View button that opens Notes', () =>
+// L3 (ToolScreen onSaved): a fresh save offers Undo, which moves the new card to Trash; an Update offers View, which
+// opens Notes. The old case expected View on a fresh save.
+def('T1-SAVE-snack-view', 'POS', 'Save shows "Saved to Notes" with Undo (Undo moves the card to Trash); Update shows "Updated in Notes" with View, which opens Notes', () =>
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('emi'))
     await saveNow(page, s)
-    const snack = await snackText(page)
+    const snack1 = await snackText(page)
+    await page.locator('.snack button', { hasText: 'Undo' }).click()
+    let live = -1
+    for (let i = 0; i < 20 && live !== 0; i++) {
+      await page.waitForTimeout(150)
+      live = (await storedCards(page)).filter((c) => c.deletedAt === null || c.deletedAt === undefined).length
+    }
+    const s2 = await openTool(page, tool('emi'))
+    await saveNow(page, s2, 'Snack test')
+    await saveNow(page, s2)
+    const snack2 = await snackText(page)
     await page.locator('.snack button', { hasText: 'View' }).click()
     const on = await page.locator('.tabbar .tab[aria-current=page]').innerText()
-    fail(!/Saved to Notes/.test(snack) ? `snack "${snack}"` : '', !/Notes/.test(on) ? `after View, tab is ${on}` : '')
+    fail(!/Saved to Notes/.test(snack1) || !/Undo/.test(snack1) ? `fresh save snack "${snack1}"` : '', live !== 0 ? `${live} live cards after Undo of a fresh save` : '', !/Updated in Notes/.test(snack2) || !/View/.test(snack2) ? `update snack "${snack2}"` : '', !/Notes/.test(on) ? `after View, tab is ${on}` : '')
   }),
 )
 def('T1-SAVE-stored', 'POS', 'Saved card stores tool id, title, inputs, summary and amount', () =>
@@ -1571,10 +1616,19 @@ def('T1-SAVE-delete-undo', 'POS', 'Delete saved: moves to Trash with an Undo sna
     await s.locator('header button[aria-label="Delete Del me"]').click()
     const snack = await snackText(page)
     const gone = (await scr(page, tool('emi')).count()) === 0
-    const afterDelete = (await storedCards(page)).filter((c) => c.deletedAt === null).length
+    // Saves to storage are batched (~250 ms), so read until the delete lands (up to 3 s) instead of once at once.
+    const liveCards = async (want) => {
+      let n = -1
+      for (let i = 0; i < 20; i++) {
+        n = (await storedCards(page)).filter((c) => c.deletedAt === null).length
+        if (n === want) break
+        await page.waitForTimeout(150)
+      }
+      return n
+    }
+    const afterDelete = await liveCards(0)
     await page.locator('.snack button', { hasText: 'Undo' }).click()
-    await page.waitForTimeout(600)
-    const afterUndo = (await storedCards(page)).filter((c) => c.deletedAt === null).length
+    const afterUndo = await liveCards(1)
     fail(!/Moved .* to Trash/.test(snack) ? `snack "${snack}"` : '', !gone ? 'screen still open after delete' : '', afterDelete !== 0 ? `${afterDelete} live cards after delete` : '', afterUndo !== 1 ? `${afterUndo} live cards after undo` : '')
   }),
 )
@@ -1640,10 +1694,11 @@ def('T1-SAVE-persist-rows', 'RUNTIME', 'Save a card with row inputs (loan offers
 def('T1-SAVE-persist-all-tools', 'RUNTIME', 'Every one of the 26 calculators can be saved and reopened from Notes with the same default result', () =>
   withPage({}, async ({ page, errors }) => {
     const bad = []
+    const before = {}
     for (const t of TOOLS) {
       await tab(page, 'Tools')
       const s = await openTool(page, t)
-      const before = JSON.stringify(await rowsOf(s))
+      before[t.id] = JSON.stringify(await rowsOf(s))
       await saveNow(page, s, `Card ${t.id}`)
       await page.locator('.screen button[aria-label="Back"]').last().click()
       await page.locator('.screen button[aria-label="Back"]').last().click().catch(() => {})
@@ -1661,10 +1716,18 @@ def('T1-SAVE-persist-all-tools', 'RUNTIME', 'Every one of the 26 calculators can
         continue
       }
       await row.click()
-      const s = scr(page, { title: `Card ${t.id}` })
+      // A reopened card is the calculator's screen (aria-label = the tool's title, as T1-SAVE-persist finds it) with the
+      // card's title in the header. The old lookup by the card title never matched, so every card "did not open".
+      const s = scr(page, t)
       await s.waitFor({ timeout: 3000 }).catch(() => bad.push(`${t.id}: card did not open`))
       const sn = (await s.count()) ? await snap(s) : { state: 'n/a' }
       if (sn.state !== 'result') bad.push(`${t.id}: reopened card shows ${sn.state}`)
+      else {
+        const head = await s.locator('h1.screen__title').innerText()
+        if (head !== `Card ${t.id}`) bad.push(`${t.id}: header "${head}"`)
+        const after = JSON.stringify(await rowsOf(s))
+        if (after !== before[t.id]) bad.push(`${t.id}: result changed after reopening: ${before[t.id].slice(0, 80)} -> ${after.slice(0, 80)}`)
+      }
       await page.locator('.screen button[aria-label="Back"]').last().click()
     }
     fail(bad, realErrors(errors))
@@ -1706,7 +1769,10 @@ def('T1-SAVE-sheet-close', 'UX', 'Save sheet closes with X, Escape and a tap out
     const foot = await page.locator('.sheet .sheet__foot button').innerText()
     if (title !== 'Loan EMI') bad.push(`title "${title}"`)
     if (foot !== 'Save') bad.push(`footer "${foot}"`)
-    await page.locator('.sheet button[aria-label="Close Save"]').click()
+    // The sheet is headed "Save calculation", so its X is "Close Save calculation" (Sheet names the X after its title).
+    const heading = await page.locator('.sheet h2').first().innerText()
+    if (heading !== 'Save calculation') bad.push(`heading "${heading}"`)
+    await page.locator('.sheet button[aria-label="Close Save calculation"]').click()
     if (await page.locator('.sheet').count()) bad.push('X did not close')
     await saveBtn(s).click()
     await page.keyboard.press('Escape')
@@ -1739,24 +1805,47 @@ def('T1-ICONS-named', 'UI', 'Copy / Share / More are named and 44px; More holds 
     fail(bad)
   }),
 )
+// The browser's clipboard is shared by every page of the run (4 cases at once), so reading it back can return another
+// case's text ("Loan EMI" in the Percentage case). Each page records what IT wrote instead; the write still goes through.
+const watchCopies = (page) => page.evaluate(() => {
+  const real = navigator.clipboard.writeText.bind(navigator.clipboard)
+  navigator.clipboard.writeText = (t) => { window.__copied = t; return real(t) }
+})
+const lastCopy = (page) => page.evaluate(() => window.__copied ?? 'nothing written')
 def('T1-ICONS-copy', 'POS', 'Copy asks "With commas / Without commas", then says Copied and the clipboard holds the text', () =>
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('emi'))
+    await watchCopies(page)
     await s.locator('.keep__btn[aria-label="Copy"]').click()
     const names = await page.locator('.sheet .copyas__name').allInnerTexts()
     await page.locator('.sheet .copyas__opt', { hasText: 'Without commas' }).click()
     await page.waitForTimeout(300)
-    const clip = await page.evaluate(() => navigator.clipboard.readText()).catch((e) => `ERR ${e.message}`)
-    const said = await page.locator('.app').innerText()
-    fail(names.join() !== 'With commas,Without commas' ? `sheet ${names}` : '', !/Copied/.test(said) ? 'no "Copied" message' : '', !/Monthly EMI/.test(clip) || /\d,\d/.test(clip.split('\n').find((l) => /Monthly EMI/.test(l)) ?? '') ? `clipboard "${clip.slice(0, 80)}"` : '')
+    const clip = await lastCopy(page)
+    // A real app bug until 2026-11-25: "Copied" went to the store notice, which only the calculator's display draws, so a
+    // tool's Copy said nothing (not even "Couldn't copy"). It now shows in the row's own message slot, like Share.
+    const said = await s.locator('.keep__msg').innerText()
+    fail(names.join() !== 'With commas,Without commas' ? `sheet ${names}` : '', said.trim() !== 'Copied' ? `message beside Copy "${said}"` : '', !/Monthly EMI/.test(clip) || /\d,\d/.test(clip.split('\n').find((l) => /Monthly EMI/.test(l)) ?? '') ? `clipboard "${clip.slice(0, 80)}"` : '')
   }),
 )
-def('T1-ICONS-copy-nocomma', 'UX', 'Copy of an answer with no thousands commas (Percentage) copies straight away, no question', () =>
+// The default Percentage (18% of 45,000 = 8,100) HAS commas, so asking was right; the case needs values with none.
+def('T1-ICONS-copy-nocomma', 'UX', 'Copy of an answer with no thousands commas (Percentage, 18% of 450) copies straight away, no question', () =>
+  withPage({}, async ({ page }) => {
+    const s = await openTool(page, tool('percentage'))
+    await setField(page, s, 'y', '450')
+    await watchCopies(page)
+    await s.locator('.keep__btn[aria-label="Copy"]').click()
+    await page.waitForTimeout(300)
+    const sheet = await page.locator('.sheet').count()
+    const clip = await lastCopy(page)
+    const said = await s.locator('.keep__msg').innerText()
+    fail(sheet ? 'asked With/Without commas for text that has none' : '', !/\b81\b/.test(clip) ? `clipboard "${clip.slice(0, 80)}"` : '', said.trim() !== 'Copied' ? `message "${said}"` : '')
+  }),
+)
+def('T1-ICONS-copy-commas-ask', 'UX', 'Copy of an answer with thousands commas (default Percentage, 8,100) asks With/Without commas', () =>
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('percentage'))
     await s.locator('.keep__btn[aria-label="Copy"]').click()
-    const sheet = await page.locator('.sheet').count()
-    fail(sheet ? 'asked With/Without commas for text that has none' : '')
+    fail((await page.locator('.sheet .copyas__name').allInnerTexts()).join() !== 'With commas,Without commas' ? 'did not ask' : '')
   }),
 )
 def('T1-ICONS-share', 'POS', 'Share: shows a message when the browser has no share sheet (Copied...), no error', () =>
@@ -1793,36 +1882,44 @@ def('T1-ANSWER-bar', 'UX', 'Bottom answer button appears only when the result ha
   withPage({}, async ({ page }) => {
     const t = tool('amortisation')
     const s = await openTool(page, t)
-    const early = await s.locator('.answer').count()
+    // The bar is always in the page (rule A1: it keeps its place so nothing jumps); "not shown" means class answer--idle,
+    // hidden and aria-hidden. Counting .answer elements, as this case did, can no longer tell shown from not shown.
+    const shown = () => answerShown(s)
+    const early = await shown()
     await choose(page, s, 'view', 'Monthly')
     const body = s.locator('.screen__body')
     await body.evaluate((e) => (e.scrollTop = e.scrollHeight))
-    await s.locator('.answer').waitFor({ timeout: 3000 })
+    await waitAnswer(page)
+    const late = await shown()
     const label = await s.locator('.answer').getAttribute('aria-label')
     const r = await s.locator('.answer').evaluate((e) => ({ h: e.getBoundingClientRect().height, bottom: e.getBoundingClientRect().bottom, tab: document.querySelector('.tabbar').getBoundingClientRect().top }))
     await s.locator('.answer').click()
-    await page.waitForTimeout(1200)
-    const after = await s.locator('.answer').count()
+    // The page asks for reduced motion (lib.mjs), so the app jumps; still, allow up to 3 s for the scroll to land.
+    await page.waitForFunction(() => { const a = document.querySelector('.answer'); return a && a.classList.contains('answer--idle') }, null, { timeout: 3000 }).catch(() => {})
+    const after = await shown()
     const inView = await s.locator('.result__row--main').evaluate((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= window.innerHeight })
-    fail(early ? 'answer bar shown while the result is visible' : '', !/Monthly EMI/.test(label ?? '') ? `label "${label}"` : '', r.h < 44 ? `bar ${r.h}px high` : '', r.bottom > r.tab + 1 ? `bar overlaps the tab bar (${r.bottom} vs ${r.tab})` : '', after ? 'bar still shown after tapping it' : '', !inView ? 'main result not in view after tapping' : '')
+    const how = await s.locator('.answer').evaluate((e) => `${e.className}, ${getComputedStyle(e).visibility}, aria-hidden ${e.getAttribute('aria-hidden')}`).catch((e) => e.message)
+    fail(early ? 'answer bar shown while the result is visible' : '', !late ? `answer bar not shown after the result scrolled away (${how})` : '', !/Monthly EMI/.test(label ?? '') ? `label "${label}"` : '', r.h < 44 ? `bar ${r.h}px high` : '', r.bottom > r.tab + 1 ? `bar overlaps the tab bar (${r.bottom} vs ${r.tab})` : '', after ? 'bar still shown after tapping it' : '', !inView ? 'main result not in view after tapping' : '')
   }),
 )
 def('T1-ANSWER-bar-200', 'UI', 'Answer bar at 200% font on a long result does not overflow or hide the last result row', () =>
   withPage({ font: 200, theme: 'light' }, async ({ page }) => {
     const s = await openTool(page, tool('amortisation'))
     await s.locator('.screen__body').evaluate((e) => (e.scrollTop = e.scrollHeight))
-    await s.locator('.answer').waitFor({ timeout: 3000 })
-    fail(...(await layoutIssues(page, s, 'answer 200%')))
+    await waitAnswer(page)
+    fail(!(await answerShown(s)) ? 'answer bar never showed, so nothing was measured' : '', ...(await layoutIssues(page, s, 'answer 200%')))
   }),
 )
 def('T1-ANSWER-bar-error', 'UX', 'Answer bar never shows while there is an error', () =>
   withPage({}, async ({ page }) => {
     const s = await openTool(page, tool('amortisation'))
     await s.locator('.screen__body').evaluate((e) => (e.scrollTop = e.scrollHeight))
-    await s.locator('.answer').waitFor({ timeout: 3000 })
+    await waitAnswer(page)
+    const before = await answerShown(s)
     await s.locator('.screen__body').evaluate((e) => (e.scrollTop = 0))
     await setField(page, s, 'rate', '')
-    fail((await s.locator('.answer').count()) ? 'answer bar shown with an error' : '')
+    await page.waitForTimeout(300)
+    fail(!before ? 'answer bar never showed, so the error case proves nothing' : '', (await answerShown(s)) ? 'answer bar shown with an error' : '')
   }),
 )
 def('T1-PICKER-currency', 'POS', 'Picker sheet (30 currencies): opens, has search, "eur" narrows the list, a tap picks it and closes', () =>
@@ -1879,10 +1976,11 @@ def('T1-PICKER-unit-converter', 'POS', 'Unit converter: 8 categories in a picker
     const cats = await page.locator('.sheet .pick__label').allInnerTexts()
     await page.locator('.sheet button[aria-label^="Close"]').click()
     await choose(page, s, 'category', 'Temperature')
-    await field(s, 'from_temperature').click()
-    const units = await page.locator('.sheet .pick__label').allInnerTexts()
-    await page.locator('.sheet button[aria-label^="Close"]').click()
-    fail(cats.length !== 8 ? `${cats.length} categories` : '', units.length !== 3 ? `${units.length} temperature units: ${units}` : '', (await field(s, 'from_length').count()) ? 'old length unit picker still there' : '')
+    // Three units or fewer are a segmented switch, not a picker (the app's rule; choose() above follows it too), so
+    // the temperature units are read from the "From unit" switch. The old case clicked a picker that no longer exists.
+    const units = await s.locator('.tool__form .seg[aria-label="From unit"] button[role=radio]').allInnerTexts()
+    const toUnits = await s.locator('.tool__form .seg[aria-label="To unit"] button[role=radio]').allInnerTexts()
+    fail(cats.length !== 8 ? `${cats.length} categories` : '', units.join() !== 'Celsius,Fahrenheit,Kelvin' ? `temperature from-units: ${units}` : '', toUnits.join() !== 'Celsius,Fahrenheit,Kelvin' ? `temperature to-units: ${toUnits}` : '', (await field(s, 'from_length').count()) ? 'old length unit picker still there' : '')
   }),
 )
 def('T1-PICKER-aria', 'UX', 'Picker button has a name that says what it is and its value ("To currency: USD ... Change.")', () =>
@@ -2027,7 +2125,10 @@ const oneShot = (id, type, title, toolId, sets, want, extra) =>
         if (f.startsWith('mode:')) await choose(page, s, f.slice(5), v)
         else if (f.startsWith('more:')) {
           await openMore(s)
-          await setField(page, s, f.slice(5), v)
+          // A "More options" field can be a picker (compounding frequency): fill only works on a text box.
+          const isInput = (await field(s, f.slice(5)).evaluate((e) => e.tagName)) === 'INPUT'
+          if (isInput) await setField(page, s, f.slice(5), v)
+          else await choose(page, s, f.slice(5), v)
         } else await setField(page, s, f, v)
       }
       const sn = await snap(s)
@@ -2132,7 +2233,8 @@ oneShot('T1-SEM-gst-custom-0', 'CORNER', 'GST: custom rate 0 gives GST 0', 'gst'
 oneShot('T1-SEM-gst-custom-huge', 'CORNER', 'GST: custom rate 500% is accepted or refused in words (no GST rate is that high)', 'gst', [['mode:rate', 'Other rate'], ['custom', '500']], (sn) => (sn.state === 'result' ? 'custom GST rate 500% accepted without a warning' : ''))
 oneShot('T1-SEM-gst-custom-blank', 'ERR', 'GST: custom rate box empty asks for the GST rate', 'gst', [['mode:rate', 'Other rate'], ['custom', '']], wantError(/gst rate/i, 'custom blank'))
 oneShot('T1-SEM-tip-fractional-people', 'NEG', 'Tip: 2.5 people is an error', 'tip', [['people', '2.5']], wantError(/whole number/i, 'people 2.5'))
-oneShot('T1-SEM-tip-zero-people', 'NEG', 'Tip: 0 people is an error', 'tip', [['people', '0']], wantError(/at least 1/i, 'people 0'))
+// The app's words name the allowed range ("Use a whole number of people (1 to 1000), ..."), not "at least 1".
+oneShot('T1-SEM-tip-zero-people', 'NEG', 'Tip: 0 people is an error that names the allowed number of people', 'tip', [['people', '0']], wantError(/whole number of people \(1 to 1000\)/i, 'people 0'))
 oneShot('T1-SEM-tip-zero-tip', 'CORNER', 'Tip: 0% tip gives tip 0', 'tip', [['pct', '0']], wantResult('tip 0'))
 oneShot('T1-SEM-tip-neg-bill', 'NEG', 'Tip: negative bill is an error', 'tip', [['bill', '-100']], wantError(/negative/i, 'bill -100'))
 oneShot('T1-SEM-tip-huge-pct', 'CORNER', 'Tip: 1000% tip is accepted or refused in words', 'tip', [['pct', '1000']], (sn) => (sn.state === 'blank' ? 'blank' : ''))
