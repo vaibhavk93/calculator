@@ -21,12 +21,12 @@ need the owner: phase A (tests), polish, speed (lazy loading etc.). Save progres
 | Real Calc data move (`scripts/transfer-real-calc.sh`) | main session, phone | **done**: pulled to ~/Calc-transfer/2026-11-25_193235 (44 history, 15 cards, 4 reminders, 25 budget, 7 holdings), parseBackup on the new code gives the same counts, old debug Calc uninstalled, release 0.1.0-P1/code 100 installed, restored (Replace everything, driven by uiautomator labels, no data read), notifications allowed, transfer file removed from the phone (Mac copy kept) |
 | Weekly backup 8-day step (Calc QA only, simulated by backdating the stored last-backup date, phone clock untouched) | main | **pass**: lastAutoBackupAt set 8 days back via run-as, QA opened, a new copy written within ~1 min (`vkcalc-auto-backup-2026-11-25 (1).json`, 6.8 KB). TESTING.md row 17 now passes in full |
 | Phone clean-up (Lock Calc off in QA, test backup files removed, wireless debugging off LAST) | main | Lock Calc off in QA (opens with no prompt), locked test backup and the extra auto copy removed. Wireless debugging still on (needed for the text-box check); turn off at the end |
-| A: T6 stale tests + parseNum hex refusal | agent, worktree | pending |
-| Speed: E1/E2 budget memo+windowing, E3 lazy screens, E4 woff2, E6 dead code | agent, worktree | pending |
-| SMS parsing + categorisation improvements (on-device only) | agent, worktree | pending |
-| Research: how other apps handle SMS transaction review | agent (web) | pending |
-| Redesign canvas: themes, SMS review cards, all states and flows | fork | pending |
-| Text box shows one line | needs: which box (asked) | pending |
+| A: T6 stale tests + parseNum hex refusal | agent a67f00d9, worktree | resumed 2026-11-26 after the macOS Desktop block |
+| Speed: E1/E2 budget memo+windowing, E3 lazy screens, E4 woff2, E6 dead code | agent a4fe3e5e, worktree | resumed 2026-11-26 |
+| SMS parsing + categorisation improvements (on-device only) | agent ae77a621, worktree | resumed 2026-11-26 |
+| Research: how other apps handle SMS transaction review | agent (web) | **done** (`docs/research/SMS-REVIEW-RESEARCH-2026-11-25.md`) |
+| Redesign: 5 canvases (brief `docs/design/REDESIGN-BRIEF.md`, notes `docs/design/<area>.md`) | 5 design agents | published: themes https://claude.ai/artifact/BYCbJPrWJFneF2q7wiStvj, calc-tools https://claude.ai/artifact/DXa87mFSzQZw4ima8Nu8am, notes-settings https://claude.ai/artifact/6p6dfyaDyzcNwBZLXik9iq, money https://claude.ai/artifact/Gr1aR32k3s2Tkbt517XU21, sms-review https://claude.ai/artifact/F3VUgksJDGwoxvGKNVVNnz. Adversarial design QA (workflow wf_2f84ed69-926) cut by the usage limit, resumed 2026-11-26 09:50; confirmed findings go back to each canvas's agent |
+| Text box shows one line | owner | dropped: it was another app |
 
 
 **Reminder test on the OnePlus (Calc QA, 2026-11-25):** two test notifications set for 20:00 (one exact, one without the
