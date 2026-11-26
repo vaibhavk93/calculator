@@ -111,6 +111,10 @@ describe('payees from glued UPI handles', () => {
     expect(handleName('guptamedicals@okaxis')).toEqual({ name: 'Gupta Medicals' })
     expect(handleName('priya.nair@okicici')).toEqual({ name: 'Priya Nair' })
   })
+  it('an initial in a handle is kept, so a payee learned as "Rahul S" still matches (was "Rahul")', () => {
+    expect(handleName('rahul.s@okhdfcbank')).toEqual({ name: 'Rahul S' })
+    expect(ok('Rs.150.00 debited from a/c XX7261 on 15-11-26 to VPA rahul.s@okhdfcbank (UPI Ref No 412345670001). Not you? Call 18001').merchant).toBe('Rahul S')
+  })
   it('an ICICI Prudential mutual fund is not ICICI Pru Life (the table order)', () => {
     expect(merchantFor('ICICI PRUDENTIAL MF SIP')?.name).toBe('ICICI Prudential MF')
     expect(merchantFor('ICICI PRUDENTIAL LIFE')?.name).toBe('ICICI Pru Life')
