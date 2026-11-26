@@ -244,8 +244,9 @@ export function handleName(handle: string): { name: string; unnamed?: Unnamed } 
   if (QR_HANDLE.test(local)) return { name: '', unnamed: 'qr' }
   const glued = merchantAtStart(local)
   if (glued) return { name: glued.name }
-  const parts = local.replace(/\d+/g, ' ').split(/[._\-\s]+/).filter((w) => w.length >= 2).map(unglue)
-  if (parts.length === 0) return { name: '', unnamed: 'qr' }
+  // An initial stays ("rahul.s" is Rahul S, as before R43): payee keys, learned taps and rules were saved with it.
+  const parts = local.replace(/\d+/g, ' ').split(/[._\-\s]+/).filter((w) => /^[a-z]+$/.test(w)).map(unglue)
+  if (!parts.some((w) => w.length >= 2)) return { name: '', unnamed: 'qr' }
   return { name: pretty(parts.slice(0, 3).join(' ')) }
 }
 
