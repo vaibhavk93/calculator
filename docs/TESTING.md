@@ -60,7 +60,7 @@ does not reach, also do this by hand or with the Chrome tools:
 4. Open every calculator once. None may show an error or `NaN`.
 5. Tap the tab you are on from inside a calculator: it must return to that tab's start.
 
-**Add expense: first tap below an empty Amount.** The sheet opens with the cursor in Amount. When Amount loses focus empty, "Enter an amount above zero" appears and pushes everything below down. A click fires on mouse-down, so a first tap on More, a payment chip or a card that is also the tap that blurs Amount can move its target before mouse-up and be lost. `e2e/budget.test.mjs` handles this with `settle(page)` (blur, wait two frames) before the first click. Not yet checked with a real thumb on the phone: if it happens there, show the error without moving the layout (reserve its line).
+**Add expense: first tap below an empty Amount (fixed 2026-11-26).** The sheet opens with the cursor in Amount. Leaving Amount empty used to show "Enter an amount above zero" at once, which pushed everything below down, so the first tap on More, a payment chip or a card could miss. A field now counts as touched only when it is left changed, so leaving it untouched shows nothing (QX-A03 and SH-N19 check the first tap). `e2e/budget.test.mjs` still calls `settle(page)` before the first click; harmless.
 
 ## 3. By hand: the phone checklist
 

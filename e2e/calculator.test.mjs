@@ -573,7 +573,9 @@ C('CALC-267', 'UI', 'History: row buttons are 44px in one direction', async ({ p
 C('CALC-268', 'UI', 'History at 200% font: no sideways overflow', async ({ page }) => { await openHistory(page); const o = await overflowing(page); ok(o.length === 0, o.join('; ')) }, { font: 200, data: mk({ history: [row(7), row(6, { locked: true }), row(5, { memo: 'Rent a long name for the row' })] }) })
 C('CALC-269', 'UX', 'History: opens with a Close X, and Escape closes; focus returns somewhere sensible', async ({ page }) => {
   await openHistory(page); await page.keyboard.press('Escape'); await wait(150); eq(await page.locator('.sheet').count(), 0)
-  const a = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName); ok(a === 'History' || a === 'BODY', `focus is on ${a}`)
+  // A tap opened it, so focus goes to the calculator's expression box (B-26, 2026-11-26: it used to fall to <body>; the
+  // box, not the History button, so a hardware Enter still means "="). Opened by keyboard, it would be the History button.
+  const a = await page.evaluate(() => (document.activeElement?.matches('[data-calc-input]') ? 'calc box' : document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)); ok(a === 'calc box' || a === 'History', `focus is on ${a}`)
 })
 C('CALC-270', 'UX', 'History rows: the expression and answer buttons say what they do (aria-label "Use expression", "Use result")', async ({ page }) => {
   await openHistory(page); eq(await page.locator('[aria-label^="Use expression"]').count(), 1); eq(await page.locator('[aria-label^="Use result"]').count(), 1)

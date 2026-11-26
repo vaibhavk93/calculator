@@ -37,6 +37,8 @@ export function CategoryEditSheet({ id, month, onClose }: { id: string | null; m
 
   const nameError = validateCategoryName(name, budget, parentId, id ?? undefined)
   const monthsError = cat ? validateCategoryMonths(budget, cat.id, months) : validateNewCategoryMonths(budget, null, months)
+  // Touched means left CHANGED: the name box has the focus on open, so leaving it untouched must not show an error (and
+  // move the sheet under the finger). Same rule as ExpenseSheet; FORMS-AND-SHEETS section 3.
   const showName = submitted || touchedName ? nameError : null
   const monthOptions = parentMonths ?? [...new Set([...monthWindow(month), ...(months ?? [])])].sort()
 
@@ -100,7 +102,7 @@ export function CategoryEditSheet({ id, month, onClose }: { id: string | null; m
               aria-invalid={showName ? true : undefined}
               aria-describedby={showName ? 'cat-name-msg' : undefined}
               onChange={(e) => setName(e.target.value)}
-              onBlur={() => setTouchedName(true)}
+              onBlur={() => { if (name !== start.name) setTouchedName(true) }}
             />
           </FormField>
         </div>
