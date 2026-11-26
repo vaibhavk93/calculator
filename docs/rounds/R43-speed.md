@@ -52,8 +52,10 @@ The Summary tab itself is about where it was: its first layout (FitHero's text f
 
 ## What changed
 
-**E3, lazy loading.** Tools, Saved (Notes), Due, Budget and Settings, and the three result sheets (Add expense, Save,
-Add to a list), load as separate files (`src/components/lazyWithPreload.tsx`).
+**E3, lazy loading.** Tools, Saved (Notes), Due, Budget and Settings, and the Add expense result sheet, load as separate
+files (`src/components/lazyWithPreload.tsx`). Save and Add to a list are also asked for on demand in `ResultActions.tsx`,
+but History's row sheet and ToolScreen import them directly, so they stay in the first file (Vite's
+INEFFECTIVE_DYNAMIC_IMPORT warning; harmless, found in review).
 - The calculator and History are in the first file. History was lazy at first. Smoke then failed: History opened late
   after a reload. It is small, so it went back.
 - `main.tsx` loads the start tab's screen before the first render, so "Start on: Budget" never shows a placeholder.

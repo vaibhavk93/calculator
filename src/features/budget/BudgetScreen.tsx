@@ -72,7 +72,9 @@ export function BudgetScreen() {
   const bills = useMemo(() => billTotals(liveBills(budget)), [budget])
   const rules = (budget.rules ?? []).length
   const toReview = useMemo(() => pendingItems(budget).length, [budget])
-  const autoRecent = useMemo(() => recentlyAuto(budget, Date.now()).length, [budget])
+  // The hour is a dependency so an item that ages out of "recent" drops off on the next draw, not only on the next edit.
+  const hour = Math.floor(Date.now() / 3_600_000)
+  const autoRecent = useMemo(() => recentlyAuto(budget, Date.now()).length, [budget, hour])
   const capturing = useApp((x) => x.settings.smsCapture)
   const setOverlay = useApp((x) => x.setOverlay)
   const bankSettings = () => { jumpToSettingsSection('bank'); setOverlay('settings') }

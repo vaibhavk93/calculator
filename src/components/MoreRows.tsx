@@ -20,6 +20,11 @@ export function useShownRows(total: number, resetKey: string, page = 60): { show
  */
 export function MoreRows({ shown, total, onMore, noun = 'entries' }: { shown: number; total: number; onMore: () => void; noun?: string }) {
   const ref = useRef<HTMLButtonElement>(null)
+  const endRef = useRef<HTMLParagraphElement>(null)
+  // Pressed from the keyboard or a screen reader on the last page: the button goes away, so focus moves to a quiet
+  // end-of-list line instead of falling to <body> (review of R43 speed).
+  const [keepFocus, setKeepFocus] = useState(false)
+  useEffect(() => { if (keepFocus && shown >= total) endRef.current?.focus() }, [keepFocus, shown, total])
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') return
@@ -29,9 +34,11 @@ export function MoreRows({ shown, total, onMore, noun = 'entries' }: { shown: nu
     return () => io.disconnect()
     // `shown` and `total` are dependencies on purpose: observing again after each page fires at once if the end is still near.
   }, [onMore, shown, total])
-  if (shown >= total) return null
+  if (shown >= total) {
+    return keepFocus ? <p ref={endRef} tabIndex={-1} className="note">All {total} {noun} shown</p> : null
+  }
   return (
-    <button ref={ref} type="button" className="link-btn" onClick={onMore}>
+    <button ref={ref} type="button" className="link-btn" onClick={() => { setKeepFocus(document.activeElement === ref.current); onMore() }}>
       Show more {noun} ({total - shown} not shown yet)
     </button>
   )
