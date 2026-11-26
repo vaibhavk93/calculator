@@ -102,7 +102,8 @@ function predict(c: Case, budget: BudgetData): Pred {
     payee: v(r.merchant),
     ref: v(r.ref),
     bal: v(r.balance),
-    date: v(r.day),
+    // A day with no year in the text ('--11-05') takes the year it was received in.
+    date: v(r.day?.startsWith('--') ? `${at.slice(0, 4)}${r.day.slice(1)}` : r.day),
     entryDay: item ? item.date : null,
     expense,
     cat: catId ? name(catId) : null,

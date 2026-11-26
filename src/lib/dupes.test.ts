@@ -59,7 +59,8 @@ describe('manual scan: one payment, two messages', () => {
     const r = buildCandidates([A, B], bud(), () => null)
     expect(r.found).toHaveLength(1)
     expect(r.found[0]).toMatchObject({ amount: '500.00', last4: '1234', mergedFrom: 2, nature: 'spend' })
-    expect(r.found[0]!.merchant).toBe('Zomato Online Order') // the longer name
+    // R43: both messages now name the payee the same readable way (merchants.ts), so the merged name is just "Zomato".
+    expect(r.found[0]!.merchant).toBe('Zomato')
     expect(r.found[0]!.alsoIds).toHaveLength(1)
     expect(seenIdsOf(r.found[0]!)).toHaveLength(2)
   })
@@ -116,7 +117,7 @@ describe('Inbox drain: one payment, two messages, even in different drains', () 
     expect(p2.ackIds).toEqual(['q2'])
     const b2 = applyPlan(b1, p2, day)
     expect(b2.inbox).toHaveLength(1)
-    expect(b2.inbox![0]).toMatchObject({ mergedFrom: 2, merchant: 'Zomato Online Order' })
+    expect(b2.inbox![0]).toMatchObject({ mergedFrom: 2, merchant: 'Zomato' }) // R43: one readable name for both messages
     // and a third arrival of the same message is only recognised, not counted again
     expect(planDrain([q(B, 'q3')], b2, o).items).toEqual([])
   })

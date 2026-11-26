@@ -13,7 +13,7 @@ import {
 } from './budget'
 import { isIgnored, senderKey, type IgnoreRule } from './smsIgnore'
 import type { QueuedMessage, SmsQueuePort } from './smsQueue'
-import { alreadyAdded, fingerprint, guessCategory, matchInstrument, modeFor, readSms, refKeyOf, type SmsKind } from './smsParse'
+import { alreadyAdded, entryDay, fingerprint, guessCategory, legacyFingerprint, matchInstrument, modeFor, readSms, refKeyOf, type SmsKind, type TxnKind, type Unnamed } from './smsParse'
 import { payeeKey, payeeKindFor, type PayeeKindName } from './payeeKey'
 import type { Direction, Nature, OwnContext, OwnKind } from './ownMoney'
 import { mergeCandidates, samePayment } from './dupes'
@@ -68,6 +68,12 @@ export interface InboxItem {
   mergedFrom?: number
   /** A hash of the UPI or bank reference (never the number), so a later twin message can be recognised. */
   refKey?: string
+  /** When the phone received the message (ms). Two messages about one payment arrive minutes apart (dupes.ts). Absent on older items. */
+  time?: number
+  /** What kind of money movement it is (smsParse.TxnKind): an ATM withdrawal, an EMI, an autopay... Absent on older items. */
+  txn?: TxnKind
+  /** No payee because the message names only a QR code id or a phone-number handle. */
+  unnamed?: Unnamed
 }
 
 /** True for an item that is the person's own money moving, not spending. */
@@ -335,9 +341,12 @@ export function planDrain(messages: QueuedMessage[], budget: BudgetData, o: { au
     if (!p.ok) { ackIds.add(m.id); continue }
     // Ignored card or sender: acked and dropped before anything else, so it is never stored, never a duplicate, never learned from.
     if (isIgnored(o.ignored, { sender: m.sender, last4: p.last4, bank: p.bank })) { ackIds.add(m.id); continue }
-    const date = dayKey(new Date(m.receivedAt))
-    const id = fingerprint(p, date)
-    if (seen.has(id) || inPlan.has(id)) { ackIds.add(m.id); continue }
+    const received = new Date(m.receivedAt)
+    // The fingerprint keeps the day it was received (ids never change); the entry gets the day the text says it happened.
+    const id = fingerprint(p, dayKey(received))
+    const legacy = legacyFingerprint(p, dayKey(received))
+    if (seen.has(id) || (legacy !== null && seen.has(legacy)) || inPlan.has(id)) { ackIds.add(m.id); continue }
+    const date = entryDay(p, received)
     const inst = matchInstrument(budget, p)
     const isOwn = p.nature === 'ownMoney'
     const refKey = refKeyOf(p.ref)
@@ -345,6 +354,9 @@ export function planDrain(messages: QueuedMessage[], budget: BudgetData, o: { au
       id, date, amount: p.amount, merchant: p.merchant, kind: p.kind, mode: modeFor(p, inst), instrumentId: inst?.id ?? null, last4: p.last4, bank: p.bank,
       ...(p.direction === 'in' ? { direction: 'in' as const } : {}),
       ...(refKey ? { refKey } : {}),
+      time: m.receivedAt,
+      ...(p.txn ? { txn: p.txn } : {}),
+      ...(p.unnamed ? { unnamed: p.unnamed } : {}),
     }
     // Checked against the entries that were there BEFORE this drain, so two real payments of one amount in one batch are not taken for one.
     if (p.direction !== 'in' && alreadyAdded(budget, base)) { inPlan.add(id); newSeen.push(id); ackIds.add(m.id); continue }

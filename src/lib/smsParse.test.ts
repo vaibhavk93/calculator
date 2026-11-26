@@ -243,7 +243,8 @@ describe('categories and cards found in messages', () => {
 describe('formats seen in a real inbox (made-up values)', () => {
   it('Axis card: payee after the IST time', () => {
     const p = ok('Spent INR 9231 Axis Bank Card no. XX4828 17-07-25 18:15:49 IST RAZ*DREAMPL Avl Limit: INR 169365 Not you? SMS BLOCK 4828 to 485699741096', 'AX-AXISBK-S')
-    expect(p).toMatchObject({ amount: '9231', last4: '4828', merchant: 'Raz*Dreampl', source: null })
+    // R43: a card the message gives an available LIMIT for is a credit card (was null: the words "credit card" are missing).
+    expect(p).toMatchObject({ amount: '9231', last4: '4828', merchant: 'Raz*Dreampl', source: 'credit' })
   })
   it('HDFC card with an underscore payee and no x marks', () => {
     const p = ok('Spent Rs.8967 On HDFC Bank Card 4852 At _LIFE STYLE INTERN. On 2025-07-12:18:28:11.Not You? To Block+Reissue Call 18002586161/SMS BLOCK CC 4852 to 7308080808', 'JX-HDFCBK-S')

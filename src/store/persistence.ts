@@ -5,6 +5,7 @@ import { parseTime } from '../lib/reminders'
 import { sanitizePortfolio } from '../lib/portfolio'
 import { MAX_IGNORED, senderKey, type IgnoreRule } from '../lib/smsIgnore'
 import { isOwnKind } from '../lib/ownMoney'
+import { isTxnKind, isUnnamed } from '../lib/smsParse'
 import { MAX_PAYEE_KINDS, PAYEE_KINDS, type PayeeKind, type PayeeKindName } from '../lib/payeeKey'
 import { MAX_COUNT, MAX_INBOX, MAX_LEARNED, DRIFT_WINDOW, payeeKey, type AutoLogEntry, type InboxItem, type LearnedPayee } from '../lib/inbox'
 import { MAX_COUNTED_TOOLS, MAX_PINNED_TOOLS, MAX_USE_COUNT } from '../lib/toolUse'
@@ -519,6 +520,9 @@ function sanitizeInbox(raw: unknown, catIds: Set<string>, instById: Map<string, 
       ...(r.direction === 'in' && r.nature === 'ownMoney' && isOwnKind(r.ownKind) ? { direction: 'in' as const } : {}),
       ...(typeof r.mergedFrom === 'number' && Number.isInteger(r.mergedFrom) && r.mergedFrom > 1 ? { mergedFrom: Math.min(r.mergedFrom, 20) } : {}),
       ...(typeof r.refKey === 'string' && FINGERPRINT.test(r.refKey) ? { refKey: r.refKey } : {}),
+      ...(stamp(r.time) !== null ? { time: stamp(r.time)! } : {}),
+      ...(isTxnKind(r.txn) ? { txn: r.txn } : {}),
+      ...(isUnnamed(r.unnamed) ? { unnamed: r.unnamed } : {}),
       ...(status !== 'pending' && stamp(r.resolvedAt) !== null ? { resolvedAt: stamp(r.resolvedAt)! } : {}),
     })
     if (out.length >= MAX_INBOX) break

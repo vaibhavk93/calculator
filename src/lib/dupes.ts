@@ -36,7 +36,15 @@ export interface Same {
   instrumentId: string | null
   bank: string | null
   merchant: string
+  /** When the phone received the message (ms). Absent on older items: then only the day is compared. */
+  time?: number
 }
+
+/**
+ * Two messages about ONE payment (the bank's alert and a UPI app's) arrive within minutes. Further apart than this, and with no shared
+ * reference, they are two payments: two coffees on one card, morning and evening, are both real (R43: the old day-only rule hid one).
+ */
+export const TWIN_WINDOW_MS = 30 * 60_000
 
 const dayNum = (key: string): number => { const [y = 1970, m = 1, d = 1] = key.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86_400_000) }
 const digitsAgree = (a: string, b: string) => a === b || a.endsWith(b) || b.endsWith(a)
@@ -54,6 +62,7 @@ export function samePayment(a: Same, b: Same): boolean {
   if (amountKey(a.amount) !== amountKey(b.amount)) return false
   if (Math.abs(dayNum(a.date) - dayNum(b.date)) > 1) return false
   if (a.refKey && b.refKey && a.refKey === b.refKey) return true
+  if (a.time !== undefined && b.time !== undefined && Math.abs(a.time - b.time) > TWIN_WINDOW_MS) return false
   // Two different references are two payments, even to the same shop for the same amount on the same day (two orders, two teas).
   if (a.refKey && b.refKey) return false
   const names = sameName(a.merchant, b.merchant)
@@ -71,7 +80,7 @@ const longer = (a: string, b: string) => (b.length > a.length ? b : a)
 export function mergeCandidates<T extends Same & { id: string; mode: unknown; source?: unknown; sender?: string; categoryId: string | null; categoryGuessed?: boolean; mergedFrom?: number; alsoIds?: string[]; nature?: string; ownKind?: string; ownWhy?: string }>(a: T, b: T): T {
   const useB = (k: keyof T) => a[k] === null || a[k] === undefined || a[k] === ''
   const out: T = { ...a }
-  for (const k of ['instrumentId', 'last4', 'bank', 'mode', 'source', 'sender', 'refKey'] as (keyof T)[]) if (useB(k) && b[k] !== undefined) out[k] = b[k]
+  for (const k of ['instrumentId', 'last4', 'bank', 'mode', 'source', 'sender', 'refKey', 'time', 'txn', 'unnamed'] as (keyof T)[]) if (useB(k) && b[k] !== undefined) out[k] = b[k]
   out.merchant = longer(a.merchant, b.merchant)
   if (a.categoryId === null && b.categoryId !== null) { out.categoryId = b.categoryId; if (b.categoryGuessed !== undefined) out.categoryGuessed = b.categoryGuessed }
   // Own-money evidence in either message wins: the words said so, and the other message just said less.
