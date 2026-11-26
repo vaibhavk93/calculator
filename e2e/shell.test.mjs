@@ -156,7 +156,20 @@ const scanFn = () => {
   if (lv.filter((x) => x === 1).length > 1) out.headIssues.push('more than one h1')
   for (let i = 1; i < lv.length; i++) if (lv[i] - lv[i - 1] > 1) out.headIssues.push(`skips h${lv[i - 1]} to h${lv[i]}`)
   // contrast
-  const parse = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
+  // Every colour Chrome reports: rgb()/rgba(); color(srgb r g b / a), which is what color-mix() computes to (the Spending
+  // summary's heat cells: read as "no colour", their dark text was measured against the dark page, 1.00:1); and anything
+  // else (oklab(), lab()...) through a 1x1 canvas, which reads every colour the browser can draw.
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+  const parse = (s) => {
+    if (!s || s === 'transparent') return null
+    let m = s.match(/rgba?\(([^)]+)\)/)
+    if (m) { const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
+    m = s.match(/^color\(srgb ([^)]+)\)$/)
+    if (m) { const [rgb, al] = m[1].split('/'); const p = rgb.trim().split(/\s+/).map((v) => (v === 'none' ? 0 : Number(v)) * 255); const a = al === undefined ? 1 : al.trim().endsWith('%') ? parseFloat(al) / 100 : Number(al); return { r: p[0], g: p[1], b: p[2], a } }
+    cx.clearRect(0, 0, 1, 1); cx.fillStyle = 'rgba(1, 2, 3, 0.5)'; cx.fillStyle = s
+    if (cx.fillStyle === 'rgba(1, 2, 3, 0.5)') return null
+    cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 }
+  }
   const bg = (el) => {
     const layers = []; let e = el
     while (e) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break } e = e.parentElement }
@@ -182,21 +195,52 @@ const scanFn = () => {
     const need = large ? 3 : 4.5; const rt = ratio(eff, base)
     if (rt < need) { const k = desc(el) + rt.toFixed(2); if (!seen.has(k)) { seen.add(k); out.contrast.push(`${desc(el)} ${rt.toFixed(2)}<${need}`) } }
   }
-  // non-text: the visible edge of a control must be 3:1 against what is behind it
+  // non-text: the visible edge of a control must be 3:1 against what is behind it. The edge is whatever the control draws: any
+  // border side (a field's edge is its UNDERLINE, the bottom border, DESIGN-SYSTEM section 9; only the top used to be read, so
+  // every field "had no edge"), its fill, or the track and thumb a switch draws with ::before / ::after. A control that draws
+  // nothing at all is measured by the box a wrapper draws around it alone (the Tools search: a filled box round field + icon).
+  const over = (c, g) => ({ r: c.r * c.a + g.r * (1 - c.a), g: c.g * c.a + g.g * (1 - c.a), b: c.b * c.a + g.b * (1 - c.a) })
+  const drawn = (cs, ground) => {
+    let best = 0
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+      const w = parseFloat(cs[`border${side}Width`]); const st = cs[`border${side}Style`]; const c = parse(cs[`border${side}Color`])
+      if (w > 0 && st !== 'none' && st !== 'hidden' && c && c.a > 0) best = Math.max(best, ratio(over(c, ground), ground))
+    }
+    const f = parse(cs.backgroundColor); if (f && f.a > 0) best = Math.max(best, ratio(over(f, ground), ground))
+    return best
+  }
   for (const el of document.querySelectorAll('input.field, textarea.field, select.field, .field, .btn:not(.btn--primary), .pick, .toggle, .chip')) {
     if (!vis(el) || el.closest('.sr-only') || el.disabled) continue
-    const cs = getComputedStyle(el); const behind = bg(el.parentElement)
-    const bw = parseFloat(cs.borderTopWidth); const bc = parse(cs.borderTopColor)
-    let best = 0
-    if (bw > 0 && cs.borderTopStyle !== 'none' && bc) best = Math.max(best, ratio(bc, behind))
-    const own = parse(cs.backgroundColor); if (own && own.a > 0) best = Math.max(best, ratio(bg(el), behind))
-    if (best < 3) out.boundary.push(`${desc(el)} ${best.toFixed(2)}<3`)
+    let best = drawn(getComputedStyle(el), bg(el.parentElement)); let what = ''
+    for (const p of ['::before', '::after']) {
+      const ps = getComputedStyle(el, p)
+      if (ps.content !== 'none' && ps.display !== 'none' && parseFloat(ps.width) > 0 && parseFloat(ps.height) > 0) best = Math.max(best, drawn(ps, bg(el)))
+    }
+    if (best === 0) {
+      for (let a = el.parentElement, i = 0; a && i < 2; a = a.parentElement, i++) {
+        if ([...a.querySelectorAll(sel)].filter(vis).length > 1) break
+        const d = drawn(getComputedStyle(a), bg(a.parentElement)); if (d > 0) { best = d; what = ' (its box)'; break }
+      }
+    }
+    if (best < 3) out.boundary.push(`${desc(el)}${what} ${best.toFixed(2)}<3`)
   }
-  // sideways overflow
+  // sideways overflow. Not an overflow: content of a deliberate one-line side-scroller that is itself on screen (the Recents
+  // tile row, a long number in the display). Its nearest scroll container must lay out one line on purpose (a nowrap flex
+  // row, or white-space nowrap); a page body that scrolls sideways is still reported, and so is a scroller that is off screen.
   const W = document.documentElement.clientWidth
+  const sideScrolled = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a)
+      if (cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') continue
+      const oneLine = (/flex/.test(cs.display) && cs.flexDirection.startsWith('row') && cs.flexWrap === 'nowrap') || /^(nowrap|pre)$/.test(cs.whiteSpace)
+      const r = a.getBoundingClientRect()
+      return oneLine && r.left >= -1 && r.right <= W + 1
+    }
+    return false
+  }
   for (const el of document.querySelectorAll('.app *')) {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height || el.closest('.sr-only') || el.closest('[inert]')) continue
-    if (r.right > W + 1 || r.left < -1) out.overflow.push(`${desc(el)} ${Math.round(r.left)}..${Math.round(r.right)}`)
+    if ((r.right > W + 1 || r.left < -1) && !sideScrolled(el)) out.overflow.push(`${desc(el)} ${Math.round(r.left)}..${Math.round(r.right)}`)
   }
   out.overflow = [...new Set(out.overflow)].slice(0, 6)
   out.hscroll = document.documentElement.scrollWidth > W + 1 || document.body.scrollWidth > W + 1

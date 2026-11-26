@@ -204,7 +204,20 @@ const scanFn = () => {
   if (!document.querySelector('.sheet') && !lv.includes(1)) out.headIssues.push('no h1')
   if (lv.filter((x) => x === 1).length > 1) out.headIssues.push('more than one h1')
   for (let i = 1; i < lv.length; i++) if (lv[i] - lv[i - 1] > 1) out.headIssues.push(`skips h${lv[i - 1]} to h${lv[i]}`)
-  const parse = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
+  // Every colour Chrome reports: rgb()/rgba(); color(srgb r g b / a), which is what color-mix() computes to (the Spending
+  // summary's heat cells: read as "no colour", their dark text was measured against the dark page, 1.00:1); and anything
+  // else (oklab(), lab()...) through a 1x1 canvas, which reads every colour the browser can draw. Same as shell.test.mjs.
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+  const parse = (s) => {
+    if (!s || s === 'transparent') return null
+    let m = s.match(/rgba?\(([^)]+)\)/)
+    if (m) { const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
+    m = s.match(/^color\(srgb ([^)]+)\)$/)
+    if (m) { const [rgb, al] = m[1].split('/'); const p = rgb.trim().split(/\s+/).map((v) => (v === 'none' ? 0 : Number(v)) * 255); const a = al === undefined ? 1 : al.trim().endsWith('%') ? parseFloat(al) / 100 : Number(al); return { r: p[0], g: p[1], b: p[2], a } }
+    cx.clearRect(0, 0, 1, 1); cx.fillStyle = 'rgba(1, 2, 3, 0.5)'; cx.fillStyle = s
+    if (cx.fillStyle === 'rgba(1, 2, 3, 0.5)') return null
+    cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 }
+  }
   const bg = (el) => { const layers = []; let e = el; while (e) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break } e = e.parentElement } let b = { r: 255, g: 255, b: 255 }; for (let i = layers.length - 1; i >= 0; i--) { const l = layers[i]; b = { r: l.r * l.a + b.r * (1 - l.a), g: l.g * l.a + b.g * (1 - l.a), b: l.b * l.a + b.b * (1 - l.a) } } return b }
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b) }
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
@@ -222,10 +235,23 @@ const scanFn = () => {
     const need = size >= 24 || (size >= 18.66 && w >= 700) ? 3 : 4.5; const rt = ratio(eff, base)
     if (rt < need) { const k = desc(el) + rt.toFixed(2); if (!seen.has(k)) { seen.add(k); out.contrast.push(`${desc(el)} ${rt.toFixed(2)}<${need}`) } }
   }
+  // Not an overflow: content of a deliberate one-line side-scroller that is itself on screen (the Recents tile row, a long
+  // number in the display). Its nearest scroll container must lay out one line on purpose (a nowrap flex row, or white-space
+  // nowrap); a page body that scrolls sideways is still reported, and so is a scroller that is off screen. Same as shell.
   const W = document.documentElement.clientWidth
+  const sideScrolled = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a)
+      if (cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') continue
+      const oneLine = (/flex/.test(cs.display) && cs.flexDirection.startsWith('row') && cs.flexWrap === 'nowrap') || /^(nowrap|pre)$/.test(cs.whiteSpace)
+      const r = a.getBoundingClientRect()
+      return oneLine && r.left >= -1 && r.right <= W + 1
+    }
+    return false
+  }
   for (const el of document.querySelectorAll('.app *')) {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height || el.closest('.sr-only') || el.closest('[inert]')) continue
-    if (r.right > W + 1 || r.left < -1) out.overflow.push(`${desc(el)} ${Math.round(r.left)}..${Math.round(r.right)}`)
+    if ((r.right > W + 1 || r.left < -1) && !sideScrolled(el)) out.overflow.push(`${desc(el)} ${Math.round(r.left)}..${Math.round(r.right)}`)
   }
   out.overflow = [...new Set(out.overflow)].slice(0, 6)
   out.hscroll = document.documentElement.scrollWidth > W + 1 || document.body.scrollWidth > W + 1
