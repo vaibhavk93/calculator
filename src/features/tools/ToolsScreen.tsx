@@ -28,6 +28,11 @@ function GroupPage({ group, onBack, onOpen }: { group: ToolGroup; onBack: () => 
   const specs = specsOf(group)
   const shown = q ? searchTools(specs, q) : specs
   const icon = GROUP_ICON[group.id] ?? 'calculate'
+  // The Android back, registered here and not in ToolsScreen: React runs a child's mount effects before its parent's,
+  // so a handler in ToolsScreen would sit ABOVE the calculator's when the tab mounts again with both open, and the
+  // first back would close this page hidden under the calculator. As siblings in tree order (this page, then the
+  // calculator, then Scientific) the newest-on-top order is the same whether they opened one by one or all at once.
+  useBackHandler(true, onBack)
   return (
     // tintStyle puts the group colour in scope for the header dot and the tile icons below.
     <div className="screen" style={tintStyle(group.tint)} role="dialog" aria-modal="true" aria-label={group.name}>
@@ -79,6 +84,7 @@ function GroupPage({ group, onBack, onOpen }: { group: ToolGroup; onBack: () => 
 export function ToolsScreen() {
   const nav = useApp((s) => s.nav)
   const setNav = useApp((s) => s.setNav)
+  const closeTool = useApp((s) => s.closeTool)
   const tabTap = useApp((s) => s.tabTap)
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -89,9 +95,8 @@ export function ToolsScreen() {
   const group = groupById(nav.category)
   const spec = ALL_TOOLS.find((t) => t.id === nav.tool)
 
-  // Newest registered runs first: the group page is registered before the calculator opened from it.
-  useBackHandler(!!group, () => setNav({ category: null }))
-  useBackHandler(nav.scientific, () => setNav({ scientific: false }))
+  // The Android back for each layer is registered by the layer itself (GroupPage, ToolScreen, ScientificScreen); see
+  // GroupPage for why not here.
 
   // Best match first across all groups (searchTools ranks; a group-by-group list would bury the best answer).
   const found = q ? searchTools(GROUPS.flatMap((g) => specsOf(g)), q) : []
@@ -163,7 +168,8 @@ export function ToolsScreen() {
         )}
       </div>
       {group && <GroupPage group={group} onBack={() => setNav({ category: null })} onOpen={(id) => setNav({ tool: id })} />}
-      {spec && <ToolScreen key={spec.id} spec={spec} onBack={() => setNav({ tool: null })} />}
+      {/* Back returns to the calculator a "Use in" came from, or to the list (store/toolTrail.ts). */}
+      {spec && <ToolScreen key={spec.id} spec={spec} onBack={closeTool} scroll={nav.scroll} />}
       {nav.scientific && <ScientificScreen onBack={() => setNav({ scientific: false })} />}
     </div>
   )

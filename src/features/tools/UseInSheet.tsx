@@ -13,13 +13,13 @@ import { prefillDraft } from './ToolScreen'
 /**
  * "Use in another tool": step 1 picks the calculator, step 2 picks WHICH box of it gets the number.
  * Nothing is guessed, even when a tool has only one fitting box. The target opens with that box filled and
- * every other box as it was.
+ * every other box as it was. Back (on screen or Android) returns to the calculator the number came from.
  */
-export function UseInSheet({ fromToolId, value, text, fmt, unit, label, onClose }: { fromToolId: string; value: Dec; text: string; fmt: Fmt; unit?: TimeUnit; label: string; onClose: () => void }) {
+export function UseInSheet({ fromToolId, fromScroll, value, text, fmt, unit, label, onClose }: { fromToolId: string; /** How far down the calculator the number came from is scrolled, for Back to put it there again. */ fromScroll: () => number; value: Dec; text: string; fmt: Fmt; unit?: TimeUnit; label: string; onClose: () => void }) {
   const store = useAppStore()
   const tab = useApp((s) => s.tab)
   const setTab = useApp((s) => s.setTab)
-  const setNav = useApp((s) => s.setNav)
+  const handOffTool = useApp((s) => s.handOffTool)
   const showCard = useApp((s) => s.showCard)
   const system = useApp((s) => s.settings.numberSystem)
   const decimals = useApp((s) => s.settings.decimals)
@@ -37,7 +37,8 @@ export function UseInSheet({ fromToolId, value, text, fmt, unit, label, onClose 
     onClose()
     showCard(null)
     if (tab !== 'tools') setTab('tools')
-    setNav({ tool: spec.id })
+    // Back on the target returns here, a stack (store/toolTrail.ts): A > B > C, Back, Back lands on B, then A.
+    handOffTool(spec.id, fromScroll())
   }
 
   return (

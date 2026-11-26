@@ -465,7 +465,12 @@ const dateSpec: ToolSpec = {
           { label: 'Days lived', value: new D(daysBetween(dob, now)), fmt: 'int' },
           { label: 'Next birthday in', value: new D(daysBetween(now, next)), fmt: 'int' },
         ],
-        formula: [`From ${formatDate(dob)} to today, ${formatDate(now)}`],
+        // Owner decision 2026-11-26 (docs/PRD.md B8): a 29 February birthday counts on 28 February in other years, the
+        // same month-end rule as "31 Jan + 1 month = 28 Feb". Said only to the people it affects.
+        formula: [
+          `From ${formatDate(dob)} to today, ${formatDate(now)}`,
+          ...(dob.getUTCMonth() === 1 && dob.getUTCDate() === 29 ? ['Born on 29 February: in other years the birthday counts on 28 February'] : []),
+        ],
       }
     }
     const from = get('from')

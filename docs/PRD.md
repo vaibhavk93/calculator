@@ -150,7 +150,7 @@ screens. Reviewed and **not** adopted:
 | B5 | GST | Amount, rate (0/5/12/18/28/custom), add-or-remove, intra/inter-state | Base, GST amount, CGST+SGST or IGST, total |
 | B6 | Tip | Bill, tip %, number of people | Tip amount, total, per-person |
 | B7 | Unit price compare | 2–5 rows of (price, quantity, unit) | Cost per standard unit, cheapest highlighted |
-| B8 | Date calculator | Mode (difference / add-subtract / age), date(s), N days | Days between, resulting date, or Y-M-D age |
+| B8 | Date calculator | Mode (difference / add-subtract / age), date(s), N days | Days between, resulting date, or Y-M-D age. **29 February birthday** (owner decision 2026-11-26): in a year without 29 Feb the birthday counts on 28 Feb, the same month-end rule as "31 Jan + 1 month = 28 Feb", so age and "Next birthday in" follow it. The working says so for a 29 Feb date of birth only (`dateSpec.test.ts`) |
 | B9 | World time | Home city, list of cities | Current time in each, offset |
 | B10 | Number base | Value, from-base, to-base (2/8/10/16) | Converted value + AND/OR/XOR/NOT/shift ops |
 | B11 | Fuel cost | Distance, mileage (km/l), fuel price | Fuel needed, trip cost, cost per km |

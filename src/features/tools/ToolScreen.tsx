@@ -551,7 +551,11 @@ export function prefillDraft(store: AppStore, spec: ToolSpec, fieldId: string, v
   store.getState().setDraft(spec.id, { ...defaultValues(spec), ...store.getState().drafts[spec.id], [fieldId]: value, ...unitPart })
 }
 
-export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; onBack: () => void; initial?: Values; card?: SavedCard }) {
+/**
+ * One calculator. `scroll` is how far down to put it when it opens: where it was when it last left the page (Back from a
+ * "Use in" target, or its tab coming back), 0 for a fresh open.
+ */
+export function ToolScreen({ spec, onBack, initial, card, cardTab = 'saved', scroll = 0 }: { spec: ToolSpec; onBack: () => void; initial?: Values; card?: SavedCard; /** The tab a saved `card` is open in (Notes or Due). */ cardTab?: 'saved' | 'due'; scroll?: number }) {
   const store = useAppStore()
   const [values, setValues] = useState<Values>(() => migrateLegacyTerm(spec.fields, { ...defaultValues(spec), ...(card ? initial : (store.getState().drafts[spec.id] ?? initial)) }))
   const set = (id: string, v: string | string[][]) => setValues((cur) => ({ ...cur, [id]: v }))
@@ -570,6 +574,18 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
   const [expensing, setExpensing] = useState(false)
   const bodyRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLDivElement>(null)
+  // How far down the page is, kept as it scrolls: a hand-off to another screen hands it on so Back can put it back.
+  const scrollRef = useRef(scroll)
+  useLayoutEffect(() => {
+    if (scroll > 0 && bodyRef.current) bodyRef.current.scrollTop = scroll
+    // Leaving the page with this calculator still the open one (another tab, "Add to a list"): remember where it was.
+    // Closed, or swapped for a "Use in" target, it is no longer `nav.tool` and the trail holds its place instead.
+    return () => {
+      const st = store.getState()
+      if (!card && st.nav.tool === spec.id) st.setNav({ scroll: scrollRef.current })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // The floating answer bar shows only once the real answer has scrolled out of sight.
   const [mainSeen, setMainSeen] = useState(true)
   /** A text box in the form has focus (the keyboard is up): the answer bar steps aside so it never sits on the box you are typing in. */
@@ -749,7 +765,7 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
           ) : undefined
         }
       />
-      <div className="screen__body tool" ref={bodyRef}>
+      <div className="screen__body tool" ref={bodyRef} onScroll={(e) => { scrollRef.current = e.currentTarget.scrollTop }}>
         {/* 1. Edit: where you type. One flat neutral panel, because it is one bundle of controls
             (docs/design-reference/IMPLEMENTATION-NOTES.md, "Tool page"). The heading is for screen readers. */}
         <h2 className="sr-only" id="inputs-head">
@@ -821,8 +837,10 @@ export function ToolScreen({ spec, onBack, initial, card }: { spec: ToolSpec; on
         </div>
       </div>
       {expensing && ok && computed.expense && <ExpenseSheet prefill={{ amount: computed.expense.amount.toDecimalPlaces(2).toFixed(), note: computed.expense.note }} onClose={() => setExpensing(false)} />}
-      {using && link && <UseInSheet fromToolId={spec.id} value={link.value} text={linkText(link.value, link.fmt)} fmt={link.fmt} unit={link.unit} label={link.label} onClose={() => setUsing(false)} />}
-      {listing && listableAmount !== null && <ToListSheet value={listableAmount} onClose={() => setListing(false)} onDone={showCard} />}
+      {using && link && <UseInSheet fromToolId={spec.id} fromScroll={() => scrollRef.current} value={link.value} text={linkText(link.value, link.fmt)} fmt={link.fmt} unit={link.unit} label={link.label} onClose={() => setUsing(false)} />}
+      {/* The list opens in Notes; its Back comes back here (to this calculator in Tools, or to this saved one, as typed, on
+          the tab it is open in: Notes or Due). */}
+      {listing && listableAmount !== null && <ToListSheet value={listableAmount} onClose={() => setListing(false)} onDone={(id) => showCard(id, card ? { tab: cardTab, card: card.id, inputs: values, scroll: scrollRef.current } : { tab: 'tools' })} />}
       {(saving || reminding) && (
         <SaveSheet
           draft={draft}

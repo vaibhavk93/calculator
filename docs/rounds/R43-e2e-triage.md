@@ -108,6 +108,8 @@ with a test that fails without the fix.
 
 - **Back from a "Use in" calculator** goes to Tools, not to the calculator the number came from. Should it go back
   to that calculator (a stack), as Android's back does elsewhere? Pinned by T-100 either way.
+  **Answered 2026-11-26 (owner delegated): yes, a stack, and the same for "Add to a list".** Built; T-100 now asserts
+  it, with T-100B to T-100E for the chain, the tab tap and the list hand-offs (`docs/FORMS-AND-SHEETS.md` section 6).
 - **Screens under screens are still in reach of a screen reader.** A calculator, a card or the Spending summary is
   drawn over its tab's list, which stays in the page and is not `inert`; TalkBack can swipe into the hidden list
   (T-114 found "Customer payback time" under a calculator). About 20 screens open this way; worth one shared fix
