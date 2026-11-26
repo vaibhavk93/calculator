@@ -82,8 +82,9 @@ engine  <-  lib  <-  store  <-  components  <-  features
 
 ## Design rules: also enforced by `architecture.test.ts`
 
-- Raw colours exist only in `src/lib/theme.ts`. Everywhere else: `var(--token)`. One exception: `index.html`'s first paint,
-  which must be the default theme's grounds (checked). Three colour themes (Graphite, Marigold, Aurora, the default), colours only.
+- Raw colours exist only in `src/lib/theme.ts`. Everywhere else: `var(--token)`. One exception: `index.html`'s first paint
+  fallback, which must be the default theme's grounds (checked); it paints the saved theme's ground from `FIRST_PAINT_KEY`,
+  which `applyTheme` writes. The Android splash is a neutral near-black (checked). Three colour themes (Graphite, Marigold, Aurora, the default), colours only.
 - `border-radius` is `var(--r-sm|md|lg)` (4 / 10 / 20) or `0`. Nothing else.
 - No `text-transform: uppercase`, no positive `letter-spacing`, no `box-shadow`, no gradients,
   no `backdrop-filter`, no coloured side-stripe borders.

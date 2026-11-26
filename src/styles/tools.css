@@ -562,8 +562,7 @@
   color: var(--accent);
 }
 
-.result__note,
-.result__error {
+.result__note {
   margin: var(--s-3) 0 0;
   font-size: 0.9375rem;
   color: var(--ink-2);
@@ -610,11 +609,6 @@
   flex: 0 1 auto;
   text-align: center;
   color: var(--ink);
-}
-
-.result__error {
-  padding: var(--s-4);
-  color: var(--ink-2);
 }
 
 .result__sub {

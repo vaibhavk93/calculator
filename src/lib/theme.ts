@@ -336,6 +336,22 @@ export function systemPrefersDark(win: Pick<Window, 'matchMedia'> | undefined = 
 }
 
 /** Applies the theme to the document. Safe to call repeatedly. */
+/**
+ * Where applyTheme leaves the saved theme's grounds for index.html's inline first-paint script, which runs before the app has
+ * read its settings (bootStore is async on the phone). Without it every cold start painted the default theme's ground and
+ * then jumped to the saved one. Browser storage, not the app's own (KeyValueStorage): that script must read it synchronously.
+ * It holds only colours and the Dark / Light / Follow phone choice; losing it costs one default-coloured first frame.
+ */
+export const FIRST_PAINT_KEY = 'vkcalc.firstPaint'
+
+function rememberFirstPaint(pref: ThemePreference, name: ThemeName): void {
+  try {
+    globalThis.localStorage?.setItem(FIRST_PAINT_KEY, JSON.stringify({ pref, dark: palette('dark', name).bg, light: palette('light', name).bg }))
+  } catch {
+    // Storage refused (private window, full, blocked): the next start paints the default ground for a moment. Nothing else.
+  }
+}
+
 export function applyTheme(
   pref: ThemePreference,
   name: ThemeName,
@@ -352,6 +368,7 @@ export function applyTheme(
   // index.html paints a ground before any script runs; this replaces it, so overscroll never shows the wrong colour.
   root.style.backgroundColor = p.bg
   doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.bg)
+  rememberFirstPaint(pref, name)
   return resolved
 }
 

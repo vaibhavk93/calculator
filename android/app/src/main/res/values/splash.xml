@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The launch screen ground: the default colour theme's dark ground (Aurora, src/lib/theme.ts), so a fresh install
-         goes from splash to app without a change of colour. The launcher icon keeps its own brand ground
-         (ic_launcher_background). src/architecture.test.ts fails if this drifts from the default theme. -->
-    <color name="splash_background">#081020</color>
+    <!-- The launch screen ground. Android draws it before any app code runs, so it cannot know the saved colour theme: a
+         neutral near-black, within 1.1:1 of every theme's dark ground (Graphite #0A0A0A, Marigold #120D09, Aurora #081020,
+         src/lib/theme.ts), reads as the same dark for all of them. index.html then paints the saved theme's own ground.
+         The launcher icon keeps its own brand ground (ic_launcher_background). src/architecture.test.ts checks this. -->
+    <color name="splash_background">#0A0A0A</color>
 </resources>

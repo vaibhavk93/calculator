@@ -554,7 +554,7 @@ Every piece of explanation has one home, in order of how much room it takes:
 | Kind | Where | Rule |
 |---|---|---|
 | **Hint** | Under its field, **only while the field has focus** (or has the error) | 12 words or fewer. Only if it prevents a wrong number |
-| **Error** | Under the form, `alert` colour, `role="status"` | Says what to do. Never "Invalid input". The Result is hidden while there is an error |
+| **Error** | Under the form, `.tool__error`: `warn` + the warning icon + words (section 3, never `alert` or `negative`), `role="status"` | Says what to do. Never "Invalid input". The Result is hidden while there is an error |
 | **Note** | The last line of the Result card | At most 2 sentences. Keeps every disclaimer ("Estimate for FY2026-27. Verify with a CA", "as of <date>", "example rate") |
 | **How this is worked out** | A disclosure at the foot of the Result | Keeps a visible arrow. Amounts are grouped (₹50,00,000) so they read |
 | **Section heading** | Above each card | Says what the card is: "What you are working out", "Result", "Keep and share" |

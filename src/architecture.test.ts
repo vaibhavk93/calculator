@@ -12,7 +12,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_COLOR_THEME, THEMES } from './lib/theme'
+import { DEFAULT_COLOR_THEME, THEMES, THEME_NAMES, contrastRatio } from './lib/theme'
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)))
 
@@ -133,9 +133,16 @@ describe('design system (docs/DESIGN-SYSTEM.md)', () => {
     expect(html).toContain(`name="theme-color" content="${THEMES[DEFAULT_COLOR_THEME].dark.bg}"`)
   })
 
-  it('the Android launch screen ground is the default theme\'s dark ground', () => {
+  it('the Android launch screen ground is a neutral near-black that sits next to every theme\'s dark ground', () => {
+    // The system splash is drawn before any app code, so it cannot know the saved theme. It used to be the default theme's
+    // navy, so everyone on Graphite or Marigold (every upgraded install) saw navy, then a jump to black or brown on each
+    // launch. A neutral (no hue) ground within 1.1:1 of every theme's dark ground reads as the same dark for all of them.
     const xml = read(join(SRC, '..', 'android', 'app', 'src', 'main', 'res', 'values', 'splash.xml'))
-    expect(xml).toContain(`<color name="splash_background">${THEMES[DEFAULT_COLOR_THEME].dark.bg}</color>`)
+    const hex = /<color name="splash_background">(#[0-9A-Fa-f]{6})<\/color>/.exec(xml)?.[1]
+    expect(hex, 'splash_background').toBeDefined()
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex!.slice(i, i + 2), 16))
+    expect([g, b], `${hex} has a hue`).toEqual([r, r])
+    for (const name of THEME_NAMES) expect(contrastRatio(hex!, THEMES[name].dark.bg), `${hex} against ${name}`).toBeLessThanOrEqual(1.1)
     const styles = read(join(SRC, '..', 'android', 'app', 'src', 'main', 'res', 'values', 'styles.xml'))
     expect(styles).toContain('<item name="windowSplashScreenBackground">@color/splash_background</item>')
   })
@@ -200,6 +207,44 @@ describe('design system (docs/DESIGN-SYSTEM.md)', () => {
       for (const m of CODE_FOR_DESIGN(f).matchAll(/border-(?:left|right)\s*:\s*(\d+)px/g)) {
         if (parseInt(m[1]!, 10) > 1) bad.push(`${rel(f)}: ${m[0]}`)
       }
+    }
+    expect(bad).toEqual([])
+  })
+
+  // Errors: warn + a warning icon + words, one CSS rule (DESIGN-SYSTEM.md section 3). A new error class styled with alert or
+  // negative, or left out of the icon rule, would bring back the three-way split the rule removed.
+  const CSS = STYLED.filter((f) => f.endsWith('.css'))
+  const rules = (f: string) => [...CODE_FOR_DESIGN(f).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), body: m[2]! }))
+  /** An error line's own selector: a class ending in `error`, or data-tone='error'. Not a state on some other element. */
+  const ERROR_LINE = /\.[\w-]*(?:__|-)error\b|\[data-tone=['"]?error['"]?\]/
+
+  it('every error line is coloured warn, and every error class gets the warning icon', () => {
+    const iconRule = CSS.flatMap(rules).find((r) => /mask:\s*var\(--icon-warn\)/.test(r.body))
+    expect(iconRule, 'the one CSS rule that draws the warning icon').toBeDefined()
+    const withIcon = iconRule!.sel.split(',').map((x) => x.trim().replace(/::before$/, ''))
+    const bad: string[] = []
+    for (const f of CSS) {
+      for (const { sel, body } of rules(f)) {
+        for (const one of sel.split(',').map((x) => x.trim())) {
+          const m = ERROR_LINE.exec(one)
+          if (!m || one.endsWith('::before')) continue
+          const colour = /(?:^|;|\s)color\s*:\s*([^;]+)/.exec(body)?.[1]?.trim()
+          if (colour && colour !== 'var(--warn)') bad.push(`${rel(f)}: ${one} is ${colour}`)
+          if (!withIcon.some((w) => w.includes(m[0]))) bad.push(`${rel(f)}: ${one} has no warning icon`)
+        }
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('the docs give errors one colour: warn, never alert or negative', () => {
+    // DESIGN-SYSTEM 14.2 (the per-calculator recipe) once still said "alert colour" after section 3 changed.
+    const DOCS = ['docs/DESIGN-SYSTEM.md', 'docs/FORMS-AND-SHEETS.md', 'docs/UX-GUIDELINES.md', 'docs/FEATURES.md', 'CLAUDE.md']
+    const bad: string[] = []
+    for (const d of DOCS) {
+      read(join(SRC, '..', d)).split('\n').forEach((line, i) => {
+        if (/\b(?:errors?|invalid)\b/i.test(line) && /`?\b(?:alert|negative|red)\b`?[- ]colou?r/i.test(line)) bad.push(`${d}:${i + 1}: ${line.trim().slice(0, 90)}`)
+      })
     }
     expect(bad).toEqual([])
   })

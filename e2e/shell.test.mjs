@@ -630,6 +630,18 @@ T('S07b', 'POS', 'someone who had the Sky accent opens in Aurora and sees the on
   await page.reload(); await page.waitForSelector('.app'); await tab(page, 'Tools'); await settle(page, 300)
   ok(await note.count() === 0, 'the note came back after a reload')
 })
+T('S07c', 'POS', 'a cold start paints the saved theme\'s ground before the app runs (no navy flash for Graphite or Marigold)', async (app) => {
+  // The app's own code is blocked on the second load, so whatever is painted is index.html's alone.
+  for (const [colorTheme, theme, ground, meta] of [['graphite', 'dark', 'rgb(10, 10, 10)', '#0A0A0A'], ['marigold', 'light', 'rgb(254, 250, 241)', '#FEFAF1']]) {
+    const { page } = await open(app, { data: seed({ settings: { colorTheme, theme } }) })
+    await page.route(/\/(assets|src)\/.*\.(js|tsx?)(\?.*)?$/, (r) => r.abort())
+    await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 200)
+    ok(await page.locator('.app').count() === 0, colorTheme + ': the app ran, so this did not test the first paint')
+    const first = await page.evaluate(() => ({ html: getComputedStyle(document.documentElement).backgroundColor, meta: document.querySelector('meta[name=theme-color]').content }))
+    ok(first.html === ground, `${colorTheme} ${theme}: first paint ${first.html}, want ${ground}`)
+    ok(first.meta.toUpperCase() === meta, `${colorTheme} ${theme}: status bar ${first.meta}`)
+  }
+})
 T('S08', 'POS', 'Number system: Indian and International change how 1000000/3 is shown', async (app) => {
   const { page } = await open(app, { data: seed({ input: { expr: '1000000/3', fresh: false }, settings: { decimals: 3 } }) })
   ok(await display(page) === '3,33,333.333', await display(page))

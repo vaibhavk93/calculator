@@ -186,7 +186,7 @@ function useReminderNotifications() {
 /**
  * Once, after the accent picker became colour themes: someone who had picked an accent is told which theme it became. It uses
  * the launch notice; StorageBanner marks it seen (settings.themeNote -> null) once it has actually been on screen, so a launch
- * spent only on the calculator, where the banner waits, does not use it up.
+ * spent only on the calculator (where the banner waits), in Settings or behind the lock screen does not use it up.
  */
 function useThemeNote() {
   const store = useAppStore()
