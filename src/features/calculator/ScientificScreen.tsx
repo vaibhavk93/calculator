@@ -55,7 +55,7 @@ export function ScientificScreen({ onBack }: { onBack: () => void }) {
     })
 
   return (
-    <div className="screen sci-screen">
+    <div className="screen sci-screen" role="dialog" aria-modal="true" aria-label="Scientific">
       <ScreenHeader title="Scientific" onBack={onBack} />
 
       <Display

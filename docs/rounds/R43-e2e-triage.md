@@ -141,3 +141,11 @@ with a test that fails without the fix.
 
 - The calculator suite's own failures (list above) and qa-budget-new's three: a next triage round.
 - The owner questions above.
+
+## Update: screens under screens are now out of reach (TalkBack question fixed)
+
+One shared rule in `src/lib/modalLayer.ts`: while an overlay is open, everything behind the topmost one is `inert` and
+`aria-hidden`. `Sheet` registers itself (and releases before focus returns, B-26); `ScreenHeader` registers its
+`.screen`, which covers every full screen (about 20) with no per-screen code. A sheet over a screen: only the sheet is
+live. A full screen leaves the tab bar live (tapping your own tab still resets); a sheet does not. The Undo bar and
+the lock screen opt out with `data-keep-live`. Tests: `src/components/modalLayer.test.tsx`, e2e `SH-Y08b`.

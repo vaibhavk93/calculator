@@ -17,7 +17,7 @@ export function SnackBar() {
 
   if (!snack) return null
   return (
-    <div className="snack" role="status">
+    <div className="snack" role="status" data-keep-live>
       <span>{snack.text}</span>
       {snack.link && (
         <button type="button" className="link-btn snack__link" onClick={() => { snack.link?.run(); dismiss(snack.id) }}>

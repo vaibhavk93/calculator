@@ -36,7 +36,7 @@ export function LockScreen() {
   }, [])
 
   return (
-    <div className="lock" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+    <div className="lock" data-keep-live role="dialog" aria-modal="true" aria-labelledby="lock-title">
       <h1 id="lock-title" className="lock__title">Calc is locked</h1>
       <p className="lock__text">Use your fingerprint, face or screen lock to open it.</p>
       <button type="button" className="btn btn--primary lock__btn" disabled={busy} onClick={() => void tryUnlock()}>
