@@ -83,7 +83,25 @@ export async function openApp(app, { data = null, settings = {}, width = 360, he
 }
 
 /** Taps a tab by its label. */
-export const tab = (page, name) => page.locator('.tabbar .tab', { hasText: name }).click()
+/**
+ * Waits until no lazily loaded screen is still on its placeholder. Tools, Notes, Due, Budget and Settings load on first
+ * open (the speed work): a check made straight after the tap used to look at the grey placeholder rows and found no
+ * "More in Budget", no "Spending summary" and so on (36 shell and most qa-cross failures, 2026-11-26).
+ */
+export const ready = (page) => page.waitForFunction(() => !document.querySelector('.screen-wait'), null, { timeout: 15000 })
+
+/** Taps a tab by its label and waits for its screen to have loaded. */
+export const tab = async (page, name) => {
+  await page.locator('.tabbar .tab', { hasText: name }).click()
+  await ready(page)
+  // Tapping the tab you are on resets that screen in an effect (clears the Tools search, closes a card). Two frames let it
+  // run, so text typed next is not wiped by it: T-100 typed "Loan EMI" and then found the search empty. A person cannot
+  // type within a frame of the tap.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+}
+
+/** Opens Settings (lazily loaded, with no placeholder) and waits for it. */
+export const openSettings = async (page) => { await page.click('[aria-label=Settings]'); await page.locator('.screen[aria-label="Settings"]').waitFor() }
 
 /** Presses calculator keys by their accessible names: '7', 'Add', 'Multiply', 'Equals', 'Clear'... */
 export async function keys(page, ...names) { for (const n of names) await page.locator(`.key[aria-label="${n}"]`).click() }

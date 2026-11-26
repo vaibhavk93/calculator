@@ -46,7 +46,7 @@ async function runCase(c) {
     if (bad.length && !c.opts.allowErrors) throw new Error('console errors: ' + bad.slice(0, 2).join(' | '))
     return { ok: true }
   } catch (e) {
-    return { ok: false, msg: String(e.message).split('\n')[0].slice(0, 400) }
+    return { ok: false, msg: (process.env.FULL ? String(e.message) : String(e.message).split('\n')[0]).slice(0, process.env.FULL ? 2000 : 400) }
   } finally { await o.close().catch(() => {}) }
 }
 
@@ -295,11 +295,11 @@ C('T-063', 'POS', 'Every loan tool with a term box agrees on "18 months" (EMI, r
   await open(page, 'amortisation'); await fill(page, 'principal', '100000'); await fill(page, 'rate', '12'); await fill(page, 'tenure', '18 months')
   eq(await page.locator('.rowcard, .kv__row').count() > 0, true, 'schedule rows'); await noBad(page)
   has(await page.locator('.tool').innerText(), '18', 'schedule shows month 18')
-  await page.getByRole('button', { name: 'Back' }).click(); await settle(page)
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); await settle(page)
   await open(page, 'reverse-emi'); await fill(page, 'emi', '6000'); await fill(page, 'rate', '12'); await fill(page, 'tenure', '18 months')
   const loan = num(await rv(page, (await rowsOf(page))[0][0]))
   near('affordable loan for 6,000 x 18 months at 12%', loan, D(6000).times(D(1).minus(D(1.01).pow(-18))).div(0.01), 1)
-  await page.getByRole('button', { name: 'Back' }).click(); await settle(page)
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); await settle(page)
   await open(page, 'loan-compare')
   const cell = (r, c) => page.locator('.rows__row').nth(r).locator('input.field').nth(c)
   await cell(0, 2).fill('18 months'); await cell(1, 2).fill('1.5y'); await settle(page); await noBad(page)
@@ -322,10 +322,12 @@ C('T-071', 'POS', 'SWP defaults: months it lasts match a month-by-month hand loo
   eq(Number(num(await rv(page, 'Months it lasts'))), swpRef(1000000, 10000, 8), 'months')
 })
 C('T-072', 'POS', 'SWP with saving years at a different return: start amount and months match hand maths', async ({ page }) => {
-  await open(page, 'swp'); await fill(page, 'wait', '5'); await fill(page, 'saveRate', '12')
+  // 20,000 a month, not the default 10,000: five years at 12% grow 10 lakh to 18.17 lakh, whose 8% return (12,111 a month)
+  // beats 10,000, so at the default it never runs out and there is no month count to check (the test assumed there was).
+  await open(page, 'swp'); await fill(page, 'withdraw', '20000'); await fill(page, 'wait', '5'); await fill(page, 'saveRate', '12')
   const start = D(1000000).times(D(1).plus(D(12).div(1200)).pow(60))
   near('start', num(await rv(page, 'Amount when withdrawals start')), start)
-  eq(Number(num(await rv(page, 'Months it lasts'))), swpRef(start, 10000, 8), 'months'); has(await page.locator('.tool').innerText(), 'after the saving years', 'note')
+  eq(Number(num(await rv(page, 'Months it lasts'))), swpRef(start, 20000, 8), 'months'); has(await page.locator('.tool').innerText(), 'after the saving years', 'note')
   await fill(page, 'saveRate', ''); near('blank = same return', num(await rv(page, 'Amount when withdrawals start')), D(1000000).times(D(1).plus(D(8).div(1200)).pow(60)))
 })
 C('T-073', 'CORNER', 'SWP: never runs out, 100+ years, bad saving years (fraction, 61, negative, junk), zero withdrawal', async ({ page }) => {
@@ -400,7 +402,10 @@ C('T-100', 'POS', 'Use in another tool: EMI into Emergency fund expenses; not of
   await page.locator('.sheet .pick__opt').first().click(); await page.locator('.sheet__foot .btn').click(); await page.waitForSelector('.tool'); await settle(page)
   has(await page.locator('.screen__title').last().innerText(), 'Emergency fund', 'opened')
   const got = num(await f(page, 'expenses').inputValue()); ok(got && got.minus(emi).abs().lt(1), `expenses ${got} vs EMI ${emi}`)
-  await page.getByRole('button', { name: 'Back' }).click(); await settle(page); await page.getByRole('button', { name: 'Back' }).click(); await settle(page)
+  // The calculator you came from is replaced, not stacked: one Back goes to Tools (the old second Back waited 30 s for a
+  // button that is not there). Whether Back should return to Loan EMI instead is an owner question (R43-e2e-triage).
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); await settle(page)
+  eq(await page.locator('h1').first().innerText(), 'Tools', 'Back from a Use-in target')
   await open(page, 'emi'); await fill(page, 'rate', ''); eq(await page.getByRole('button', { name: 'Use in another tool' }).count(), 0, 'Use in offered on an error')
 })
 C('T-101', 'POS', 'Suggestion chip: offered once, dismissed stays dismissed after reload, not offered on an error', async ({ page }) => {
@@ -445,13 +450,13 @@ C('T-113', 'POS', `"Rates as of" lines: shown on exactly the ${RATE_TOOLS.length
     await open(page, s.id).catch(() => wrong.push(`${s.id}: cannot open`))
     const lines = await page.locator('.result__checked').allInnerTexts(); const got = lines.some((l) => /Rates as of|may have changed since/.test(l))
     if (got !== s.rates) wrong.push(`${s.id}: ${got ? 'has' : 'lacks'} a rates line`)
-    await page.getByRole('button', { name: 'Back' }).click().catch(() => {}); await settle(page)
+    await page.getByRole('button', { name: 'Back', exact: true }).click().catch(() => {}); await settle(page)
   }
   ok(wrong.length === 0, wrong.join('; '))
 }, { now: Date.UTC(2026, 10, 3, 6, 0, 0) })
 const EXAMPLE_TOOLS = SPECS.filter((s) => s.example)
 C('T-114', 'POS', `"Uses example values" note on the tools with example fields (${EXAMPLE_TOOLS.map((s) => s.id).join(', ')}), and not on a tool without any`, async ({ page }) => {
-  for (const s of EXAMPLE_TOOLS) { await open(page, s.id); ok((await page.locator('.result__checked', { hasText: 'Uses example values' }).count()) === 1, `${s.id}: note missing`); await page.getByRole('button', { name: 'Back' }).click(); await settle(page) }
+  for (const s of EXAMPLE_TOOLS) { await open(page, s.id); ok((await page.locator('.result__checked', { hasText: 'Uses example values' }).count()) === 1, `${s.id}: note missing`); await page.getByRole('button', { name: 'Back', exact: true }).click(); await settle(page) }
   // EMI's rate is an example since 2026-11-24 (EVOLUTION-PLAN C4); Percentage has no example field.
   await open(page, 'percentage'); eq(await page.locator('.result__checked', { hasText: 'Uses example values' }).count(), 0, 'Percentage')
 })
@@ -459,16 +464,16 @@ C('T-115', 'POS', 'Draft restore: typing survives a reload (box, term text, rows
   await open(page, 'emi'); await fill(page, 'principal', '777000'); await fill(page, 'tenure', '18 months'); await wait(900)
   await page.reload(); await page.waitForSelector('.app'); await open(page, 'emi')
   eq(await f(page, 'principal').inputValue(), '7,77,000', 'principal'); eq(await f(page, 'tenure').inputValue(), '18 months', 'term')
-  await page.getByRole('button', { name: 'Back' }).click(); await settle(page); await open(page, 'multi-loan'); await page.locator('.rows__row').nth(0).locator('input.field').nth(1).fill('123456'); await wait(900)
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); await settle(page); await open(page, 'multi-loan'); await page.locator('.rows__row').nth(0).locator('input.field').nth(1).fill('123456'); await wait(900)
   await page.reload(); await page.waitForSelector('.app'); await open(page, 'multi-loan'); eq(await page.locator('.rows__row').nth(0).locator('input.field').nth(1).inputValue(), '1,23,456', 'row cell (the box groups digits since B-23)')
-  await page.getByRole('button', { name: 'Back' }).click(); await settle(page); await open(page, 'sip'); ok(await hasResult(page), 'sip at defaults')
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); await settle(page); await open(page, 'sip'); ok(await hasResult(page), 'sip at defaults')
 })
 C('T-116', 'CORNER', 'Draft: damaged draft data (wrong types) does not crash the tool', async ({ page }) => {
   await open(page, 'emi'); await noBad(page)
 }, { data: seedWith({}, { drafts: { emi: { principal: 5, rate: null, tenure: { x: 1 } }, 'multi-loan': { loans: 'oops', extra: [] }, ghost: { a: 'b' } } }) })
 C('T-117', 'POS', 'Legacy saved inputs: tenure "18" + tenureUnit "months" opens as "18 months"; tenure "20" + years as "20"', async ({ page }) => {
   await open(page, 'emi'); eq(await f(page, 'tenure').inputValue(), '18 months', 'months'); near('EMI', num(await rv(page, 'Monthly EMI')), emiRef(100000, 12, 18))
-  await page.getByRole('button', { name: 'Back' }).click(); await settle(page); await open(page, 'card-emi'); await noBad(page)
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); await settle(page); await open(page, 'card-emi'); await noBad(page)
 }, { data: seedWith({}, { drafts: { emi: { principal: '100000', rate: '12', tenure: '18', tenureUnit: 'months' } } }) })
 C('T-118', 'POS', 'Legacy saved card (old tenure pair, junk unit) opens from Saved with the same answer', async ({ page }) => {
   await tab(page, 'Notes'); await page.locator('.rowcard, .navrow, .row, .row__main', { hasText: 'Old loan' }).first().click(); await page.waitForSelector('.tool'); await settle(page)
@@ -565,18 +570,28 @@ C('T-302', 'UI', 'Big result fits 360px at 200% font in light theme', async ({ p
   const o = await overflowing(page); ok(o.length === 0, o.join(' | ')); await page.screenshot({ path: `${SHOTS}/calc-big-200.png` })
 }, { theme: 'light', font: 200 })
 C('T-303', 'POS', 'Cursor editing: type 12+34, tap between digits and type; swap an operator; edit after "="', async ({ page }) => {
-  await tap(page, '12+34'); await page.evaluate(() => { const el = document.querySelector('.display__expr'); el.focus(); el.setSelectionRange(2, 2) }); await wait(80)
+  // The cursor goes after the "1" the way Android's cursor handle moves it: the selection changes and nothing else happens
+  // (no key up, no mouse up). React's onSelect never heard of it, so the 9 went at the end ("12+349"); Display now listens
+  // for selectionchange on the box itself. (The old expectation was for position 1 but set position 2.)
+  await tap(page, '12+34'); await page.evaluate(() => { const el = document.querySelector('.display__expr'); el.focus(); el.setSelectionRange(1, 1) }); await wait(80)
   await tap(page, '9'); eq((await disp(page)).expr.replace(/\s/g, ''), '192+34', 'inserted at cursor'); eq((await disp(page)).res, '226', 'result')
-  await page.evaluate(() => { const el = document.querySelector('.display__expr'); el.focus(); el.setSelectionRange(el.value.length, el.value.length) }); await tap(page, '*'); eq((await disp(page)).expr.replace(/\s/g, ''), '192+34×'.replace('×', '*'), 'trailing op'); await tap(page, '-')
-  ok(!/[*×−-]\s*[*×−-]/.test((await disp(page)).expr.replace('+', '')), 'operator doubled: ' + (await disp(page)).expr)
+  await page.evaluate(() => { const el = document.querySelector('.display__expr'); el.focus(); el.setSelectionRange(el.value.length, el.value.length) }); await tap(page, '*'); eq((await disp(page)).expr.replace(/\s/g, ''), '192+34×', 'trailing op')
+  // A second operator replaces the first; a minus after one starts a negative number (5×−3 = −15 is a sum people type),
+  // so "× −" is not a doubled operator. The old check called it one.
+  await tap(page, '/'); eq((await disp(page)).expr.replace(/\s/g, ''), '192+34÷', 'operator swapped')
+  await tap(page, '-'); eq((await disp(page)).expr.replace(/\s/g, ''), '192+34÷−', 'minus after an operator is a sign')
+  await tap(page, '5='); eq((await disp(page)).res, '185.2', '192 + 34 ÷ −5')
 })
+// The browser clipboard is shared by the 3 pages that run at once, so each page records what IT wrote (as tools1 does).
+const watchCopies = (page) => page.evaluate(() => { const real = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => { window.__copied = t; return real(t) } })
+const lastCopy = (page) => page.evaluate(() => window.__copied ?? 'nothing written')
 C('T-304', 'POS', 'Copy with and without commas: Settings "with" copies 1,50,000; "without" copies 150000; a number with no commas copies straight away', async ({ page }) => {
-  await tap(page, '150000'); await page.locator('.util__btn', { hasText: 'Copy' }).click(); await settle(page); await wait(250)
-  eq(await page.evaluate(() => navigator.clipboard.readText()), '1,50,000', 'with')
+  await watchCopies(page); await tap(page, '150000'); await page.locator('.util__btn', { hasText: 'Copy' }).click(); await settle(page); await wait(250)
+  eq(await lastCopy(page), '1,50,000', 'with')
 }, { settings: { copyFormat: 'with' } })
 C('T-305', 'POS', 'Copy "without" setting', async ({ page }) => {
-  await tap(page, '150000'); await page.locator('.util__btn', { hasText: 'Copy' }).click(); await wait(250)
-  eq(await page.evaluate(() => navigator.clipboard.readText()), '150000', 'without')
+  await watchCopies(page); await tap(page, '150000'); await page.locator('.util__btn', { hasText: 'Copy' }).click(); await wait(250)
+  eq(await lastCopy(page), '150000', 'without')
 }, { settings: { copyFormat: 'without' } })
 C('T-306', 'POS', 'Copy (ask): a number with commas shows the sheet; a number without commas (12) copies at once', async ({ page }) => {
   await tap(page, '12'); await page.locator('.util__btn', { hasText: 'Copy' }).click(); await wait(250); eq(await page.locator('.sheet').count(), 0, 'sheet for 12')
@@ -591,8 +606,11 @@ C('T-308', 'POS', 'Calculator: the typed line survives a reload', async ({ page 
 })
 C('T-309', 'POS', 'Scientific: sin 30 = 0.5 in degrees, sqrt 2, 5! = 120, and no NaN on 0^0 / sqrt(-1) / ln(0)', async ({ page }) => {
   await tab(page, 'Tools'); await page.locator('.hero').click(); await page.waitForSelector('.sci-screen')
+  // Functions are keys: a hardware keyboard types digits and operators only (useKeyboard), so "sin(30)" typed as letters
+  // was "(30)" = 30. The functions are tapped; what a keyboard can type is still typed.
+  const sk = async (...names) => { for (const n of names) await page.locator(`.sci-screen .key[aria-label="${n}"]`).first().click(); await settle(page) }
+  for (const [ks, want] of [[['Sine', '3', '0'], '0.5'], [['5', 'Factorial'], '120'], [['Square root', '2'], '1.41421']]) { await sk('Clear', ...ks); has((await disp(page)).res, want, ks.join(' ')) }
   await page.locator('.display__expr').focus()
-  for (const [e, want] of [['sin(30)', '0.5'], ['5!', '120'], ['sqrt(2)', '1.41421']]) { await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(e); await settle(page); has((await disp(page)).res, want, e) }
   for (const e of ['0^0', 'sqrt(-1)', 'ln(0)', 'log(-5)', '1/0', 'tan(90)', '1000!']) { await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(e); await settle(page); const d = await disp(page); ok(!BAD.test(d.res + d.note), `${e}: ${d.res} / ${d.note}`) }
 })
 

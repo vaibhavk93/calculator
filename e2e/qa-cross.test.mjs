@@ -2,7 +2,7 @@
 // Run: node e2e/qa-cross.test.mjs            (ONLY=QX-P node e2e/qa-cross.test.mjs runs the cases whose id starts with that)
 // Prints PASS|FAIL <id> <type> <title> :: <actual if fail>. Lines starting NOTE are observations. Exits non-zero on any FAIL.
 // Builds the app into a temp folder, serves it on a random port, seeds its own data, never touches a phone, leaves nothing running.
-import { startApp, stored } from './lib.mjs'
+import { startApp, stored, tab, openSettings as openSettingsReady } from './lib.mjs'
 import { writeFileSync } from 'node:fs'
 
 const cases = []
@@ -11,7 +11,11 @@ let CUR = null
 const settle = (page, ms = 250) => page.waitForTimeout(ms)
 const ok = (c, m) => { if (!c) throw new Error(typeof m === 'function' ? m() : m) }
 const note = (m) => console.log(`NOTE ${CUR?.id ?? ''} ${m}`)
-const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// Key order is not data: the app writes settings in its own order. Arrays keep their order.
+const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v)
+const sameJson = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
+// Which keys differ, for a message that fits on a line.
+const diffKeys = (a, b) => [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])].filter((k) => !sameJson(a?.[k], b?.[k])).map((k) => `${k}: ${JSON.stringify(a?.[k])?.slice(0, 60)} -> ${JSON.stringify(b?.[k])?.slice(0, 60)}`).join('; ')
 
 // ------------------------------------------------------------------ the full data set: every feature and field added so far
 const NOW = Date.now()
@@ -20,7 +24,12 @@ function fullData(over = {}) {
   const h = NOW - 3_600_000
   return {
     schemaVersion: 3,
-    settings: { theme: 'dark', accent: 'citron', numberSystem: 'international', decimals: 4, angle: 'rad', startupTab: 'calculate', startupTool: null, haptics: false, keepAwake: false, keepHistory: false, copyFormat: 'without', reminderTime: '07:45', lastBackupAt: h, backupNudgedAt: h - 1000, backupDismissedAt: h - 2000, dismissedTips: ['tip-a', 'tip-b'], toolUse: { emi: 7, gst: 3 }, pinnedTools: ['sip'], tours: { budget: 'done', notes: 'skipped' } },
+    settings: { theme: 'dark', accent: 'citron', numberSystem: 'international', decimals: 4, angle: 'rad', startupTab: 'calculate', startupTool: null, haptics: false, keepAwake: false, keepHistory: false, copyFormat: 'without', reminderTime: '07:45', lastBackupAt: h, backupNudgedAt: h - 1000, backupDismissedAt: h - 2000, dismissedTips: ['tip-a', 'tip-b'], toolUse: { emi: 7, gst: 3 }, pinnedTools: ['sip'], tours: { budget: 'done', notes: 'skipped' },
+      // Every setting, away from its default where that is safe (appLock, smsCapture and the modules stay as they are: they
+      // would put a lock screen or a permission flow in front of every other case). Settings added since this list was
+      // written made D01/D02 fail: the app (rightly) filled them in, and "identical" no longer held.
+      showAdvanceTaxOffer: true, quietHours: { from: '22:00', until: '07:00' }, autoBackup: false, lastAutoBackupAt: h - 500, appLock: false, blankInRecents: true,
+      notesCardView: true, dueCardView: true, modules: { budget: true, notes: true }, smsCapture: false, smsMode: 'auto', smsAutoPausedAt: h - 3000, smsIgnored: [] },
     history: [{ id: 'h1', expression: '12*3', result: '36', at: h, memo: 'Rent share', locked: true }, { id: 'h2', expression: '1+1', result: '2', at: h - 1 }],
     cards: [
       { id: 'c-tool', title: 'Home loan', kind: 'tool', toolId: 'emi', inputs: { principal: '5000000', rate: '8.5', years: '20' }, summary: 'EMI 43,391', amount: '43391', amountFmt: 'money', lines: [], note: 'n', tags: ['Loan'], pinned: true, createdAt: h, updatedAt: h, deletedAt: null },
@@ -85,11 +94,10 @@ async function open(app, o = {}) {
   try { await page.waitForSelector('.app', { timeout: 20000 }) } catch { up = false }
   return { page, errors, reqs, consoleAll, context, up, bootMs: Date.now() - t0 }
 }
-const tab = (page, name) => page.locator('.tabbar .tab', { hasText: name }).click()
 const hide = (page) => page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('pagehide')) })
 const readData = async (page) => { await hide(page); await settle(page, 400); return stored(page) }
 const body = (page) => page.evaluate(() => document.body.innerText)
-const openSettings = async (page) => { await page.click('[aria-label=Settings]'); await settle(page, 150) }
+const openSettings = async (page) => { await openSettingsReady(page); await settle(page, 150) }
 // Backup, restore and export live on the Settings sub-screen "Backup and export" (B17). Open it if it is not open yet.
 const inBackup = async (page) => { if ((await page.locator('.screen[aria-label="Backup and export"]').count()) === 0) { await page.click('text=Backup and export'); await settle(page, 150) } }
 const download = async (page, sel) => { await inBackup(page); const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click(sel)]); const { readFileSync } = await import('node:fs'); return { name: dl.suggestedFilename(), text: readFileSync(await dl.path(), 'utf8') } }
@@ -102,17 +110,17 @@ T('D01', 'DATA', 'full data set: load, save, export, restore into a fresh app: e
   const a = await open(app, { data: full })
   await a.page.keyboard.press('5'); await settle(a.page, 200) // a change, so the app saves
   const saved = await readData(a.page)
-  for (const s of SECTIONS) ok(sameJson(saved[s], full[s]), () => `after load+save, section ${s} differs:\nwas ${JSON.stringify(full[s]).slice(0, 300)}\nnow ${JSON.stringify(saved[s]).slice(0, 300)}`)
+  for (const s of SECTIONS) ok(sameJson(saved[s], full[s]), () => `after load+save, section ${s} differs: ${diffKeys(full[s], saved[s])}`)
   await openSettings(a.page)
   const f = await download(a.page, 'text=Export a backup')
   const exported = JSON.parse(f.text).data
-  for (const s of SECTIONS) ok(sameJson(exported[s], full[s]), `export section ${s} differs`)
+  for (const s of SECTIONS) ok(sameJson(exported[s], full[s]), () => `export section ${s} differs: ${diffKeys(full[s], exported[s])}`)
   ok(!/smslog|salt|vkcalc\./.test(f.text), 'the backup file contains reader-log or storage key names')
   const b = await open(app, { empty: true })
   await openSettings(b.page); await upload(b.page, f.name, f.text); await settle(b.page, 300)
   await b.page.click('.confirm .btn--primary'); await settle(b.page, 300)
   const restored = await readData(b.page)
-  for (const s of SECTIONS) ok(sameJson(restored[s], full[s]), () => `after restore, section ${s} differs:\nwas ${JSON.stringify(full[s]).slice(0, 300)}\nnow ${JSON.stringify(restored[s]).slice(0, 300)}`)
+  for (const s of SECTIONS) ok(sameJson(restored[s], full[s]), () => `after restore, section ${s} differs: ${diffKeys(full[s], restored[s])}`)
   ok(realErrors(b.errors).length === 0, b.errors.join(';'))
 })
 T('D02', 'DATA', 'restored data survives a real reload (storage -> boot -> same data)', async (app) => {
@@ -120,7 +128,7 @@ T('D02', 'DATA', 'restored data survives a real reload (storage -> boot -> same 
   const { page } = await open(app, { data: full })
   await page.reload(); await page.waitForSelector('.app'); await settle(page, 200)
   const again = await stored(page)
-  for (const s of SECTIONS) ok(sameJson(again[s], full[s]), `section ${s} changed across reload`)
+  for (const s of SECTIONS) ok(sameJson(again[s], full[s]), () => `section ${s} changed across reload: ${diffKeys(full[s], again[s])}`)
 })
 const BAD = 'vkcalc.data.bad'
 for (const [id, name, text] of [
@@ -141,9 +149,14 @@ T('D07', 'DATA', 'hostile restore file (prototype keys, wrong types, unknown fie
   const { page, errors } = await open(app, { data: fullData() })
   await openSettings(page); await upload(page, 'evil.json', hostile); await settle(page, 300)
   await page.click('.confirm .btn--primary'); await settle(page, 300)
-  await page.click('[aria-label=Back]'); await tab(page, 'Notes'); await page.locator('.seg__opt', { hasText: 'To-do' }).click(); await settle(page, 300)
+  // Restore lives on Settings > Backup and export (B17): two screens, each with its own Back. Leave both, top one first.
+  for (let i = 0; i < 3 && (await page.locator('.screen[aria-label="Settings"]').count()); i++) { await page.locator('[aria-label=Back]').last().click(); await settle(page, 200) }
+  await tab(page, 'Notes'); await page.locator('.seg__opt', { hasText: 'To-do' }).click(); await settle(page, 300)
+  // To-do opens on Today; a task with no date is under All.
+  await page.getByText('All', { exact: true }).click(); await settle(page, 300)
   ok(await page.evaluate(() => !({}).polluted && !({}).p2 && !({}).p3 && !window.__xss), 'prototype pollution or script ran')
-  ok(/<img src=x onerror/.test(await body(page)), 'the hostile task title was not shown as plain text')
+  const seen = await body(page)
+  ok(/<img src=x onerror/.test(seen), 'the hostile task title was not shown as plain text: ' + seen.replace(/\n+/g, ' | ').slice(0, 300))
   ok(await page.locator('.app img[src="x"]').count() === 0, 'an <img> element was created from text')
   ok(realErrors(errors).length === 0, errors.join(';'))
 })
@@ -333,6 +346,8 @@ T('R22', 'RUNTIME', 'OFFLINE: a full tour of every tab and sheet makes no reques
   const route = (r) => { const u = r.request().url(); if (u.startsWith(app.url)) return r.continue(); external.push(u); return r.abort('internetdisconnected') }
   const { page, errors, reqs } = await open(app, { data: fullData(), route })
   for (const name of ['tools', 'tool', 'notes', 'due', 'budget', 'summary', 'manage', 'settings', 'history', 'addExpense']) { await page.goto(app.url); await page.waitForSelector('.app'); await SCREENS[name](page).catch(() => {}); await settle(page, 150) }
+  // The tour ends on the Add expense sheet, which makes the tab bar inert: start again from the app's front.
+  await page.goto(app.url); await page.waitForSelector('.app')
   await tab(page, 'Tools'); await page.locator('input[type=search]').first().fill('currency').catch(() => {}); await settle(page, 300)
   const outside = [...new Set([...external, ...reqs.filter((u) => !u.startsWith(app.url) && !u.startsWith('data:') && !u.startsWith('blob:'))])]
   note(`requests outside the app during the tour: ${outside.length ? outside.join(', ') : 'none'}`)
@@ -349,10 +364,16 @@ T('R23', 'RUNTIME', 'OFFLINE: Currency converter still gives a result from the b
   ok(/Currency converter/.test(t) && !/\bNaN\b|undefined/.test(t), 'currency screen: ' + t.slice(0, 200))
   ok(realErrors(errors).length === 0, errors.join(';'))
 })
+// Intl.DateTimeFormat.prototype.format is a GETTER that returns a bound function: reading it off the prototype threw
+// "incompatible receiver" before the app was even touched. The forced failure wraps the getter instead.
 T('R30', 'RUNTIME', 'ERROR BOUNDARY: an exception while drawing Budget shows a plain message, keeps the tab bar, other tabs recover, data untouched', async (app) => {
   const before = fullData()
   const { page, errors } = await open(app, { data: before })
-  await page.evaluate(() => { window.__boom = false; const o = Intl.DateTimeFormat.prototype.format; Intl.DateTimeFormat.prototype.format = function (...a) { if (window.__boom) throw new Error('forced test exception'); return o.apply(this, a) } })
+  await page.evaluate(() => { window.__boom = false; const P = Intl.DateTimeFormat.prototype, d = Object.getOwnPropertyDescriptor(P, 'format'); Object.defineProperty(P, 'format', { configurable: true, get() { const f = d.get.call(this); return (...a) => { if (window.__boom) throw new Error('forced test exception'); return f(...a) } } }) })
+  // Budget's code loads on first open now (the speed work), and that code formats dates as it starts. A fault armed before
+  // it loads breaks the LOAD, which a page cannot retry (the browser keeps a module that threw); that path is covered by
+  // src/components/lazyWithPreload.test.tsx. This case is about a fault while DRAWING: load the code first.
+  await tab(page, 'Budget'); await tab(page, 'Calculate')
   await page.evaluate(() => { window.__boom = true })
   await tab(page, 'Budget'); await settle(page, 400)
   const t = await body(page)
@@ -369,11 +390,14 @@ T('R30', 'RUNTIME', 'ERROR BOUNDARY: an exception while drawing Budget shows a p
 })
 T('R31', 'RUNTIME', 'ERROR BOUNDARY: the "Back to Calculate" button works from the fallback', async (app) => {
   const { page } = await open(app, { data: fullData() })
-  await page.evaluate(() => { window.__boom = true; const o = Intl.DateTimeFormat.prototype.format; Intl.DateTimeFormat.prototype.format = function (...a) { if (window.__boom) throw new Error('forced test exception'); return o.apply(this, a) } })
+  await tab(page, 'Budget'); await tab(page, 'Calculate') // load Budget's code first, as in R30
+  await page.evaluate(() => { window.__boom = true; const P = Intl.DateTimeFormat.prototype, d = Object.getOwnPropertyDescriptor(P, 'format'); Object.defineProperty(P, 'format', { configurable: true, get() { const f = d.get.call(this); return (...a) => { if (window.__boom) throw new Error('forced test exception'); return f(...a) } } }) })
   await tab(page, 'Budget'); await settle(page, 300)
   await page.evaluate(() => { window.__boom = false })
-  await page.click('text=Back to Calculate'); await settle(page, 300)
-  ok(await page.locator('.keypad').count() === 1, 'calculator not shown')
+  // The button, not 'text=': that also matches the sentence above it ("Go back to Calculate and try again"), tapped first.
+  await page.getByRole('button', { name: 'Back to Calculate' }).click(); await settle(page, 300)
+  const shown = (await body(page)).replace(/\n+/g, ' | ').slice(0, 200)
+  ok(await page.locator('.keypad').count() === 1, 'calculator not shown: ' + shown)
 })
 
 // ---------------------------------------------------------------- performance, at the size limits
@@ -402,11 +426,12 @@ T('PF01', 'PERF', '20,000 expenses and 500 notes: boot, Budget, Spending summary
     return { worst: Math.round(Math.max(...gaps)), avg: Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) }
   })
   const t0 = Date.now()
-  await page.locator('input[type=search][aria-label="Search entries in all months"]').fill('entry 19999'); await page.waitForFunction(() => /entry 19999/.test(document.querySelector('.screen[aria-label="Spending summary"]')?.innerText ?? ''), null, { timeout: 30000 })
+  await page.locator('input[type=search][aria-label="Search entries in all months"]').fill('entry 19999'); await page.waitForFunction(() => /entry 19999/.test(document.querySelector('.screen[aria-label="Spending summary"]')?.innerText ?? ''), null, { timeout: 30000 }).catch(async () => { throw new Error('entry search never showed "entry 19999": ' + (await page.locator('.screen[aria-label="Spending summary"]').innerText().catch(() => 'no summary screen')).replace(/\n+/g, ' | ').slice(0, 250)) })
   r.search = Date.now() - t0
   await page.click('.screen[aria-label="Spending summary"] [aria-label^="Back"]').catch(() => {}); await page.keyboard.press('Escape')
   r.notes = await timeIt(page, async () => { await page.goto(app.url); await page.waitForSelector('.app'); await tab(page, 'Notes') }, '.app__body li, .app__body .card, .app__body button')
-  const t1 = Date.now(); await page.locator('input[type=search]').first().fill('Note number 499'); await page.waitForFunction(() => /Note number 499/.test(document.body.innerText)); r.noteSearch = Date.now() - t1
+  // Odd numbers are tasks, which live under To-do since the Notes / To-do split; 498 is a note (a list).
+  const t1 = Date.now(); await page.locator('input[type=search]').first().fill('Note number 498'); await page.waitForFunction(() => /Note number 498/.test(document.body.innerText)).catch(async () => { throw new Error('note search never showed "Note number 498": ' + (await body(page)).replace(/\n+/g, ' | ').slice(0, 250)) }); r.noteSearch = Date.now() - t1
   note(`ms: ${JSON.stringify(r)}; entries rendered ${rows}; scroll frame gap worst/avg ${scroll.worst}/${scroll.avg} ms`)
   ok(r.boot < 8000 && r.budget < 3000 && r.summary < 3000 && r.entries < 3000 && r.search < 3000 && r.noteSearch < 3000, 'too slow: ' + JSON.stringify(r))
   ok(scroll.worst < 250, `scroll hitch ${scroll.worst} ms`)
@@ -481,10 +506,19 @@ T('A02', 'A11Y', 'list lines say paid / skipped / not paid in words (aria-label)
 T('A03', 'A11Y', 'Escape closes only the top sheet; the one below stays (Budget add expense > category picker)', async (app) => {
   const { page } = await open(app, { data: fullData() })
   await tab(page, 'Budget'); await page.getByRole('button', { name: 'Add expense', exact: true }).first().click(); await page.locator('.sheet').waitFor(); await settle(page, 200)
-  const more = page.locator('#exp-cat .pill--more'); if (await more.count()) { await more.click(); await settle(page, 200) } else return note('no "more" category picker to nest; skipped')
-  const n = await page.locator('.sheet').count()
+  const more = page.locator('#exp-cat .pill--more'); if (!(await more.count())) return note('no "more" category picker to nest; skipped')
+  // First tap straight after opening, the amount box still focused and empty: leaving it untouched shows no error, so the
+  // form does not move and the tap opens the list (it used to miss).
+  await more.click(); await settle(page, 200)
+  ok(await page.locator('.sheet h2', { hasText: /^Category$/ }).count() === 1, 'first tap on More, amount untouched: the list did not open')
   await page.keyboard.press('Escape'); await settle(page, 250)
-  ok(await page.locator('.sheet').count() === n - 1 && await page.locator('#exp-amount').count() === 1, `sheets ${n} -> ${await page.locator('.sheet').count()}; form still there: ${await page.locator('#exp-amount').count()}`)
+  ok(!(await page.locator('.sheet').innerText()).includes('Enter an amount'), 'an untouched amount box shows an error')
+  await page.locator('#exp-amount').fill('42'); await more.click(); await settle(page, 200)
+  // The picker takes the form's place inside the same sheet (FORMS-AND-SHEETS: never a sheet on a sheet), so "only the
+  // top one" means: Escape leaves the picker and the form comes back with what was typed; the sheet stays.
+  ok(await page.locator('.sheet h2', { hasText: /^Category$/ }).count() === 1, 'More did not open the category list')
+  await page.keyboard.press('Escape'); await settle(page, 250)
+  ok(await page.locator('.sheet').count() === 1 && (await page.locator('#exp-amount').inputValue()) === '42', `sheets ${await page.locator('.sheet').count()}; form: ${await page.locator('#exp-amount').count()} ${await page.locator('#exp-amount').inputValue().catch(() => '')}`)
 })
 T('A04', 'A11Y', 'focus: opening a sheet by keyboard moves focus inside; Tab never reaches the page behind in 30 presses; Escape returns focus to the opener', async (app) => {
   const { page } = await open(app, { data: fullData() })
@@ -521,7 +555,8 @@ T('P02', 'PRIVACY', 'localStorage keys: only the known keys exist after a full s
   for (const n of ['Tools', 'Notes', 'Due', 'Budget']) { await tab(page, n); await settle(page, 80) }
   await hide(page); await settle(page, 300)
   const dump = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])))
-  const known = /^(vkcalc\.data|vkcalc\.data\.bad|vkcalc\.smslog2|vkcalc\.smslog\.salt|vkcalc\.currencyRates|__seeded)$/
+  // vkcalc.firelog: when each reminder was due, for the delivery check (docs/FEATURES.md, src/lib/delivery.ts; outside backups).
+  const known = /^(vkcalc\.data|vkcalc\.data\.bad|vkcalc\.firelog|vkcalc\.smslog2|vkcalc\.smslog\.salt|vkcalc\.currencyRates|__seeded)$/
   const extra = Object.keys(dump).filter((k) => !known.test(k))
   ok(extra.length === 0, 'unknown keys: ' + extra.join(', '))
   ok(!Object.values(dump).some((v) => /debited|Not you\?|UPI Ref/i.test(v ?? '')), 'something that looks like message text is stored')
