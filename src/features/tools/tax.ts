@@ -1,6 +1,6 @@
 import { D, type Dec } from '../../engine'
 import { formatDecimal, plural } from '../../lib/format'
-import { DATE_LOCALE } from '../../lib/dateLocale'
+import { dateFormat } from '../../lib/dateLocale'
 import { advanceTax } from '../../engine/tax/advanceTax'
 import { capitalGains, type Asset } from '../../engine/tax/capitalGains'
 import { gratuity } from '../../engine/tax/gratuity'
@@ -323,7 +323,7 @@ const cgSpec: ToolSpec = {
 // ---- E5 advance tax ----------------------------------------------------------------
 
 /** "2026-12-15" -> "15 Dec 2026". */
-const dayLabel = (iso: string) => { const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number); return new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d)) }
+const dayLabel = (iso: string) => { const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number); return dateFormat({ day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d)) }
 
 const advanceSpec: ToolSpec = {
   id: 'advance-tax',

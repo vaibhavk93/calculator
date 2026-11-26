@@ -109,12 +109,12 @@ overflow, overlap, 44 px targets, clipped text and unnamed buttons (240 cases, g
 
 | # | Item | Evidence | Value | Risk | Size | Owner? |
 |---|---|---|---|---|---|---|
-| E1 | Budget summaries recomputed on every render with no `useMemo` (filter of all entries per keystroke) | `BudgetScreen.tsx:70,111`, `SpendSummary.tsx:281,290,442`, `ManageScreen.tsx:56` | Smooth with years of data | Jank at scale | S–M | **measured, not needed**: at the 20,000 cap `summarise` takes 0.8 ms and `monthFlow` 0.5 ms on the Mac (perhaps 5–8 ms on a phone). Not worth memo code |
-| E2 | Month list is not windowed (all entries render) | `SpendSummary.tsx:590`, `DayView.tsx:96` | Same | Same | S | open |
-| E3 | One 884 KB JS chunk; no lazy loading. Budget, Tools specs, Notes and Settings could load later (first chunk about 420 KB, estimate) | `npm run build`; sourcemap measurement | Faster cold start | Modest | M | open |
-| E4 | 20 font files shipped (woff + woff2); Android needs only woff2. About 190 KB | `src/main.tsx:4-13` | Smaller app | None | S | open |
-| E5 | Three ways to do one thing: plural (4 copies of `entriesWord`, ~25 inline ternaries), date formatting (each file its own `Intl.DateTimeFormat`), confirm dialogs (hand-rolled 3x), full-screen dialogs (10 hand-rolled) | front-end report | Fewer bugs per change | Drift | M | open |
-| E6 | Dead code: `features/placeholders/ComingSoon.tsx` imported nowhere; 7 unused exports; ~17 orphan CSS classes | front-end report | Less to read | None | S | **part done**: `ComingSoon.tsx` removed (imported nowhere); 7 unused exports and ~17 orphan CSS classes left |
+| E1 | Budget summaries recomputed on every render with no `useMemo` (filter of all entries per keystroke) | `BudgetScreen.tsx:70,111`, `SpendSummary.tsx:281,290,442`, `ManageScreen.tsx:56` | Smooth with years of data | Jank at scale | S–M | **done (R43)**: memoised; at 20,000 entries select mode 254 → 29 ms, search keystroke 133 → 41 ms (4x CPU). `docs/rounds/R43-speed.md` |
+| E2 | Month list is not windowed (all entries render) | `SpendSummary.tsx:590`, `DayView.tsx:96` | Same | Same | S | **done (R43)**: Entries and search draw 60 rows at a time (`components/MoreRows.tsx`); Entries switch 127 → 25 ms at 20,000 |
+| E3 | One 884 KB JS chunk; no lazy loading. Budget, Tools specs, Notes and Settings could load later (first chunk about 420 KB, estimate) | `npm run build`; sourcemap measurement | Faster cold start | Modest | M | **done (R43)**: JS before the keypad 890 → 398 KB, keypad 238 → 157 ms (4x CPU). `docs/rounds/R43-speed.md` |
+| E4 | 20 font files shipped (woff + woff2); Android needs only woff2. About 190 KB | `src/main.tsx:4-13` | Smaller app | None | S | **done (R43)**: woff2 only (`src/styles/fonts.css`), dist 1,364 → 1,244 KB |
+| E5 | Three ways to do one thing: plural (4 copies of `entriesWord`, ~25 inline ternaries), date formatting (each file its own `Intl.DateTimeFormat`), confirm dialogs (hand-rolled 3x), full-screen dialogs (10 hand-rolled) | front-end report | Fewer bugs per change | Drift | M | **part done (R43)**: one `entriesWord`, one cached `dateFormat`; dialogs not consolidated |
+| E6 | Dead code: `features/placeholders/ComingSoon.tsx` imported nowhere; 7 unused exports; ~17 orphan CSS classes | front-end report | Less to read | None | S | **done (R43)**: 8 unused exports and the orphan CSS removed; `heat__cell--N` kept (built at run time) |
 | E7 | Dev-tool advisories (vitest's tinypool critical, vite/esbuild moderate). Fix is vite 8 / vitest 5 | `npm audit` | Clean audit | Dev machine only | M | **needs owner** (upgrade) |
 | E8 | `SavedScreen.tsx:344` selector returns a new array each store change, so Trash re-renders on every change | code | Minor | Minor | S | open |
 
@@ -237,11 +237,11 @@ Ranked by: wrong money number first, then silent data loss, then irreversible, t
 | 16 | N2 version numbers from package.json | — | **done** |
 | 17 | C7 + C8 plurals/durations, error labels match fields | — | **done** |
 | 18 | V1 History one look **done**; V5 one-line titles; V6 tax answer first | — | part done |
-| 19 | E1 + E2 budget memo and windowing | — | open |
-| 20 | E4 woff2 only; E6 dead code | — | open |
+| 19 | E1 + E2 budget memo and windowing | — | done (R43) |
+| 20 | E4 woff2 only; E6 dead code | — | done (R43) |
 | 21 | D6 newer-schema data kept, not dropped | — | **done** (on the phone; restore = Q10) |
 | 22 | V2–V4, V7, I3–I5, A3–A4, F2 design polish batch | — | open |
-| 23 | E3 lazy loading; E5 shared primitives | — | open |
+| 23 | E3 lazy loading; E5 shared primitives | — | E3 done, E5 part done (R43) |
 | 24 | C9 remaining outside checks; C11 one vocabulary | — | ongoing |
 | — | P1 backup passphrase, P2 app lock, P3 FLAG_SECURE, D5 split storage, E7 tool upgrades, N4 widget/shortcuts, S4/S6 doc and worktree cleanup, R3/R4 Play paperwork | needs owner | section 15 |
 

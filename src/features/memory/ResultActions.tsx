@@ -1,12 +1,18 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Icon } from '../../components/Icon'
+import { lazyWithPreload } from '../../components/lazyWithPreload'
 import { useApp } from '../../components/StoreProvider'
 import { D } from '../../engine'
 import { moduleOn } from '../../lib/modules'
-import { ExpenseSheet } from '../budget/sheets'
 import { listSummary, tapeTotal } from '../../lib/tape'
-import { SaveSheet } from './SaveSheet'
-import { ToListSheet } from './ToListSheet'
+
+// The three sheets open only after a tap, so the calculator's first download leaves them out (docs/rounds/R43-speed.md).
+const ExpenseSheet = lazyWithPreload(() => import('../budget/sheets').then((m) => m.ExpenseSheet))
+const SaveSheet = lazyWithPreload(() => import('./SaveSheet').then((m) => m.SaveSheet))
+const ToListSheet = lazyWithPreload(() => import('./ToListSheet').then((m) => m.ToListSheet))
+
+/** Fetches the three sheets ahead of time (App.tsx, when the phone is idle after launch). */
+export const preloadResultSheets = () => Promise.all([ToListSheet.preload(), SaveSheet.preload(), ExpenseSheet.preload()])
 
 const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/
 
@@ -64,24 +70,26 @@ export function ResultActions({ value, active }: { value: string; active: boolea
         )}
       </div>
 
-      {open === 'expense' && <ExpenseSheet prefill={{ amount: expenseAmount, note: 'from calculator' }} onClose={() => setOpen(null)} />}
-      {open === 'list' && <ToListSheet value={value} onClose={() => setOpen(null)} onDone={showCard} />}
-      {open === 'remind' && (
-        <SaveSheet
-          draft={{
-            title: 'Reminder',
-            kind: 'tape',
-            toolId: null,
-            inputs: null,
-            summary: listSummary(lines, false, { system, decimals }),
-            amount: tapeTotal(lines).toFixed(),
-            lines,
-          }}
-          suggest="none"
-          onClose={() => setOpen(null)}
-          onSaved={() => showNotice('Saved with a reminder. See the Due tab.')}
-        />
-      )}
+      <Suspense fallback={null}>
+        {open === 'expense' && <ExpenseSheet prefill={{ amount: expenseAmount, note: 'from calculator' }} onClose={() => setOpen(null)} />}
+        {open === 'list' && <ToListSheet value={value} onClose={() => setOpen(null)} onDone={showCard} />}
+        {open === 'remind' && (
+          <SaveSheet
+            draft={{
+              title: 'Reminder',
+              kind: 'tape',
+              toolId: null,
+              inputs: null,
+              summary: listSummary(lines, false, { system, decimals }),
+              amount: tapeTotal(lines).toFixed(),
+              lines,
+            }}
+            suggest="none"
+            onClose={() => setOpen(null)}
+            onSaved={() => showNotice('Saved with a reminder. See the Due tab.')}
+          />
+        )}
+      </Suspense>
     </>
   )
 }

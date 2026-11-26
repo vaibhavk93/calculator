@@ -46,7 +46,9 @@ export function paymentTree(budget: BudgetData, month: string, filter: Filter = 
   const modes = new Map<PaymentModeId | 'none', BudgetExpense[]>()
   for (const e of spend) {
     const k = e.mode ?? 'none'
-    modes.set(k, [...(modes.get(k) ?? []), e])
+    const list = modes.get(k)
+    if (list) list.push(e)
+    else modes.set(k, [e])
   }
 
   const out: PayNode[] = []

@@ -22,9 +22,7 @@ export type OwnKind = 'fdOpen' | 'fdBreak' | 'rd' | 'sweep' | 'selfTransfer' | '
 /** 'out' = money left the account the message is about; 'in' = money came in. */
 export type Direction = 'out' | 'in'
 
-export const NATURES: readonly Nature[] = ['spend', 'moneyIn', 'ownMoney']
 export const OWN_KINDS: readonly OwnKind[] = ['fdOpen', 'fdBreak', 'rd', 'sweep', 'selfTransfer', 'cardBill']
-export const isNature = (v: unknown): v is Nature => typeof v === 'string' && (NATURES as readonly string[]).includes(v)
 export const isOwnKind = (v: unknown): v is OwnKind => typeof v === 'string' && (OWN_KINDS as readonly string[]).includes(v)
 
 /** The kinds whose digits are a DEPOSIT account number (never a card or bank account the person could add). */

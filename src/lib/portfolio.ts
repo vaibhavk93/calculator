@@ -1,6 +1,5 @@
 import { D } from '../engine'
 import {
-  HOLDING_KINDS,
   MAX_HOLDINGS,
   MAX_VALUES,
   STALE_DAYS,
@@ -65,7 +64,6 @@ export const KIND_ONE: Record<HoldingKind, string> = {
   loan: 'Loan (I owe this)',
   card_debt: 'Card due (I owe this)',
 }
-export const KIND_ORDER: readonly HoldingKind[] = HOLDING_KINDS
 
 /** A real day, today at most. Used by the add and update forms and by the store. `today` is 'YYYY-MM-DD'. */
 export function validateValueDay(day: string, today: string): string | null {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useApp } from '../../components/StoreProvider'
@@ -53,13 +53,19 @@ export function ManageScreen({ onBack, month = monthKey(new Date()) }: { onBack:
   const instruments = budget.instruments.filter((i) => i.deletedAt === null)
   const close = () => setTarget(null)
   // What this month looks like, for the right-hand figures: spent per category, entries per card (design: Categories and cards).
-  const sum = summarise(budget, month)
-  const spentOf = new Map(sum.lines.flatMap((l) => [l, ...l.children]).map((l) => [l.id, l.spent]))
-  const entriesOf = new Map(sum.byInstrument.map((r) => [r.instrument.id, r.count]))
+  // Worked out once per change of entries or month, not each time a sheet opens or the view switches.
+  const { spentOf, entriesOf, owed } = useMemo(() => {
+    const sum = summarise(budget, month)
+    return {
+      spentOf: new Map(sum.lines.flatMap((l) => [l, ...l.children]).map((l) => [l.id, l.spent])),
+      entriesOf: new Map(sum.byInstrument.map((r) => [r.instrument.id, r.count])),
+      owed: new Map(budget.instruments.filter((i) => i.deletedAt === null && i.kind === 'credit').map((i) => [i.id, cardOutstanding(budget, i.id)])),
+    }
+  }, [budget, month])
   const amountText = (limit: string | null) => (limit ? money(new D(limit)) : null)
 
   const instrumentHint = (i: PayInstrument) =>
-    [i.network ? networkLabel(i.network) : '', i.bank, i.kind === 'credit' ? owesWords(cardOutstanding(budget, i.id), money) : '', i.kind === 'credit' ? (utilisationWords(cardOutstanding(budget, i.id), i.creditLimit, money) ?? '') : ''].filter(Boolean).join(' · ')
+    [i.network ? networkLabel(i.network) : '', i.bank, i.kind === 'credit' ? owesWords(owed.get(i.id) ?? cardOutstanding(budget, i.id), money) : '', i.kind === 'credit' ? (utilisationWords(owed.get(i.id) ?? cardOutstanding(budget, i.id), i.creditLimit, money) ?? '') : ''].filter(Boolean).join(' · ')
 
   const row = (key: string, label: string, hint: string | undefined, onOpen: () => void, sub = false) => (
     <button key={key} type="button" className={sub ? 'navrow tap-row manage__sub' : 'navrow tap-row'} onClick={onOpen}>
