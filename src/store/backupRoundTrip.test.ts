@@ -143,7 +143,7 @@ const FULL: PersistedData = {
       {
         id: 'fp9a1b2c', date: '2025-11-20', amount: '450', merchant: 'Blue Tokai', kind: 'spend', mode: 'credit', instrumentId: card, last4: '1234',
         bank: 'HDFC Bank', categoryId: 'cat-cafe', why: 'learned', sender: 'HDFCBK', person: false, status: 'approved', at: NOW - 300,
-        entryId: 'e1', auto: true, resolvedAt: NOW - 200, mergedFrom: 2, refKey: 'ref123abc',
+        entryId: 'e1', auto: true, resolvedAt: NOW - 200, mergedFrom: 2, refKey: 'ref123abc', time: NOW - 300, txn: 'autopay', unnamed: 'qr',
       },
       {
         id: 'fp7d8e9f', date: '2025-11-18', amount: '5000', merchant: 'FD', kind: 'spend', mode: null, instrumentId: null, last4: null,

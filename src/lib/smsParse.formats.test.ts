@@ -22,7 +22,7 @@ type Row = [label: string, sender: string, body: string, want: Want | SkipReason
 // ------------------------------------------------------------------------------------------------ money OUT
 const OUT: Row[] = [
   // ---- HDFC
-  ['HDFC UPI to a VPA', 'VM-HDFCBK', 'Rs.2,500.00 debited from HDFC Bank A/c XX1234 on 05-11-26 to VPA bigbasket@hdfcbank (UPI Ref No 100000000001). Not you? Call 18002586161', { amount: '2500.00', last4: '1234', merchant: 'Bigbasket', mode: 'upi', kind: 'spend', bank: 'HDFC Bank' }],
+  ['HDFC UPI to a VPA', 'VM-HDFCBK', 'Rs.2,500.00 debited from HDFC Bank A/c XX1234 on 05-11-26 to VPA bigbasket@hdfcbank (UPI Ref No 100000000001). Not you? Call 18002586161', { amount: '2500.00', last4: '1234', merchant: 'BigBasket', mode: 'upi', kind: 'spend', bank: 'HDFC Bank' }], // R43: the brand's own spelling (merchants.ts),
   ['HDFC card, no x marks, mode not stated', 'VM-HDFCBK', 'Spent Rs.799 On HDFC Bank Card 5678 At NETFLIX On 2026-11-05:10:11:12.Not You? To Block+Reissue Call 18002586161', { amount: '799', last4: '5678', merchant: 'Netflix', mode: null, bank: 'HDFC Bank' }],
   ['HDFC credit card, merchant starts with a digit (7-Eleven)', 'VM-HDFCBK', 'Spent Rs.1,499.00 On HDFC Bank CREDIT Card xx4321 At 7-ELEVEN On 2026-11-05:10:11:12. Avl Lim Rs.90,000.00', { amount: '1499.00', last4: '4321', merchant: '7-Eleven', mode: 'credit' }],
   ['HDFC credit card, merchant starts with a digit (1MG)', 'VM-HDFCBK', 'Spent Rs.350 On HDFC Bank CREDIT Card xx4321 At 1MG TECHNOLOGIES On 2026-11-05:09:00:00', { amount: '350', last4: '4321', merchant: /^1mg technologies$/i }],
@@ -32,11 +32,11 @@ const OUT: Row[] = [
   ['HDFC EMI debit (two accounts named: the paying one wins)', 'VM-HDFCBK', 'Rs.8,500.00 debited from a/c XX1234 on 05-11-26 towards EMI for loan a/c 99887766', { amount: '8500.00', last4: '1234' }],
   ['HDFC standing instruction executed', 'VM-HDFCBK', 'Your SI of Rs 649.00 for SPOTIFY has been debited from a/c XX1234 on 05-11-26. Ref 100000000002', { amount: '649.00', last4: '1234' }],
   ['HDFC credit-card bill paid from the account', 'VM-HDFCBK', 'Rs.20,000.00 debited from a/c XX1234 on 05-11-26 towards HDFC Credit Card XX9876 bill payment via BillDesk', { amount: '20000.00', last4: '1234', kind: 'cardBill' }],
-  ['HDFC "Sent" to a merchant with dots in the name', 'VM-HDFCBK', 'Sent Rs.450.00 From HDFC Bank A/C *1234 To BOOKMYSHOW.COM On 05/11/26 Ref 100000000003 Not You? Call 18002586161', { amount: '450.00', last4: '1234', merchant: 'Bookmyshow.Com' }],
+  ['HDFC "Sent" to a merchant with dots in the name', 'VM-HDFCBK', 'Sent Rs.450.00 From HDFC Bank A/C *1234 To BOOKMYSHOW.COM On 05/11/26 Ref 100000000003 Not You? Call 18002586161', { amount: '450.00', last4: '1234', merchant: 'BookMyShow' }], // R43: the brand, not its web address,
   ['HDFC "Sent" to a merchant with digits in the name', 'VM-HDFCBK', 'Sent Rs.120.00 From HDFC Bank A/C *1234 To SHOP24X7 On 05/11/26 Ref 100000000004 Not You? Call 18002586161', { amount: '120.00', last4: '1234', merchant: 'Shop24x7' }],
-  ['UPI to a phone-number VPA never puts the number in the payee', 'VM-HDFCBK', 'Rs.75.00 debited from a/c XX1234 to VPA 9876543210@ybl (TEST PERSON) on 05-11-26. UPI Ref 312345678921', { amount: '75.00', last4: '1234', merchant: '', mode: 'upi' }],
-  ['UPI QR merchant id with a long digit tail', 'VM-HDFCBK', 'Rs.250.00 debited from a/c XX1234 to VPA paytmqr281005050101@paytm UPI Ref 312345678922', { amount: '250.00', merchant: 'Paytmqr', mode: 'upi' }],
-  ['UPI VPA with a dot and digits', 'VM-HDFCBK', 'Rs.99.00 debited from a/c XX1234 to VPA bharatpe.9012345678@yesbankltd UPI Ref 312345678923', { amount: '99.00', merchant: 'Bharatpe' }],
+  ['UPI to a phone-number VPA never puts the number in the payee', 'VM-HDFCBK', 'Rs.75.00 debited from a/c XX1234 to VPA 9876543210@ybl (TEST PERSON) on 05-11-26. UPI Ref 312345678921', { amount: '75.00', last4: '1234', merchant: 'Test Person', mode: 'upi' }], // R43: the name in brackets is read (was ''); the number still never is,
+  ['UPI QR merchant id with a long digit tail', 'VM-HDFCBK', 'Rs.250.00 debited from a/c XX1234 to VPA paytmqr281005050101@paytm UPI Ref 312345678922', { amount: '250.00', merchant: '', mode: 'upi' }], // R43: a QR id names no shop (every Paytm QR shop was one payee "Paytmqr", so learning mixed them up),
+  ['UPI VPA with a dot and digits', 'VM-HDFCBK', 'Rs.99.00 debited from a/c XX1234 to VPA bharatpe.9012345678@yesbankltd UPI Ref 312345678923', { amount: '99.00', merchant: '' }], // R43: same as above: "Bharatpe" is the QR provider, not the shop,
   ['multi-line text', 'VM-HDFCBK', 'Rs.640.00 debited\nfrom a/c XX1234\non 05-11-26\nto VPA swiggy@ybl\nUPI Ref 312345678924', { amount: '640.00', last4: '1234', merchant: 'Swiggy', mode: 'upi' }],
   ['all capitals', 'VM-HDFCBK', 'RS. 500.00 DEBITED FROM A/C XX1234 ON 05-11-26 TO VPA SHOP@YBL', { amount: '500.00', last4: '1234', mode: 'upi' }],
   ['rupee sign', 'VM-HDFCBK', '₹300 debited from a/c XX1234 to VPA shop@ybl', { amount: '300', mode: 'upi' }],
@@ -45,7 +45,7 @@ const OUT: Row[] = [
 
   // ---- ICICI
   ['ICICI UPI, payee between semicolons', 'AX-ICICIB', 'ICICI Bank Acct XX678 debited Rs. 450.00 on 05-Nov-26; SHARMA STORES credited. UPI:312345678903. Call 18002662 for dispute. SMS BLOCK 678 to 9215676766.', { amount: '450.00', last4: '678', merchant: 'Sharma Stores', mode: 'upi', bank: 'ICICI Bank' }],
-  ['ICICI card, payee after "at"', 'VM-ICICIB', 'Rs 3,200.00 spent on ICICI Bank Card XX4321 on 05-Nov-26 at MYNTRA DESIGNS. Avl Limit: Rs 1,20,000.00. If not you, call 18002662', { amount: '3200.00', last4: '4321', merchant: 'Myntra Designs' }],
+  ['ICICI card, payee after "at"', 'VM-ICICIB', 'Rs 3,200.00 spent on ICICI Bank Card XX4321 on 05-Nov-26 at MYNTRA DESIGNS. Avl Limit: Rs 1,20,000.00. If not you, call 18002662', { amount: '3200.00', last4: '4321', merchant: 'Myntra' }], // R43: the legal name of the same company,
   ['ICICI card, payee after the date and "on"', 'VM-ICICIB', 'INR 799.00 spent using ICICI Bank Card XX4321 on 05-Nov-26 on AMAZON. Avl Limit: INR 90,000.00. If not you, call 18002662', { amount: '799.00', last4: '4321', merchant: 'Amazon' }],
   ['ICICI debit-card ATM', 'VM-ICICIB', 'Dear Customer, Rs 5,000.00 withdrawn using ICICI Bank Debit Card XX4321 at ATM on 05-Nov-26. Avl Bal Rs 10,000.00', { amount: '5000.00', last4: '4321', mode: 'debit' }],
 
@@ -67,12 +67,14 @@ const OUT: Row[] = [
 
   // ---- Kotak
   ['Kotak UPI "Sent"', 'VM-KOTAKB', 'Sent Rs.250.00 from Kotak Bank AC X1234 to cafecoffeeday@okaxis on 05-11-26.UPI Ref 312345678911. Not you, Call 18002100', { amount: '250.00', last4: '1234', merchant: 'Cafecoffeeday', mode: 'upi', bank: 'Kotak Mahindra Bank' }],
-  ['Kotak credit card', 'VM-KOTAKB', 'Rs.1,500.00 spent on Kotak Credit Card XX4321 at BIGBASKET on 05-NOV-26. Avl limit Rs.88,000.00', { amount: '1500.00', last4: '4321', merchant: 'Bigbasket', mode: 'credit' }],
+  ['Kotak credit card', 'VM-KOTAKB', 'Rs.1,500.00 spent on Kotak Credit Card XX4321 at BIGBASKET on 05-NOV-26. Avl limit Rs.88,000.00', { amount: '1500.00', last4: '4321', merchant: 'BigBasket', mode: 'credit' }], // R43: the brand's own spelling
   ['Kotak NACH debit', 'VM-KOTAKB', 'Your Kotak Bank a/c XX1234 has been debited for Rs.999.00 on 05-11-26 for NACH debit - SPOTIFY', { amount: '999.00', last4: '1234' }],
 
   // ---- IDFC FIRST
   ['IDFC FIRST UPI', 'VK-IDFCFB', 'Dear Customer, Your A/c XX1234 is debited by INR 700.00 on 05-Nov-26. UPI Ref: 312345678912. Paid to ZOMATO. Not you? Call 18108', { amount: '700.00', last4: '1234', merchant: 'Zomato', mode: 'upi', bank: 'IDFC First Bank' }],
-  ['IDFC FIRST credit card', 'VK-IDFCFB', 'INR 2,000.00 spent on IDFC FIRST Bank Credit Card XX4321 at UBER INDIA on 05-NOV-26. Avl limit INR 1,00,000.00', { amount: '2000.00', last4: '4321', merchant: 'Uber India', mode: 'credit' }],
+  ['IDFC FIRST credit card', 'VK-IDFCFB', 'INR 2,000.00 spent on IDFC FIRST Bank Credit Card XX4321 at UBER INDIA on 05-NOV-26. Avl limit INR 1,00,000.00', { amount: '2000.00', last4: '4321', merchant: 'Uber', mode: 'credit' }], // R43: "Uber India" is Uber
+  // R43: was a KNOWN GAP (skipped). "Rs.500.00 Dr." is a debit: the amount sits right before "Dr.", and the payee after "Cr. to".
+  ['BoB "Dr./Cr." shorthand', 'VM-BOBSMS', 'Rs.500.00 Dr. from A/c XXXXXX1234 and Cr. to testmerchant@upi. Ref:312345678916. AvlBal:Rs5000 (BOB)', { amount: '500.00', last4: '1234', merchant: 'Testmerchant', mode: 'upi', bank: 'Bank of Baroda' }],
 
   // ---- Yes Bank
   ['Yes Bank UPI', 'VM-YESBNK', 'Rs.600.00 debited from your YES BANK a/c XX1234 on 05/11/2026 via UPI to VPA tea@ybl. Ref 312345678913', { amount: '600.00', last4: '1234', merchant: 'Tea', mode: 'upi', bank: 'Yes Bank' }],
@@ -201,7 +203,6 @@ const NOT_OFFERED: Row[] = [
   ['chat', 'VM-HDFCBK', 'Hi! Meet at 5pm?', 'not-a-payment'],
   ['empty', 'VM-HDFCBK', '', 'not-a-payment'],
   ['whitespace only', 'VM-HDFCBK', '  \n  ', 'not-a-payment'],
-  ['BoB "Dr./Cr." shorthand: a KNOWN GAP, skipped on purpose (a missed message, not a wrong one)', 'VM-BOBSMS', 'Rs.500.00 Dr. from A/c XXXXXX1234 and Cr. to testmerchant@upi. Ref:312345678916. AvlBal:Rs5000 (BOB)', 'not-a-payment'],
 ]
 
 const isWant = (w: Row[3]): w is Want => typeof w === 'object'

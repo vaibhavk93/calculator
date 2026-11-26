@@ -1,3 +1,5 @@
+import { merchantFor } from './merchants'
+
 /**
  * A starter guess at a category from a merchant name, for the review lists (manual scan and Inbox).
  *
@@ -62,6 +64,14 @@ export function guessGroup(merchant: string): string | null {
 
 /** The user's own category that fits the guess, with a plain reason, or null when nothing fits. */
 export function guessCategory(merchant: string, categories: readonly Cat[]): { categoryId: string; why: string } | null {
+  // A company the on-device table knows (merchants.ts) goes to the category with its starter name, when the person has one; a company
+  // known to fit no starter category (a cinema) gets no guess. R43: one table for the scan, the Inbox and this fallback.
+  const known = merchantFor(merchant)
+  if (known && known.cat === null) return null
+  if (known) {
+    const hit = categories.find((c) => c.deletedAt === null && !c.parentId && c.name.toLowerCase() === known.cat!.toLowerCase())
+    if (hit) return { categoryId: hit.id, why: `Looks like ${known.cat!.toLowerCase()} (${known.name}). A guess: check it` }
+  }
   const group = guessGroup(merchant)
   if (!group) return null
   const live = categories.filter((c) => c.deletedAt === null)

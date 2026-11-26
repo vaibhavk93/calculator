@@ -169,7 +169,7 @@ export function buildStatementCandidates(
       mode: inst ? modeFor(p, inst) : p.mode === 'credit' || p.mode === 'debit' ? null : p.mode,
       instrumentId: inst && (p.mode === null || p.mode === 'upi' ? true : instrumentFitsMode(p.mode, inst)) ? inst.id : null,
       bank: null, last4: null, source: null,
-      ...catFields(p.kind, merchant ? suggest(merchant)?.categoryId ?? null : null, () => guessCategory(budget, `${merchant} ${narration}`)),
+      ...catFields(p.kind, merchant ? suggest(merchant)?.categoryId ?? null : null, () => guessCategory(budget, merchant, narration)),
       duplicateOfExisting: false,
       nature: p.kind === 'cardBill' ? 'ownMoney' : 'spend',
       ...(p.kind === 'cardBill' ? { ownKind: 'cardBill' as const, ownWhy: 'Paying your own credit card bill: the spending was counted when you used the card.' } : {}),
