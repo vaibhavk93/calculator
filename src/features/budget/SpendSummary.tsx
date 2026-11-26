@@ -1,6 +1,8 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { entriesWord } from '../../lib/format'
 import type { PickOption } from '../../components/PickerSelect'
 import { Icon } from '../../components/Icon'
+import { MoreRows, useShownRows } from '../../components/MoreRows'
 import { dotStyle } from '../../components/tint'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useApp } from '../../components/StoreProvider'
@@ -47,7 +49,7 @@ import { Heatmap } from './Heatmap'
 import { ExportSheet } from './ExportSheet'
 import { ExpenseSheet } from './sheets'
 import { PickView } from './pick'
-import { DATE_LOCALE } from '../../lib/dateLocale'
+import { DATE_LOCALE, dateFormat } from '../../lib/dateLocale'
 
 export type SummaryTab = 'summary' | 'entries'
 
@@ -91,7 +93,7 @@ export const shortDate = (key: string) => {
 const monthName = (key: string, style: 'long' | 'short' | 'strip') => {
   const [y = 1970, m = 1] = key.split('-').map(Number)
   const opts: Intl.DateTimeFormatOptions = style === 'strip' ? { month: 'short', year: '2-digit' } : { month: style }
-  return new Intl.DateTimeFormat(DATE_LOCALE, opts).format(new Date(y, m - 1, 1))
+  return dateFormat(opts).format(new Date(y, m - 1, 1))
 }
 
 /** A thin bar. Colour is never the only signal: the words beside it carry the same numbers. */
@@ -129,7 +131,7 @@ export function limitWords(state: LimitState, left: Dec, limit: Dec, money: (v: 
 }
 
 /** One entry: tap the row to edit it, the trash to remove it (the snack bar offers Undo). A bill payment or transfer says it is not spending. */
-export function EntryRow({ e, onEdit, select, plain }: { e: BudgetExpense; onEdit: (id: string) => void; /** Budget home's plain row: signed amount on the right, no delete button. */ plain?: boolean; /** Set while picking several entries: the row becomes a tick box (a card bill or transfer has no category, so it cannot be ticked). */ select?: { checked: boolean; onToggle: () => void } }) {
+function EntryRowView({ e, onEdit, select, plain }: { e: BudgetExpense; onEdit: (id: string) => void; /** Budget home's plain row: signed amount on the right, no delete button. */ plain?: boolean; /** Set while picking several entries: the row becomes a tick box (a card bill or transfer has no category, so it cannot be ticked). */ select?: { checked: boolean; onToggle: () => void } }) {
   const budget = useApp((s) => s.budget)
   const remove = useApp((s) => s.deleteExpense)
   const money = useMoney()
@@ -196,6 +198,15 @@ export function EntryRow({ e, onEdit, select, plain }: { e: BudgetExpense; onEdi
   )
 }
 
+type EntryRowProps = Parameters<typeof EntryRowView>[0]
+/**
+ * Drawn again only when its entry, its tick or the budget changes: ticking one row or typing a search letter no longer
+ * redraws every row on screen. `select.onToggle` is left out of the comparison on purpose: it only ever toggles this
+ * entry's id, so an older copy does the same thing.
+ */
+export const EntryRow = memo(EntryRowView, (a: EntryRowProps, b: EntryRowProps) =>
+  a.e === b.e && a.onEdit === b.onEdit && a.plain === b.plain && (a.select === undefined) === (b.select === undefined) && a.select?.checked === b.select?.checked)
+
 /** The heading above one day's entries in a list: "Tue 4 Nov". Tapping it opens that day (DayView). */
 export function DayHeader({ date, onOpen }: { date: string; onOpen: (date: string) => void }) {
   return (
@@ -221,7 +232,6 @@ function Card({ title, count, children }: { title: string; count?: number; child
   )
 }
 
-const entriesWord = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 
 /**
  * Where did the money go. Summary and Entries tabs over one month and one filter (docs/BUDGET-PLAN.md section C).
@@ -273,28 +283,37 @@ export function SpendSummary({
   const card = scope.instrumentId === undefined ? undefined : budget.instruments.find((i) => i.id === scope.instrumentId)
   const cardDay = card?.kind === 'credit' && card.statementDay ? card.statementDay : null
   const cycle = cycleOn && cardDay !== null
-  const eff: Scope = cycle ? { ...scope, cycleDay: cardDay! } : scope
+  const eff: Scope = useMemo(() => (cycle ? { ...scope, cycleDay: cardDay! } : scope), [cycle, scope, cardDay])
   const range = cycle ? cycleRange(cardDay!, month) : null
   const periodWord = range ? `the cycle ending ${shortDate(range.to)}` : monthName(month, 'long')
   const billOn = card && cardBillFor(budget, card.id)
   const setBill = useApp((st) => st.setCardBillReminder)
-  const s = summarise(budget, month, eff)
-  const byCat = cat ? summarise(budget, month, { ...eff, categoryId: cat }).entries : s.entries
-  const entries = day ? byCat.filter((e) => e.date === day) : byCat
+  // Worked out again only when the entries, month or filter change, not on a tick, a keystroke or a sheet opening.
+  const s = useMemo(() => summarise(budget, month, eff), [budget, month, eff])
+  const byCat = useMemo(() => (cat ? summarise(budget, month, { ...eff, categoryId: cat }).entries : s.entries), [budget, month, eff, cat, s])
+  const entries = useMemo(() => (day ? byCat.filter((e) => e.date === day) : byCat), [byCat, day])
   const catLabel = cat ? categoryName(budget, cat) : ''
   const monthWord = range ? periodWord : monthName(month, 'long')
 
   // Search looks through every month (it respects the card or account chosen), so a month's own filters do not apply to it.
   const needle = query.trim()
-  const found = tab === 'entries' && needle
-    ? searchEntries(budget, budget.expenses.filter((e) => e.deletedAt === null && entryMatches(budget, e, scope)).sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1)), needle)
-    : null
-  const foundTotal = found ? found.filter(countsAsSpend).reduce((t, e) => t.plus(signedAmount(e)), new D(0)) : null
+  // The pool (every live entry for the chosen accounts, newest first) is sorted once while searching, not per letter.
+  const searching = tab === 'entries' && needle !== ''
+  const pool = useMemo(
+    () => (searching ? budget.expenses.filter((e) => e.deletedAt === null && entryMatches(budget, e, scope)).sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1)) : null),
+    [searching, budget, scope],
+  )
+  const found = useMemo(() => (pool ? searchEntries(budget, pool, needle) : null), [pool, budget, needle])
+  const foundTotal = useMemo(() => (found ? found.filter(countsAsSpend).reduce((t, e) => t.plus(signedAmount(e)), new D(0)) : null), [found])
   const SEARCH_SHOWN = 200
 
   const listed = found ?? entries
-  const chosen = listed.filter((e) => sel.has(e.id) && countsAsSpend(e))
-  const tickable = listed.filter(countsAsSpend)
+  const chosen = useMemo(() => listed.filter((e) => sel.has(e.id) && countsAsSpend(e)), [listed, sel])
+  const tickable = useMemo(() => listed.filter(countsAsSpend), [listed])
+  // Long lists are drawn a page at a time (MoreRows): a month of 1,000 entries no longer means 1,000 rows on every tap.
+  const listKey = `${month}|${scopeKey(scope)}|${cycle}|${cat ?? ''}|${day ?? ''}`
+  const entryRows = useShownRows(entries.length, listKey)
+  const foundRows = useShownRows(Math.min(found?.length ?? 0, SEARCH_SHOWN), `${listKey}|${needle}`)
   const rowSelect = (e: BudgetExpense) => (selecting ? { checked: sel.has(e.id), onToggle: () => { setSelNote(null); setSel((s) => { const n = new Set(s); if (n.has(e.id)) n.delete(e.id); else n.add(e.id); return n }) } } : undefined)
   const categoryChoices = useMemo<PickOption[]>(() => {
     const usable = budget.categories.filter((c) => c.deletedAt === null && categoryUsable(budget, c.id))
@@ -393,7 +412,8 @@ export function SpendSummary({
     ) : null
 
   // ---- cards
-  const cmp = cycle ? null : compareLastMonth(budget, month, today, scope)
+  const onSummary = tab === 'summary'
+  const cmp = useMemo(() => (cycle || !onSummary ? null : compareLastMonth(budget, month, new Date(), scope)), [cycle, onSummary, budget, month, scope])
   const avg = cycle ? null : dailyAverage(s.spent, month, today)
   const cmpRange = cmp ? (cmp.throughDay ? `1 to ${cmp.throughDay} ${monthName(cmp.prevMonth, 'short')}` : monthName(cmp.prevMonth, 'long')) : ''
   const cmpText = !cmp
@@ -404,7 +424,7 @@ export function SpendSummary({
         ? `Same as ${cmpRange}`
         : `${money(cmp.diff.abs())} ${cmp.diff.gt(0) ? 'more' : 'less'} than ${cmpRange}${cmp.pct === null ? '' : ` (${cmp.pct > 0 ? '+' : cmp.pct < 0 ? '-' : ''}${Math.abs(cmp.pct)}%)`}`
 
-  const months = trend(budget, month, 6, eff)
+  const months = useMemo(() => (onSummary ? trend(budget, month, 6, eff) : []), [onSummary, budget, month, eff])
   // A month with no spending is noise in a six-month list, unless it is the one being looked at.
   const newestFirst = [...months].reverse().filter((t) => !t.spent.isZero() || t.month === month)
   const peak = months.reduce((m, t) => (t.spent.gt(m) ? t.spent : m), new D(0))
@@ -439,7 +459,7 @@ export function SpendSummary({
   }
 
   const limitRows: { id: string; name: string; spent: Dec; limit: Dec; scope: 'month' | 'always' }[] = []
-  const all = everything ? s : summarise(budget, month)
+  const all = useMemo(() => (everything || !onSummary ? s : summarise(budget, month)), [everything, onSummary, s, budget, month])
   for (const p of all.lines) for (const c of [p, ...p.children]) if (c.limit) limitRows.push({ id: c.id, name: c.parentId ? `${p.name} › ${c.name}` : c.name, spent: c.spent, limit: c.limit, scope: c.limitScope })
 
   const summaryCards = (
@@ -549,9 +569,12 @@ export function SpendSummary({
   )
 
   // A category's own totals: this month, and everything ever. For a trip kept as a subcategory ("Travel > Goa trip") the second is the trip's total.
-  const detail = cat && !day
-    ? { month: categoryTotal(budget, cat, range ?? { from: `${month}-01`, to: `${month}-31` }), all: categoryTotal(budget, cat) }
-    : null
+  const rangeFrom = range?.from
+  const rangeTo = range?.to
+  const detail = useMemo(
+    () => (cat && !day ? { month: categoryTotal(budget, cat, rangeFrom && rangeTo ? { from: rangeFrom, to: rangeTo } : { from: `${month}-01`, to: `${month}-31` }), all: categoryTotal(budget, cat) } : null),
+    [cat, day, budget, rangeFrom, rangeTo, month],
+  )
   const searchResults = found && (
     <section className="sect" aria-label="Search results">
       <h2 className="sect__head">
@@ -562,12 +585,13 @@ export function SpendSummary({
         <p className="budget__none" role="status">
           {found.length === 0 ? `Nothing matches "${needle}" in any month.` : `${entriesWord(found.length)} match "${needle}" in all months${foundTotal && !foundTotal.isZero() ? `, ${money(foundTotal)} in total` : ''}.`}
         </p>
-        {found.slice(0, SEARCH_SHOWN).map((e, i, shown) => (
+        {found.slice(0, foundRows.shown).map((e, i, shown) => (
           <Fragment key={e.id}>
             {startsDay(shown, i) && <DayHeader date={e.date} onOpen={onOpenDay} />}
             <EntryRow e={e} onEdit={setEditing} select={rowSelect(e)} />
           </Fragment>
         ))}
+        <MoreRows shown={foundRows.shown} total={Math.min(found.length, SEARCH_SHOWN)} onMore={foundRows.more} />
         {found.length > SEARCH_SHOWN && <p className="budget__none">Showing the first {SEARCH_SHOWN}. Type more to narrow it down.</p>}
         <button type="button" className="link-btn spend__link" onClick={() => setQuery('')}>Clear search</button>
       </div>
@@ -587,12 +611,13 @@ export function SpendSummary({
           </>
         )}
         {entries.length > 1 && !selecting && <button type="button" className="link-btn spend__link" onClick={() => setSelecting(true)}>Select entries to change their category</button>}
-        {entries.map((e, i) => (
+        {entries.slice(0, entryRows.shown).map((e, i) => (
           <Fragment key={e.id}>
             {startsDay(entries, i) && <DayHeader date={e.date} onOpen={onOpenDay} />}
             <EntryRow e={e} onEdit={setEditing} select={rowSelect(e)} />
           </Fragment>
         ))}
+        <MoreRows shown={entryRows.shown} total={entries.length} onMore={entryRows.more} />
       </div>
     </section>
   )

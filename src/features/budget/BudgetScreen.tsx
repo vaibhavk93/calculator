@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import { entriesWord } from '../../lib/format'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Sheet'
@@ -27,7 +28,6 @@ type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbo
 type View = 'spending' | 'networth'
 type SheetState = null | { id: string | null }
 
-const entriesWord = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 
 /**
  * The Budget tab: a Spending / Net worth switch at the top (docs/design-reference/IMPLEMENTATION-NOTES.md, "Budget home").
@@ -67,15 +67,16 @@ export function BudgetScreen() {
   useBackHandler(page !== 'home', () => setPage('home'))
   useBackHandler(sheet !== null, () => setSheet(null))
 
-  const s = summarise(budget, month)
-  const bills = billTotals(liveBills(budget))
+  // Worked out again only when the entries or the month change: opening a sheet or the More menu no longer re-adds the month.
+  const s = useMemo(() => summarise(budget, month), [budget, month])
+  const bills = useMemo(() => billTotals(liveBills(budget)), [budget])
   const rules = (budget.rules ?? []).length
-  const toReview = pendingItems(budget).length
-  const autoRecent = recentlyAuto(budget, Date.now()).length
+  const toReview = useMemo(() => pendingItems(budget).length, [budget])
+  const autoRecent = useMemo(() => recentlyAuto(budget, Date.now()).length, [budget])
   const capturing = useApp((x) => x.settings.smsCapture)
   const setOverlay = useApp((x) => x.setOverlay)
   const bankSettings = () => { jumpToSettingsSection('bank'); setOverlay('settings') }
-  const never = budget.expenses.every((e) => e.deletedAt !== null)
+  const never = useMemo(() => budget.expenses.every((e) => e.deletedAt !== null), [budget])
   const goSummary = (tab: SummaryTab, categoryId: string | null = null) => {
     setOpen({ tab, categoryId })
     setPage('summary')
@@ -119,7 +120,7 @@ export function BudgetScreen() {
   const attention = needsAttention(s.lines, 3)
   const biggest = s.lines.filter((l) => l.spent.gt(0)).sort((a, b) => b.spent.comparedTo(a.spent))[0]
   const recent = s.entries.slice(0, 5)
-  const flow = monthFlow(budget, month)
+  const flow = useMemo(() => monthFlow(budget, month), [budget, month])
   const cameIn = new D(flow.cameIn)
   const kept = new D(flow.kept)
 
