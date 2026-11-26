@@ -3,15 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#060606" />
+    <meta name="theme-color" content="#081020" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="color-scheme" content="dark light" />
     <title>Calc</title>
-    <!-- Paint the correct ground before any JS runs, so there is no white flash on cold start. -->
+    <!-- Paint the saved theme's ground before the app has read its settings, so a cold start neither flashes white nor
+         jumps from one theme's colour to another's. applyTheme (src/lib/theme.ts) leaves the grounds under FIRST_PAINT_KEY;
+         this reads them synchronously. Anything missing or odd paints nothing here, and the defaults below stay.
+         src/lib/theme.test.ts runs this script. -->
+    <script>
+      try {
+        var t = JSON.parse(localStorage.getItem('vkcalc.firstPaint') || 'null')
+        if (t) {
+          var dark = t.pref === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : t.pref !== 'light'
+          var bg = dark ? t.dark : t.light
+          if (/^#[0-9A-Fa-f]{6}$/.test(bg)) {
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+            document.documentElement.style.setProperty('--first-paint', bg)
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', bg)
+          }
+        }
+      } catch (e) {}
+    </script>
+    <!-- With nothing saved (a fresh install), the default theme's grounds (Aurora dark / light, src/lib/theme.ts);
+         architecture.test.ts fails if they drift. applyTheme replaces all of this as soon as the saved theme is read. -->
     <style>
-      html, body { margin: 0; background: #060606; }
-      @media (prefers-color-scheme: light) { html[data-theme="system"], html[data-theme="system"] body { background: #FFFFFF; } }
-      html[data-theme="light"], html[data-theme="light"] body { background: #FFFFFF; }
+      html, body { margin: 0; background: var(--first-paint, #081020); }
+      @media (prefers-color-scheme: light) { html[data-theme="system"], html[data-theme="system"] body { background: var(--first-paint, #FAFCFE); } }
+      html[data-theme="light"], html[data-theme="light"] body { background: var(--first-paint, #FAFCFE); }
     </style>
   </head>
   <body>

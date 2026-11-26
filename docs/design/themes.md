@@ -9,9 +9,22 @@ the canvas as `project/themes.css`. Scripts and raw output are in `<scratchpad>/
 
 | Key | Name | One line | Fonts (all OFL, all have ₹) | Radii |
 |---|---|---|---|---|
-| a (default) | Graphite | Today's Calc refined: true-neutral greys, a citron accent | IBM Plex Sans, IBM Plex Mono | 4/10/20 |
+| a | Graphite | Today's Calc refined: true-neutral greys, a citron accent | IBM Plex Sans, IBM Plex Mono | 4/10/20 |
 | b | Marigold | A warm Indian evening: kohl-brown, cream text, a marigold accent | Mukta, Anek Latin (titles), Chivo Mono | 4/12/22 (proposed) |
-| c | Aurora | Deep navy with an ice-cyan accent; a deep-sea blue accent by day | Manrope, Geist Mono | 6/12/24 (proposed) |
+| c (app default) | Aurora | Deep navy with an ice-cyan accent; a deep-sea blue accent by day | Manrope, Geist Mono | 6/12/24 (proposed) |
+
+## In the app (2026-11-26)
+
+Built in `src/lib/theme.ts`: Graphite, Marigold and Aurora, dark and light, **colours only** (fonts and radii 4/10/20 are
+unchanged; per-theme fonts and radii are a later, separate decision). **Aurora is the default for a fresh install.** The
+canvas tokens are mapped onto the app's own names, not dropped in (the QA's blocker): app `--accent` = canvas
+`--accent-text`, `--accent-fill` = canvas `--accent`, `--key-digit-pressed` = `--pressed`, plus the app's own
+`--accent-dim`, `--alert` (= negative) and `--warn`. Changed from the canvas: light `--warn` is darker (`#6B4200`,
+Marigold `#5E4A00`) so an error differs from `--negative` without hue; dark `--negative` is a touch lighter in all three
+and dark `--accent-dim` was set per theme, so every pair passes on every section tint. `src/lib/theme.test.ts` checks
+every pair the app uses in all six combinations. Settings > Appearance: three rows with a small live preview, Dark /
+Light / Follow phone, Undo after a change. Old accents migrate (Citron, Violet -> Graphite; Amber -> Marigold; Sky ->
+Aurora) with a one-time note at launch. Details: `docs/DESIGN-SYSTEM.md` section 3.
 
 ## Artboards
 

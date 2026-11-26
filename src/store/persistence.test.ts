@@ -21,7 +21,7 @@ import { DEFAULT_SETTINGS, starterBudget, type PersistedData } from './types'
 
 const sample = (): PersistedData => ({
   schemaVersion: CURRENT_SCHEMA,
-  settings: { ...DEFAULT_SETTINGS, theme: 'light', accent: 'sky', decimals: 2, numberSystem: 'international' },
+  settings: { ...DEFAULT_SETTINGS, theme: 'light', colorTheme: 'marigold', decimals: 2, numberSystem: 'international' },
   history: [
     { id: 'a', expression: '18450+7200', result: '25650', at: 1_700_000_000_000 },
     { id: 'b', expression: '5*-3', result: '-15', at: 1_700_000_001_000 },
@@ -38,17 +38,58 @@ describe('sanitizeSettings', () => {
     for (const junk of [null, undefined, 5, 'x', [], true]) expect(sanitizeSettings(junk)).toEqual(DEFAULT_SETTINGS)
   })
   it('keeps valid values', () => {
-    const s = { ...DEFAULT_SETTINGS, theme: 'system', accent: 'amber', decimals: 4, angle: 'rad', startupTab: 'saved' } as const
+    const s = { ...DEFAULT_SETTINGS, theme: 'system', colorTheme: 'graphite', themeNote: 'violet', decimals: 4, angle: 'rad', startupTab: 'saved' } as const
     expect(sanitizeSettings(s)).toEqual(s)
   })
   it('replaces invalid values field by field, keeping the valid ones', () => {
-    const out = sanitizeSettings({ theme: 'neon', accent: 'sky', decimals: 99, angle: 'grad', haptics: 'yes', keepHistory: false })
+    const out = sanitizeSettings({ theme: 'neon', colorTheme: 'marigold', decimals: 99, angle: 'grad', haptics: 'yes', keepHistory: false })
     expect(out.theme).toBe(DEFAULT_SETTINGS.theme)
-    expect(out.accent).toBe('sky')
+    expect(out.colorTheme).toBe('marigold')
     expect(out.decimals).toBe('auto')
     expect(out.angle).toBe('deg')
     expect(out.haptics).toBe(true)
     expect(out.keepHistory).toBe(false)
+  })
+  describe('colour theme (the accent picker became three themes, 2026-11-26)', () => {
+    it('a fresh install opens in Aurora with no note to show', () => {
+      for (const fresh of [undefined, {}, { theme: 'light' }]) {
+        const s = sanitizeSettings(fresh)
+        expect(s.colorTheme).toBe('aurora')
+        expect(s.themeNote).toBeNull()
+      }
+      expect(migrate(null).settings.colorTheme).toBe('aurora')
+    })
+    it.each([
+      ['citron', 'graphite'],
+      ['violet', 'graphite'],
+      ['amber', 'marigold'],
+      ['sky', 'aurora'],
+    ])('someone who had the %s accent opens in %s, and the one-time note is owed', (accent, theme) => {
+      const s = sanitizeSettings({ theme: 'light', accent })
+      expect(s.colorTheme).toBe(theme)
+      expect(s.themeNote).toBe(accent)
+      expect(s.theme).toBe('light')
+      expect('accent' in s).toBe(false)
+    })
+    it('unknown junk falls back to the default theme, with no note', () => {
+      for (const junk of [{ accent: 'neon' }, { accent: 5 }, { colorTheme: 'pink' }, { colorTheme: {} }, { colorTheme: null, accent: [] }]) {
+        const s = sanitizeSettings(junk)
+        expect(s.colorTheme, JSON.stringify(junk)).toBe('aurora')
+        expect(s.themeNote).toBeNull()
+      }
+    })
+    it('a stored theme wins over a leftover accent, and keeps its note only while it is a real old accent', () => {
+      expect(sanitizeSettings({ colorTheme: 'marigold', accent: 'sky' })).toMatchObject({ colorTheme: 'marigold', themeNote: null })
+      expect(sanitizeSettings({ colorTheme: 'graphite', themeNote: 'violet' })).toMatchObject({ colorTheme: 'graphite', themeNote: 'violet' })
+      expect(sanitizeSettings({ colorTheme: 'graphite', themeNote: 'teal' }).themeNote).toBeNull()
+      // A junk theme with a real old accent beside it: the accent still decides.
+      expect(sanitizeSettings({ colorTheme: 'x', accent: 'amber' })).toMatchObject({ colorTheme: 'marigold', themeNote: 'amber' })
+    })
+    it('once migrated, saving the settings again never brings the note back', () => {
+      const once = sanitizeSettings({ accent: 'amber' })
+      const seen = sanitizeSettings({ ...once, themeNote: null })
+      expect(sanitizeSettings(seen)).toMatchObject({ colorTheme: 'marigold', themeNote: null })
+    })
   })
   it.each([[-1], [11], [2.5], ['3'], [NaN]])('rejects decimals = %s', (d) => {
     expect(sanitizeSettings({ decimals: d }).decimals).toBe('auto')
@@ -112,7 +153,7 @@ describe('migrate', () => {
   it('a partial object is filled out with defaults', () => {
     const out = migrate({ schemaVersion: 1, settings: { theme: 'light' } })
     expect(out.settings.theme).toBe('light')
-    expect(out.settings.accent).toBe(DEFAULT_SETTINGS.accent)
+    expect(out.settings.colorTheme).toBe(DEFAULT_SETTINGS.colorTheme)
     expect(out.history).toEqual([])
     expect(out.memory).toBeNull()
   })

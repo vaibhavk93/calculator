@@ -40,7 +40,8 @@ const FULL: PersistedData = {
   schemaVersion: CURRENT_SCHEMA,
   settings: {
     theme: 'light',
-    accent: 'violet',
+    colorTheme: 'marigold',
+    themeNote: 'amber',
     numberSystem: 'international',
     decimals: 3,
     angle: 'rad',
@@ -184,6 +185,51 @@ describe('a backup carries every persisted field (P2 item 6)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('a backup made before colour themes (2026-11-26) still restores', () => {
+  /** The same fixture as an older Calc wrote it: an `accent` from the old picker, no `colorTheme`, no `themeNote`. */
+  const oldBackup = (accent: string) => {
+    const { colorTheme: _c, themeNote: _n, ...rest } = FULL.settings
+    return JSON.stringify({ kind: 'vkcalc-backup', schemaVersion: 3, exportedAt: '2026-11-20T10:00:00.000Z', app: 'Calc', data: { ...FULL, settings: { ...rest, accent } } })
+  }
+
+  it.each([
+    ['citron', 'graphite'],
+    ['violet', 'graphite'],
+    ['amber', 'marigold'],
+    ['sky', 'aurora'],
+  ] as const)('old accent %s opens as the %s theme, the one-time note is owed, and everything else is unchanged', async (accent, theme) => {
+    const p = parseBackup(oldBackup(accent))
+    if (!p.ok) throw new Error(p.message)
+    expect(p.newer).toBe(false)
+    expect(p.data.settings.colorTheme).toBe(theme)
+    expect(p.data.settings.themeNote).toBe(accent)
+    expect(p.data).toEqual({ ...FULL, settings: { ...FULL.settings, colorTheme: theme, themeNote: accent } })
+    expect('accent' in p.data.settings).toBe(false)
+
+    // And through the real restore, save and load.
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+    try {
+      const storage = createMemoryStorage()
+      const { store } = await bootStore(storage)
+      store.getState().restore(p.data)
+      await vi.advanceTimersByTimeAsync(1000)
+      const loaded = await loadPersisted(storage)
+      expect(loaded.settings.colorTheme).toBe(theme)
+      expect(loaded.settings.themeNote).toBe(accent)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('an unknown old accent opens as the default theme, with nothing to explain', () => {
+    const p = parseBackup(oldBackup('neon'))
+    if (!p.ok) throw new Error(p.message)
+    expect(p.data.settings.colorTheme).toBe('aurora')
+    expect(p.data.settings.themeNote).toBeNull()
   })
 })
 

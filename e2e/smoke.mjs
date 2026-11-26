@@ -253,7 +253,7 @@ async function backToCalculate(page) {
   await page.waitForSelector('.screen')
   await shot(page, '10-dark-settings')
   await page.getByRole('radio', { name: 'International' }).tap()
-  await page.getByRole('radio', { name: 'Sky' }).tap()
+  await page.getByRole('radio', { name: 'Marigold' }).tap()
   await page.locator('button[aria-label^="Decimal places"]').tap()
   await page.getByRole('option', { name: '2', exact: true }).tap()
   await page.evaluate(() => document.querySelector('.screen__body').scrollTo(0, 9999))
@@ -263,7 +263,7 @@ async function backToCalculate(page) {
   await page.keyboard.type('1234567+1')
   check('international grouping + 2 decimals apply immediately', (await text(page, '.display__result')) === '1,234,568.00', await text(page, '.display__result'))
   const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-fill').trim())
-  check('accent changed to Sky', accent.toUpperCase() === '#8ED5FE', accent)
+  check('colour theme changed to Marigold', accent.toUpperCase() === '#FFAD51', accent)
 
   // ---- Persistence across a reload
   await page.waitForTimeout(500)
@@ -277,7 +277,7 @@ async function backToCalculate(page) {
   // ---- Light theme
   await page.getByRole('button', { name: 'Settings' }).tap()
   await page.getByRole('radio', { name: 'Light' }).tap()
-  await page.getByRole('radio', { name: 'Citron' }).tap()
+  await page.getByRole('radio', { name: 'Graphite' }).tap()
   await page.locator('button[aria-label^="Decimal places"]').tap()
   await page.getByRole('option', { name: 'Auto', exact: true }).tap()
   await page.getByRole('radio', { name: 'Indian' }).tap()

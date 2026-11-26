@@ -25,6 +25,9 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
 
+  /* The warning icon on every error line (a mask: it takes the text colour; the same drawing as the icon set, Lucide-like). */
+  --icon-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+
   /* One scale, no arbitrary numbers: tabbar < screen < scrim < sheet < snack */
   --z-tabbar: 10;
   --z-screen: 20;
@@ -329,7 +332,7 @@ button:disabled {
 }
 
 .display__note[data-tone='error'] {
-  color: var(--alert);
+  color: var(--warn);
 }
 
 /*
@@ -1067,30 +1070,89 @@ button:disabled {
   border-bottom-color: var(--accent);
 }
 
-.swatches {
-  display: flex;
-  gap: var(--s-2);
+/* Settings > Appearance: one row per colour theme (a radio), with a small picture of it (Appearance.tsx). */
+.theme-opt {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  min-height: 72px;
 }
 
-.swatch {
-  width: 44px;
-  height: 44px;
+.theme-opt__text {
+  flex: 1 1 auto;
+}
+
+/* The picture is drawn ONLY from --pv-* (lib/theme.ts previewVars), set on it per theme. It is a picture, not text, so it
+   keeps its size at any font size; the name and the line beside it carry the meaning. */
+.theme-pv {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 88px;
+  height: 56px;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--pv-bg);
+}
+
+.theme-pv__answer {
+  align-self: flex-end;
+  width: 56%;
+  height: 6px;
+  border-radius: var(--r-sm);
+  background: var(--pv-ink);
+}
+
+.theme-pv__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.theme-pv__label,
+.theme-pv__link {
+  height: 3px;
+  border-radius: var(--r-sm);
+}
+
+.theme-pv__label {
+  width: 40%;
+  background: var(--pv-ink-2);
+}
+
+.theme-pv__link {
+  width: 24%;
+  background: var(--pv-accent);
+}
+
+.theme-pv__keys {
+  display: flex;
+  gap: 3px;
+}
+
+.theme-pv__key,
+.theme-pv__eq {
+  flex: 1 1 0;
+  height: 16px;
+  border-radius: var(--r-sm);
+}
+
+.theme-pv__key {
+  background: var(--pv-key);
+  border: 1px solid var(--pv-line);
+}
+
+.theme-pv__eq {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-md);
-  border: 1px solid transparent;
-}
-
-.swatch[aria-checked='true'] {
-  border-color: var(--ink);
-}
-
-.swatch__chip {
-  display: block;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-sm);
+  background: var(--pv-fill);
+  color: var(--pv-fill-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .check {
@@ -1105,7 +1167,30 @@ button:disabled {
 }
 
 .note[data-tone='error'] {
-  color: var(--alert);
+  color: var(--warn);
+}
+
+/*
+ * Errors: --warn, a warning icon and plain words (DESIGN-SYSTEM.md section 3). Never --negative, which means "this money
+ * is bad for you", and never colour alone. One rule for every error line in the app: forms (FormField, sheets), a
+ * calculator's form, the calculator's own note, lists and backups. The icon is a mask, so it takes the text colour; it
+ * scales with the text (1em) and screen readers skip it (generated content with empty alt text).
+ */
+.ffield__error::before,
+.tool__error::before,
+.tape__error::before,
+.note[data-tone='error']::before,
+.display__note[data-tone='error']::before {
+  content: '';
+  content: '' / '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.15em;
+  background: currentColor;
+  -webkit-mask: var(--icon-warn) center / contain no-repeat;
+  mask: var(--icon-warn) center / contain no-repeat;
 }
 
 /* ---------------------------------------------------------------- landscape

@@ -14,6 +14,7 @@ import {
   type Key,
 } from '../engine'
 import { plural } from '../lib/format'
+import { THEMES, type ThemePreference } from '../lib/theme'
 import { parseNum } from '../lib/tool'
 import {
   MAX_PAYMENTS,
@@ -86,6 +87,10 @@ import { addDaysAt, advance, advanceTaxPack, atTime, canSkip } from '../lib/remi
 import { billForCard, cardBillDue, cardBillFor, firstDue, liveBills, rollForward, validateBill } from '../lib/recurring'
 import { isTaskDone, nextOccurrence, parseDay, shortDate, taskSummary } from '../lib/tasks'
 import { lineState, listSummary, nextLineState, repeatLines, tapeTotal, withLineState } from '../lib/tape'
+
+
+/** How the snackbar after an appearance change names the mode. */
+const MODE_WORD: Record<ThemePreference, string> = { dark: 'dark', light: 'light', system: 'following the phone' }
 
 export type Overlay = 'none' | 'settings' | 'history'
 
@@ -370,6 +375,11 @@ export interface AppState {
   addAdvanceTaxPack: () => number
 
   updateSettings: (patch: Partial<Settings>) => void
+  /**
+   * Settings > Appearance: a colour theme or Dark / Light / Follow phone. Applies at once and offers Undo, which puts back
+   * both choices as they were. Choosing here also means the one-time note about the old accent is no longer needed.
+   */
+  setAppearance: (patch: Partial<Pick<Settings, 'colorTheme' | 'theme'>>) => void
   setTab: (tab: Tab) => void
   /** A launcher shortcut (lib/shortcuts.ts). One whose area is hidden in Settings opens Calculate and says why. */
   runShortcut: (s: 'add-expense' | 'new-note' | 'due') => void
@@ -1707,6 +1717,13 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       updateSettings: (patch) => {
         const settings = sanitizeSettings({ ...get().settings, ...patch })
         set(tabOn(settings, get().tab) ? { settings } : { settings, tab: 'calculate', openCard: null, openCardFrom: null, dueCard: null })
+      },
+      setAppearance: (patch) => {
+        const { colorTheme, theme } = get().settings
+        const next = { colorTheme: patch.colorTheme ?? colorTheme, theme: patch.theme ?? theme }
+        if (next.colorTheme === colorTheme && next.theme === theme) return
+        get().updateSettings({ ...next, themeNote: null })
+        undoable(`Theme: ${THEMES[next.colorTheme].label}, ${MODE_WORD[next.theme]}`, () => get().updateSettings({ colorTheme, theme }))
       },
 
       setTab: (tab) => {

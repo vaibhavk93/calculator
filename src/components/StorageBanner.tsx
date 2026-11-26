@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { themeNoteText } from '../lib/theme'
 import { Icon } from './Icon'
 import { useApp, useAppStore } from './StoreProvider'
 
@@ -17,12 +19,20 @@ const TEXT = {
 export function StorageBanner() {
   const problem = useApp((s) => s.storageProblem)
   const launch = useApp((s) => s.launchNotice)
-  // Not on Calculate: the keypad and the answer need the whole screen there (at 200% font the line would push the answer
-  // out of view). It waits, unclosed, for the first visit to any other tab.
-  const onCalculator = useApp((s) => s.tab === 'calculate' && s.overlay === 'none')
+  // Only where it can really be seen. Not on Calculate: the keypad and the answer need the whole screen there (at 200% font
+  // the line would push the answer out of view), and that includes History opened over it. Not under Settings (an opaque
+  // full screen over this line) or the lock screen. It waits, unclosed, for the first tab other than Calculate with nothing
+  // over it.
+  const inView = useApp((s) => s.tab !== 'calculate' && s.overlay === 'none' && !s.locked)
   const store = useAppStore()
+  const themeNote = useApp((s) => s.settings.themeNote)
+  const showLaunch = !problem && launch !== null && inView
+  // The one-time theme note counts as seen once it has been on screen (App.tsx useThemeNote), so only when inView.
+  useEffect(() => {
+    if (showLaunch && themeNote && launch === themeNoteText(themeNote)) store.getState().updateSettings({ themeNote: null })
+  }, [showLaunch, themeNote, launch, store])
   // The backup reminder uses the same place: in the page flow, so it pushes content down instead of covering it.
-  if (!problem && launch && !onCalculator) {
+  if (showLaunch) {
     return (
       <div className="storage-banner" role="status">
         <p className="storage-banner__text">{launch}</p>

@@ -19,7 +19,7 @@ import { deliveredIds, ensurePermission, onNotificationAction, planNotifications
 import { syncReminders } from './lib/reminderSync'
 import { formatCell } from './lib/toolFormat'
 import { D } from './engine'
-import { applyTheme } from './lib/theme'
+import { applyTheme, themeNoteText } from './lib/theme'
 import { backupNudge, countItems } from './lib/backupNudge'
 import { AUTO_KEEP, AUTO_PREFIX, autoBackupDue, autoBackupFilename } from './lib/autoBackup'
 import { saveAutoBackup } from './lib/backupFile'
@@ -92,18 +92,18 @@ function usePreloadWhenIdle() {
 /** Keeps the document's colours, and the screen's wake lock, in step with settings. */
 function useSettingsEffects() {
   const theme = useApp((s) => s.settings.theme)
-  const accent = useApp((s) => s.settings.accent)
+  const colorTheme = useApp((s) => s.settings.colorTheme)
   const keepAwake = useApp((s) => s.settings.keepAwake)
 
   useEffect(() => {
-    void setStatusBar(applyTheme(theme, accent) === 'dark')
+    void setStatusBar(applyTheme(theme, colorTheme) === 'dark')
     if (theme !== 'system') return
     // Follow the phone when it switches between light and dark.
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => void setStatusBar(applyTheme(theme, accent) === 'dark')
+    const onChange = () => void setStatusBar(applyTheme(theme, colorTheme) === 'dark')
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
-  }, [theme, accent])
+  }, [theme, colorTheme])
 
   useEffect(() => {
     const lock = createWakeLock()
@@ -183,11 +183,25 @@ function useReminderNotifications() {
   }, [markPaid, snooze, setTab])
 }
 
+/**
+ * Once, after the accent picker became colour themes: someone who had picked an accent is told which theme it became. It uses
+ * the launch notice; StorageBanner marks it seen (settings.themeNote -> null) once it has actually been on screen, so a launch
+ * spent only on the calculator (where the banner waits), in Settings or behind the lock screen does not use it up.
+ */
+function useThemeNote() {
+  const store = useAppStore()
+  useEffect(() => {
+    const s = store.getState()
+    if (s.settings.themeNote && !s.launchNotice) store.setState({ launchNotice: themeNoteText(s.settings.themeNote) })
+  }, [store])
+}
+
 /** Once at launch, suggests a backup when there is real data and none is saved (at most once per 14 days). */
 function useBackupNudge() {
   const store = useAppStore()
   useEffect(() => {
     const s = store.getState()
+    if (s.launchNotice) return // one launch notice at a time; the backup reminder waits for the next launch
     const now = Date.now()
     const text = backupNudge(countItems(s), s.settings.lastBackupAt, s.settings.backupNudgedAt, now)
     if (!text) return
@@ -302,6 +316,7 @@ export function App() {
   useSettingsEffects()
   useBlurAfterPointerClick()
   useReminderNotifications()
+  useThemeNote()
   useBackupNudge()
   useAutoBackup()
   useRelock()

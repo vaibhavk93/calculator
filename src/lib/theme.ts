@@ -1,45 +1,74 @@
 /**
  * The only file in the app allowed to contain raw colour values.
- * Everything else reads CSS variables, so a theme or accent change is one
- * function call and a stray hex in a component is a bug (see architecture.test.ts).
+ * Everything else reads CSS variables, so a theme change is one function call and a stray hex in a component is a bug
+ * (see architecture.test.ts).
  *
- * Neutrals are chroma 0 on purpose: no hidden warm or cool tint.
+ * Three colour themes, each in dark and light (2026-11-26, from the themes canvas, docs/design/themes.md):
+ *   Graphite  today's Calc refined: true-neutral greys, a citron accent.
+ *   Marigold  warm kohl-brown and cream, a marigold accent.
+ *   Aurora    deep navy with an ice-cyan accent; by day a deep-sea blue accent. The default for a fresh install.
+ * Colours only: fonts and radii are the same in every theme (a later, separate decision).
  *
- * Accent means "you can act on this". `positive` and `negative` mean "this is
- * good / bad for you" and are the ONLY colours allowed to carry that meaning
- * (owner's decision, 2026-11-02; see docs/DESIGN-SYSTEM.md "Colour that means
- * good or bad"). They are never used alone: the value also carries a sign or a
- * word, because roughly 1 in 12 men cannot separate red from green.
+ * The canvas file (themes.css) names its tokens differently. They are mapped onto the app's own names here, so no
+ * stylesheet changes meaning:
+ *   app --accent       = canvas --accent-text   accent used as TEXT or an icon (4.5:1 on every ground)
+ *   app --accent-fill  = canvas --accent        the fill of the "=" key, the primary button, a switched-on toggle
+ *   app --accent-ink   = canvas --accent-ink    text or an icon ON the fill
+ *   app --accent-dim   = a quiet accent for the border of a selected chip (3:1 on the ground)
+ *   app --key-digit-pressed = canvas --pressed; app --key-op-pressed = the raised step (rows and links while pressed)
+ *   app --alert        = negative's red: destructive actions and "overdue, act now"
+ *   app --warn         = errors (with an icon and words). Light values are darker than the canvas so that, without hue,
+ *                        an error still looks different from a bad amount in --negative.
  *
- * Section tints (`tint`, `tintInk`) say "which part of the app is this". They are identity, never
- * state: they never mean good, bad, tappable or selected. Eight, in a fixed order, one per group of
- * calculators (see src/features/tools/groups.ts). Hues stay clear of red, green and the citron accent, so a
- * section colour can never be mistaken for good, bad or tappable. They colour navigation and input areas only:
- * never the Result section, the answer bar, or anything beside a number that carries positive/negative.
+ * Accent means "you can act on this". `positive` and `negative` mean "this is good / bad for you" and are the ONLY
+ * colours allowed to carry that meaning (owner's decision, 2026-11-02; see docs/DESIGN-SYSTEM.md "Colour that means good
+ * or bad"). They are never used alone: the value also carries a sign or a word, because roughly 1 in 12 men cannot
+ * separate red from green. An error is not a money fact: it uses `warn`, an icon and words (DESIGN-SYSTEM.md section 3).
+ *
+ * Section tints (`tint`, `tintInk`) say "which part of the app is this". They are identity, never state: they never mean
+ * good, bad, tappable or selected. Eight, in a fixed order, one per group of calculators (see
+ * src/features/tools/groups.ts). They colour navigation and input areas only: never the Result section, the answer bar,
+ * or anything beside a number that carries positive/negative.
+ *
+ * Every pair the app uses is computed in src/lib/theme.test.ts for all six theme x mode combinations.
  */
 
 export type ThemePreference = 'dark' | 'light' | 'system'
 export type ResolvedTheme = 'dark' | 'light'
-export type AccentName = 'citron' | 'sky' | 'violet' | 'amber'
+export type ThemeName = 'graphite' | 'marigold' | 'aurora'
+/** The accent picker that the themes replaced (stored in settings before 2026-11-26). Read only to migrate. */
+export type LegacyAccent = 'citron' | 'sky' | 'violet' | 'amber'
 
 export interface Palette {
   bg: string
   surface: string
   raised: string
+  sheet: string
+  /** Separators only (about 1.3:1). A control's border is `ink3`. */
   line: string
   ink: string
   ink2: string
   ink3: string
+  /** Accent as text or an icon on any ground. */
+  accent: string
+  /** Accent as a fill (the "=" key, the primary button, a switched-on toggle). */
+  accentFill: string
+  /** Text or an icon on `accentFill`. */
+  accentInk: string
+  /** A quiet accent border (a selected chip, a paid mark). 3:1 on the ground. */
+  accentDim: string
+  /** Destructive actions and "overdue": the same red as `negative`, one red in the app. */
   alert: string
+  /** Errors, always with an icon and words. Told apart from `negative` by lightness, not only by hue. */
+  warn: string
   /** "This is good for you." Never used without a sign or a word beside it. */
   positive: string
-  /** "This is bad for you." Same hue family as `alert`, which stays for errors. */
+  /** "This is bad for you." */
   negative: string
   keyDigit: string
   keyDigitPressed: string
   keyOp: string
   keyOpPressed: string
-  sheet: string
   scrim: string
   /** Eight section backgrounds, a faint wash of one hue. Text on them is `ink`. */
   tint: string[]
@@ -47,86 +76,212 @@ export interface Palette {
   tintInk: string[]
 }
 
-export interface AccentDef {
+export interface ThemeDef {
   label: string
-  /** Bright fill, used behind dark ink. Identical in both themes so the brand reads continuously. */
-  fill: string
-  /** Text on `fill`. */
-  ink: string
-  /** Quiet accent for borders and inactive states in dark mode. */
-  dim: string
-  /** Accent used as text or an icon on a light ground. */
-  textOnLight: string
+  /** One plain line per mode, shown under the name in Settings. */
+  blurb: Record<ResolvedTheme, string>
+  dark: Palette
+  light: Palette
 }
 
-export const PALETTES: Record<ResolvedTheme, Palette> = {
-  dark: {
-    bg: '#060606',
-    surface: '#0D0D0D',
-    raised: '#181818',
-    line: '#262626',
-    ink: '#F5F5F5',
-    ink2: '#A4A4A4',
-    ink3: '#818181',
-    alert: '#EF675A',
-    // 10.6:1 on bg. Chosen at the alert red's perceptual lightness so neither shouts louder.
-    positive: '#5CD08A',
-    negative: '#EF675A',
-    keyDigit: '#181818',
-    keyDigitPressed: '#262626',
-    keyOp: '#0D0D0D',
-    keyOpPressed: '#181818',
-    sheet: '#0D0D0D',
-    scrim: 'rgba(0, 0, 0, 0.62)',
-    // Math, money, units, life, loans, savings, tax, business. Each pair is 6.4:1 or better (tintInk on tint); ink on tint is 12:1 or better.
-    tint: ['#201933', '#192F33', '#322B1B', '#321B2B', '#182435', '#2C1A32', '#23262A', '#2B2722'],
-    tintInk: ['#AA91F2', '#91E2F2', '#F0D494', '#F094D4', '#8FB9F5', '#D993F1', '#A1BCE3', '#E5CB9F'],
+export const THEMES: Record<ThemeName, ThemeDef> = {
+  graphite: {
+    label: 'Graphite',
+    blurb: { dark: 'Neutral greys, citron accent', light: 'Neutral greys, olive accent' },
+    dark: {
+      bg: '#0A0A0A',
+      surface: '#131313',
+      raised: '#1C1C1C',
+      sheet: '#161616',
+      line: '#2E2E2E',
+      ink: '#F5F5F5',
+      ink2: '#B7B7B7',
+      ink3: '#929292',
+      accent: '#D4DB40',
+      accentFill: '#D4DB40',
+      accentInk: '#171802',
+      accentDim: '#767B28',
+      alert: '#EA6660',
+      warn: '#EFB062',
+      positive: '#5DC47E',
+      negative: '#EA6660',
+      keyDigit: '#1C1C1C',
+      keyDigitPressed: '#2A2A2A',
+      keyOp: '#131313',
+      keyOpPressed: '#1C1C1C',
+      scrim: 'rgba(0, 0, 0, 0.62)',
+      // Math, money, units, life, loans, savings, tax, business.
+      tint: ['#24233E', '#022C34', '#2A261D', '#351D30', '#15273E', '#2E1F39', '#21272E', '#2E251A'],
+      tintInk: ['#C4C4FF', '#76DBF3', '#D4CAB1', '#F4B2E5', '#A8CEFF', '#DFB9FC', '#BCCDDE', '#DEC6AB'],
+    },
+    light: {
+      bg: '#FFFFFF',
+      surface: '#F7F7F7',
+      raised: '#F0F0F0',
+      sheet: '#FFFFFF',
+      line: '#DEDEDE',
+      ink: '#161616',
+      ink2: '#525252',
+      ink3: '#636363',
+      accent: '#585B02',
+      accentFill: '#D4DB40',
+      accentInk: '#171802',
+      accentDim: '#585B02',
+      alert: '#C52C2A',
+      warn: '#6B4200',
+      positive: '#0C4D26',
+      negative: '#C52C2A',
+      keyDigit: '#F0F0F0',
+      keyDigitPressed: '#DFDFDF',
+      // On white, any fill would push operators *forward*; no fill is what makes them recede.
+      keyOp: 'transparent',
+      keyOpPressed: '#F0F0F0',
+      scrim: 'rgba(22, 22, 22, 0.42)',
+      tint: ['#EEEEFF', '#DBF6FD', '#F3F0E8', '#FEE9F8', '#E7F1FE', '#F6EBFF', '#ECF1F6', '#F6EFE7'],
+      tintInk: ['#433E7B', '#02515F', '#504732', '#67305D', '#1D487C', '#58366F', '#3C4958', '#57432C'],
+    },
   },
-  light: {
-    bg: '#FFFFFF',
-    surface: '#F7F7F7',
-    raised: '#F2F2F2',
-    line: '#DEDEDE',
-    ink: '#121212',
-    ink2: '#525252',
-    ink3: '#5D5D5D',
-    alert: '#BE241F',
-    // 10.4:1 on white, and deliberately much darker than `negative`: on light
-    // ground a mid green and a mid red land at nearly the same lightness, so
-    // hue is all that separates them. Lightness has to do the work instead.
-    positive: '#064A26',
-    negative: '#BE241F',
-    keyDigit: '#F2F2F2',
-    keyDigitPressed: '#E2E2E2',
-    // On white, any fill would push operators *forward*; no fill is what makes them recede.
-    keyOp: 'transparent',
-    keyOpPressed: '#F2F2F2',
-    sheet: '#FFFFFF',
-    scrim: 'rgba(18, 18, 18, 0.42)',
-    tint: ['#E7E1F9', '#E1F5F9', '#F9F2E2', '#F9E2F2', '#E0EBFA', '#F3E1F9', '#E5ECF5', '#F6EFE5'],
-    tintInk: ['#2B1961', '#195561', '#5F4B1C', '#5F1C4B', '#173764', '#4F1A60', '#283A52', '#544327'],
+  marigold: {
+    label: 'Marigold',
+    blurb: { dark: 'Warm browns, marigold accent', light: 'Warm cream, marigold accent' },
+    dark: {
+      bg: '#120D09',
+      surface: '#1A1511',
+      raised: '#241E1A',
+      sheet: '#1E1814',
+      line: '#352F2A',
+      ink: '#F8F0EA',
+      ink2: '#C4BCB6',
+      ink3: '#A19A94',
+      accent: '#FFAD51',
+      accentFill: '#FFAD51',
+      accentInk: '#251304',
+      accentDim: '#A36C26',
+      alert: '#EE6266',
+      warn: '#E8D266',
+      positive: '#5DC47E',
+      negative: '#EE6266',
+      keyDigit: '#241E1A',
+      keyDigitPressed: '#322C28',
+      keyOp: '#1A1511',
+      keyOpPressed: '#241E1A',
+      scrim: 'rgba(0, 0, 0, 0.62)',
+      tint: ['#24223F', '#002C35', '#2B261B', '#361C31', '#132740', '#2E1E3A', '#20272F', '#2D251B'],
+      tintInk: ['#C4C4FF', '#76DBF3', '#D4CAB1', '#F4B2E5', '#A8CEFF', '#DFB9FC', '#BCCDDE', '#DAC7B3'],
+    },
+    light: {
+      bg: '#FEFAF1',
+      surface: '#F6F2EA',
+      raised: '#EFEBE2',
+      sheet: '#FFFBF4',
+      line: '#DEDAD2',
+      ink: '#1E1A13',
+      ink2: '#565249',
+      ink3: '#67635A',
+      accent: '#844203',
+      accentFill: '#FFA844',
+      accentInk: '#251304',
+      accentDim: '#844203',
+      alert: '#C92035',
+      warn: '#5E4A00',
+      positive: '#0C4D26',
+      negative: '#C92035',
+      keyDigit: '#EFEBE2',
+      keyDigitPressed: '#DEDAD2',
+      keyOp: 'transparent',
+      keyOpPressed: '#EFEBE2',
+      scrim: 'rgba(30, 26, 19, 0.42)',
+      tint: ['#EEEFFE', '#D9F6FE', '#F4F0E7', '#FFE8F9', '#E7F1FE', '#F6EBFF', '#EBF1F8', '#F6EFE7'],
+      tintInk: ['#433E7B', '#02515F', '#504732', '#67305D', '#1D487C', '#58366F', '#3C4958', '#544533'],
+    },
+  },
+  aurora: {
+    label: 'Aurora',
+    blurb: { dark: 'Deep navy, ice-cyan accent', light: 'Cool greys, deep-sea blue accent' },
+    dark: {
+      bg: '#081020',
+      surface: '#10192A',
+      raised: '#192334',
+      sheet: '#141D2D',
+      line: '#2C3648',
+      ink: '#F0F5FE',
+      ink2: '#B8BEC8',
+      ink3: '#999FA8',
+      accent: '#59E4F3',
+      accentFill: '#59E4F3',
+      accentInk: '#001E2B',
+      accentDim: '#1F7E91',
+      alert: '#EA6660',
+      warn: '#F2B966',
+      positive: '#5AC576',
+      negative: '#EA6660',
+      keyDigit: '#192334',
+      keyDigitPressed: '#283244',
+      keyOp: '#10192A',
+      keyOpPressed: '#192334',
+      scrim: 'rgba(0, 0, 0, 0.62)',
+      tint: ['#242143', '#152A2F', '#312401', '#381A32', '#102743', '#2F1D3C', '#1D2833', '#312414'],
+      tintInk: ['#C4C4FF', '#B2D1D9', '#E6C77C', '#F4B2E5', '#A8CEFF', '#DFB9FC', '#BCCDDE', '#DEC6AB'],
+    },
+    light: {
+      bg: '#FAFCFE',
+      surface: '#F0F5FB',
+      raised: '#E9EEF5',
+      sheet: '#FFFFFF',
+      line: '#DADEE5',
+      ink: '#111B28',
+      ink2: '#4A5666',
+      ink3: '#5B6777',
+      accent: '#045E8C',
+      accentFill: '#056190',
+      accentInk: '#FFFFFF',
+      accentDim: '#045E8C',
+      alert: '#C52B30',
+      warn: '#6B4200',
+      positive: '#024D24',
+      negative: '#C52B30',
+      keyDigit: '#E9EEF5',
+      keyDigitPressed: '#D9DEE4',
+      keyOp: 'transparent',
+      keyOpPressed: '#E9EEF5',
+      scrim: 'rgba(17, 27, 40, 0.42)',
+      tint: ['#EEEEFF', '#E7F2F5', '#F9EFD8', '#FFE9F9', '#EBF1F9', '#F6EBFF', '#EBF1F7', '#F7EFE5'],
+      tintInk: ['#433E7B', '#314D54', '#5A4403', '#67305D', '#3B495B', '#58366F', '#3C4958', '#57432C'],
+    },
   },
 }
 
-// OKLCH sources: fill L0.84 / ink L0.18 / dim L0.52 / textOnLight L0.47, at each hue,
-// chroma reduced until inside sRGB.
-export const ACCENTS: Record<AccentName, AccentDef> = {
-  citron: { label: 'Citron', fill: '#CCD539', ink: '#121300', dim: '#6A6F20', textOnLight: '#5C6100' },
-  sky: { label: 'Sky', fill: '#8ED5FE', ink: '#001421', dim: '#1C719A', textOnLight: '#00638A' },
-  violet: { label: 'Violet', fill: '#CEC0FF', ink: '#130D21', dim: '#6D5C9C', textOnLight: '#61489B' },
-  amber: { label: 'Amber', fill: '#FFBC64', ink: '#1C0E00', dim: '#8C5E1A', textOnLight: '#7D5002' },
-}
+export const THEME_NAMES = Object.keys(THEMES) as ThemeName[]
+/** A fresh install. Existing users keep the look their old accent maps to (LEGACY_ACCENTS). */
+export const DEFAULT_COLOR_THEME: ThemeName = 'aurora'
+export const DEFAULT_THEME: ThemePreference = 'dark'
 
-export const ACCENT_NAMES = Object.keys(ACCENTS) as AccentName[]
+/** The old accent picker, folded into the themes: each stored accent opens as the theme closest to it. */
+export const LEGACY_ACCENTS: Record<LegacyAccent, { label: string; theme: ThemeName }> = {
+  citron: { label: 'Citron', theme: 'graphite' },
+  sky: { label: 'Sky', theme: 'aurora' },
+  violet: { label: 'Violet', theme: 'graphite' },
+  amber: { label: 'Amber', theme: 'marigold' },
+}
+export const LEGACY_ACCENT_NAMES = Object.keys(LEGACY_ACCENTS) as LegacyAccent[]
+
+/** The one-time note for someone who had picked an accent before themes arrived. Plain words, says where to change it. */
+export function themeNoteText(old: LegacyAccent): string {
+  const { label, theme } = LEGACY_ACCENTS[old]
+  return `Colour themes are here: your ${label} accent is now the ${THEMES[theme].label} theme. Change it in Settings, Appearance.`
+}
 
 export function resolveTheme(pref: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {
   if (pref === 'system') return systemPrefersDark ? 'dark' : 'light'
   return pref
 }
 
-export function buildCssVars(theme: ResolvedTheme, accent: AccentName): Record<string, string> {
-  const p = PALETTES[theme]
-  const a = ACCENTS[accent]
+export function palette(mode: ResolvedTheme, name: ThemeName): Palette {
+  return THEMES[name][mode]
+}
+
+export function buildCssVars(mode: ResolvedTheme, name: ThemeName): Record<string, string> {
+  const p = palette(mode, name)
   return {
     '--bg': p.bg,
     '--surface': p.surface,
@@ -136,6 +291,7 @@ export function buildCssVars(theme: ResolvedTheme, accent: AccentName): Record<s
     '--ink-2': p.ink2,
     '--ink-3': p.ink3,
     '--alert': p.alert,
+    '--warn': p.warn,
     '--positive': p.positive,
     '--negative': p.negative,
     '--key-digit': p.keyDigit,
@@ -146,10 +302,28 @@ export function buildCssVars(theme: ResolvedTheme, accent: AccentName): Record<s
     '--scrim': p.scrim,
     ...Object.fromEntries(p.tint.map((c, i) => [`--tint-${i + 1}`, c])),
     ...Object.fromEntries(p.tintInk.map((c, i) => [`--tint-${i + 1}-ink`, c])),
-    '--accent': theme === 'dark' ? a.fill : a.textOnLight,
-    '--accent-fill': a.fill,
-    '--accent-ink': a.ink,
-    '--accent-dim': theme === 'dark' ? a.dim : a.textOnLight,
+    '--accent': p.accent,
+    '--accent-fill': p.accentFill,
+    '--accent-ink': p.accentInk,
+    '--accent-dim': p.accentDim,
+  }
+}
+
+/**
+ * The few colours a theme's small preview card in Settings needs, as `--pv-*` variables set on that card only. The card
+ * is drawn in the CURRENT mode, so it shows exactly what choosing it would look like.
+ */
+export function previewVars(mode: ResolvedTheme, name: ThemeName): Record<string, string> {
+  const p = palette(mode, name)
+  return {
+    '--pv-bg': p.bg,
+    '--pv-key': p.keyDigit,
+    '--pv-ink': p.ink,
+    '--pv-ink-2': p.ink2,
+    '--pv-line': p.ink3,
+    '--pv-fill': p.accentFill,
+    '--pv-fill-ink': p.accentInk,
+    '--pv-accent': p.accent,
   }
 }
 
@@ -162,18 +336,39 @@ export function systemPrefersDark(win: Pick<Window, 'matchMedia'> | undefined = 
 }
 
 /** Applies the theme to the document. Safe to call repeatedly. */
+/**
+ * Where applyTheme leaves the saved theme's grounds for index.html's inline first-paint script, which runs before the app has
+ * read its settings (bootStore is async on the phone). Without it every cold start painted the default theme's ground and
+ * then jumped to the saved one. Browser storage, not the app's own (KeyValueStorage): that script must read it synchronously.
+ * It holds only colours and the Dark / Light / Follow phone choice; losing it costs one default-coloured first frame.
+ */
+export const FIRST_PAINT_KEY = 'vkcalc.firstPaint'
+
+function rememberFirstPaint(pref: ThemePreference, name: ThemeName): void {
+  try {
+    globalThis.localStorage?.setItem(FIRST_PAINT_KEY, JSON.stringify({ pref, dark: palette('dark', name).bg, light: palette('light', name).bg }))
+  } catch {
+    // Storage refused (private window, full, blocked): the next start paints the default ground for a moment. Nothing else.
+  }
+}
+
 export function applyTheme(
   pref: ThemePreference,
-  accent: AccentName,
+  name: ThemeName,
   doc: Document = document,
   systemDark: boolean = systemPrefersDark(),
 ): ResolvedTheme {
   const resolved = resolveTheme(pref, systemDark)
   const root = doc.documentElement
-  for (const [k, v] of Object.entries(buildCssVars(resolved, accent))) root.style.setProperty(k, v)
+  const p = palette(resolved, name)
+  for (const [k, v] of Object.entries(buildCssVars(resolved, name))) root.style.setProperty(k, v)
   root.dataset.theme = resolved
+  root.dataset.palette = name
   root.style.colorScheme = resolved
-  doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', PALETTES[resolved].bg)
+  // index.html paints a ground before any script runs; this replaces it, so overscroll never shows the wrong colour.
+  root.style.backgroundColor = p.bg
+  doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.bg)
+  rememberFirstPaint(pref, name)
   return resolved
 }
 

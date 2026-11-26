@@ -24,7 +24,7 @@ function fullData(over = {}) {
   const h = NOW - 3_600_000
   return {
     schemaVersion: 3,
-    settings: { theme: 'dark', accent: 'citron', numberSystem: 'international', decimals: 4, angle: 'rad', startupTab: 'calculate', startupTool: null, haptics: false, keepAwake: false, keepHistory: false, copyFormat: 'without', reminderTime: '07:45', lastBackupAt: h, backupNudgedAt: h - 1000, backupDismissedAt: h - 2000, dismissedTips: ['tip-a', 'tip-b'], toolUse: { emi: 7, gst: 3 }, pinnedTools: ['sip'], tours: { budget: 'done', notes: 'skipped' },
+    settings: { theme: 'dark', colorTheme: 'marigold', themeNote: null, numberSystem: 'international', decimals: 4, angle: 'rad', startupTab: 'calculate', startupTool: null, haptics: false, keepAwake: false, keepHistory: false, copyFormat: 'without', reminderTime: '07:45', lastBackupAt: h, backupNudgedAt: h - 1000, backupDismissedAt: h - 2000, dismissedTips: ['tip-a', 'tip-b'], toolUse: { emi: 7, gst: 3 }, pinnedTools: ['sip'], tours: { budget: 'done', notes: 'skipped' },
       // Every setting, away from its default where that is safe (appLock, smsCapture and the modules stay as they are: they
       // would put a lock screen or a permission flow in front of every other case). Settings added since this list was
       // written made D01/D02 fail: the app (rightly) filled them in, and "identical" no longer held.
@@ -556,7 +556,8 @@ T('P02', 'PRIVACY', 'localStorage keys: only the known keys exist after a full s
   await hide(page); await settle(page, 300)
   const dump = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])))
   // vkcalc.firelog: when each reminder was due, for the delivery check (docs/FEATURES.md, src/lib/delivery.ts; outside backups).
-  const known = /^(vkcalc\.data|vkcalc\.data\.bad|vkcalc\.firelog|vkcalc\.smslog2|vkcalc\.smslog\.salt|vkcalc\.currencyRates|__seeded)$/
+  // vkcalc.firstPaint: the saved theme's two ground colours and Dark/Light/Follow phone, for index.html's first paint (lib/theme.ts).
+  const known = /^(vkcalc\.data|vkcalc\.data\.bad|vkcalc\.firelog|vkcalc\.smslog2|vkcalc\.smslog\.salt|vkcalc\.currencyRates|vkcalc\.firstPaint|__seeded)$/
   const extra = Object.keys(dump).filter((k) => !known.test(k))
   ok(extra.length === 0, 'unknown keys: ' + extra.join(', '))
   ok(!Object.values(dump).some((v) => /debited|Not you\?|UPI Ref/i.test(v ?? '')), 'something that looks like message text is stored')

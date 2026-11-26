@@ -572,7 +572,7 @@ describe('N-167..N-176 backup round trip, old data, settings, nudge', () => {
     c.get().toggleLine(l, c.get().cards.find((x) => x.id === l)!.lines[1]!.id)
     c.get().toggleLine(l, c.get().cards.find((x) => x.id === l)!.lines[1]!.id)
     c.get().deleteCard(t3)
-    c.get().updateSettings({ reminderTime: '18:30', tours: { budget: 'done', notes: 'skipped' }, numberSystem: 'international', decimals: 3, accent: 'teal' as never, theme: 'light', lastBackupAt: 5, backupNudgedAt: 6, backupDismissedAt: 7 })
+    c.get().updateSettings({ reminderTime: '18:30', tours: { budget: 'done', notes: 'skipped' }, numberSystem: 'international', decimals: 3, colorTheme: 'teal' as never, theme: 'light', lastBackupAt: 5, backupNudgedAt: 6, backupDismissedAt: 7 })
     return c.get().snapshot()
   }
   it('N-167 every new field survives export then restore, byte for byte', () => {
