@@ -1052,6 +1052,23 @@ T('Y07', 'UI', 'after a TAP opens and closes a sheet, focus goes back to where i
   await page.click('[aria-label="Close Add expense"]'); await settle(page, 250)
   ok(await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Add expense'), 'Budget, after Add expense: focus on ' + await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 60)))
 })
+T('Y08b', 'UI', 'a full screen over a tab: the list behind is inert and hidden from screen readers while open, live again after Back (TalkBack cannot swipe into it)', async (app) => {
+  const { page } = await open(app, { data: seed() })
+  await tab(page, 'Notes'); await page.click('text=Home loan EMI'); await settle(page, 300)
+  const state = () => page.evaluate(() => {
+    const screen = document.querySelector('.app__body .screen')
+    const dead = (el) => !!el.closest('[inert]') && !!el.closest('[aria-hidden=true]')
+    const behind = [...document.querySelectorAll('.app__body button, .app__body a, .app__body input')].filter((e) => !screen?.contains(e))
+    return { hasScreen: !!screen, behind: behind.length, behindLive: behind.filter((e) => !dead(e)).length, screenLive: screen ? !screen.closest('[inert]') && !screen.closest('[aria-hidden=true]') : false }
+  })
+  const opened = await state()
+  ok(opened.hasScreen && opened.behind > 0, 'no screen over the list: ' + JSON.stringify(opened))
+  ok(opened.behindLive === 0, `${opened.behindLive} controls behind the screen are still live`)
+  ok(opened.screenLive, 'the screen itself is inert')
+  await page.click('[aria-label=Back]'); await settle(page, 300)
+  const after = await page.evaluate(() => ({ inert: document.querySelectorAll('[inert]').length, hidden: document.querySelectorAll('[aria-hidden=true]:not(svg):not(.scrim)').length }))
+  ok(after.inert === 0 && after.hidden === 0, 'still inert/hidden after Back: ' + JSON.stringify(after))
+})
 T('Y08', 'UI', 'focus is trapped in an open sheet: 25 Tab presses never reach the page behind', async (app) => {
   const { page } = await open(app, { data: seed() }); await openHistory(page)
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); const inside = await page.evaluate(() => { const a = document.activeElement; return a === document.body || !!a.closest('.sheet') }); ok(inside, `focus left the sheet at press ${i + 1}: ` + await page.evaluate(() => document.activeElement.tagName + '.' + document.activeElement.className)) }

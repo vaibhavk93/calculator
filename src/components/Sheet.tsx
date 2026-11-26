@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { goBack } from '../lib/backStack'
+import { pushModalLayer } from '../lib/modalLayer'
 import { Icon } from './Icon'
 import { useBackHandler } from './useBackHandler'
 
@@ -61,6 +62,8 @@ export function Sheet({ title, onClose, action, footer, children }: SheetProps) 
     const opener = document.activeElement as HTMLElement | null
     const previous = opener && opener !== document.body ? opener : null
     const tapped = previous ? null : tappedOpener()
+    // Everything behind is out of reach from now on. Released before focus goes back, since an inert opener cannot take it.
+    const release = ref.current ? pushModalLayer(ref.current) : () => {}
     ref.current?.focus()
 
     // Several sheets can be open at once (a picker on top of a form). Each one's keydown listener
@@ -75,6 +78,7 @@ export function Sheet({ title, onClose, action, footer, children }: SheetProps) 
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
+      release()
       previous?.focus?.()
       // After this sheet has gone (another sheet or screen may be taking focus in the same commit).
       if (tapped) setTimeout(() => returnFocusAfterTap(tapped), 0)

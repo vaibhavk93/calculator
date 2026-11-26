@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { pushModalLayer } from '../lib/modalLayer'
 import { Icon } from './Icon'
 
 /**
@@ -28,8 +29,15 @@ export function ScreenHeader({
   icons?: ReactNode
   action?: ReactNode
 }) {
+  // A full screen is drawn over its tab's list. The header is where every one of them has its root, so the
+  // "only the top one is live" rule is applied here, once, for all of them.
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const screen = ref.current?.closest<HTMLElement>('.screen')
+    return screen ? pushModalLayer(screen, true) : undefined
+  }, [])
   return (
-    <header className="screen__bar">
+    <header className="screen__bar" ref={ref}>
       <button type="button" className="icon-btn" aria-label="Back" title="Back" onClick={onBack}>
         <Icon name="back" size={20} />
       </button>
