@@ -104,13 +104,13 @@
 
 /* An error is words first; the colour only backs them up. */
 .ffield__error {
-  color: var(--alert);
+  color: var(--warn);
   font-weight: 500;
 }
 
 .ffield[data-invalid] .field,
 .ffield[data-invalid] .pick {
-  border-bottom-color: var(--alert);
+  border-bottom-color: var(--warn);
 }
 
 .ffield__legend {

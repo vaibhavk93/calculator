@@ -259,10 +259,10 @@ const scanFn = () => {
   return out
 }
 const scanCache = new Map()
-async function scan(app, name, { theme = 'dark', accent = 'citron', font = 100, width = 360, height = 790 } = {}) {
-  const key = [name, theme, accent, font, width, height].join('|')
+async function scan(app, name, { theme = 'dark', colorTheme = 'graphite', font = 100, width = 360, height = 790 } = {}) {
+  const key = [name, theme, colorTheme, font, width, height].join('|')
   if (scanCache.has(key)) return scanCache.get(key)
-  const { page, context } = await open(app, { data: screenSeed(name, { theme, accent }), font, width, height })
+  const { page, context } = await open(app, { data: screenSeed(name, { theme, colorTheme }), font, width, height })
   try {
     await SCREENS[name](page); await settle(page, 300)
     const r = await page.evaluate(scanFn)
@@ -574,14 +574,14 @@ T('N24', 'UX', 'every full screen has a visible Back that is at least 44 px', as
 T('S01', 'POS', 'Theme Dark: root marked dark, ground is near black', async (app) => {
   const { page } = await open(app, { data: seed({ settings: { theme: 'light' } }) }); await openSettings(page)
   await page.click('[role=radio]:text-is("Dark")'); await settle(page, 100)
-  ok(await dataTheme(page) === 'dark', 'data-theme'); ok(/rgb\(6, 6, 6\)/.test(await bgOf(page)), await bgOf(page))
+  ok(await dataTheme(page) === 'dark', 'data-theme'); ok(/rgb\(8, 16, 32\)/.test(await bgOf(page)), await bgOf(page)) // Aurora dark, the default theme
   ok(await page.locator('[role=radio]:text-is("Dark")').getAttribute('aria-checked') === 'true', 'aria-checked')
 })
-T('S02', 'POS', 'Theme Light: root marked light, ground is white', async (app) => {
+T('S02', 'POS', 'Theme Light: root marked light, ground is the default theme\'s light ground (Aurora)', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page)
   await page.click('[role=radio]:text-is("Light")'); await settle(page, 100)
-  ok(await dataTheme(page) === 'light', 'data-theme'); ok(/rgb\(255, 255, 255\)/.test(await bgOf(page)), await bgOf(page))
-  ok(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content) === '#FFFFFF', 'meta theme-color not updated')
+  ok(await dataTheme(page) === 'light', 'data-theme'); ok(/rgb\(250, 252, 254\)/.test(await bgOf(page)), await bgOf(page))
+  ok(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content) === '#FAFCFE', 'meta theme-color not updated')
 })
 T('S03', 'POS', 'Theme System follows a dark phone', async (app) => {
   const { page } = await open(app, { data: seed({ settings: { theme: 'system' } }), colorScheme: 'dark' })
@@ -600,15 +600,35 @@ T('S06', 'NEG', 'Theme fixed to Light ignores a dark phone', async (app) => {
   const { page } = await open(app, { data: seed({ settings: { theme: 'light' } }), colorScheme: 'dark' })
   ok(await dataTheme(page) === 'light', 'followed the phone')
 })
-T('S07', 'POS', 'all 4 accent colours apply the right fill and show their name', async (app) => {
-  const want = { Citron: '#CCD539', Sky: '#8ED5FE', Violet: '#CEC0FF', Amber: '#FFBC64' }
+T('S07', 'POS', 'all 3 colour themes apply their fill and ground, show their name, and each change offers Undo', async (app) => {
+  const want = { Graphite: ['#D4DB40', 'rgb(10, 10, 10)'], Marigold: ['#FFAD51', 'rgb(18, 13, 9)'], Aurora: ['#59E4F3', 'rgb(8, 16, 32)'] }
   const { page } = await open(app, { data: seed() }); await openSettings(page)
-  for (const [label, fill] of Object.entries(want)) {
-    await page.click(`[role=radio][aria-label=${label}]`); await settle(page, 80)
+  const radio = (label) => page.locator('[role=radiogroup][aria-label="Colour theme"] [role=radio]', { hasText: label })
+  ok(await radio('Aurora').getAttribute('aria-checked') === 'true', 'Aurora is not the default')
+  for (const [label, [fill, ground]] of Object.entries(want)) {
+    await radio(label).click(); await settle(page, 80)
     ok((await cssVar(page, '--accent-fill')).toUpperCase() === fill, `${label}: ${await cssVar(page, '--accent-fill')}`)
-    ok(await page.locator(`[role=radio][aria-label=${label}]`).getAttribute('aria-checked') === 'true', label + ' aria-checked')
-    ok((await page.locator('.sect--settings >> text=' + label).count()) > 0, 'name not shown for ' + label)
+    ok(await bgOf(page) === ground, `${label} ground: ${await bgOf(page)}`)
+    ok(await radio(label).getAttribute('aria-checked') === 'true', label + ' aria-checked')
   }
+  // The last change was Marigold -> Aurora: Undo puts Marigold back.
+  await page.locator('.snack').getByRole('button', { name: 'Undo' }).click(); await settle(page, 80)
+  ok(await radio('Marigold').getAttribute('aria-checked') === 'true', 'Undo did not put Marigold back')
+  ok((await cssVar(page, '--accent-fill')).toUpperCase() === '#FFAD51', 'Undo did not repaint')
+})
+T('S07b', 'POS', 'someone who had the Sky accent opens in Aurora and sees the one-time note once, off the calculator', async (app) => {
+  const { page } = await open(app, { data: seed({ settings: { accent: 'sky' } }) })
+  ok((await cssVar(page, '--accent-fill')).toUpperCase() === '#59E4F3', 'not Aurora: ' + await cssVar(page, '--accent-fill'))
+  const note = page.locator('.storage-banner', { hasText: 'your Sky accent is now the Aurora theme' })
+  ok(await note.count() === 0, 'the note covers the calculator')
+  await settle(page, 600)
+  // Still owed after time on the calculator, where launch notices wait: it shows on the first other tab.
+  await tab(page, 'Tools'); await settle(page, 600)
+  ok(await note.isVisible(), 'no note on Tools (used up while it was never on screen?)')
+  const s = (await stored(page)).settings
+  ok(s.colorTheme === 'aurora' && s.themeNote === null && !('accent' in s), 'stored: ' + JSON.stringify({ c: s.colorTheme, n: s.themeNote, a: s.accent }))
+  await page.reload(); await page.waitForSelector('.app'); await tab(page, 'Tools'); await settle(page, 300)
+  ok(await note.count() === 0, 'the note came back after a reload')
 })
 T('S08', 'POS', 'Number system: Indian and International change how 1000000/3 is shown', async (app) => {
   const { page } = await open(app, { data: seed({ input: { expr: '1000000/3', fresh: false }, settings: { decimals: 3 } }) })
@@ -737,12 +757,12 @@ T('S25', 'POS', 'About shows version 0.1.0-P1 and the privacy line', async (app)
 })
 T('S26', 'RUNTIME', 'every Settings control, changed once, survives a reload together', async (app) => {
   const { page } = await open(app, { empty: true }); await openSettings(page)
-  await page.click('[role=radio]:text-is("Light")'); await page.click('[role=radio][aria-label=Sky]'); await page.click('[role=radio]:has-text("International")')
+  await page.click('[role=radio]:text-is("Light")'); await page.click('[role=radiogroup][aria-label="Colour theme"] [role=radio]:has-text("Marigold")'); await page.click('[role=radio]:has-text("International")')
   await pickFrom(page, 'Decimal places', '4'); await pickFrom(page, 'Copying numbers', 'Without'); await page.click('[role=radio]:has-text("Radians")')
   await page.click('[role=switch][aria-label="Vibrate on key press"]'); await page.click('[role=switch][aria-label="Keep the screen on"]'); await page.click('[role=switch][aria-label="Keep calculation history"]')
   await settle(page, 600); await page.reload(); await page.waitForSelector('.app')
   const s = (await stored(page)).settings
-  const want = { theme: 'light', accent: 'sky', numberSystem: 'international', decimals: 4, copyFormat: 'without', angle: 'rad', haptics: false, keepAwake: true, keepHistory: false }
+  const want = { theme: 'light', colorTheme: 'marigold', numberSystem: 'international', decimals: 4, copyFormat: 'without', angle: 'rad', haptics: false, keepAwake: true, keepHistory: false }
   for (const [k, v] of Object.entries(want)) ok(s[k] === v, `${k}: ${s[k]} != ${v}`)
 })
 T('S27', 'UX', 'a Settings change takes effect at once with no Save button', async (app) => {
@@ -998,10 +1018,10 @@ T('Y01', 'UI', 'no screen uses a positive tabindex (tab order follows the page)'
 T('Y02', 'UI', 'tab order follows the visual order on Settings, Budget, Notes and Tools', async (app) => {
   for (const name of ['settings', 'budget', 'notes', 'tools']) { const r = await scan(app, name); ok(r.order.length === 0, `${name}: ${r.order.join(' | ')}`) }
 })
-// accent contrast: 4 accents x 2 themes, from real computed styles
-for (const accent of ['citron', 'sky', 'violet', 'amber']) for (const theme of ['dark', 'light']) {
-  T(`Y-ACC-${accent}-${theme}`, 'UI', `accent ${accent} in ${theme}: accent text 4.5:1 on bg, ink on fill 4.5:1, text contrast clean on Settings`, async (app) => {
-    const { page } = await open(app, { data: seed({ settings: { theme, accent } }) }); await openSettings(page)
+// theme contrast: 3 colour themes x 2 modes, from real computed styles
+for (const colorTheme of ['graphite', 'marigold', 'aurora']) for (const theme of ['dark', 'light']) {
+  T(`Y-ACC-${colorTheme}-${theme}`, 'UI', `theme ${colorTheme} in ${theme}: accent text 4.5:1 on bg, ink on fill 4.5:1, text contrast clean on Settings`, async (app) => {
+    const { page } = await open(app, { data: seed({ settings: { theme, colorTheme } }) }); await openSettings(page)
     const r = await page.evaluate(() => {
       const css = (n) => document.documentElement.style.getPropertyValue(n).trim()
       const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16))
@@ -1367,7 +1387,7 @@ T('R09', 'UI', 'Settings headings, section order and the Reminders-free layout r
 })
 T('R10', 'RUNTIME', 'document title, theme-color meta and html lang stay valid after a theme change', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page); await page.click('[role=radio]:text-is("Light")')
-  ok(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content) === '#FFFFFF', 'theme-color')
+  ok(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content) === '#FAFCFE', 'theme-color')
   ok(await page.evaluate(() => document.documentElement.style.colorScheme) === 'light', 'color-scheme')
 })
 

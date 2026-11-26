@@ -65,7 +65,7 @@
 }
 
 .budget__note--over {
-  color: var(--alert);
+  color: var(--negative);
   font-weight: 600;
 }
 

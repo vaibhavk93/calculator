@@ -220,7 +220,7 @@
 .tool__form .field-row[data-invalid] .field,
 .tool__form .field-row[data-invalid] .pick,
 .tool__form .rows[data-invalid] .field {
-  border-bottom-color: var(--alert);
+  border-bottom-color: var(--warn);
 }
 
 .field-words {
@@ -937,7 +937,7 @@ textarea.field {
 .tape__error {
   margin: 0 0 var(--s-2);
   font-size: 0.875rem;
-  color: var(--alert);
+  color: var(--warn);
 }
 
 /* A Due row. A bill: icon, title + ONE meta line, Mark paid, More. A task: round check, title + meta, More.
@@ -1461,7 +1461,7 @@ textarea.field {
 .tool__error {
   margin: var(--s-3) var(--s-4) 0;
   font-size: 0.9375rem;
-  color: var(--alert);
+  color: var(--warn);
 }
 
 /* The one "next step" under a result: a text link and a close, no fill, so it never looks like a result. */

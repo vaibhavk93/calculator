@@ -10,7 +10,6 @@ import { moduleOn, startTab, tabOn, withModule } from '../../lib/modules'
 import { atTime, timeLabel } from '../../lib/reminders'
 import { inQuietHours } from '../../lib/quietHours'
 import { takeSettingsSection } from '../../lib/settingsJump'
-import { ACCENT_NAMES, ACCENTS } from '../../lib/theme'
 import { TABS, type CopyFormat, type Tab } from '../../store/types'
 import pkg from '../../../package.json'
 import { ALL_TOOLS } from '../tools/registry'
@@ -18,6 +17,7 @@ import { RecentTools } from '../tools/RecentTools'
 import { GROUPS } from '../tools/groups'
 import { BackupScreen } from './BackupScreen'
 import { BankMessages } from './BankMessages'
+import { AppearanceRows } from './Appearance'
 import { OptionRow, Row, Segmented, Toggle } from './controls'
 import { ReliableRemindersSheet } from './ReliableRemindersSheet'
 import { TipsAndToursScreen } from '../onboarding/TipsAndTours'
@@ -238,35 +238,7 @@ export function SettingsScreen() {
         {moduleOn(s, 'budget') && <Section title="Bank messages" headId="settings-bank"><BankMessages /></Section>}
 
         <Section title="Appearance">
-          <Row label="Theme">
-            <Segmented
-              label="Theme"
-              value={s.theme}
-              onChange={(theme) => update({ theme })}
-              options={[
-                { value: 'dark', label: 'Dark' },
-                { value: 'light', label: 'Light' },
-                { value: 'system', label: 'System' },
-              ]}
-            />
-          </Row>
-          <Row label="Accent" hint={ACCENTS[s.accent].label}>
-            <div className="swatches" role="radiogroup" aria-label="Accent colour">
-              {ACCENT_NAMES.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  role="radio"
-                  aria-checked={s.accent === name}
-                  aria-label={ACCENTS[name].label}
-                  className="swatch"
-                  onClick={() => update({ accent: name })}
-                >
-                  <span className="swatch__chip" style={{ background: ACCENTS[name].fill }} />
-                </button>
-              ))}
-            </div>
-          </Row>
+          <AppearanceRows />
         </Section>
 
         <Section title="Numbers">

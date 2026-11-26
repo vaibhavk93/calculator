@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { themeNoteText } from '../lib/theme'
 import { Icon } from './Icon'
 import { useApp, useAppStore } from './StoreProvider'
 
@@ -21,8 +23,14 @@ export function StorageBanner() {
   // out of view). It waits, unclosed, for the first visit to any other tab.
   const onCalculator = useApp((s) => s.tab === 'calculate' && s.overlay === 'none')
   const store = useAppStore()
+  const themeNote = useApp((s) => s.settings.themeNote)
+  const showLaunch = !problem && launch !== null && !onCalculator
+  // The one-time theme note counts as seen once it has been on screen (App.tsx useThemeNote).
+  useEffect(() => {
+    if (showLaunch && themeNote && launch === themeNoteText(themeNote)) store.getState().updateSettings({ themeNote: null })
+  }, [showLaunch, themeNote, launch, store])
   // The backup reminder uses the same place: in the page flow, so it pushes content down instead of covering it.
-  if (!problem && launch && !onCalculator) {
+  if (showLaunch) {
     return (
       <div className="storage-banner" role="status">
         <p className="storage-banner__text">{launch}</p>

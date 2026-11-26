@@ -1,5 +1,5 @@
 import { INITIAL_INPUT, type InputState } from '../engine'
-import { ACCENT_NAMES, type AccentName, type ThemePreference } from '../lib/theme'
+import { LEGACY_ACCENTS, LEGACY_ACCENT_NAMES, THEME_NAMES, type LegacyAccent, type ThemeName, type ThemePreference } from '../lib/theme'
 import type { KeyValueStorage } from '../lib/storage'
 import { parseTime } from '../lib/reminders'
 import { sanitizePortfolio } from '../lib/portfolio'
@@ -109,6 +109,25 @@ export function sanitizeModules(raw: unknown): Settings['modules'] {
   return { budget: r.budget !== false, notes: r.notes !== false }
 }
 
+/**
+ * The colour theme, and the one-time note owed to someone who had picked an accent before themes existed.
+ * - A stored `colorTheme` wins (and its note, if still unseen).
+ * - No `colorTheme` but an old `accent` (settings or a backup from before 2026-11-26): the theme that accent maps to, and
+ *   the note is owed. Citron -> Graphite, Amber -> Marigold, Sky -> Aurora, Violet -> Graphite.
+ * - Neither (a fresh install), or junk: the default theme (Aurora), no note.
+ */
+function sanitizeColorTheme(r: Record<string, unknown>): Pick<Settings, 'colorTheme' | 'themeNote'> {
+  if (typeof r.colorTheme === 'string' && (THEME_NAMES as readonly string[]).includes(r.colorTheme)) {
+    const note = typeof r.themeNote === 'string' && (LEGACY_ACCENT_NAMES as readonly string[]).includes(r.themeNote) ? (r.themeNote as LegacyAccent) : null
+    return { colorTheme: r.colorTheme as ThemeName, themeNote: note }
+  }
+  if (typeof r.accent === 'string' && (LEGACY_ACCENT_NAMES as readonly string[]).includes(r.accent)) {
+    const old = r.accent as LegacyAccent
+    return { colorTheme: LEGACY_ACCENTS[old].theme, themeNote: old }
+  }
+  return { colorTheme: DEFAULT_SETTINGS.colorTheme, themeNote: null }
+}
+
 export function sanitizeSettings(raw: unknown): Settings {
   const r = isObject(raw) ? raw : {}
   const d = DEFAULT_SETTINGS
@@ -119,7 +138,7 @@ export function sanitizeSettings(raw: unknown): Settings {
 
   return {
     theme: oneOf<ThemePreference>(r.theme, ['dark', 'light', 'system'], d.theme),
-    accent: oneOf<AccentName>(r.accent, ACCENT_NAMES, d.accent),
+    ...sanitizeColorTheme(r),
     numberSystem: oneOf(r.numberSystem, ['indian', 'international'] as const, d.numberSystem),
     decimals,
     angle: oneOf(r.angle, ['deg', 'rad'] as const, d.angle),

@@ -17,8 +17,8 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <!-- Dark ground and the Calc mark, so launch never flashes white on a dark app -->
-        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <!-- The default theme's dark ground and the Calc mark, so launch never flashes white on a dark app -->
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_calc_foreground</item>
         <item name="android:background">@drawable/splash</item>
     </style>

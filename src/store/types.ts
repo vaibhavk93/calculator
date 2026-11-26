@@ -2,7 +2,7 @@ import type { AngleMode, InputState } from '../engine'
 import type { DecimalSetting, NumberSystem } from '../lib/format'
 import type { BudgetData } from '../lib/budget'
 import type { Reminder, SavedCard } from '../lib/memory'
-import type { AccentName, ThemePreference } from '../lib/theme'
+import { DEFAULT_COLOR_THEME, type LegacyAccent, type ThemeName, type ThemePreference } from '../lib/theme'
 import type { Modules } from '../lib/modules'
 import type { Holding } from '../lib/portfolio'
 import type { Values } from '../lib/tool'
@@ -12,8 +12,12 @@ export type Tab = 'calculate' | 'tools' | 'saved' | 'due' | 'budget'
 export const TABS: readonly Tab[] = ['calculate', 'tools', 'saved', 'due', 'budget']
 
 export interface Settings {
+  /** Dark, light, or follow the phone. (Named `theme` before colour themes existed; the name stays for saved data.) */
   theme: ThemePreference
-  accent: AccentName
+  /** The colour theme: Graphite, Marigold or Aurora. Replaced the accent picker on 2026-11-26 (stored `accent` is migrated). */
+  colorTheme: ThemeName
+  /** The old accent whose move to a theme has not been explained yet (a one-time launch note). Null: nothing to say. */
+  themeNote: LegacyAccent | null
   numberSystem: NumberSystem
   decimals: DecimalSetting
   angle: AngleMode
@@ -81,7 +85,8 @@ export type CopyFormat = 'ask' | 'with' | 'without'
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
-  accent: 'citron',
+  colorTheme: DEFAULT_COLOR_THEME,
+  themeNote: null,
   numberSystem: 'indian',
   decimals: 'auto',
   angle: 'deg',

@@ -110,7 +110,7 @@ the engine and UI are built against.
 | A7 | Memory | M+ / M− / MR / MC | Stored value |
 | A8 | Keyboard input | Physical keyboard | Full expression entry, Enter = evaluate |
 | A9 | Copy/paste | — | Result to clipboard; number from clipboard |
-| A10 | Themes | Light \| Dark \| System + accent colour | Applied theme |
+| A10 | Themes | Colour theme (Graphite \| Marigold \| Aurora, default Aurora) + Dark \| Light \| Follow phone | Applied theme |
 | A11 | Favourites | Reorderable calculator list | Pinned list on home |
 | A12 | Startup screen | Calculator choice | Opens on launch |
 | A13 | Backup / restore | JSON file | Export/import history, scenarios, settings |

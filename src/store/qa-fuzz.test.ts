@@ -15,7 +15,7 @@ function fullData(): PersistedData {
   const d = defaultPersisted()
   d.settings = {
     ...DEFAULT_SETTINGS,
-    theme: 'light', accent: 'citron', numberSystem: 'international', decimals: 4, angle: 'rad', startupTab: 'budget', startupTool: 'emi',
+    theme: 'light', colorTheme: 'graphite', themeNote: null, numberSystem: 'international', decimals: 4, angle: 'rad', startupTab: 'budget', startupTool: 'emi',
     haptics: false, keepAwake: true, keepHistory: false, copyFormat: 'without',
     reminderTime: '07:45', lastBackupAt: MS, backupNudgedAt: MS - 1000, backupDismissedAt: MS - 2000,
     dismissedTips: ['tip-a', 'tip-b'], toolUse: { emi: 7, gst: 3 }, pinnedTools: ['sip'],

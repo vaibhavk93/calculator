@@ -463,8 +463,8 @@ T('N-090', 'POS', 'Settings: every row works (theme x3, accent, number system, d
   const { page: p } = await open(); await settings(p)
   await p.getByRole('radio', { name: 'Light' }).click()
   await p.getByRole('radio', { name: 'International' }).click(); await p.getByRole('switch', { name: 'Vibrate on key press' }).click(); await p.getByRole('switch', { name: 'Keep the screen on' }).click()
-  await p.getByRole('radio', { name: 'Radians' }).click(); await p.locator('.swatch').nth(1).click()
-  const s = await st(p); eq(s.settings.theme, 'light', 'theme'); eq(s.settings.numberSystem, 'international', 'numbers'); eq(s.settings.angle, 'rad', 'angle'); eq(s.settings.haptics, false, 'haptics flipped'); eq(s.settings.keepAwake, true, 'keep awake flipped'); ok(s.settings.accent !== (await open().then(async (o) => (await st(o.page)).settings.accent)), 'accent changed')
+  await p.getByRole('radio', { name: 'Radians' }).click(); await p.getByRole('radio', { name: 'Marigold' }).click()
+  const s = await st(p); eq(s.settings.theme, 'light', 'theme'); eq(s.settings.numberSystem, 'international', 'numbers'); eq(s.settings.angle, 'rad', 'angle'); eq(s.settings.haptics, false, 'haptics flipped'); eq(s.settings.keepAwake, true, 'keep awake flipped'); eq(s.settings.colorTheme, 'marigold', 'colour theme')
   await p.reload(); await p.waitForSelector('.app'); const s2 = await st(p); eq(s2.settings.theme, 'light', 'theme after reload'); eq(s2.settings.numberSystem, 'international', 'numbers after reload')
 })
 T('N-091', 'POS', 'Number system and decimals change how a saved amount is drawn in Notes and Due (Indian 12,34,567 vs 1,234,567; 0 vs 4 decimals)', async () => {

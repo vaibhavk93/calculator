@@ -12,6 +12,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_COLOR_THEME, THEMES } from './lib/theme'
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)))
 
@@ -118,6 +119,25 @@ describe('design system (docs/DESIGN-SYSTEM.md)', () => {
       if (hits) offenders.push(`${rel(f)}: ${hits.slice(0, 3).join(', ')}`)
     }
     expect(offenders).toEqual([])
+  })
+
+  it('the only raw colours outside lib/theme.ts are index.html\'s first paint, and they are the default theme\'s grounds', () => {
+    // index.html must paint a ground before any script runs (no white flash on a cold start), so it cannot read the theme.
+    // Its colours are allowed here on one condition: they are exactly the default theme's dark and light grounds, so a
+    // fresh install never flashes another colour, and changing the default theme fails this test until index.html follows.
+    const html = read(join(SRC, '..', 'index.html'))
+    const hexes = [...html.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((m) => m[0].toUpperCase())
+    const grounds = [THEMES[DEFAULT_COLOR_THEME].dark.bg, THEMES[DEFAULT_COLOR_THEME].light.bg].map((h) => h.toUpperCase())
+    expect(hexes.length).toBeGreaterThan(0)
+    for (const h of hexes) expect(grounds, h).toContain(h)
+    expect(html).toContain(`name="theme-color" content="${THEMES[DEFAULT_COLOR_THEME].dark.bg}"`)
+  })
+
+  it('the Android launch screen ground is the default theme\'s dark ground', () => {
+    const xml = read(join(SRC, '..', 'android', 'app', 'src', 'main', 'res', 'values', 'splash.xml'))
+    expect(xml).toContain(`<color name="splash_background">${THEMES[DEFAULT_COLOR_THEME].dark.bg}</color>`)
+    const styles = read(join(SRC, '..', 'android', 'app', 'src', 'main', 'res', 'values', 'styles.xml'))
+    expect(styles).toContain('<item name="windowSplashScreenBackground">@color/splash_background</item>')
   })
 
   it('dates are formatted for India (DATE_LOCALE), never with the phone locale', () => {

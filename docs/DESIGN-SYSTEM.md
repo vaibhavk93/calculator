@@ -57,36 +57,51 @@ true neutral at **chroma exactly 0** — no hidden warm or cool tint.
 **Strategy: Restrained** — the product default. Neutral surfaces, **one accent,
 used on under 10% of any screen.**
 
-Authored in OKLCH; hex is the compiled output.
+Authored in OKLCH; hex is the compiled output. Every value lives in `src/lib/theme.ts`; the tables here are a guide.
 
-### Dark (default)
+### Three colour themes (2026-11-26)
 
-| Token | OKLCH | Hex | Role |
+The accent picker (Citron, Sky, Violet, Amber) became three **colour themes**, each in dark and light, chosen in
+Settings > Appearance with a small live preview of each. Dark / Light / Follow phone stays beside them.
+**Colours only:** fonts, radii (4 / 10 / 20) and layout are the same in every theme; per-theme fonts or radii are a
+later, separate decision (`docs/design/themes.md`).
+
+| Theme | Dark | Light | Accent (fill / as text) |
 |---|---|---|---|
-| `bg` | `oklch(0.12 0 0)` | `#060606` | App ground |
-| `surface` | `oklch(0.16 0 0)` | `#0D0D0D` | Recessed panels, operator keys |
-| `raised` | `oklch(0.21 0 0)` | `#181818` | Digit keys, elevated rows |
-| `line` | `oklch(0.27 0 0)` | `#262626` | Hairlines — the primary grouping device |
-| `ink` | `oklch(0.97 0 0)` | `#F5F5F5` | Results, amounts, primary text |
-| `ink-2` | `oklch(0.72 0 0)` | `#A4A4A4` | Labels, secondary |
-| `ink-3` | `oklch(0.60 0 0)` | `#818181` | Tertiary, timestamps |
-| `accent` | `oklch(0.84 0.17 113)` | `#CCD539` | **Interaction only** |
-| `accent-ink` | `oklch(0.18 0.04 113)` | `#121300` | Text on accent |
-| `accent-dim` | `oklch(0.52 0.10 113)` | `#6A6F20` | Accent borders, inactive |
-| `alert` | `oklch(0.68 0.17 28)` | `#EF675A` | Overdue only |
+| **Graphite** | true-neutral greys, ground `#0A0A0A` | white `#FFFFFF` | citron `#D4DB40` / olive `#585B02` in light |
+| **Marigold** | kohl-brown `#120D09`, cream text | cream `#FEFAF1` | marigold `#FFAD51` / brown `#844203` in light |
+| **Aurora** (default) | deep navy `#081020` | cool white `#FAFCFE` | ice-cyan `#59E4F3`; deep-sea blue `#056190` fill with white ink in light |
 
-### Light
+- **A fresh install opens in Aurora.** Someone who had picked an accent keeps the look it maps to: Citron and Violet
+  become Graphite, Amber becomes Marigold, Sky becomes Aurora (`sanitizeSettings`, so old backups restore the same way).
+  They see a one-time note at launch saying so (`settings.themeNote`, cleared once it has been on screen).
+- **Token names did not change meaning** when the themes canvas was brought in. The canvas's `themes.css` uses other
+  names; they are mapped onto the app's:
 
-| Token | Hex | Role |
+| App token | Means | Canvas name |
 |---|---|---|
-| `bg` | `#FFFFFF` | Pure white — no hidden warmth |
-| `surface` | `#F7F7F7` | Recessed |
-| `line` | `#DEDEDE` | Hairlines |
-| `ink` / `ink-2` / `ink-3` | `#121212` / `#525252` / `#5D5D5D` | Text ramp |
-| `accent` | `#5C6100` | Deep olive — accent text/icons |
-| `accent-fill` | `#CCD539` | Accent surfaces, with `#121300` ink |
-| `alert` | `#BE241F` | Overdue |
+| `accent` | Accent as **text or an icon** (4.5:1 on every ground) | `--accent-text` |
+| `accent-fill` | Accent as a **fill**: `=`, the primary button, a switched-on toggle | `--accent` |
+| `accent-ink` | Text or an icon **on** the fill | `--accent-ink` |
+| `accent-dim` | A quiet accent border: a selected chip, a paid mark (3:1) | (none; app's own) |
+| `key-digit-pressed` / `key-op-pressed` | A pressed key / a pressed row or link (the raised step) | `--pressed` / `--raised` |
+| `alert` | Destructive actions (Clear key, Delete) and "overdue, act now". The same red as `negative` | (none; app's own) |
+| `warn` | **Errors**, always with the warning icon and words (below) | `--warn`, darker in light |
 
+### Errors: warn, an icon and words
+
+> **An error is not a money fact.** Errors use `warn` + a warning icon + plain words. `negative` is only for money
+> that is bad for you (over the limit, a penalty, a loss). The required `*` is `ink`, never red.
+
+Decided 2026-11-26 from the design QA (`docs/design/QA-2026-11-26.md`, section 1), which found errors split three ways
+(`negative`, `warn`, `alert`). One CSS rule (`global.css`, "Errors") gives every error line the same look: `.ffield__error`
+(every form and sheet), `.tool__error` (a calculator), `.tape__error` (lists, To-do), `.note[data-tone=error]` and
+`.display__note[data-tone=error]` (the calculator's own line, Backup). The icon is a CSS mask, so it takes the text colour,
+scales with the text and is skipped by screen readers. An invalid field's underline is `warn` too.
+
+In light mode `warn` is a dark brown (`#6B4200`; `#5E4A00` in Marigold, whose accent is brown), not the canvas's mid
+amber: a mid amber and a mid red sit at the same lightness on white (1.01:1), so without hue an error and a bad amount
+looked the same. `warn` against `negative` is now 1.5:1 or more in every theme and mode, asserted in `theme.test.ts`.
 
 ### Light mode is not a recolour
 
@@ -94,11 +109,11 @@ Inverting hex values produces a bad light theme. Two things change structurally:
 
 | Element | Dark | Light | Why |
 |---|---|---|---|
-| **Digit keys** | `raised` fill `#181818` — lighter than the ground | `#F2F2F2` fill — *darker* than the ground | In both themes the digits sit forward of the surface. Elevation reverses direction. |
-| **Operator keys** | `surface` `#0D0D0D` — recedes | **No fill at all**, `ink-2` text | On white, any fill would push operators forward. Removing it is what makes them recede. |
-| **`=` key** | `accent` fill `#CCD539` | `accent-fill` `#CCD539` — identical | The one element that stays the same in both themes, so the brand reads continuously |
-| **Accent for text/icons** | `#CCD539` | `#5C6100` (deep olive) | The bright citron fails contrast as text on white. Fills keep the bright value; text uses the dark one. |
-| **Undo bar** | `raised` `#181818` | `surface` `#F2F2F2` | Needs separation from the ground in both directions |
+| **Digit keys** | `key-digit` (the `raised` step) — lighter than the ground | `key-digit` — *darker* than the ground | In both modes the digits sit forward of the surface. Elevation reverses direction (asserted per theme). |
+| **Operator keys** | `surface` — recedes | **No fill at all**, `ink-2` text | On a light ground, any fill would push operators forward. Removing it is what makes them recede. |
+| **`=` key** | `accent-fill` | `accent-fill` | Graphite and Marigold keep (nearly) the same bright fill in both modes. Aurora's fill goes from ice-cyan to deep-sea blue with white ink: the only theme whose fill is itself 3:1 on a light ground |
+| **Accent for text/icons** | the bright accent | a dark one (olive, brown, deep-sea blue) | A bright accent fails contrast as text on a light ground. Fills keep the bright value; text uses the dark one (`accent`). |
+| **Undo bar** | `raised` | `raised` | Needs separation from the ground in both directions |
 
 **The principle:** elevation is a *relationship*, not a colour. Something
 "raised" moves away from the ground — lighter on dark, darker on light. Shadows
@@ -106,18 +121,21 @@ are used in neither theme.
 
 ### Verified contrast
 
-Every pair computed, not eyeballed. WCAG AA needs 4.5:1 body, 3:1 large.
+Every pair computed, not eyeballed, for **all six theme x mode combinations**, in `src/lib/theme.test.ts`. It fails below
+4.5:1 for text and 3:1 for a UI part; when a pair fails, the palette is fixed, never the test.
 
-| Pair | Ratio | |
-|---|---|---|
-| `ink` on `bg` | **18.59** | ✅ |
-| `ink-2` on `bg` | **8.13** | ✅ |
-| `ink-3` on `surface` | **4.85** | ✅ |
-| `accent` on `bg` | **12.68** | ✅ |
-| `accent-ink` on `accent` | **11.75** | ✅ |
-| `alert` on `bg` | **6.52** | ✅ |
-| Light: `ink-3` on `bg` | **6.58** | ✅ |
-| Light: `accent` on `bg` | **6.64** | ✅ |
+| Pair | Needs |
+|---|---|
+| `ink`, `ink-2`, `ink-3` on `bg`, `surface`, `raised`, `sheet` and on every section tint | 4.5 |
+| `accent` (as text) on every ground and every tint | 4.5 |
+| `accent-ink` on `accent-fill` (`=`, the primary button) | 4.5 |
+| `positive`, `negative`, `warn`, `alert` on every ground; `warn` and `alert` on every tint (errors sit in input cards) | 4.5 |
+| Key labels on keys, pressed or not; `ink-3` and `negative` on a pressed row | 4.5 |
+| A control's border (`ink-3`) and `accent-dim` on every ground and tint | 3 |
+| `positive` vs `negative`, and `warn` vs `negative`, against each other (told apart without hue) | 1.4 |
+
+Bringing the canvas palettes in, the test caught four pairs and the palette was nudged: dark `negative` on the cyan tint
+(4.39 to 4.46, now 4.65 or more) and `accent-dim` on a dark tint (2.99, now 3.25 or more).
 
 ### The rule that keeps it clean
 
@@ -138,13 +156,8 @@ asked for red and green. The rule is changed here rather than worked around.
 > only colours allowed to carry that meaning, and they are never the only
 > signal.**
 
-| Token | Dark | Light |
-|---|---|---|
-| `positive` | `#5CD08A` | `#064A26` |
-| `negative` | `#EF675A` | `#BE241F` |
-
-Both clear 4.5:1 on `bg`, `surface` and `raised` in both themes, asserted in
-`theme.test.ts`. The light green is *much* darker than it first looks on
+Each theme sets its own `positive` and `negative` (for example Graphite: `#5DC47E` / `#EA6660` dark, `#0C4D26` /
+`#C52C2A` light). Both clear 4.5:1 on every ground in all six combinations, asserted in `theme.test.ts`. The light green is *much* darker than it first looks on
 purpose: a mid green and a mid red land at nearly the same lightness on white,
 so hue would have been the only thing separating them. The test that caught
 this asserts the pair are at least 1.4:1 against **each other**, which is what
@@ -159,9 +172,10 @@ Three constraints keep this from becoming decoration:
    Every toned value also carries the meaning in words for a screen reader, and
    signed amounts keep their `+` or `−`. Remove the colour and the result must
    still be fully readable.
-3. **`negative` and `alert` share a hue on purpose.** `alert` still means
-   "overdue, act now"; `negative` means "this number is against you". They never
-   appear on the same row.
+3. **`negative` and `alert` share a hue on purpose.** `alert` means "overdue, act
+   now" or a destructive action; `negative` means "this number is against you". They
+   never appear on the same row. **Errors are neither:** they use `warn`, an icon and
+   words (see "Errors" above).
 
 Everything that is *not* good or bad still earns its emphasis through
 typography and position, exactly as before.
@@ -180,7 +194,8 @@ The app now has **four colour meanings, and a colour never carries two**:
 |---|---|---|
 | You can act on this | `accent` | `=`, selected chips, focus, pinned pin |
 | Good or bad for you | `positive`, `negative` | A result value, with a sign or a word |
-| Overdue, act now | `alert` | The Overdue heading, an error |
+| Overdue, act now; destructive | `alert` | The Overdue heading, Delete, the Clear key |
+| Something to fix | `warn` + icon + words | A field error, a calculator's "Can't divide by zero" |
 | **Which section this is** | **`--tint-1` to `--tint-8`** | An input card, headings, the small dot on a row |
 
 A tint is **identity, never state**. It never means good, bad, tappable or
@@ -207,12 +222,12 @@ a plain card with an `alert` heading, not a tint.
 | 7 | Tax and salary (slate) | `#23262A` | `#E5ECF5` |
 | 8 | Business metrics (sand); Due: later | `#2B2722` | `#F6EFE5` |
 
-(Exact values live in `src/lib/theme.ts`; this table is a guide.)
+(Exact values live in `src/lib/theme.ts`, one set per colour theme and mode; this table shows the original order and hues.)
 
 Constraints, all asserted in `theme.test.ts`:
 
-1. **Hues stay out of red (345 to 25), green (110 to 175) and citron (55 to 80).** A tint can never be mistaken for bad,
-   good or tappable. Tax and Business are near-neutral on purpose.
+1. **Hues stay out of red (345 to 25) and green (110 to 175)**, and in Graphite out of citron (55 to 80). A tint can never
+   be mistaken for bad or good. Tax and Business are near-neutral on purpose.
 2. **Text passes.** `ink` on a tint is 12:1 or better; a heading in `tintInk` on its own tint is 6.4:1 or better (4.5 needed).
 3. **Never colour alone.** Every section has a title and a count, so the colour only helps; remove it and the structure stays.
 4. **One level of card.** A section card holds rows, not cards. Result and schedule rows are plain rows, never nested cards.

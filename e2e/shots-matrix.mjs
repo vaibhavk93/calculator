@@ -2,6 +2,7 @@
 // 100% and 200% font, dark and light. Not a test: it asserts nothing, it gives a person (or a
 // reviewer agent) pictures to look at. Run:  node e2e/shots-matrix.mjs [outDir] [screen-filter]
 // Default outDir: e2e/shots/matrix/. Each picture is the full scrollable page, not just the viewport.
+// Every colour theme by default (Graphite, Marigold, Aurora). Narrow with env: THEMES=aurora,graphite  SIZES=360-200pct,412
 import { startApp, openApp, tab } from './lib.mjs'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -54,14 +55,17 @@ const HISTORY = [['1250*12', '15000'], ['45000/3', '15000'], ['18450/4', '4612.5
 const inboxItem = (id, o) => ({ id, date: ist(0), amount: '450.00', merchant: 'Swiggy', kind: 'spend', mode: 'upi', instrumentId: 'i1', last4: '1234', bank: 'HDFC Bank', categoryId: 'c1', why: 'You put Swiggy in Food twice', person: false, status: 'pending', at: Date.now(), ...o })
 const INBOX = [inboxItem('fp0001', {}), inboxItem('fp0002', { merchant: 'Rahul S', person: true, categoryId: null, why: '', amount: '1500.00' }), inboxItem('fp0003', { kind: 'cardBill', merchant: '', categoryId: null, why: '', amount: '12345.00', mode: 'credit', instrumentId: 'i2', last4: '4321', bank: 'Axis Bank' })]
 
-const SEED = (theme) => ({
+const COLOR_THEMES = (process.env.THEMES ?? 'graphite,marigold,aurora').split(',')
+const SIZES = process.env.SIZES ? process.env.SIZES.split(',') : null
+
+const SEED = (theme, colorTheme, over = {}) => ({
   schemaVersion: 3,
-  settings: { theme, startupTab: 'calculate', smsCapture: true, smsMode: 'review' },
+  settings: { theme, colorTheme, startupTab: 'calculate', smsCapture: true, smsMode: 'review', ...over },
   history: HISTORY, cards: CARDS, reminders: REMINDERS, memory: null, input: { expr: '', fresh: false },
   budget: { overall: '60000', categories: CATS, instruments: INSTS, expenses: EXPENSES, inbox: INBOX, learned: [] },
   portfolio: PORTFOLIO,
 })
-const EMPTY = (theme) => ({ schemaVersion: 3, settings: { theme }, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false } })
+const EMPTY = (theme, colorTheme) => ({ schemaVersion: 3, settings: { theme, colorTheme }, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false } })
 
 const openTool = async (p, title) => {
   await tab(p, 'Tools')
@@ -96,6 +100,20 @@ const SCREENS = [
   ['budget-more', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: 'More in Budget' }).click() }],
   ['networth', async (p) => { await tab(p, 'Budget'); await p.getByRole('radio', { name: 'Net worth' }).click() }],
   ['settings', async (p) => { await tab(p, 'Calculate'); await p.getByRole('button', { name: 'Settings' }).click() }],
+  // Settings > Appearance, scrolled to the theme picker, just after a change (the Undo snackbar is showing).
+  ['appearance', async (p, colorTheme) => {
+    await tab(p, 'Calculate'); await p.getByRole('button', { name: 'Settings' }).click()
+    const group = p.locator('[role=radiogroup][aria-label="Colour theme"]')
+    const label = { graphite: 'Graphite', marigold: 'Marigold', aurora: 'Aurora' }[colorTheme]
+    // Away and back again, so the picture shows this run's theme with the Undo bar of a change.
+    await group.locator('[role=radio]').filter({ hasNotText: label }).first().click(); await p.waitForTimeout(150)
+    await group.locator('[role=radio]', { hasText: label }).click()
+    await group.evaluate((el) => el.closest('.sect')?.scrollIntoView({ block: 'start' }))
+  }],
+  // A field error on a calculator: the warn colour, the icon and the words.
+  ['tool-error', async (p) => { await openTool(p, 'Loan EMI'); await p.locator('#f-rate').fill('150'); await p.locator('#f-rate').press('Tab'); await p.locator('#f-rate').scrollIntoViewIfNeeded() }],
+  // The one-time note after the accent picker became themes: someone who had Sky, on the Tools tab.
+  ['theme-note', async (p) => tab(p, 'Tools'), false, { accent: 'sky' }],
 ]
 const CONFIGS = [
   { width: 360, height: 780, font: 100, label: '360' },
@@ -106,26 +124,32 @@ const CONFIGS = [
 const app = await startApp()
 const fails = []
 try {
-  for (const theme of ['dark', 'light']) {
+  for (const colorTheme of COLOR_THEMES) for (const theme of ['dark', 'light']) {
     for (const cfg of CONFIGS) {
-      for (const [name, go, empty] of SCREENS) {
+      if (SIZES && !SIZES.includes(cfg.label)) continue
+      for (const [name, go, empty, over] of SCREENS) {
         if (ONLY && !name.includes(ONLY)) continue
-        const o = await openApp(app, { data: empty ? EMPTY(theme) : SEED(theme), width: cfg.width, height: cfg.height, font: cfg.font })
+        // The theme-note screen stores an old accent instead of a theme: it shows the theme that accent maps to.
+        const settingsOver = over ? { ...over, colorTheme: undefined } : {}
+        const data = empty ? EMPTY(theme, colorTheme) : SEED(theme, colorTheme, settingsOver)
+        if (over) { if (colorTheme !== COLOR_THEMES[0]) continue; delete data.settings.colorTheme }
+        const id = `${name}-${over ? 'legacy' : colorTheme}-${theme}-${cfg.label}`
+        const o = await openApp(app, { data, width: cfg.width, height: cfg.height, font: cfg.font })
         try {
-          await go(o.page)
+          await go(o.page, colorTheme)
           await o.page.waitForTimeout(350)
-          await o.page.screenshot({ path: join(OUT, `${name}-${theme}-${cfg.label}.png`) })
+          await o.page.screenshot({ path: join(OUT, `${id}.png`) })
         } catch (e) {
-          fails.push(`${name}-${theme}-${cfg.label}: ${String(e.message).split('\n')[0]}`)
+          fails.push(`${id}: ${String(e.message).split('\n')[0]}`)
         }
-        if (o.errors.length) fails.push(`${name}-${theme}-${cfg.label} console: ${o.errors.slice(0, 2).join(' | ')}`)
+        if (o.errors.length) fails.push(`${id} console: ${o.errors.slice(0, 2).join(' | ')}`)
         await o.close()
       }
     }
   }
   // Landscape, one theme: the calculator and a tool.
   for (const [name, go] of SCREENS.filter(([n]) => ['calculate', 'tool-emi', 'budget'].includes(n))) {
-    const o = await openApp(app, { data: SEED('dark'), width: 780, height: 360, font: 100 })
+    const o = await openApp(app, { data: SEED('dark', COLOR_THEMES[0]), width: 780, height: 360, font: 100 })
     try { await go(o.page); await o.page.waitForTimeout(350); await o.page.screenshot({ path: join(OUT, `${name}-dark-landscape.png`) }) } catch (e) { fails.push(`${name}-landscape: ${String(e.message).split('\n')[0]}`) }
     await o.close()
   }
