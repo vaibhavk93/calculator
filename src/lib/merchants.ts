@@ -99,6 +99,9 @@ export const MERCHANTS: readonly Merchant[] = [
   m('Shoppers Stop', 'Shopping'),
   m('Pantaloons', 'Shopping'),
   m('Westside', 'Shopping', 'trent'),
+  m('Zudio', 'Shopping'),
+  m('Reliance Trends', 'Shopping', 'trends'),
+  m('Max Fashion', 'Shopping', 'max fashions'),
   // bills
   m('Jio', 'Bills', 'jio recharge', 'reliance jio', 'jio prepaid', 'jio postpaid', 'jiofiber', 'jio fiber'),
   m('Airtel', 'Bills', 'airtel postpaid', 'airtel prepaid', 'bharti airtel', 'airtel payments', 'airtel xstream'),
@@ -113,6 +116,9 @@ export const MERCHANTS: readonly Merchant[] = [
   m('TNEB', 'Bills', 'tangedco'),
   m('BSES', 'Bills', 'bses rajdhani', 'bses yamuna'),
   m('Mahanagar Gas', 'Bills', 'mgl'),
+  m('Indane Gas', 'Bills', 'indane', 'indane gas'),
+  m('Bharat Gas', 'Bills', 'bharatgas', 'bharat gas'),
+  m('HP Gas', 'Bills', 'hp gas', 'hpgas'),
   m('Indraprastha Gas', 'Bills', 'igl'),
   m('Netflix', 'Bills', 'netflix com', 'netflix.com'),
   m('Spotify', 'Bills', 'spotify india'),
@@ -124,6 +130,8 @@ export const MERCHANTS: readonly Merchant[] = [
   m('SonyLIV', 'Bills', 'sony liv'),
   m('ZEE5', 'Bills', 'zee5'),
   m('LIC', 'Bills', 'lic premium', 'life insurance corporation', 'lic of india'),
+  // before ICICI Pru Life: 'icici prudential' alone must not turn a mutual fund SIP into an insurance bill
+  m('ICICI Prudential MF', 'Savings', 'icici prudential mutual fund', 'icici pru mf', 'icici prudential mf', 'icici prudential amc'),
   m('ICICI Pru Life', 'Bills', 'icici prudential life', 'icici pru life', 'icici prudential'),
   m('HDFC Life', 'Bills', 'hdfc standard life'),
   m('SBI Life', 'Bills'),
@@ -138,6 +146,8 @@ export const MERCHANTS: readonly Merchant[] = [
   m('Cultfit', 'Health', 'cult fit', 'cult.fit', 'cult', 'curefit', 'cure fit'),
   m('Star Health', 'Health', 'star health insurance'),
   m('Niva Bupa', 'Health', 'max bupa'),
+  m('HDFC Ergo', 'Health', 'hdfc ergo', 'hdfc ergo health'),
+  m('Care Health', 'Health', 'care health insurance', 'religare health'),
   m('Dr Lal PathLabs', 'Health', 'lal pathlabs', 'lalpathlabs'),
   m('Thyrocare', 'Health'),
   // loans and investments
@@ -153,7 +163,6 @@ export const MERCHANTS: readonly Merchant[] = [
   m('Axis Mutual Fund', 'Savings', 'axis bluechip fund', 'axis mf', 'axis mutual'),
   m('SBI Mutual Fund', 'Savings', 'sbi mf', 'sbi mutual'),
   m('HDFC Mutual Fund', 'Savings', 'hdfc mf', 'hdfc mutual'),
-  m('ICICI Prudential MF', 'Savings', 'icici prudential mutual fund', 'icici pru mf'),
   m('NPS', 'Savings', 'national pension system', 'nps trust', 'protean nps'),
   // rent
   m('NoBroker', 'Rent', 'nobroker rent', 'no broker', 'nobroker technologies'),
@@ -181,3 +190,23 @@ export function merchantFor(text: string): Merchant | null {
   }
   return null
 }
+
+/**
+ * The merchant a UPI handle's letters START with, for handles written as one glued word ("zeptomarketplace", "zerodhabroking",
+ * "nykaafashion"). Only aliases of 5 letters or more, written as one word, and only when what follows is nothing or a business word, so
+ * a person's handle never matches ("shellysharma" is not Shell). Use after merchantFor has found nothing.
+ */
+export function merchantAtStart(handle: string): Merchant | null {
+  const t = handle.toLowerCase().replace(/[^a-z]/g, '')
+  if (t.length < 5) return null
+  for (const x of MERCHANTS) {
+    for (const a of x.also) {
+      if (/\s/.test(a.trim())) continue
+      const w = a.replace(/[^a-z0-9]/g, '')
+      if (w.length >= 5 && t.startsWith(w) && BUSINESS_TAIL.test(t.slice(w.length))) return x
+    }
+  }
+  return null
+}
+
+const BUSINESS_TAIL = /^(?:|online|now|india|in|app|pay|payments?|marketplace|stores?|retail|tech|technologies|broking|fashion|official|merchant|biz|rzp|razorpay|pg|upi|order|orders|ltd|pvt)$/

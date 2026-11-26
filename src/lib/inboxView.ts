@@ -9,9 +9,16 @@ import type { InboxItem } from './inbox'
  * needs a payee the person confirmed twice; a guess never counts).
  */
 
-/** The category an item sits under, and whether it is only a keyword guess. A rule, a learned payee or the last entry for the name are not guesses. */
-export function categoryFor(budget: BudgetData, item: Pick<InboxItem, 'categoryId' | 'why' | 'merchant'>): { categoryId: string | null; guess: boolean } {
-  if (item.categoryId !== null && categoryUsable(budget, item.categoryId)) return { categoryId: item.categoryId, guess: item.why.startsWith('A guess') }
+/**
+ * The category an item sits under, and whether it is only a keyword guess. A rule, a learned payee or the last entry for the name are not
+ * guesses. A payment to a person never sits under a guess (an item saved before that rule may still carry one).
+ */
+export function categoryFor(budget: BudgetData, item: Pick<InboxItem, 'categoryId' | 'why' | 'merchant'> & { person?: boolean }): { categoryId: string | null; guess: boolean } {
+  if (item.categoryId !== null && categoryUsable(budget, item.categoryId)) {
+    const guess = item.why.startsWith('A guess')
+    if (!(guess && item.person)) return { categoryId: item.categoryId, guess }
+  }
+  if (item.person) return { categoryId: null, guess: false }
   const g = item.merchant ? guessCategory(item.merchant, budget.categories) : null
   return g ? { categoryId: g.categoryId, guess: true } : { categoryId: null, guess: false }
 }

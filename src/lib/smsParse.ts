@@ -4,8 +4,8 @@ import { maskText, shapeOf } from './maskText'
 import { isIgnored, senderKey, type IgnoreRule } from './smsIgnore'
 import { accountTails, DEPOSIT_KINDS, hasDeposit, natureOf, ownFromText, stripDeposit, type Direction, type Nature, type OwnContext, type OwnKind, type OwnRead } from './ownMoney'
 import { payeeKey, sameName } from './payeeKey'
-import { collapse, samePayment } from './dupes'
-import { merchantFor } from './merchants'
+import { collapse, samePayment, TWIN_WINDOW_MS } from './dupes'
+import { merchantAtStart, merchantFor, type StarterCat } from './merchants'
 import { legacyParts } from './smsLegacy'
 
 /**
@@ -79,7 +79,7 @@ const BANKS: [RegExp, string][] = [
 ]
 
 /** Money went out. Also "Txn Rs.180" (HDFC RuPay on UPI), "Thank you for using your Debit Card ... for Rs" and BoB's "Rs.500.00 Dr.". */
-const DEBIT = /\b(debited|debit|spent|paid|sent|purchase|purchased|withdrawn|withdrawal|charged|deducted|txn of|transaction of|payment of|transferred from|for using|has been used|txn(?=\s*(?:rs\.?|inr|₹)))\b|(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d{1,2})?\s*dr\b/i
+const DEBIT = /\b(debited|debit|spent|paid|sent|purchase|purchased|withdrawn|withdrawal|charged|deducted|txn of|transaction of|payment of|transferred from|for using|has been used|(?:is )?used (?:for|at)(?=\s*(?:rs\.?|inr|₹))|txn(?=\s*(?:rs\.?|inr|₹)))\b|(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d{1,2})?\s*dr\b/i
 const CREDIT = /\b(credited|received|deposited|refund(?:ed)?|reversed|reversal|cashback|credit by|has a credit)\b/i
 const REFUNDISH = /\b(refund(?:ed)?|reversed|reversal|cashback)\b/i
 const OTP = /\b(otp|one[- ]?time password|verification code|cvv|pin)\b/i
@@ -97,12 +97,15 @@ const CARD_BILL = /\b(for (?:your |an? )?(?:[\w]+ ){0,4}credit card|credit card 
 
 /** "Rs.1,250.00", "INR 450", "₹99". Amounts after "avail/bal/limit" are balances, not the payment. */
 const MONEY = /(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/gi
+const BAL_IS = /\b(?:avl|avail\w*)\.?\s*bal\w*\s+(?:in|of|for)\b[^.;]{0,50}\bis\s*$/i
 const BALANCE_WORDS = /(avl|avail\w*|bal\w*|limit|outstanding|total due|min(?:imum)? due)[\s:.a-z/]{0,14}$/i
 
 function amountOf(text: string): string | null {
   for (const m of text.matchAll(MONEY)) {
     const before = text.slice(Math.max(0, (m.index ?? 0) - 24), m.index ?? 0)
     if (BALANCE_WORDS.test(before)) continue
+    // "Avl Bal in Kotak Bank AC X2211 is Rs.23,450.00 after debit of Rs.1,215.00": the balance comes first, further from its label.
+    if (BAL_IS.test(text.slice(Math.max(0, (m.index ?? 0) - 70), m.index ?? 0))) continue
     const a = clean(m[1] ?? '')
     if (a) return a
   }
@@ -126,12 +129,12 @@ function clean(raw: string): string | null {
  * The balance or credit limit left after the payment: "Avl Bal: Rs 23,410.55", "Avl Limit: INR 2,48,151", "AvlBal:Rs10200.50",
  * "Updated Wallet Balance: Rs.380", "YOUR AVAILABLE LIMIT IS Rs.1,81,250". A total or minimum DUE is never a balance.
  */
-const BALANCE = /\b(?:avl\.?|avlbl|avail(?:able)?|updated|total)?\s*(?:wallet\s+)?(?:credit\s+)?(?:bal(?:ance)?|lmt|limit|lim)\b(?:\s+(?:on your card|is|amt))*\s*[:.\-]*\s*(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)|\bavlbl\s+amt\s*[:.\-]*\s*(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/gi
+const BALANCE = /\b(?:avl\.?|avlbl|avail(?:able)?|updated|total)?\s*(?:wallet\s+)?(?:credit\s+)?(?:bal(?:ance)?|lmt|limit|lim)\b(?:\s+(?:on your card|is|amt))*\s*[:.\-]*\s*(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)|\bavlbl\s+amt\s*[:.\-]*\s*(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)|\b(?:avl|avail\w*)\.?\s*bal\w*\s+(?:in|of|for)\b[^.;]{0,50}?\bis\s*(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/gi
 
 export function balanceOf(text: string): string | null {
   let first: string | null = null
   for (const m of text.matchAll(BALANCE)) {
-    const v = clean(m[1] ?? m[2] ?? '')
+    const v = clean(m[1] ?? m[2] ?? m[3] ?? '')
     if (!v) continue
     if (/^(?:avl|avail|updated)/i.test(m[0].trim())) return v
     first ??= v
@@ -144,6 +147,8 @@ const MON = String.raw`(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.
 const year = (y: string): number => (y.length === 2 ? 2000 + Number(y) : Number(y))
 const DATES: [RegExp, (m: RegExpMatchArray) => [number | null, number, number]][] = [
   [/\b(20\d{2})-(\d{2})-(\d{2})\b/g, (m) => [Number(m[1]), Number(m[2]), Number(m[3])]],
+  // "(2026:11:05 08:12:44)" (Bank of Baroda): year, month, day with colons, then a time
+  [/\b(20\d{2}):(\d{2}):(\d{2})(?=\s+\d{1,2}:\d{2})/g, (m) => [Number(m[1]), Number(m[2]), Number(m[3])]],
   [/\b(\d{1,2})[-/](\d{1,2})[-/](\d{4}|\d{2})\b/g, (m) => [year(m[3]!), Number(m[2]), Number(m[1])]],
   [new RegExp(String.raw`\b(\d{1,2})[-/ ]?${MON}[-/ ,]*(\d{4}|\d{2})?\b`, 'gi'), (m) => [m[3] ? year(m[3]) : null, MONTHS.indexOf(m[2]!.toLowerCase()) + 1, Number(m[1])]],
   [new RegExp(String.raw`\b${MON}\s+(\d{1,2}),?\s+(\d{4})\b`, 'gi'), (m) => [Number(m[3]), MONTHS.indexOf(m[1]!.toLowerCase()) + 1, Number(m[2])]],
@@ -237,10 +242,18 @@ export function handleName(handle: string): { name: string; unnamed?: Unnamed } 
   const known = merchantFor(local.replace(/[._\-]+/g, ' '))
   if (known) return { name: known.name }
   if (QR_HANDLE.test(local)) return { name: '', unnamed: 'qr' }
-  const parts = local.replace(/\d+/g, ' ').split(/[._\-\s]+/).filter((w) => w.length >= 2)
+  const glued = merchantAtStart(local)
+  if (glued) return { name: glued.name }
+  const parts = local.replace(/\d+/g, ' ').split(/[._\-\s]+/).filter((w) => w.length >= 2).map(unglue)
   if (parts.length === 0) return { name: '', unnamed: 'qr' }
   return { name: pretty(parts.slice(0, 3).join(' ')) }
 }
+
+/** Shop words a handle often ends with: "sharmakirana" is "sharma kirana", "guptamedicals" is "gupta medicals". */
+const SHOP_TAIL = /^([a-z]{3,})(kirana|stores?|medicals?|medicos?|pharmacy|traders|enterprises|sweets|bakery|bakers|dairy|provisions?|mart|fruits|vegetables|foods|restaurant|cafe|garments|electronics|mobiles|hardware|textiles|motors|fuels?|travels)$/
+
+/** One glued handle word split before a shop word it ends with; anything else as it is. */
+const unglue = (w: string): string => { const m = SHOP_TAIL.exec(w); return m ? `${m[1]} ${m[2]}` : w }
 
 /** Words around a payee that are about the payment, not the payee: "NACH-DR", "ACH D- TP ACH", "SIP in", "AutoPay for", "(SI)", "bill payment". */
 const PAYEE_NOISE = [
@@ -311,25 +324,47 @@ const SLOTS: RegExp[] = [
   /UPI\/(?:P2[MPA]\/)?\d{6,}\/((?:[A-Za-z0-9 &'\-]|\.(?=\w)){2,40})/i,
   /\b(?:neft|imps|rtgs)\s*\/\s*[A-Z0-9]{8,}\s*\/\s*([A-Za-z][A-Za-z .&'\-]{1,40}?)(?=\s*(?:\.|\/|$|avl\b|;))/i,
   /\b(?:e-?nach|nach|ach|ecs)[\s-]*(?:dr|d|debit)?[\s\-/]*(?:tp\s+ach\s+)?\/?\s*([A-Za-z][A-Za-z0-9 &.'\-]{2,40}?)(?=\s*(?:\/|\.\s|\.$|$|;|,|\s+avl\b|\s+on\b))/i,
+  // "Info: UPI-AIRTEL POSTPAID-531300889900" (Yes Bank): the name between "UPI-" and the reference
+  /\binfo\s*:\s*upi[-/]([A-Za-z][A-Za-z0-9 &.'\-]{1,40}?)[-/]\d{6,}/i,
   /\binfo\s*:\s*([A-Za-z][A-Za-z0-9 &.'\-]{1,40}?)(?=\s*(?:\.\s|\.$|$|;|\s+avl\b))/i,
+  // "UPI/CULT.FIT 05-Nov-26" (AU, lines flattened): a name straight after "UPI/", then the date or the reference
+  /\bupi\/(?!p2[mpa]\b|dr\b|cr\b)([A-Za-z][A-Za-z0-9&'\-]*(?:\.[A-Za-z]+)?(?: [A-Za-z][A-Za-z0-9&'\-]*){0,3})(?=\s+(?:\d|ref\b|on\b))/i,
+  // "towards EMI for Bajaj Finance Loan 4XXX8821": the lender
+  /\bemi\s+(?:for|of|to)\s+(?!(?:your|the|loan|a\/c|account|rs|inr)\b)([A-Za-z][A-Za-z &.'\-]{1,38}?)(?=\s+(?:loan|lan|a\/c|ac|account|on|has|is|for)\b|[.;,]|$)/i,
   /\b(?:auto-?pay|mandate)\s+for\s+([A-Za-z][\w &.'\-]{1,38}?)(?=\.(?:\s|$)|\s+(?:on|avl|via)\b|[;,]|$)/i,
 ]
 
 /** Bank messages are short; a payee is looked for in the first part only, so a hostile megabyte of text cannot make a pattern slow. */
 const PAYEE_SPAN = 800
 
+/** Where the after-the-payment part starts (-1 when none). A message that OPENS with its balance ("Avl Bal in ... is Rs.X after debit of ...") is not cut there. */
+function tailOf(text: string): number {
+  for (const t of text.matchAll(new RegExp(TAIL.source, 'gi'))) {
+    if (BAL_FIRST.test(text.slice(t.index))) continue
+    return t.index
+  }
+  return -1
+}
+const BAL_FIRST = /^(?:avl|avail\w*)\.?\s*bal\w*\s+(?:in|of|for)\b[^.;]{0,50}?\bis\s*(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d{1,2})?\s+after\b/i
+
 function merchantOf(whole: string): Payee {
   const full = whole.slice(0, PAYEE_SPAN)
   // look for the payee only in the transaction part, with links and phone numbers taken out
-  const cut = TAIL.exec(full)
-  const head = cut ? full.slice(0, cut.index) : full
-  if (ATM.test(head) && !/\bupi\b/i.test(head) && /\b(?:withdrawn|withdrawal|cash)\b|\bat\s+(?:\w+\s+){0,3}atm\b/i.test(head)) return { name: '' }
+  const cut = tailOf(full)
+  const head = cut >= 0 ? full.slice(0, cut) : full
+  if (ATM.test(head) && !/\bupi\b/i.test(head) && /\b(?:withdrawn|withdrawal|wdl|cash)\b|\bat\s+(?:\w+\s+){0,3}atm\b/i.test(head)) return { name: '' }
+  // "Info: UPI-neha.kapoor@oksbi-531300990011": a handle in that slot
+  const infoHandle = new RegExp(String.raw`\binfo\s*:\s*upi[-/](${HANDLE}?)-\d{6,}`, 'i').exec(head)
+  if (infoHandle) { const p = handleName(infoHandle[1]!); if (p.name || p.unnamed) return p }
   for (const re of SLOTS) {
     const m = re.exec(head)
     if (m?.[1] && !NOT_A_MERCHANT.test(m[1])) { const p = named(m[1]); if (p.name) return p }
   }
   const ist = /\bIST\s+([A-Za-z_][A-Za-z0-9_ *&'.\-]{1,38}?)(?=\s+(?:avl|available|not)\b|[.;,]\s|\s*$)/i.exec(full)
   if (ist) return named(ist[1]!.replace(/^[_*]+|[_*]+$/g, ''))
+  // "Spent / Card no. XX8899 / INR 3,450 / 05-11-26 20:15:44 / DECATHLON SPORTS / Avl Lmt" (lines flattened): the name between the time and the limit
+  const afterTime = /\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s+([A-Za-z_][A-Za-z0-9 *&'.\-]{1,38}?)(?=\s+(?:avl|available)\b)/i.exec(full)
+  if (afterTime && !NOT_A_MERCHANT.test(afterTime[1]!)) { const p = named(afterTime[1]!); if (p.name) return p }
   // "for AIRTEL POSTPAID (SI)", "for BESCOM bill payment": a name in capitals after "for" (case-sensitive, so "for Rs" never counts)
   const forCaps = /\bfor\s+([A-Z][A-Z0-9 &.'\-]{1,38}?)\s*(?:\((?:SI|ECS|NACH)\)|bill\b|recharge\b|via\b|on\s+\d)/.exec(head)
   if (forCaps && !/^(?:RS|INR|UPI|EMI)\b/.test(forCaps[1]!)) return named(forCaps[1]!)
@@ -597,6 +632,16 @@ export function legacyFingerprint(p: ParsedSms, day: string): string | null {
   return id === fingerprint(p, day) ? null : id
 }
 
+/**
+ * A message with no reference has a fingerprint made of day, amount, card and payee, so two REAL payments (two coffees on one card,
+ * morning and evening) had the same id, and the second was dropped as "seen". When the id is already known for a message received more
+ * than TWIN_WINDOW_MS earlier or later, this one gets its own id (stable: it is built from its own receive time). `times` = id -> receive time.
+ */
+export function splitId(id: string, p: Pick<ParsedSms, 'ref'>, time: number, times: ReadonlyMap<string, number>): string {
+  const known = times.get(id)
+  return p.ref || known === undefined || Math.abs(known - time) <= TWIN_WINDOW_MS ? id : hashKey(`${id}|${Math.round(time / 60_000)}`)
+}
+
 /** What is kept of a reference number: a short hash, never the number. Two messages with the same reference have the same `refKey`. */
 export const refKeyOf = (ref: string | null | undefined): string | undefined => (ref ? hashKey(`ref|${ref}`) : undefined)
 
@@ -760,6 +805,8 @@ export function buildCandidates(
   let alreadySeen = 0
   /** Every payment read, in message order, with the message it came from (for the masked examples only; the text is not kept). */
   const read: { cand: Candidate; msg: InboxMessage }[] = []
+  const times = new Map<string, number>()
+  for (const it of budget.inbox ?? []) if (it.time !== undefined) times.set(it.id, it.time)
   for (const m of messages) {
     const p = readSms(m.body, m.address, ctx)
     // An ignored card or sender never shows, is never logged and never counts (not even as "already seen").
@@ -772,9 +819,12 @@ export function buildCandidates(
     }
     const received = new Date(m.date)
     // The fingerprint keeps the day it was received (ids never change); the entry gets the day the text says it happened.
-    const id = fingerprint(p, dayKey(received))
-    const legacy = legacyFingerprint(p, dayKey(received))
+    const first = fingerprint(p, dayKey(received))
+    const id = splitId(first, p, m.date, times)
+    // The old id only stands for this message when it was not split off as a second, separate payment.
+    const legacy = id === first ? legacyFingerprint(p, dayKey(received)) : null
     if (seen.has(id) || (legacy !== null && seen.has(legacy))) { alreadySeen++; continue }
+    if (!times.has(id)) times.set(id, m.date)
     const date = entryDay(p, received)
     // The very same message twice (same fingerprint): keep the first. A DIFFERENT message for the same payment is merged below.
     if (inList.has(id)) continue
@@ -794,7 +844,7 @@ export function buildCandidates(
       last4: p.last4,
       ...(senderKey(m.address) ? { sender: senderKey(m.address) } : {}),
       source: p.source,
-      ...catFields(isOwn ? 'own' : p.kind, p.merchant ? suggest(p.merchant)?.categoryId ?? null : null, () => guessCategory(budget, `${p.merchant} ${m.body}`)),
+      ...catFields(isOwn ? 'own' : p.kind, p.merchant ? suggest(p.merchant)?.categoryId ?? null : null, () => guessCategory(budget, p.merchant, m.body, p.txn)),
       duplicateOfExisting: false,
       nature: p.nature ?? 'spend',
       ...(p.direction === 'in' ? { direction: 'in' as const } : {}),
@@ -891,21 +941,52 @@ export function logAsText(log: ParseLogEntry[]): string {
 
 // ---------------------------------------------------------------- categories and cards found in messages
 
-/** Words in a payee or message -> the name of a starter category. Used only when the user has no earlier entry with that payee. */
-const CATEGORY_WORDS: [RegExp, string][] = [
-  [/swiggy|zomato|eatsure|dominos|pizza|mcdonald|kfc|burger|starbucks|cafe|restaurant|dhaba|bakery|food/i, 'Food'],
-  [/bigbasket|blinkit|zepto|instamart|dmart|grofers|jiomart|grocer|kirana|supermarket|more retail|reliance fresh/i, 'Groceries'],
-  [/uber|ola\b|rapido|redbus|irctc|metro|fastag|petrol|fuel|indian oil|hpcl|bpcl|shell|parking|toll/i, 'Transport'],
-  [/airtel|jio|vodafone|vi\b|bsnl|electricity|bescom|tata power|adani electricity|gas|water bill|broadband|act fibernet|netflix|prime|hotstar|spotify|youtube|google play|apple|subscription|mandate|dth|tatasky/i, 'Bills'],
-  [/pharm|apollo|medplus|1mg|netmeds|hospital|clinic|diagnos|lab\b|doctor|practo|health|insurance|premium|lic\b/i, 'Health'],
-  [/amazon|flipkart|myntra|ajio|nykaa|meesho|croma|reliance digital|decathlon|lifestyle|shoppers|zara|h&m/i, 'Shopping'],
-  [/makemytrip|goibibo|cleartrip|yatra|airline|indigo|air india|vistara|oyo|airbnb|booking|hotel|resort|trip/i, 'Travel'],
-  [/\bemi\b|loan|finance|bajaj fin|hdfc ltd|home credit|tata capital|nbfc/i, 'Loan EMI'],
-  [/\bsip\b|\bfund\b|folio|\bfd\b|fixed deposit|mutual fund|zerodha|groww|upstox|kuvera|smallcase|coin|ppf|nps|rd\b|investment|betterinvest|better invest/i, 'Savings'],
-  [/\brent\b|landlord|nobroker|housing/i, 'Rent'],
+/**
+ * Words in a PAYEE NAME -> a starter category, for a payee the merchant table (merchants.ts) does not know. Whole words only.
+ * R43: these used to be matched against the WHOLE message as loose fragments, so "rd" in "Card" meant Savings, "lic" in "public" meant
+ * Health and "vi" in a name meant Bills; most card spends were guessed as Savings.
+ */
+const CATEGORY_WORDS: [RegExp, StarterCat][] = [
+  [/\b(?:restaurants?|cafe|café|dhaba|bakery|bakers|sweets?|sweet shop|biryani|pizzeria|pizza|burgers?|kitchen|canteen|foods?|eatery|tea stall|juice|chaat|tiffin|caterers?)\b/i, 'Food'],
+  [/\b(?:kirana|grocer(?:y|ies|s)?|supermarket|super market|hypermarket|provisions?|provision store|general stores?|dairy|milk|vegetables?|fruits?|mart)\b/i, 'Groceries'],
+  [/\b(?:petrol|petroleum|fuels?|filling station|service station|parking|toll|toll plaza|metro|cabs?|taxi|auto rickshaw|rickshaw|auto stand|autostand|fastag)\b/i, 'Transport'],
+  [/\b(?:electricity|power distribution|broadband|fibernet|internet|dth|recharge|postpaid|prepaid|piped gas|gas agency|lpg|gas cylinder|water bill|water supply|telecom|subscription|life insurance)\b/i, 'Bills'],
+  [/\b(?:pharma\w*|chemists?|druggists?|medicals?|medicos?|medicines?|hospitals?|clinic|diagnostics?|labs?|pathlabs?|pathology|dental|dentist|doctor|health ?care|health insurance|mediclaim|nursing home|gym|fitness|opticals?)\b/i, 'Health'],
+  [/\b(?:fashions?|garments?|clothing|textiles?|footwear|shoes|electronics?|mobiles|boutique|jewell?ers?|furniture|home decor|stationery|book ?store)\b/i, 'Shopping'],
+  [/\b(?:travels?|tours?|airlines?|airways|railways?|resorts?|hotels?|holidays?|bus booking)\b/i, 'Travel'],
+  [/\b(?:finance|finserv|fincorp|loans?|emi|housing finance|nbfc)\b/i, 'Loan EMI'],
+  [/\b(?:mutual funds?|funds?|folio|securities|broking|investments?|sip|nps|ppf)\b/i, 'Savings'],
+  [/\b(?:rent|rental|landlord|paying guest|hostel)\b/i, 'Rent'],
 ]
 
-/** A live top-level category whose name matches the guess, or null. Never creates a category. */
+/** Strong words in the rest of the message (not the payee): only those that say what the payment was for. */
+const HINT_WORDS: [RegExp, StarterCat][] = [
+  [/\b(?:sip|mutual fund)\b/i, 'Savings'],
+  [/\brent\b/i, 'Rent'],
+  [/\b(?:electricity|bill payment|postpaid|recharge|premium)\b/i, 'Bills'],
+  [/\b(?:fastag|toll)\b/i, 'Transport'],
+]
+
+/**
+ * The starter category a payment most likely belongs in, from (1) the merchant table, (2) words in the payee name, (3) what kind of
+ * payment it is (an EMI), (4) strong words in the message, (5) a known company named anywhere in the message when there is no payee.
+ * Null when nothing says (a person, an unknown shop, a cash withdrawal). A suggestion only; never decides anything.
+ */
+export function guessStarter(merchant: string, hint = '', kind?: TxnKind): StarterCat | null {
+  if (kind === 'atm' || kind === 'income' || kind === 'refund' || kind === 'selfTransfer' || kind === 'cardBill' || kind === 'deposit') return null
+  const known = merchant ? merchantFor(merchant) : null
+  if (known) return known.cat
+  for (const [re, cat] of CATEGORY_WORDS) if (re.test(merchant)) return cat
+  if (kind === 'emi') return 'Loan EMI'
+  for (const [re, cat] of HINT_WORDS) if (re.test(hint)) return cat
+  if (!merchant && hint) return merchantFor(hint.slice(0, PAYEE_SPAN))?.cat ?? null
+  return null
+}
+
+/** The person's own top-level category with the starter name, or null. Never creates a category. */
+export const starterCategoryId = (budget: Pick<BudgetData, 'categories'>, name: string | null): string | null =>
+  name === null ? null : budget.categories.find((x) => x.deletedAt === null && x.parentId === null && x.name.toLowerCase() === name.toLowerCase())?.id ?? null
+
 /**
  * The category fields of a new candidate. `own` is your own earlier entry for this payee (or a rule); `keyword` is the fallback
  * guess from words in the message. Kept in one place so both the message scan and the statement import mark a guess the same way:
@@ -918,13 +999,9 @@ export function catFields(kind: string, own: string | null, keyword: () => strin
   return g === null ? { categoryId: null } : { categoryId: g, categoryGuessed: true }
 }
 
-export function guessCategory(budget: Pick<BudgetData, 'categories'>, text: string): string | null {
-  for (const [re, name] of CATEGORY_WORDS) {
-    if (!re.test(text)) continue
-    const c = budget.categories.find((x) => x.deletedAt === null && x.parentId === null && x.name.toLowerCase() === name.toLowerCase())
-    if (c) return c.id
-  }
-  return null
+/** The person's category for the guess (see guessStarter), or null. */
+export function guessCategory(budget: Pick<BudgetData, 'categories'>, merchant: string, hint = '', kind?: TxnKind): string | null {
+  return starterCategoryId(budget, guessStarter(merchant, hint, kind))
 }
 
 export interface NewInstrument {

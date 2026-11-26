@@ -7,6 +7,7 @@ import * as view from './inboxView'
 import type { QueuedMessage } from './smsQueue'
 import { CASES, CORPUS_AT, DUP_PAIRS, type Case, type DupPair, type TxnGold } from './smsCorpus.cases'
 import { HOLDOUT } from './smsCorpus.holdout.cases'
+import { FRESH } from './smsCorpus.fresh.cases'
 
 /**
  * MEASURES the bank-message reader on the labelled corpora (smsCorpus.cases.ts, and the independent smsCorpus.holdout.cases.ts) and holds
@@ -16,7 +17,7 @@ import { HOLDOUT } from './smsCorpus.holdout.cases'
  * The harness reads the app the way the Inbox does: `readTxn` (or, for an older reader without it, `readSms`) for the fields, and
  * `planDrain` + `categoryFor` for what would be offered and under which category. Newer modules are looked up with import.meta.glob, so this
  * same file also measures an older copy of src/lib that does not have them (that is how the "before" numbers in
- * docs/rounds/R43-sms-parsing.md were taken).
+ * docs/rounds/R43-sms.md were taken).
  */
 
 type Rec = Record<string, unknown>
@@ -238,11 +239,12 @@ const REPORT = typeof process !== 'undefined' && !!process.env.SMS_REPORT
 const corpora: [string, readonly Case[], readonly DupPair[]][] = [
   ['Main corpus', CASES, DUP_PAIRS],
   ['Holdout corpus', HOLDOUT, []],
+  ['Fresh R43 set', FRESH, []],
 ]
 
 describe('the corpora are well formed', () => {
   it('ids are unique, every transaction label is complete, and nothing is a real-looking phone number of a person', () => {
-    const all = [...CASES, ...HOLDOUT]
+    const all = [...CASES, ...HOLDOUT, ...FRESH]
     expect(new Set(all.map((c) => c.id)).size).toBe(all.length)
     for (const c of all) {
       if (c.gold.cls !== 'txn') continue
@@ -307,7 +309,11 @@ function scores(r: Report, d: DupScore): Record<string, number> {
 
 /** [main corpus, holdout corpus]. Raised as the reader gets better; never lowered to make a change pass. */
 const FLOORS: Record<string, number>[] = [
-  // Baseline before Round 43 (the reader as it was on dev at 62787e0).
-  { readOut: 0.93, readIn: 0.04, entryDay: 0.98, catPrecision: 0.81, catRecall: 0.74, top3: 0.74, dupes: 0.7, amountPrecision: 1, amountRecall: 0.76, dirRecall: 0.75, kindPrecision: 0.82, kindRecall: 0.62, last4Precision: 0.98, last4Recall: 0.72, instPrecision: 0.98, instRecall: 0.63, modePrecision: 0.98, modeRecall: 0.59, payeePrecision: 0.73, payeeRecall: 0.57, refPrecision: 0.89, refRecall: 0.66 },
-  {},
+  // Main corpus. Baseline before Round 43 (dev at 62787e0) was: readOut 0.93, readIn 0.04, catPrecision 0.81, catRecall 0.74, top3 0.74,
+  // dupes 0.7, amountRecall 0.76, kindRecall 0.62, payeePrecision 0.73, payeeRecall 0.57, refRecall 0.66 (docs/rounds/R43-sms.md).
+  { readOut: 0.98, readIn: 1, entryDay: 1, catPrecision: 1, catRecall: 1, top3: 1, dupes: 1, noHiddenPayment: 1, amountPrecision: 1, amountRecall: 1, dirPrecision: 1, dirRecall: 0.99, kindPrecision: 1, kindRecall: 0.99, last4Precision: 1, last4Recall: 0.98, instPrecision: 1, instRecall: 0.99, modePrecision: 1, modeRecall: 0.98, payeePrecision: 1, payeeRecall: 0.98, refPrecision: 1, refRecall: 1, balPrecision: 1, balRecall: 1, datePrecision: 1, dateRecall: 0.98 },
+  // Holdout corpus (written without seeing the reader; its misses then guided R43's rules, so it is no longer unseen: see the round doc).
+  { readOut: 0.96, readIn: 0.94, entryDay: 1, catPrecision: 1, catRecall: 1, top3: 1, dupes: 1, noHiddenPayment: 1, amountPrecision: 1, amountRecall: 0.98, dirPrecision: 0.98, dirRecall: 0.96, kindPrecision: 1, kindRecall: 0.97, last4Precision: 0.98, last4Recall: 0.96, instPrecision: 0.97, instRecall: 0.92, modePrecision: 1, modeRecall: 0.94, payeePrecision: 0.98, payeeRecall: 0.93, refPrecision: 1, refRecall: 1, balPrecision: 1, balRecall: 1, datePrecision: 1, dateRecall: 0.97 },
+  // Fresh R43 set (written after the holdout fixes, measured once before further change).
+  { readOut: 1, readIn: 1, entryDay: 1, catPrecision: 1, catRecall: 1, top3: 1, dupes: 1, noHiddenPayment: 1, amountPrecision: 1, amountRecall: 1, dirPrecision: 1, dirRecall: 1, kindPrecision: 1, kindRecall: 1, last4Precision: 1, last4Recall: 1, instPrecision: 1, instRecall: 1, modePrecision: 1, modeRecall: 1, payeePrecision: 1, payeeRecall: 1, refPrecision: 1, refRecall: 1, balPrecision: 1, balRecall: 1, datePrecision: 1, dateRecall: 1 },
 ]

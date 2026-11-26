@@ -13,7 +13,7 @@ import {
 } from './budget'
 import { isIgnored, senderKey, type IgnoreRule } from './smsIgnore'
 import type { QueuedMessage, SmsQueuePort } from './smsQueue'
-import { alreadyAdded, entryDay, fingerprint, guessCategory, legacyFingerprint, matchInstrument, modeFor, readSms, refKeyOf, type SmsKind, type TxnKind, type Unnamed } from './smsParse'
+import { alreadyAdded, entryDay, fingerprint, guessCategory, guessStarter, legacyFingerprint, splitId, matchInstrument, modeFor, readSms, refKeyOf, type SmsKind, type TxnKind, type Unnamed } from './smsParse'
 import { payeeKey, payeeKindFor, type PayeeKindName } from './payeeKey'
 import type { Direction, Nature, OwnContext, OwnKind } from './ownMoney'
 import { mergeCandidates, samePayment } from './dupes'
@@ -135,6 +135,8 @@ export function isPerson(mode: PaymentModeId | null, merchant: string, body: str
   if (/UPI\/P2M\//i.test(body)) return false
   if (/UPI\/P2[PA]\//i.test(body)) return true
   if (mode !== 'upi') return false // a card or net-banking payee is a shop, not a person
+  // A company the on-device table knows, or a name with a shop word in it ("Gupta Medicals", "Sharma Kirana"), is a shop (R43).
+  if (merchant && guessStarter(merchant) !== null) return false
   return !BUSINESS_WORDS.test(merchant)
 }
 
@@ -149,9 +151,10 @@ const times = (n: number) => (n === 2 ? 'twice in a row' : `${n} times in a row`
 
 /**
  * The category to suggest for a payee, and why. Your own rule wins, then what the app learned from your taps, then your last entry with the
- * same name, then a guess from the name (`hint` is extra text for the guess only, never stored).
+ * same name, then a guess from the name (`hint` is extra text for the guess only, never stored). No guess for a `person`: the same person can
+ * be rent, a lunch split or a loan paid back (the person's own rule, taps and entries still count).
  */
-export function suggestion(budget: BudgetData, merchant: string, hint = ''): Suggestion {
+export function suggestion(budget: BudgetData, merchant: string, hint = '', kind?: TxnKind, person = false): Suggestion {
   const rule = merchant ? ruleFor(budget, merchant) : null
   if (rule) return { categoryId: rule.categoryId, why: `Your rule: ${rule.match} is ${categoryName(budget, rule.categoryId)}` }
   const l = learnedFor(budget, payeeKey(merchant))
@@ -160,7 +163,7 @@ export function suggestion(budget: BudgetData, merchant: string, hint = ''): Sug
   }
   const same = merchant ? suggestFor(budget, merchant) : null
   if (same?.categoryId) return { categoryId: same.categoryId, why: `Same as your last entry for ${merchant}` }
-  const guess = guessCategory(budget, `${merchant} ${hint}`)
+  const guess = person ? null : guessCategory(budget, merchant, hint, kind)
   return guess ? { categoryId: guess, why: 'A guess from the name. Check it' } : { categoryId: null, why: '' }
 }
 
@@ -285,7 +288,7 @@ export function reclassify(budget: BudgetData): BudgetData {
       const person = taught === 'person'
       if (i.ownKind === 'selfTransfer') {
         const { ownKind: _k, ownWhy: _w, ...rest } = i
-        return { ...rest, nature: 'spend' as const, ...suggestion(budget, i.merchant), person }
+        return { ...rest, nature: 'spend' as const, ...suggestion(budget, i.merchant, '', i.txn, person), person }
       }
       return i.person === person ? i : { ...i, person }
     }),
@@ -333,6 +336,8 @@ export function planDrain(messages: QueuedMessage[], budget: BudgetData, o: { au
   let held = 0
   let log = budget.autoLog
   const auto = o.auto && !driftTripped(budget.autoLog)
+  const times = new Map<string, number>()
+  for (const it of budget.inbox ?? []) if (it.time !== undefined) times.set(it.id, it.time)
 
   for (const m of messages) {
     if (queueIds.has(m.id)) continue // the same message twice in one drain: handled once, acked once
@@ -343,9 +348,12 @@ export function planDrain(messages: QueuedMessage[], budget: BudgetData, o: { au
     if (isIgnored(o.ignored, { sender: m.sender, last4: p.last4, bank: p.bank })) { ackIds.add(m.id); continue }
     const received = new Date(m.receivedAt)
     // The fingerprint keeps the day it was received (ids never change); the entry gets the day the text says it happened.
-    const id = fingerprint(p, dayKey(received))
-    const legacy = legacyFingerprint(p, dayKey(received))
+    const first = fingerprint(p, dayKey(received))
+    const id = splitId(first, p, m.receivedAt, times)
+    // The old id only stands for this message when it was not split off as a second, separate payment.
+    const legacy = id === first ? legacyFingerprint(p, dayKey(received)) : null
     if (seen.has(id) || (legacy !== null && seen.has(legacy)) || inPlan.has(id)) { ackIds.add(m.id); continue }
+    times.set(id, m.receivedAt)
     const date = entryDay(p, received)
     const inst = matchInstrument(budget, p)
     const isOwn = p.nature === 'ownMoney'
@@ -360,14 +368,15 @@ export function planDrain(messages: QueuedMessage[], budget: BudgetData, o: { au
     }
     // Checked against the entries that were there BEFORE this drain, so two real payments of one amount in one batch are not taken for one.
     if (p.direction !== 'in' && alreadyAdded(budget, base)) { inPlan.add(id); newSeen.push(id); ackIds.add(m.id); continue }
-    const s = p.kind === 'spend' && !isOwn ? suggestion(budget, p.merchant, m.body) : { categoryId: null, why: '' }
+    const person = p.kind === 'spend' && !isOwn && personOf(budget, p.merchant, isPerson(base.mode, p.merchant, m.body))
+    const s = p.kind === 'spend' && !isOwn ? suggestion(budget, p.merchant, m.body, p.txn, person) : { categoryId: null, why: '' }
     const sender = senderKey(m.sender)
     const item: InboxItem = {
       ...base,
       ...(sender ? { sender } : {}),
       categoryId: s.categoryId,
       why: s.why,
-      person: p.kind === 'spend' && !isOwn && personOf(budget, p.merchant, isPerson(base.mode, p.merchant, m.body)),
+      person,
       status: 'pending',
       at: o.now,
       nature: isOwn ? 'ownMoney' : 'spend',
