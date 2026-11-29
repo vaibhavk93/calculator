@@ -30,7 +30,7 @@ import { typedUnit, withoutUnit } from '../../engine/duration'
 import { formatCell } from '../../lib/toolFormat'
 import { ratesLine } from '../../lib/ratesFresh'
 import { invalidFieldIds } from '../../lib/toolInvalid'
-import type { AppStore, CardDraft } from '../../store/app'
+import type { AppStore, CardDraft, CardFrom } from '../../store/app'
 import type { SavedCard } from '../../store/types'
 import { SaveSheet } from '../memory/SaveSheet'
 import { ToListSheet } from '../memory/ToListSheet'
@@ -666,6 +666,9 @@ export function ToolScreen({ spec, onBack, initial, card, cardTab = 'saved', scr
     closeTip()
   }
 
+  // Where Back goes from a card this calculator opens (a list, or the saved item): here, as it is now.
+  const cameFrom = (): CardFrom => (card ? { tab: cardTab, card: card.id, inputs: values, scroll: scrollRef.current } : { tab: 'tools' })
+
   useBackHandler(true, onBack)
 
   // One more use for this calculator: "Your tools" on Tools floats the most used ones up. Counted once the screen has
@@ -840,7 +843,7 @@ export function ToolScreen({ spec, onBack, initial, card, cardTab = 'saved', scr
       {using && link && <UseInSheet fromToolId={spec.id} fromScroll={() => scrollRef.current} value={link.value} text={linkText(link.value, link.fmt)} fmt={link.fmt} unit={link.unit} label={link.label} onClose={() => setUsing(false)} />}
       {/* The list opens in Notes; its Back comes back here (to this calculator in Tools, or to this saved one, as typed, on
           the tab it is open in: Notes or Due). */}
-      {listing && listableAmount !== null && <ToListSheet value={listableAmount} onClose={() => setListing(false)} onDone={(id) => showCard(id, card ? { tab: cardTab, card: card.id, inputs: values, scroll: scrollRef.current } : { tab: 'tools' })} />}
+      {listing && listableAmount !== null && <ToListSheet value={listableAmount} onClose={() => setListing(false)} onDone={(id) => showCard(id, cameFrom())} />}
       {(saving || reminding) && (
         <SaveSheet
           draft={draft}
@@ -857,7 +860,7 @@ export function ToolScreen({ spec, onBack, initial, card, cardTab = 'saved', scr
             // existing card keeps "View", since Undo there would have nothing sensible to put back.
             showLinkSnack(
               saved ? 'Updated in Notes' : 'Saved to Notes',
-              saved ? { label: 'View', run: () => setTab('saved') } : { label: 'Undo', run: () => deleteCard(id) },
+              saved ? { label: 'View', run: () => showCard(id, cameFrom()) } : { label: 'Undo', run: () => deleteCard(id) },
             )
           }}
         />

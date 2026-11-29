@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PickerSelect } from '../../components/PickerSelect'
 import { Sheet } from '../../components/Sheet'
 import { useApp } from '../../components/StoreProvider'
 import { D, type Dec } from '../../engine'
@@ -65,15 +66,10 @@ export function ToListSheet({ value, onClose, onDone }: { value: string; onClose
           </label>
         )}
 
-        <label className="tolist__field">
+        <div className="tolist__field">
           <span className="field-label">List</span>
-          <select className="field" value={target} onChange={(e) => setTarget(e.target.value)}>
-            <option value="new">A new list</option>
-            {lists.map((c) => (
-              <option key={c.id} value={c.id}>{c.title}</option>
-            ))}
-          </select>
-        </label>
+          <PickerSelect label="List" title="Choose a list" value={target} onChange={setTarget} options={[{ value: 'new', label: 'A new list' }, ...lists.map((c) => ({ value: c.id, label: c.title }))]}/>
+        </div>
 
         {!existing && (
           <>

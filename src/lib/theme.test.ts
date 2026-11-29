@@ -61,6 +61,10 @@ describe('contrast: every theme x mode, the pairs the app uses', () => {
       }
     })
 
+    it(`${at}: the edge of an accent-filled control (accent-edge) is visible on the page (3:1)`, () => {
+      expect(contrastRatio(p.accentEdge, p.bg), 'accent-edge on the page').toBeGreaterThanOrEqual(UI)
+    })
+
     it(`${at}: key labels stay readable on their keys, pressed or not`, () => {
       // Operator keys are transparent in light mode, so they sit on the ground.
       const opGround = p.keyOp === 'transparent' ? p.bg : p.keyOp

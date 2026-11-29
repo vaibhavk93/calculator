@@ -4,6 +4,18 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## Phase 2 fixes (2026-11-29, worktree agent)
+
+| Fix | State |
+|---|---|
+| "Add to a list" sheet uses `PickerSelect`, not a native select; `architecture.test.ts` bans `<select>` in src | done, tested |
+| Light Graphite/Marigold accent fills under 3:1: new `--accent-edge` token (darker accent in those two, the fill elsewhere) on "=", primary buttons, toggles, selected segments, ticked boxes; contrast test in `theme.test.ts` | done, tested |
+| Paste/Copy keys touched edges at 200% font: portrait-only `min-width: max-content` + padding, icon keys fixed (landscape scientific left alone: it squeezed the sci keys) | done, looked at 360/412 screenshots |
+| Saved message "View" opens the saved item; Back returns to the calculator (`cameFrom()` in ToolScreen); test in `handOffBack.test.tsx` | done, tested |
+| `e2e/smoke.mjs`: scientific landscape wait 200 to 600 ms (it measured keys mid enter-animation, 43px vs 44px, a flake) | done |
+
+Verified: check, build, smoke 82/82. Not pushed.
+
 ## Round 44 (2026-11-26, evening): resume after the laptop restart (IN PROGRESS)
 
 **Last prompt (owner):** usage limit hit and laptop restarted; read everything, continue where it stopped, explain why

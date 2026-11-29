@@ -297,7 +297,7 @@
 }
 
 .item-card__box--on {
-  border-color: var(--accent-fill);
+  border-color: var(--accent-edge);
   background: var(--accent-fill);
   color: var(--accent-ink);
 }

@@ -457,7 +457,7 @@ for (const [w, h] of [
   // panel next to the rail, not a toggle within Calculate any more).
   await openScientific(page)
   await page.waitForSelector('.sci')
-  await page.waitForTimeout(200)
+  await page.waitForTimeout(600)
   const sci = await page.evaluate(() => {
     const d = document.querySelector('.display').getBoundingClientRect()
     const res = document.querySelector('.display__result')

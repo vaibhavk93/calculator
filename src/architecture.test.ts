@@ -201,6 +201,16 @@ describe('design system (docs/DESIGN-SYSTEM.md)', () => {
     expect(own.map(rel)).toEqual([])
   })
 
+  it('no native <select>: use PickerSelect (docs/FORMS-AND-SHEETS.md)', () => {
+    const bad = ALL.filter((f) => /\.tsx$/.test(f) && !isTest(f) && /<select[\s>]/.test(stripComments(read(f)))).map(rel)
+    expect(bad).toEqual([])
+  })
+
+  it('the Paste and Copy keys never shrink below their word (they touched their edges at 200% font)', () => {
+    expect(CSS.map((f) => CODE_FOR_DESIGN(f)).join('')).toMatch(/\.util__btn\s*\{[^}]*min-width:\s*max-content/)
+    expect(CSS.map((f) => CODE_FOR_DESIGN(f)).join('')).toMatch(/\.util__btn\s*\{[^}]*padding:\s*0 var\(--s-3\)/)
+  })
+
   it('no coloured side-stripe borders', () => {
     const bad: string[] = []
     for (const f of STYLED) {

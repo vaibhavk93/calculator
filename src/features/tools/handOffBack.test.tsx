@@ -218,3 +218,25 @@ describe('Back from a list that "Add to a list" opened', () => {
     })
   }
 })
+
+describe('The "Saved to Notes" snackbar View link', () => {
+  it('opens the saved item, and Back returns to the calculator it was saved from', () => {
+    const store = makeStore()
+    store.getState().setTab('tools')
+    store.getState().setNav({ category: 'loans' })
+    store.getState().setNav({ tool: 'emi' })
+    mount(store, <Tabs />)
+    press('Save')
+    press('Save') // the sheet's footer button
+    press('Update') // saved once: the screen now offers Update, whose snackbar says Updated in Notes with View
+    press('Update')
+    const snack = store.getState().snack
+    expect(snack?.link?.label).toBe('View')
+    act(() => snack!.link!.run())
+    expect(store.getState().tab).toBe('saved')
+    expect(document.querySelector('.screen')).not.toBeNull() // the item itself is open, not just the Notes list
+    androidBack()
+    expect(store.getState().tab).toBe('tools')
+    expect(title()).toBe('Loan EMI')
+  })
+})

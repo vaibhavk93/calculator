@@ -958,6 +958,9 @@ button.heat__cell:active {
 .due__view .seg__opt[aria-checked='true'],
 .tool__form .unit-switch .seg__opt[aria-checked='true'] {
   background: var(--accent-fill);
+  /* An inner edge (an outline, so the box does not change size) for where the fill is under 3:1 on the page. */
+  outline: 1px solid var(--accent-edge);
+  outline-offset: -1px;
   color: var(--accent-ink);
   font-weight: 600;
 }
