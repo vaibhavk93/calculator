@@ -377,6 +377,21 @@ button:disabled {
   color: var(--accent);
 }
 
+/* Paste and Copy never shrink below their word plus padding, so at 200% font they do not touch their edges; Undo and
+   Backspace are fixed. Only in portrait: in landscape the row shares a short, narrow column with the scientific keys, which it must not squeeze. */
+@media not (orientation: landscape) {
+  .util__btn {
+    min-width: max-content;
+    padding: 0 var(--s-3);
+  }
+  .util__btn[aria-label='Undo'],
+  .util__btn--primary {
+    flex: none;
+    min-width: 56px;
+    padding: 0;
+  }
+}
+
 /* While typing, the big number is only a preview. "=" makes it the answer, at full strength. */
 .display__result[data-preview='true'] {
   color: var(--ink-2);
@@ -466,6 +481,9 @@ button:disabled {
 
 .key--equals {
   background: var(--accent-fill);
+  /* The edge makes the key findable where the fill is under 3:1 on the page (light Graphite, Marigold). */
+  outline: 1px solid var(--accent-edge);
+  outline-offset: -1px;
   color: var(--accent-ink);
   font-weight: 500;
 }
@@ -713,7 +731,7 @@ button:disabled {
 
 .btn--primary {
   background: var(--accent-fill);
-  border-color: var(--accent-fill);
+  border-color: var(--accent-edge);
   color: var(--accent-ink);
 }
 
@@ -1045,6 +1063,8 @@ button:disabled {
 
 .toggle[aria-checked='true']::before {
   background: var(--accent-fill);
+  outline: 1px solid var(--accent-edge);
+  outline-offset: -1px;
 }
 
 .toggle[aria-checked='true']::after {

@@ -57,6 +57,8 @@ export interface Palette {
   accentInk: string
   /** A quiet accent border (a selected chip, a paid mark). 3:1 on the ground. */
   accentDim: string
+  /** The 1px edge of an accent-filled control. Where the fill alone is under 3:1 on the page (the light Graphite and Marigold themes) it is the darker accent; elsewhere it is the fill itself, so nothing shows. 3:1 on the page. */
+  accentEdge: string
   /** Destructive actions and "overdue": the same red as `negative`, one red in the app. */
   alert: string
   /** Errors, always with an icon and words. Told apart from `negative` by lightness, not only by hue. */
@@ -101,6 +103,7 @@ export const THEMES: Record<ThemeName, ThemeDef> = {
       accentFill: '#D4DB40',
       accentInk: '#171802',
       accentDim: '#767B28',
+      accentEdge: '#D4DB40',
       alert: '#EA6660',
       warn: '#EFB062',
       positive: '#5DC47E',
@@ -127,6 +130,7 @@ export const THEMES: Record<ThemeName, ThemeDef> = {
       accentFill: '#D4DB40',
       accentInk: '#171802',
       accentDim: '#585B02',
+      accentEdge: '#585B02',
       alert: '#C52C2A',
       warn: '#6B4200',
       positive: '#0C4D26',
@@ -157,6 +161,7 @@ export const THEMES: Record<ThemeName, ThemeDef> = {
       accentFill: '#FFAD51',
       accentInk: '#251304',
       accentDim: '#A36C26',
+      accentEdge: '#FFAD51',
       alert: '#EE6266',
       warn: '#E8D266',
       positive: '#5DC47E',
@@ -182,6 +187,7 @@ export const THEMES: Record<ThemeName, ThemeDef> = {
       accentFill: '#FFA844',
       accentInk: '#251304',
       accentDim: '#844203',
+      accentEdge: '#844203',
       alert: '#C92035',
       warn: '#5E4A00',
       positive: '#0C4D26',
@@ -211,6 +217,7 @@ export const THEMES: Record<ThemeName, ThemeDef> = {
       accentFill: '#59E4F3',
       accentInk: '#001E2B',
       accentDim: '#1F7E91',
+      accentEdge: '#59E4F3',
       alert: '#EA6660',
       warn: '#F2B966',
       positive: '#5AC576',
@@ -236,6 +243,7 @@ export const THEMES: Record<ThemeName, ThemeDef> = {
       accentFill: '#056190',
       accentInk: '#FFFFFF',
       accentDim: '#045E8C',
+      accentEdge: '#056190',
       alert: '#C52B30',
       warn: '#6B4200',
       positive: '#024D24',
@@ -306,6 +314,7 @@ export function buildCssVars(mode: ResolvedTheme, name: ThemeName): Record<strin
     '--accent-fill': p.accentFill,
     '--accent-ink': p.accentInk,
     '--accent-dim': p.accentDim,
+    '--accent-edge': p.accentEdge,
   }
 }
 
