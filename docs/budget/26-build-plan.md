@@ -1,0 +1,213 @@
+# Build plan and charter: Budget design to app
+
+Written 2026-12-13. Source of truth for what is built next. Inputs: `25-design-vs-app.md` (the gaps), `23-design-status-and-delta.md` (screen status), `24-add-from-messages.md` (messages rules), `17` to `20` (card bill, limits, empty states, add card). Flows 1 to 9 are final, except the open decisions in section 2 (D1 to D6 decided; D7 to D9 open). Flow S (simple flow) is paused. Flow 10 (app features the design lacked) is drawn and waits for the owner's review.
+
+**Current state (2026-12-14):** all nine decisions are made; the design is split into final, to review and parked groups on the canvas status board. The newest sections of this file (9 to 14 and the notes after them) record what was decided after the first write-up. For where everything stands and what to do next, read `28-handoff-2026-12-14.md` first.
+
+**Marked for build when:** the owner has closed the Flow 10 review and the section 2 decisions. Until then nothing below starts.
+
+## 1. Rules for every build item (the charter)
+
+1. Layering stays: `engine` then `lib` then `store` then `components` then `features` (`CLAUDE.md`, `architecture.test.ts`). Money is never a JS number.
+2. Full pages, never bottom sheets, for every task and form (owner's rule 2026-12-13). `docs/FORMS-AND-SHEETS.md` is updated in P1-2.
+3. Sections follow `DESIGN-SYSTEM.md` (16/600 heading, two-line rows, space not rules). Colours only from `theme.ts`.
+4. Wording is plain and data-driven, no hand-written narrative sentences, no "Please".
+5. Every delete and every bulk action is undoable. Errors are plain words with the warning icon, never `NaN`.
+6. Every screen has a visible Back; the system back button is never required.
+7. A UI change is not done until `npm run check` passes, `e2e/smoke.mjs` passes, and the screenshots were looked at (360 and 412 px, 100% and 200% font, dark and light, all three themes).
+8. Reminders and SMS are only proven on the phone (QA copy). Say so; do not claim them from the browser.
+
+## 2. Decisions (all nine decided, 2026-12-14)
+
+| # | Decision | Blocks |
+|---|---|---|
+| D1 | **Decided 2026-12-13: 75%.** Bars are four equal quarters (25, 50, 75, 100); "close to limit" starts at the 75 mark. The app's alert changes from 80% to 75% (`CLOSE_AT` in `lib/budget.ts`, with its tests). Still open inside D1: does "Set ₹X" save at once with Undo | P4 |
+| D2 | **Decided 2026-12-13: A.** Entry dated the day paid; part payment keeps the rest owed; one reminder 3 days before. All cases (one go, part, two payments, more than the bill, early) are in `17-card-bill-flow.md` section 8 and boards `F6-6b`, `F6-6c`, `F6-7b`, `F6-7c` | P3 |
+| D3 | **Decided 2026-12-13: A, follow the app.** The form has no "Every week" and no "Ends on a date"; it asks for the next due date and ends "After N payments" or never. Board `F7-2` updated | P3 |
+| D4 | **Decided 2026-12-13: B, build it later (P6, not the first release).** Close, Closed and Reopen are drawn: `F10-8`, `F10-8b`, `F10-8c`, and the Closed section of `F6-2` | P6 |
+| D5 | **Decided 2026-12-13: A, boxed fields.** Design boards already use them; the app moves from the underline. Written into `DESIGN-SYSTEM.md` and `FORMS-AND-SHEETS.md` | P1-3 |
+| D6 | **Decided 2026-12-13, in a lighter form:** no standing "Coming up" row. A bill shows on Home only 3 days before it is due, once, dismissible; otherwise it is in notifications. Mark paid and part paid stay in the bill page. Rules and cases: `17-card-bill-flow.md` section 9; boards `F3-15`, `F3-16`, `F3-7`. The door to Every month stays Paid with | P3 |
+| D7 | **Decided B (2026-12-13):** keep both the Home panel (limits that need a look) and the notification page (bell: bills, limits, bank messages), as in D6 | P5 |
+| D8 | **Decided A for now (2026-12-13):** keep two screens (card bills, repeating bills). **Open point, to be visited:** B, a merged "Bills" screen, after the Cards review (section 8) | P3 |
+| D9 | **Decided D (2026-12-14):** Net worth shows only when wanted: a small trend icon in the Budget header (beside search and the bell) opens it as its own page with Back and the eye. The Spending / Net worth switch is removed. The icon goes on every Home state; at 200% font the header must still fit (check). Boards F10-1e, F10-1, F10-4 | P6 |
+
+## 3. Phases
+
+Sizes: S under half a day, M about a day, L several days. Order is by value and risk; P1 first because the rest depend on it.
+
+### P1 Foundations (no new feature, unblocks the rest)
+
+| Item | Size | Done when |
+|---|---|---|
+| P1-1 Calmer header block: Graphite `#0F3D66` and `#14395F`, Marigold `#4E2F12` and `#4A2D12` (and Aurora unchanged), contrast test updated | S | `theme.ts` tokens and `designSystem` tests pass; screenshots of all themes |
+| P1-1b Header colour choice in Settings > Appearance (`F9-8`): "Theme default" plus the 7 recommended colours (Ink blue, Midnight, Slate blue, Graphite grey, Indigo, Pine green, Emerald); one new setting `headerColor` (an id, sanitised, in backups); applies at once with Undo like the theme rows; the label colour is derived and a test checks white text is 4.5:1 or better on every choice. Plum and Burgundy are not offered | S | `Appearance.tsx` shows the tiles; theme tokens read the choice; contrast test passes |
+| P1-2 A `FormPage` shell (Back, scroll body, pinned footer button) and move Add expense, Add card, Add category, Add bill, Learned payees forms onto it; update `FORMS-AND-SHEETS.md` | L | No `Sheet` is used for a task; back stack still works (`backStack.ts`) |
+| P1-3 Boxed inputs (D5, decided): one `FormField` and one `PickerSelect` look (1px `ink-3` border, `var(--r-md)`, surface fill, 44px or taller, `warn` 2px border when invalid); migrate every form | L | One input component, no per-screen styles; `architecture.test.ts` still passes (radius tokens, colours only from `theme.ts`); checked at 360 and 412 px, 100% and 200% font, three themes, dark and light |
+| P1-5 `Toast` component: in-list, 3-second countdown bar on its lower border, collapse with reflow (max-height or grid rows, margins inside the wrapper), reduced-motion path; the bottom `SnackBar` keeps destructive Undo (and its 6 versus 8 second mismatch is fixed) | M | Used by the bill nudge, Added with Undo and Part paid; a test proves the timer, the collapse and reduced motion |
+| P1-4 Section and row pattern as shared components (heading with count, two-line row, nav row) | M | The messages, limits and settings screens use them |
+
+### P2 Bank messages rebuilt (the biggest change)
+
+Rules: `24-add-from-messages.md`. Engine and storage stay (`smsParse`, `dupes`, `inbox`, `captureStatus`).
+
+| Item | Size |
+|---|---|
+| P2-1 One page for off, explainer and blocked (three states, two fixes for a block) in place of `CaptureExplainer` sheet | M |
+| P2-2 Messages list: status line (Up to date, Check again), filter pills with counts, Needs a look first, select, "Add N recognised", Show more, Undo toast | L |
+| P2-3 Decision card: Who is this, What was it for, See the message; Add, Skip, Not an expense; money in and card bill variants; All reviewed; Not an expense then ignore sender | L |
+| P2-4 "Not an expense" filter with Mark paid, Add, Add refund, Stop ignoring | M |
+| P2-5 Learned payees first, "Picks for you" and "Asks you", hand rule demoted | S |
+| P2-6 Bank messages settings: add Review first or Auto-add, with the existing safety switch-off; wording from the app | S |
+| P2-7 Check on opening; the scan range stays 7, 30, 90 | S |
+
+### P3 Bills and card bills
+
+| Item | Size |
+|---|---|
+| P3-1 Every month screen to the design (Planned, Coming up, Already landed, in-place Pause, Edit, Stop, Stop confirm) | M |
+| P3-2 Add and edit repeating bill page to the D3 outcome: Repeats (monthly, every 3 months, yearly), Next due date, Category, Paid from, Ends (never or after N payments), as the app's `BillSheet` and `RecurringItem` already have | M |
+| P3-3 Card bill flow: backlog B1 to B14 in `17-card-bill-flow.md` plus the case table in its section 8 (still owed = cycle charges minus bill payments, never stored; part payment; more than the bill is a credit; early payment; Undo re-arms the reminder). Rows on Paid with show Upcoming, Part paid, Paid (`F6-1b`). One test per row of the case table | L |
+| P3-4 Bill nudge on Home: one slim row 3 days before due, once, dismiss animates to the bell (respect reduced motion), shown-once flag per bill and due date, never after paid; Bills section on the notification page (D6) | M |
+
+### P4 Limits, categories, empty states
+
+| Item | Size |
+|---|---|
+| P4-1 Limits page: counts, four equal quarter marks, Set chips, plain headings; change `CLOSE_AT` from 0.8 to 0.75 in `src/lib/budget.ts` (line 1134, plus the two comments at 1133 and 1152) and the expectations in `src/lib/budget.test.ts`; the Needs attention panel and the Close state read the same constant, so nothing else changes (D1, decided) | M |
+| P4-2 Add category from Limits | S |
+| P4-3 Empty states and shortcuts per `19-empty-states.md` | M |
+
+### P5 Home and search
+
+| Item | Size |
+|---|---|
+| P5-1 Home states F3-0 to F3-12 checked against `BudgetScreen.tsx`; bell or panel (D7) | M |
+| P5-2 Optional: "Pick dates" and "All messages" scan (needs the native Android plugin) | L |
+
+### P6 App-only features restyled (Flow 10) and later items
+
+| Item | Size |
+|---|---|
+| P6-1 Net worth, add and update holding, empty state to the design system | M |
+| P6-2 Settings: Reminders, Backup and export, Bank messages pages on the new shell | M |
+| P6-3 Entry kinds: money in, transfer, card bill payment forms on the page shell | M |
+| P6-4 Closed card (D4, decided): one optional `closedAt` on a card (sanitised, in backups); closing keeps past entries and totals; a closed card is not offered in Paid from or Add card pickers but still shows on an entry that uses it and in filters; Cards and accounts gets a Closed section; Reopen clears `closedAt`, with Undo on both. Rules in section 9 | M |
+| P6-11 Bank, then card dropdowns (owner, 2026-12-14): pick a bank from a list with search, then a card from that bank's list; the name is filled in and the network too when the card has only one; "My card isn't listed" lets the person type any name, so nothing is ever blocked. Add card, Edit card, debit card and bank account all use the bank dropdown. Add a card or account becomes a full page (was a sheet) and More details opens in place. **The list ships inside the app** (offline, no network call) and every card name must be checked on the issuer's own page before it is added (`DATA-FRESHNESS.md`); an old list only means "not listed", never a wrong figure. Boards F6-3 to F6-3h, F10-8 | M |
+| P6-5 to P6-10 Net worth flow (Flow 11): pushed page from the header icon, change since last month, stale tile and one-go Update old values, one list by kind, Add (all 15 kinds as chips, no extra picker screen) and Update as full pages with Past values, first visit page and Undo toast. Details and cases: `27-net-worth-flow.md` | L |
+
+### P7 Quality gate (runs through every phase, closes the release)
+
+Unit tests for every new `lib` function; `e2e/smoke.mjs` extended per feature; the case matrix below turned into checks; phone pass on the QA copy (`PHONE-TESTING-GUIDE.md`); 200% font and 360 px pass; release signing key (`EVOLUTION-PLAN.md` Q1) before the owner's real Calc can be updated.
+
+## 4. Case matrix (what must be covered, so nothing surprises us later)
+
+| Feature | Happy | Error | Corner | Other |
+|---|---|---|---|---|
+| Messages, first use | Turn on, allow, scan, add recognised | Android blocks (two fixes); permission removed later | Capture on but no bank messages; scan finds 0; 200 messages | Web build (no SMS); phone without SMS |
+| Messages list | 3 items; 40 to 50 items; add all recognised | Add fails (storage) keeps the list | Same payment arrives twice (twin messages); added items never return; Check again while scanning | Auto-add on: Undo; auto-add switches itself off |
+| Decision card | Person, category, Add | Skip then return; Undo after Add | Unknown shop vs person; money in; card bill; last card, All reviewed | Ignore sender, then Stop ignoring |
+| Every month | Add a bill, see planned total | Invalid amount or date, plain words | Pause, Resume, Stop; last payment of "N payments"; bill falls on 29 to 31 | Card bill reminders; month changes |
+| Card bill | Mark paid, dated the day paid | Marking fails; Undo | Part payment; two payments; more than the bill (credit); paid before the cycle closes; card deleted | Reminder inside quiet hours waits |
+| Limits | Set, near, over | Limit below what is spent | One-month limit; category outside its months; deleted category | Percent threshold (D1) |
+| Net worth | Add holding, update value | Future date; same day replaces | Loan and card due as negatives; stale values; hide amounts | Empty portfolio |
+| Backup | Create, restore | Wrong passphrase; file cannot be opened | Restore over existing data; auto backup off | Backup nudge |
+| Everywhere | Dark and light, 3 themes | Data could not be read (read-failure state) | 200% font, 360 px, long names, large amounts in the Indian system | Offline; first week; empty month |
+
+## 5. Risks
+
+1. P1-2 touches most forms; do it before P2 to P4 so they are built once.
+2. SMS and reminders cannot be proven in a browser; each needs the phone checklist.
+3. The release signing key is missing, so the owner's own Calc cannot receive these builds yet.
+4. Design boards were never rendered on a phone and never checked at 200% font; expect fixes in P7.
+
+## 6. What the owner does next
+
+1. Review Flow 10 on the canvas (highlighted blue notes).
+2. All nine decisions are made. Mark Flow 10 for build when reviewed.
+3. Say "mark for build"; the first item is P1-1, then P1-2.
+
+## 7. How the canvas is organised (2026-12-13, rewritten)
+
+Top to bottom, each zone under a coloured banner: **Start here** (guide), **1 You decide** (the nine decisions as cards with A and B and a recommendation), **2 To check** (Flow 10), **3 Plan and status** (status board, review status, input-style options), **4 Final** (Flows 1 to 9), **5 Paused** (the simple flow), **6 Dropped** (older directions, wireframes, evidence, older flow maps). Nothing was deleted. The decisions D1 to D9 in section 2 above are the same ones as on the "Nine decisions" board.
+
+## 8. Known limits and challenges (kept here so nothing surprises us)
+
+| Challenge | Why | What we do |
+|---|---|---|
+| No weekly repeating bill | D3: the app has monthly, every 3 months, yearly only | Use a Due reminder set to repeat every N days after you tick it (the app's `afterDays`, 1 to 365). Weekly bills do not appear in Every month totals. Revisit if users ask |
+| A bill cannot end on a date | The app counts payments left (`remaining`) | Ends is "After N payments". The user works out N; the screen shows "N payments left" and the last date |
+| Bill on the 29th, 30th or 31st | Short months | The app keeps an anchor day (`anchorDay`) and `addMonths` clamps to the month's end. Add a test for each month length (P3-2) |
+| Card bill: still owed is derived | It must always equal cycle charges minus bill payments | Never stored; recomputed. Test per row of the case table (`17-card-bill-flow.md` section 8) |
+| Close alert moves from 80% to 75% | D1 | One constant (`CLOSE_AT`); existing users see alerts a little earlier. No data change |
+| Reminders and SMS are unproven off the phone | OS limits | Only the phone checklist can prove them (`PHONE-TESTING-GUIDE.md`) |
+| Boxed inputs touch every form | D5 | Do P1-2 (page shell) and P1-3 together so each form is migrated once; run the contrast test on the new border in all themes; check error, focus, disabled and 200% font states |
+
+## 9. Closed card: rules and challenges (D4)
+
+| Case | Rule |
+|---|---|
+| Close with money still owed | **Not allowed (owner, 2026-12-13).** A card can be closed only when its balance is ₹0. On Edit card the Close tile is dimmed and says "Pay the ₹4,000 bill first" (`F10-8d`); at ₹0 it is open (`F10-8`) |
+| Close, then a message arrives for its last four digits | Still recognised and routed to the closed card; the review card shows "Closed card" and offers Reopen |
+| Adding a card with the same last four as a closed one | Ask: "Reopen the closed card instead?" |
+| Entry that used the card, edited later | Still shows the card; the picker lists it as the current value only |
+| Filters, Summary, Paid with | Closed cards stay in totals and history; Paid with lists them under Closed |
+| Close by mistake | Undo, and Reopen on the card's page |
+| Close versus Delete | Delete removes the card from its entries (cannot be undone, warned); Close is the safe choice and is offered first |
+| Upgrade from a build without it | No data change; cards have no `closedAt` until closed |
+Entry point (reworked 2026-12-14): Cards and accounts (credit card rows now show "₹4,000 owed" or "Nothing owed"), tap the card, the **card page** (credit card: a tile with what is owed, the bill due date and days left, credit used of the limit and what is free, statement day and reminder; then Bill and payments (when owed), Key points (spent this cycle, last payment, recurring bills on the card, most spent on; each row only when there is data), See entries, Edit details, Close this card, and a small Delete). Edit card is now only the fields and Save. At ₹0 the Close tile is open (`F10-8e`); with money owed it is dimmed with "Pay the ₹4,000 bill first" (`F10-8d`). The confirm page (`F10-8b`) is a card tile with Entries, Owed (₹0), Status, one line ("After closing, this card no longer shows when you add an entry. Its past entries stay with it."), Close card and Keep it. It does not list totals or history (they do not change).
+Delete (2026-12-14): a small centred red text button with a trash icon at the bottom of the card page and of the closed card page, outside the card tile (so it is never next to the facts or hit by accident). It opens a confirm page that shows what is at stake from the card's real data (`F10-8f`: the upcoming bill and its reminder, the credit limit, the entries that lose the card, recurring bills charged to it), offers the safer way ("Keep your history instead": Close, once the bill is paid), then Delete card and Keep it; a closed card gets a shorter version (`F10-8g`) and, after deleting, the Undo toast stays 6 seconds (the app's rule that every delete is undoable; today the app only warns, so this is a build change). Several closed cards stack as separate compact tiles under Closed; after three, "Show N more" (`F6-2b`).
+Challenge: every picker that lists cards must filter closed ones (Add expense, Mark paid, Add card forms, message review). One shared function, one test each.
+
+Closed card display (owner, 2026-12-13): each closed card is shown as a card tile, not a plain row. In the Closed section of Cards and accounts the tile is compact (icon, name and last four, "23 entries · closed 2 Dec", a Closed tag, chevron); on the card's own page (`F10-8c`) it is large with three facts (Entries, Owed, Closed on) and Reopen as the one main button. Owed shows the amount when something is still owed (the card keeps its bill reminder, see the table above).
+
+## 10. Open points to visit later
+
+- **D8-B:** merge card bills and repeating bills into one "Bills" screen. Decided to keep two for now (2026-12-13). Visit after the Cards review. It changes two finished flows (F6-6 family and F7-1).
+
+## 11. Names and wording (owner delegated these to the designer, 2026-12-14)
+
+| Where | Name used | Why |
+|---|---|---|
+| The screen for rent, EMIs, subscriptions | **Recurring** (bills: "recurring bill", "Add a recurring bill"). Was "Every month" | One word, the formal term, and it is true for monthly, quarterly and yearly. "Every month" stays only as a frequency option |
+| Items already added by a recurring bill | **Added** ("Already added"). Was "Landed" | Plain; "landed" is jargon |
+| A month with nothing in it | No "Copy last month's recurring bills" offer | Recurring bills add themselves; copying would double them. "Read bank messages" stays |
+| Limits "Set ₹2,000" | Saves at once with an Undo toast | Low risk and undoable. A limit already applies every month until changed (`limitByMonth` is the override) |
+| Add card types | Credit card, Debit card, Bank account, Wallet | Follows the app (D3 principle). "Pays from" stays on debit cards; typed values are kept when the type changes |
+| Paid with spacing | As drawn | Confirmed by the owner |
+
+## 12. Recurring flow: cases and screens (2026-12-14)
+
+Boards in order (canvas, Flow 10 row): empty, add errors, after add, edit, paused, after resume, stop in place, after stop. The list and the Add form are in Flow 7.
+
+| Case | Rule |
+|---|---|
+| No recurring bills | Empty page with starters (Rent, EMI, Netflix, Electricity, Insurance, Something else); a starter opens Add with the name filled in |
+| Add: amount 0, name empty, next due in the past | Inline words with the warning icon; nothing saved |
+| After add | Back to the list, the toast "Added Netflix · next entry 28 Dec" (3 seconds, countdown bar) |
+| Edit | The Add form, prefilled, "Save". Changes apply from the next entry; entries already added stay |
+| Pause | The row shows Paused (neutral pill, greyed amount); nothing is added; the month total drops. Resume is on the same row |
+| Resume | The next due date is the next date on or after today (a missed date is not backfilled). Toast "Resumed Netflix · next entry 28 Dec" |
+| Stop | Confirm in place, then a bottom Undo toast (6 seconds, countdown bar). Entries already added stay |
+| Last payment of a bill with N payments | The row moves to Already added with its last entry; the bill ends by itself. Not drawn: it uses the Added state |
+
+## 13. Settings pages follow the Summary page (owner, 2026-12-14)
+
+Settings, Bank messages, Reminders and Backup and export use the Summary page as their model: a hero block at the top (a 14px label, a 30px mono number with an accent suffix, a 13px meta line, an 8px bar with a caption at each end), then sections with a 16/600 heading and two-line rows. Rows that carry a number use the Summary row: name, bold mono value on the right, a 6px bar under it (Learned payees). Values on the Settings page sit on the right (09:00, 8 Dec, Aurora, On). No grey bands, no icons in headings, no lines between rows; toggles use the 2026-12-14 switch (`DESIGN-SYSTEM.md`). Hero content: Bank messages shows messages read this month and how many were recognised; Reminders shows the ring time with a 24-hour bar of the quiet hours; Backup shows the last backup date and the week's progress.
+
+## 14. Money in and Refund are part of Add expense (owner, 2026-12-14)
+
+No separate page. The one Add expense sheet gets a small row of three chips under its title, Expense, Money in, Refund (Expense is selected by default). Choosing Money in or Refund drops Category, Inside category, How was it paid, From which account or card and Does it repeat, keeps Amount, Which day and Notes, and changes the title and the pinned button to "Add money in" (or "Add refund"). The row is on Add expense, its error, save-failed and repeat states (`F2-2`, `F2-3`, `F2-9`, `F2-11`); the state with Money in chosen is `F2-15`. Card bill payments start from the card page (`Bill and payments`); transfers between own accounts stay a rare case and are not on this row. Not changed: `F2-1b` (the sum as an amount), which keeps its own layout and gets the same row in the build.
+
+Settings pages, one pattern (2026-12-14, after an audit for inconsistencies). Every page: a Back arrow and the title; a hero block (label, 30px number, meta, bar with two captions); 16/600 section headings with plain counts only; two-line rows with a value on the right (times and dates in mono, words in sans); no footer button, because every change applies at once; the passphrase fields say "Type a passphrase". The Settings page is a flat list of destinations named exactly like the pages they open (Bank messages, Reminders, Backup and export, Appearance, Numbers), with its own hero ("Needs a look"). A status such as "Not checked" is a row value, never a heading note.
+
+Naming, decided 2026-12-14: on the Paid with page the section of credit card bills is **Card bills** (was "Upcoming bills"), so that "bills" does not mean two things. Rent, EMIs and subscriptions stay under **Recurring**. The notification page keeps one **Bills** section that lists both, each row saying which it is ("Bill due in 3 days", "Every month").
+
+Parked (owner, 2026-12-14): the four Settings pages (`F10-9a`, `F10-9`, `F10-10`, `F10-11`) stay as drawn. They follow the Summary page's hero, headings and rows, but the owner is not fully satisfied that they match the finalised flows. Build them as drawn only after a second look; to improve them, point at one finalised screen to copy exactly.
+
+Settings and Reminders, reworked (owner, 2026-12-14): checked against `DESIGN-SYSTEM.md`. Two real deviations fixed. (1) The Settings page had a hero ("Needs a look 1") with a progress bar: a big count and a bar that measured nothing, which the guidelines forbid (a hero number must be real data). It is now a plain list of five rows. (2) A needs-attention status was plain grey text: warnings use `--warn` with the warning icon and words, so the Reminders row on Settings says "Not checked: reminders may not ring" and the Reminders page row says "Not checked" the same way. Backup and export and Bank messages stay parked (see above).
+
+Icons on the Settings pages (owner, 2026-12-14): every settings row that opens a page or holds a switch starts with the finalised icon chip (34px, 10px corners, surface fill, a Lucide icon at about 58%), as on Add from messages. Settings: message square (Bank messages), bell (Reminders), upload (Backup and export), palette (Appearance), hash (Numbers). Reminders: clock (time), moon (quiet hours), shield (phone settings). Backup: clock (weekly), download (restore), file (export). Bank messages: message square (capture), ban (ignored sender). Rows that carry a number or a bar (Learned payees) have no icon, as on Summary.
+
+Settings final (owner, 2026-12-14): the owner reviewed the Settings section (gear on Calculate, Settings, Reminders, Backup and export, Bank messages) and moved it to the final zone. The earlier "Parked" note no longer applies.
+
+**Built in the app so far (2026-12-14, uncommitted):** D1: `CLOSE_AT` is 0.75 in `src/lib/budget.ts`, the test and the needs-attention test updated; `npx vitest run src/lib/budget.test.ts` passes (119). The Limits page quarter marks and the Home/Limits copy are still P4. Everything else in this plan is not started. Note: `npm run check` shows 2 failures in `savingsDurationUnits.test.ts` (golden "Runs out around" month names depend on today's date); they are not related to this work.

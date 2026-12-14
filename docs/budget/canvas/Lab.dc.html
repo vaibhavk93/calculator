@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dark-pattern lab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd{width:1240px;height:900px;box-sizing:border-box;padding:26px 36px;background:#081020;color:#F0F5FE;font:400 14px/1.4 "IBM Plex Sans",sans-serif;overflow:hidden;position:relative}
+.t1{margin:0 0 6px;font-size:28px;font-weight:600;line-height:1.2}
+.t2{margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.3}
+.sm{font-size:12px;color:#999FA8;line-height:1.4}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.sec{color:#B8BEC8}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.35}
+.tb th{text-align:left;font-weight:600;color:#B8BEC8;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648}
+.tb td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648;color:#F0F5FE}
+.tb td.s{color:#B8BEC8}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2C3648;vertical-align:-2px;margin-right:8px;box-sizing:border-box}
+.pn{background:#10192A;border-radius:10px;padding:16px 18px;box-sizing:border-box}
+.ln{border-bottom:1px solid #2C3648;padding:7px 0}
+.ln:last-child{border-bottom:0}
+</style>
+</helmet>
+<style>
+.lb{border:1px solid #F2B966;border-radius:10px;color:#F2B966;font-weight:600;font-size:16px;padding:9px 16px;margin:6px 0 6px}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:12px}
+.le{background:#10192A;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.38;color:#B8BEC8;height:134px;box-sizing:border-box;overflow:hidden}
+.le .h{font-size:14px;color:#F0F5FE;font-weight:600;margin-bottom:2px}
+.le .h span{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;color:#F2B966;margin-right:8px}
+.le .m{font-size:12px;color:#999FA8;margin-bottom:3px}
+.le .q{color:#F0F5FE;margin-bottom:3px}
+.le b{font-weight:500;color:#F0F5FE}
+</style>
+<div class="bd">
+<div class="t1">Dark-pattern lab, research only</div>
+<div class="lb">Research only · do not ship</div>
+<div class="sec" style="font-size:13px">These exist so the team can recognise and avoid them. None is used in any Budget screen.</div>
+<div class="lg">
+<div class="le"><div class="h"><span>L01</span>Streak death countdown</div><div class="m">CCPA 2023: false urgency (1)</div><div class="q">“Your 12-day streak dies in 3:42:11”</div><b>Why it is wrong:</b> nothing actually expires at midnight. <b>Honest version:</b> an opt-in count with no countdown.</div>
+<div class="le"><div class="h"><span>L02</span>Guilt decline</div><div class="m">CCPA 2023: confirm shaming (3)</div><div class="q">“No thanks, I don’t care about my money”</div><b>Why it is wrong:</b> it shames a refusal. <b>Honest version:</b> “Not now”, same weight as the other button.</div>
+<div class="le"><div class="h"><span>L03</span>Permission wall</div><div class="m">CCPA 2023: forced action (4)</div><div class="q">Budget unusable until SMS permission is granted</div><b>Why it is wrong:</b> it conditions a working feature on an optional permission. <b>Honest version:</b> capture stays off until asked for.</div>
+<div class="le"><div class="h"><span>L04</span>Hidden dismiss</div><div class="m">CCPA 2023: interface interference (6)</div><div class="q">A dominant “Allow messages” with an 11px grey “Not now”</div><b>Why it is wrong:</b> it weights the choice the app prefers. <b>Honest version:</b> both buttons at equal weight.</div>
+<div class="le"><div class="h"><span>L05</span>Nagging re-ask</div><div class="m">CCPA 2023: nagging (10)</div><div class="q">The prompt returns every third app open after “Not now”</div><b>Why it is wrong:</b> repeated interruption after a refusal. <b>Honest version:</b> ask once, leave a row in the menu.</div>
+<div class="le"><div class="h"><span>L06</span>Double negative</div><div class="m">CCPA 2023: trick question (11)</div><div class="q">“Uncheck to not stop auto-adding payments”</div><b>Why it is wrong:</b> deliberately unreadable. <b>Honest version:</b> “Add confident payments automatically”, plain on/off.</div>
+<div class="le"><div class="h"><span>L07</span>Inflated saving</div><div class="m">CCPA 2023: bait and switch (7)</div><div class="q">“You saved ₹12,000 this month!”</div><b>Why it is wrong:</b> it claims a saving the app cannot know about. <b>Honest version:</b> “Down ₹9,900 against the same 18 days of last month”.</div>
+<div class="le"><div class="h"><span>L08</span>Invented peer proof</div><div class="m">Unverifiable social proof</div><div class="q">“People like you spend 23% less on Food”</div><b>Why it is wrong:</b> there is no network and no other user. <b>Honest version:</b> compare the user only with their own past.</div>
+</div>
+<div class="sm" style="margin-top:12px;max-width:1140px">The final CCPA guidelines were notified 30 November 2023. A government-hosted copy of the final 13-pattern text could not be retrieved in this research pass (the list comes from law-firm summaries). Whether the guidelines bind a free offline app that sells nothing is an open legal question.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

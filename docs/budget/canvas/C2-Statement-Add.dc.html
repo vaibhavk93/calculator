@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Statement — note an expense</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500&amp;family=IBM+Plex+Serif:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.ph { width: 390px; height: 844px; box-sizing: border-box; background: #0C0B0A; color: #F4F1EA;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5;
+  display: flex; flex-direction: column; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.pad { padding-left: 24px; padding-right: 24px; }
+.meta { font-size: 12px; color: #A8A299; }
+.grow { flex: 1; min-width: 0; }
+.rule { height: 1px; background: #2A2721; margin: 0 24px; }
+.hd { display: flex; align-items: baseline; gap: 10px; padding: 18px 24px 0; }
+.ttl { font: 500 25px/1.15 'IBM Plex Serif', Georgia, serif; margin: 0; }
+.x { min-width: 44px; min-height: 44px; border: 0; background: none; color: #A8A299; font-size: 17px; }
+.fl { padding: 16px 24px 0; }
+.flbl { font-size: 12px; color: #A8A299; }
+.fval { font: 500 40px/1.1 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums;
+  border: 0; border-bottom: 1px solid #D9A85C; background: none; color: #F4F1EA; width: 100%;
+  padding: 2px 0 6px; box-sizing: border-box; }
+.tval { font: 400 18px 'IBM Plex Sans', sans-serif; border: 0; border-bottom: 1px solid #3A362E;
+  background: none; color: #F4F1EA; width: 100%; padding: 4px 0 8px; box-sizing: border-box; }
+.tval::placeholder { color: #6E6961; }
+.opts { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 12px 24px 0; }
+.opt { border: 0; background: none; padding: 7px 0; min-height: 40px; color: #A8A299;
+  font: 400 15px 'IBM Plex Sans', sans-serif; }
+.opt[aria-pressed="true"] { color: #F4F1EA; border-bottom: 1px solid #D9A85C; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #2A2721; margin-top: 18px; }
+.key { min-height: 56px; border: 0; border-right: 1px solid #2A2721; border-bottom: 1px solid #2A2721;
+  background: none; color: #F4F1EA; font: 400 21px 'IBM Plex Mono', monospace; }
+.key.s { font: 400 14px 'IBM Plex Sans', sans-serif; color: #A8A299; }
+.key:nth-child(4n) { border-right: 0; }
+.act { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px;
+  box-sizing: border-box; border: 0; border-radius: 4px; background: #D9A85C; color: #171410;
+  font: 500 15px 'IBM Plex Sans', sans-serif; }
+.req{color:#EA6660;font-weight:600}
+</style>
+</helmet>
+
+<div class="ph">
+
+  <div class="hd">
+    <h1 class="ttl grow">Note an expense</h1>
+    <button class="x" type="button" aria-label="Close">✕</button>
+  </div>
+  <p class="meta mn pad" style="margin: 2px 0 0;">to January, day 18</p>
+
+  <div class="fl">
+    <label class="flbl" for="a">Amount <span class="req" aria-hidden="true">*</span></label>
+    <input class="fval" id="a" inputmode="numeric" value="1,200" aria-required="true">
+  </div>
+
+  <div class="fl">
+    <label class="flbl" for="n">What it was <span class="req" aria-hidden="true">*</span></label>
+    <input class="tval" id="n" type="text" value="Blinkit" aria-required="true">
+  </div>
+
+  <div class="opts" aria-label="Category">
+    <button class="opt" type="button" aria-pressed="true">Groceries</button>
+    <button class="opt" type="button" aria-pressed="false">Food</button>
+    <button class="opt" type="button" aria-pressed="false">Transport</button>
+    <button class="opt" type="button" aria-pressed="false">Other…</button>
+  </div>
+
+  <div class="opts" aria-label="Day and method">
+    <button class="opt" type="button" aria-pressed="true">Today</button>
+    <button class="opt" type="button" aria-pressed="false">Yesterday</button>
+    <button class="opt" type="button" aria-pressed="false">A date…</button>
+    <button class="opt" type="button" aria-pressed="true">Tata Neo card</button>
+  </div>
+
+  <p class="meta pad" style="margin: 12px 0 0;">Groceries and the card came from your last Blinkit note. The amount never does.</p>
+
+  <div class="keys">
+    <button class="key" type="button">1</button><button class="key" type="button">2</button><button class="key" type="button">3</button><button class="key s" type="button">00</button>
+    <button class="key" type="button">4</button><button class="key" type="button">5</button><button class="key" type="button">6</button><button class="key s" type="button">.</button>
+    <button class="key" type="button">7</button><button class="key" type="button">8</button><button class="key" type="button">9</button><button class="key s" type="button" aria-label="Delete the last digit">⌫</button>
+    <button class="key" type="button" style="grid-column: span 2;">0</button><button class="key s" type="button">₹</button><button class="key s" type="button">More</button>
+  </div>
+
+  <div class="pad" style="padding-top: 16px; padding-bottom: 16px;">
+    <button class="act" type="button">Note it</button>
+    <p class="meta" style="margin: 10px 0 0; text-align: center;">January becomes ₹21,300. Undo stays for a minute.</p>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

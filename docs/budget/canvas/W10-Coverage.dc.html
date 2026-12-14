@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stage 2 · coverage and critique</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd { width: 1240px; height: 900px; box-sizing: border-box; padding: 24px 32px; background: #081020;
+  color: #F0F5FE; font: 400 14px/1.45 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.t1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; line-height: 1.2; }
+.t2 { margin: 0 0 7px; font-size: 14px; font-weight: 600; }
+.lede { margin: 0 0 16px; font-size: 13px; color: #B8BEC8; max-width: 114ch; }
+.mx { display: grid; grid-template-columns: 140px repeat(10, minmax(0, 1fr)); column-gap: 6px; }
+.mx > span { padding: 6px 2px; border-bottom: 1px solid #192334; font-size: 11px; line-height: 1.3; }
+.mh { color: #999FA8; font-size: 10.5px; border-bottom: 1px solid #2C3648 !important; }
+.sc { color: #F0F5FE; font-size: 12px; font-weight: 500; }
+.ok { color: #B8BEC8; font-family: 'IBM Plex Mono', monospace; }
+.new { color: #59E4F3; font-family: 'IBM Plex Mono', monospace; }
+.na { color: #4A5666; }
+.miss { color: #F2B966; font-family: 'IBM Plex Mono', monospace; }
+.cols { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 16px; margin-top: 18px; }
+.card { background: #10192A; border: 1px solid #2C3648; border-radius: 10px; padding: 14px 16px; }
+.card ul { margin: 0; padding-left: 15px; }
+.card li { font-size: 12px; color: #B8BEC8; line-height: 1.45; margin-bottom: 6px; }
+.card li b { color: #F0F5FE; font-weight: 600; }
+.key { display: flex; gap: 16px; margin: 8px 0 0; font-size: 11px; color: #999FA8; }
+.gate { margin-top: 14px; border-top: 1px solid #2C3648; padding-top: 10px; font-size: 12px; color: #B8BEC8; }
+.gate b { color: #F0F5FE; font-weight: 600; }
+</style>
+</helmet>
+
+<div class="bd">
+  <h1 class="t1">Stage 2 · what is now covered, and what is still not</h1>
+  <p class="lede">
+    Ten wireframes, in the row above: the nine missing states from stage 1 and one board comparing three heroes.
+    Greyscale on purpose, composition and copy are the decisions at this stage, and colour would invite
+    arguments about colour. Two numbers that stage 1 could not draw without are set here as proposals, marked
+    for your approval.
+  </p>
+
+  <div class="mx">
+    <span class="mh">Screen</span><span class="mh">First paint</span><span class="mh">Nothing yet</span>
+    <span class="mh">First week</span><span class="mh">After a gap</span><span class="mh">Settled</span>
+    <span class="mh">Invalid input</span><span class="mh">Duplicate</span><span class="mh">Save failed</span>
+    <span class="mh">Over ceiling</span><span class="mh">Limit &lt; spend</span>
+
+    <span class="sc">Home</span>
+    <span class="new">W5</span><span class="ok">Empty</span><span class="ok">FirstWeek</span><span class="new">W8</span>
+    <span class="ok">Main</span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+    <span class="na">, </span><span class="na">, </span>
+
+    <span class="sc">Add an expense</span>
+    <span class="na">, </span><span class="new">W1</span><span class="na">, </span><span class="na">, </span>
+    <span class="ok">Add</span><span class="new">W2</span><span class="new">W3</span><span class="new">W4</span>
+    <span class="na">, </span><span class="na">, </span>
+
+    <span class="sc">Just after saving</span>
+    <span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+    <span class="ok">Saved</span><span class="na">, </span><span class="na">, </span><span class="miss">missing</span>
+    <span class="na">, </span><span class="na">, </span>
+
+    <span class="sc">Where it went</span>
+    <span class="miss">missing</span><span class="miss">missing</span><span class="na">, </span><span class="miss">missing</span>
+    <span class="ok">Summary</span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+    <span class="na">, </span><span class="na">, </span>
+
+    <span class="sc">Act on a limit</span>
+    <span class="na">, </span><span class="miss">missing</span><span class="na">, </span><span class="na">, </span>
+    <span class="ok">Limit</span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+    <span class="new">W6</span><span class="new">W7</span>
+
+    <span class="sc">Cards and the cycle</span>
+    <span class="na">, </span><span class="miss">missing</span><span class="na">, </span><span class="na">, </span>
+    <span class="ok">Cards</span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+    <span class="na">, </span><span class="na">, </span>
+  </div>
+  <p class="key">
+    <span><span class="new">W1–W10</span> drawn in this stage</span>
+    <span><span class="ok">Name</span> already on the canvas</span>
+    <span><span class="miss">missing</span> still owed</span>
+    <span><span class="na">, </span> the state cannot arise here</span>
+  </p>
+
+  <div class="cols">
+    <div class="card">
+      <h2 class="t2">The two numbers, proposed</h2>
+      <ul>
+        <li><b>D7, the over-limit track.</b> It ends at the larger of 1.25× the limit and what is spent; the end is
+        always written beneath it; no pace line once you are over. Drawn in W6.</li>
+        <li><b>The gap threshold.</b> Seven days with no entry, or fewer than three logged days this month, switches
+        the limit, the pace and the comparison off. Drawn in W8.</li>
+        <li>Both are mine, not yours. Say no and W6 and W8 are redrawn; everything else stands.</li>
+        <li><b>D3 is untouched.</b> Every board still assumes five tabs, because that is what ships.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2 class="t2">The lenses, on these ten</h2>
+      <ul>
+        <li><b>Red team.</b> The duplicate check has a hole: two genuine trips of the same amount more than an hour
+        apart are never questioned. Accepted, the alternative questions honest entries all day.</li>
+        <li><b>Autopsy.</b> “Nothing logged this month” needs a different sentence on the 1st of the month,
+        when it is not a gap but a beginning. Owed.</li>
+        <li><b>Expose.</b> None of the ten has been seen at 200% font, and none has a light-theme twin yet.</li>
+        <li><b>Devil.</b> W7 lets a user save a limit they are already over. That is the point, and it will look like
+        a bug the first time it happens.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2 class="t2">Still owed before polish</h2>
+      <ul>
+        <li>Where it went, for a month with nothing in it, and for a month with a gap.</li>
+        <li>A category with no limit at all on the limit screen, the commonest case, and undrawn.</li>
+        <li>Cards, before a single card exists.</li>
+        <li>An undo that fails, after the save that succeeded.</li>
+        <li>The 1st-of-the-month sentence, and the 200% font pass.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="gate"><b>Gate.</b> Four P0 defects from stage 1 are now answered in wireframe, findings 1, 2, 3 and 4 , 
+  along with 5, 9, 10 and 11. Findings 6, 7 and 8 are one-line corrections to the polished boards and need no wireframe.
+  Approve these, or change them, and stage 3 redraws the affected boards in Aurora and fills the five gaps above.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

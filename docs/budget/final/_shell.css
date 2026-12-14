@@ -1,0 +1,27 @@
+/* Page chrome for the final boards. The phone frames themselves use ../prototypes/tokens.css only. */
+html,body{margin:0;background:#0C1118;color:#E8ECF2;font:400 0.9375rem/1.5 'IBM Plex Sans',system-ui,sans-serif}
+.wrap{max-width:1560px;margin:0 auto;padding:24px 24px 64px}
+header.top{border-bottom:1px solid #2A3240;padding-bottom:16px;margin-bottom:24px}
+h1.page{margin:0;font-size:1.3125rem;font-weight:600}
+h2.sec{margin:36px 0 4px;font-size:1.0625rem;font-weight:600}
+h3.sub{margin:0 0 10px;font-size:0.9375rem;font-weight:600;color:#C7CEDA}
+p.lede{margin:8px 0 0;font-size:0.875rem;color:#A9B2C0;max-width:74ch}
+p.small{margin:6px 0 0;font-size:0.8125rem;color:#A9B2C0;max-width:74ch}
+.rowlabel{margin:24px 0 10px;font-size:0.8125rem;color:#8E99A9;border-top:1px solid #2A3240;padding-top:12px}
+.rail{display:flex;gap:24px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}
+figure{margin:0;flex:none;width:390px}
+figcaption{margin-top:10px;font-size:0.8125rem;color:#A9B2C0}
+figcaption b{color:#E8ECF2;font-weight:600;display:block;font-size:0.875rem}
+figcaption .id{font-family:'IBM Plex Mono',monospace;font-size:0.6875rem;color:#7F8A99}
+.frame{width:390px;height:844px;border:1px solid #2A3240;border-radius:20px;overflow:hidden}
+table.tok{border-collapse:collapse;font-size:0.8125rem;margin-top:10px}
+table.tok th,table.tok td{border-bottom:1px solid #2A3240;padding:7px 14px 7px 0;text-align:left;vertical-align:top}
+table.tok th{color:#8E99A9;font-weight:500}
+code{font-family:'IBM Plex Mono',monospace;font-size:0.8125rem}
+a{color:#59E4F3}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #39424F;vertical-align:-2px;margin-right:6px}
+ul.tight{margin:8px 0 0;padding-left:20px;font-size:0.875rem;color:#C7CEDA}
+ul.tight li{margin-bottom:5px}
+nav.boards{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+nav.boards a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid #39424F;border-radius:10px;text-decoration:none;color:#E8ECF2;font-size:0.875rem}
+.sampleflag{margin-top:12px;font-size:0.75rem;color:#8E99A9}

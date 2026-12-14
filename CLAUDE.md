@@ -44,6 +44,7 @@ Commit hook: `scripts/githooks/pre-commit` (`git config core.hooksPath scripts/g
 | Everything in one place (status, SMS capture design, decisions, mistakes) | `docs/PROJECT-STATUS-2026-11-11.md` |
 | Testing on the owner's phone safely (QA copy, fake messages, DevTools driver) | `docs/PHONE-TESTING-GUIDE.md` |
 | SMS capture plan in plain language; Play Store SMS checklist | `docs/SMS-INBOX-PLAN.md`, `docs/PLAY-SMS-POLICY.md` |
+| **Budget: what the design and the app each have, the build plan, decisions, case matrix** | `docs/budget/25-design-vs-app.md`, `docs/budget/26-build-plan.md`, net worth flow `docs/budget/27-net-worth-flow.md`, handoff `docs/budget/28-handoff-2026-12-14.md` |
 
 ## How to work with the owner (rules they set)
 
@@ -92,13 +93,19 @@ engine  <-  lib  <-  store  <-  components  <-  features
 - `positive` / `negative` are the only colours meaning good or bad. Use them only where good
   and bad are unambiguous (money saved, a penalty owed), never on a plain fact or a tie, and
   never as the only signal — a screen reader must get the same meaning in words.
-- Errors are `var(--warn)` + the warning icon + words (one CSS rule in `global.css`), never `negative`. The required `*` is ink.
+- Errors are `var(--warn)` + the warning icon + words (one CSS rule in `global.css`), never `negative`. The required `*` is the one exception: always `var(--negative)` (owner's rule, 2026-12-09).
 - Numbers the user *reads* are Plex Mono, tabular. Sans for words and for keys you press.
 - Every control is at least 44px in one direction. Type is `rem` so it follows system font size.
 - Grouping is by 1px hairline, not by boxes. No nested cards.
 - Every delete is undoable. Errors are plain words ("Can't divide by zero"), never `NaN`.
 - A control's border is `var(--ink-3)`; `var(--line)` (1.3:1) is for separators only. See `docs/DESIGN-SYSTEM.md` section 9.
 - Tool ids and field ids never change: saved items store inputs by field id.
+- **Owner's rules of 2026-12-13 (details: `docs/DESIGN-SYSTEM.md` amendments, `docs/budget/26-build-plan.md`):**
+  - Tasks and forms are full pages, never bottom sheets. Inputs are boxed (1px `ink-3` border, `var(--r-md)`, 44px or taller).
+  - A slim row or toast inside a list has 12px above and below and never touches the band beside it.
+  - A toast inside a screen stays 3 seconds with a progress bar on its lower border; when it ends it collapses (height, margins, opacity, 240 to 300 ms, ease-out) and everything below slides up. Content never jumps. With reduced motion nothing moves. Removing any row or section from a list uses the same collapse. The floating Add expense and Limit buttons rise with a bottom Undo toast (6 seconds, countdown bar) and drop back with it, together, using `transform` only.
+  - "Close to the limit" is 75%; limit bars are four equal quarters.
+  - Before building a Budget screen, find its canvas board and the open decisions (`docs/budget/26-build-plan.md` section 2). Do not build from the dropped or paused sections of the canvas.
 
 If a rule blocks something you genuinely need, change the rule and the doc together, deliberately.
 Do not work around it.

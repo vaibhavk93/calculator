@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add, the same entry twice</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.w{width:390px;height:844px;box-sizing:border-box;background:#FFFFFF;color:#141414;font:400 15px/1.45 "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.mn{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.pad{padding-left:20px;padding-right:20px}
+.lbl{font-size:13px;color:#5B5B5B}
+.meta{font-size:12px;color:#6E6E6E}
+.grow{flex:1;min-width:0}
+.tag{font:500 10px "IBM Plex Mono",monospace;color:#8A8A8A;padding:8px 20px 0}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 20px 6px}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:#5B5B5B;font-size:17px}
+.fld{padding:10px 20px 0}
+.inp{width:100%;min-height:46px;box-sizing:border-box;border:1px solid #9A9A9A;border-radius:10px;background:#FFF;color:#141414;font:400 15px "IBM Plex Sans",sans-serif;padding:0 12px}
+.big{min-height:60px;font:500 34px "IBM Plex Mono",monospace;padding:0 12px}
+.bad{border-color:#7A3C00;border-width:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px 0}
+.chip{min-height:36px;padding:0 12px;border:1px solid #9A9A9A;border-radius:20px;background:none;color:#141414;font:400 13px "IBM Plex Sans",sans-serif}
+.chip[aria-pressed="true"]{background:#141414;color:#FFF;border-color:#141414}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px 20px 0}
+.key{min-height:44px;border:1px solid #DCDCDC;border-radius:10px;background:#F4F4F4;color:#141414;font:500 17px "IBM Plex Mono",monospace}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #141414;border-radius:10px;background:#141414;color:#FFFFFF;font:600 15px "IBM Plex Sans",sans-serif;text-decoration:none}
+.btn.off{background:#FFFFFF;color:#8A8A8A;border-color:#CFCFCF}
+.btn.sec{background:#FFFFFF;color:#141414}
+.rw{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:10px 20px;box-sizing:border-box;border:0;border-bottom:1px solid #DCDCDC;background:none;color:#141414;font:inherit;text-align:left}
+.err{display:flex;gap:7px;align-items:flex-start;font-size:13px;color:#7A3C00;padding:6px 20px 0}
+.ann{background:#EEF3FB;color:#1F4480;font-size:11px;line-height:1.4;padding:7px 9px;border-radius:4px;margin:10px 20px 0}
+.ann b{font-weight:600}
+.tabs{display:flex;border-top:1px solid #DCDCDC;background:#F4F4F4;margin-top:auto}
+.tab{flex:1;min-height:56px;border:0;background:none;color:#6E6E6E;font:400 11px "IBM Plex Sans",sans-serif;display:flex;align-items:center;justify-content:center}
+.tab[aria-current="page"]{color:#141414;font-weight:600}
+@keyframes msgin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.err,.alert{animation:msgin 260ms ease-out}
+@media (prefers-reduced-motion:reduce){.err,.alert{animation:none}}
+</style>
+</helmet>
+
+<div class="w">
+  <div class="tag">Wireframe W3 · Add, the same entry twice</div>
+  <div class="hd">
+    <h1 class="grow" style="margin:0;font-size:20px;font-weight:600">One of these, or two?</h1>
+    <button class="x" type="button" aria-label="Close">✕</button>
+  </div>
+
+  <div class="pad" style="padding-top:4px">
+    <p style="margin:0;font-size:17px;line-height:1.35">
+      You logged <span class="mn">₹1,200</span> at Blinkit 11 minutes ago. This one is the same amount, the
+      same shop and the same day.
+    </p>
+  </div>
+
+  <div style="margin-top:14px;border-top:1px solid #DCDCDC">
+    <div class="rw">
+      <span class="grow">Blinkit<span class="meta" style="display:block">Groceries · Tata Neo card · 11 minutes ago</span></span>
+      <span class="mn">₹1,200</span>
+    </div>
+    <div class="rw" style="background:#F4F4F4">
+      <span class="grow">Blinkit<span class="meta" style="display:block">Groceries · Tata Neo card · the one you are adding</span></span>
+      <span class="mn">₹1,200</span>
+    </div>
+  </div>
+
+  <div class="pad" style="display:flex;flex-direction:column;gap:10px;padding-top:16px">
+    <span class="btn" role="button">Yes, add the second one</span>
+    <span class="btn sec" role="button">No, it was the same one</span>
+  </div>
+
+  <div class="ann"><b>Fixes finding 3.</b> The duplicate is asked about, never blocked and never silently merged: two trips to the same shop on one day is ordinary. “No” discards the new entry and opens the one that exists, so a wrong amount can be corrected instead of doubled.</div>
+
+  <div class="ann"><b>When it fires.</b> Same amount, same name, same day, within the hour. Outside that window nothing is asked, because the recall that makes the question useful has gone.</div>
+
+  <div class="ann" style="margin-bottom:14px"><b>And upstream.</b> Prefill now fills the category and the card from the last entry for that shop, but never the amount, the amount was what made the two rows identical.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

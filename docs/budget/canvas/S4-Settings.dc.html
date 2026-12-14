@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+
+:root{--bg:#081020;--surf:#10192A;--ink:#F0F5FE;--mut:#B8BEC8;--mut2:#999FA8;--line:#2C3648;--trk:#192334;--acc:#59E4F3;--accon:#001E2B;--fill:#1F7E91;--lim:#8FE5F2;--red:#EA6660;--amb:#F2B966;--stage:#05080f}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:'IBM Plex Sans',system-ui,sans-serif;color:var(--ink)}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.chrome{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px;flex-wrap:wrap}
+.chrome button{background:var(--surf);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:6px 12px;font:500 12px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.chrome button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+.stage{display:flex;justify-content:center;padding:4px 0 20px}
+.ph{position:relative;width:390px;max-width:100%;height:780px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden;border-radius:18px;border:1px solid var(--line)}
+.ph.thumb{border-radius:0;height:844px;max-width:none}
+.body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column}
+.body::-webkit-scrollbar{display:none}
+.pad{padding-left:18px;padding-right:18px}.grow{flex:1;min-width:0}
+.meta{font-size:12px;color:var(--mut2)}.lbl{font-size:13px;color:var(--mut)}
+h1{margin:0;font-size:19px;font-weight:600}
+.hd{display:flex;align-items:center;gap:6px;padding:10px 8px 4px 18px;min-height:56px;flex:none}
+.hd.back{padding-left:6px}
+.ib{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px}
+.pin{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 14px;border-bottom:1px solid var(--line);margin-top:8px;flex:none}
+.pin::-webkit-scrollbar{display:none}
+.pin button{flex:1 0 auto;white-space:nowrap;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:none;color:var(--mut);font:500 14px 'IBM Plex Sans';cursor:pointer}
+.pin button[aria-selected="true"]{background:var(--surf);color:var(--acc);font-weight:600}
+.sec{display:flex;align-items:baseline;gap:9px;padding:18px 18px 6px}.sec h2{margin:0;font-size:16px;font-weight:600}
+.rw{display:flex;align-items:center;gap:11px;width:100%;min-height:50px;padding:10px 18px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rw.col{flex-direction:column;align-items:stretch;gap:4px}
+.amt{flex:none;font:500 15px 'IBM Plex Mono',monospace}
+.pct{flex:none;text-align:right;font:400 12px 'IBM Plex Mono',monospace;color:var(--mut2)}
+.bar{position:relative;display:block;height:5px;background:var(--trk);border-radius:4px;margin:4px 0}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--fill)}
+.bar b{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
+.dh{display:flex;gap:9px;margin-top:6px;padding:8px 18px;font-size:13px;font-weight:600;background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dh .mn{font-weight:500;font-size:12px}
+.chev{flex:none;color:var(--mut2)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:1px solid var(--acc);border-radius:10px;background:var(--acc);color:var(--accon);font:600 15px 'IBM Plex Sans';cursor:pointer}
+.btn2{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:1px solid var(--mut2);border-radius:10px;background:none;color:var(--ink);font:500 15px 'IBM Plex Sans';cursor:pointer}
+.sm{min-height:40px;width:auto;padding:0 14px;font-size:14px}
+.bar-bot{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--line);background:var(--bg);flex:none}
+.bar-bot .btn,.bar-bot .btn2{min-height:48px;position:relative}
+.bar-bot .btn2{flex:1}.bar-bot .btn{flex:1.6}
+.cnt{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--amb);color:#111;font:600 11px 'IBM Plex Sans';display:flex;align-items:center;justify-content:center;padding:0 5px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips.scr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px 4px}
+.chip{display:inline-flex;flex:none;align-items:center;gap:5px;min-height:40px;padding:0 13px;border:1px solid var(--mut2);border-radius:20px;background:none;color:var(--mut);font:400 13px 'IBM Plex Sans';cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--surf);color:var(--ink);border:2px solid var(--fill);padding:0 12px;font-weight:500}
+.chip.new{color:var(--acc);border-color:var(--fill);border-style:dashed}
+.pgrp{padding:11px 18px 0}.pglbl{font-size:12px;color:var(--mut2);margin-bottom:6px}
+.inp{width:100%;min-height:46px;border:1px solid var(--mut2);border-radius:10px;background:var(--surf);color:var(--ink);font:400 15px 'IBM Plex Sans';padding:0 12px}
+.inp.big{min-height:56px;font:500 30px 'IBM Plex Mono',monospace}
+.req{color:var(--red);font-weight:600}
+.snack{position:absolute;left:16px;right:16px;bottom:84px;display:flex;align-items:center;gap:12px;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;font-size:13px;z-index:8}
+.snack button{border:0;background:none;color:var(--acc);font:600 13px 'IBM Plex Sans';min-height:44px;padding:0 8px;cursor:pointer}
+.dot{flex:none;width:8px;height:8px;border-radius:50%}
+.err{color:var(--amb);font-size:13px;padding:6px 0 0;margin:0}
+.warn{display:flex;gap:10px;align-items:center;border:1px solid var(--amb);border-radius:10px;padding:8px 12px;margin:10px 18px 0;font-size:13px}
+.open{background:var(--surf);padding:6px 18px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.empty{padding:34px 18px 0}.empty h2{margin:14px 0 0;font-size:20px;font-weight:600}.empty p{margin:8px 0 18px;font-size:15px;color:var(--mut);max-width:32ch}
+.badge{width:56px;height:56px;border-radius:16px;background:var(--surf);display:flex;align-items:center;justify-content:center}
+.bdg2{width:34px;height:34px;border-radius:10px;background:var(--surf);display:flex;align-items:center;justify-content:center;flex:none}
+/* map */
+.map{position:relative;min-width:2000px}
+.node{position:absolute;width:260px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px;color:var(--ink)}
+.node h3{margin:0 0 2px;font-size:14px;font-weight:600}
+.node .tag{font-size:11px;color:var(--mut2);margin-bottom:6px}
+.node .th{width:195px;height:422px;overflow:hidden;border:1px solid var(--line);border-radius:10px;margin:0 auto;position:relative;pointer-events:none}
+.node .th .ph{transform:scale(.5);transform-origin:0 0;width:390px;border-radius:0;border:0}
+.node ul{margin:4px 0 0;padding-left:16px;font-size:11.5px;line-height:1.4}
+.node .k{font-size:11px;font-weight:600;margin-top:8px;color:var(--acc)}
+.mapnote{padding:12px 20px;font-size:13px;color:var(--mut);max-width:980px}
+svg.arrows{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+svg.arrows text{font:600 10.5px 'IBM Plex Sans';fill:var(--acc);paint-order:stroke;stroke:var(--stage);stroke-width:3px}
+table.mx{border-collapse:collapse;font-size:13px;margin:10px 20px 40px;width:980px}
+table.mx th{text-align:left;color:var(--mut2);font-weight:500;padding:6px 10px}
+table.mx td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+.fab{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 17px;border:1px solid var(--acc);border-radius:20px;background:var(--acc);color:var(--accon);font:600 15px 'IBM Plex Sans';cursor:pointer;z-index:4}
+.cnt2{margin-left:6px;min-width:18px;height:18px;border-radius:9px;background:var(--amb);color:#111;font:600 11px 'IBM Plex Sans';display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.mode{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;border:1px solid var(--mut2);border-radius:10px;background:none;color:var(--mut);font:500 13px 'IBM Plex Sans';cursor:pointer}
+.mode[aria-pressed="true"]{background:var(--surf);color:var(--ink);border:2px solid var(--fill)}
+
+</style>
+</helmet>
+<div class="ph thumb" style="border:0"><div class="hd back"><button class="ib" data-a="back" aria-label="Back">←</button><h1 class="grow">Settings</h1></div><div class="body"><div class="pad" style="padding-top:8px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button data-a="go:cards" style="display:flex;flex-direction:column;align-items:flex-start;min-height:112px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink);font:inherit;text-align:left;cursor:pointer"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg><span style="margin-top:auto;font-weight:600;font-size:15px;line-height:1.25">Cards and accounts</span><span style="margin-top:2px;font-size:12px;color:var(--mut2)">3 added</span></button><button data-a="go:messages" style="display:flex;flex-direction:column;align-items:flex-start;min-height:112px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink);font:inherit;text-align:left;cursor:pointer"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span style="margin-top:auto;font-weight:600;font-size:15px;line-height:1.25">Bank messages</span><span style="margin-top:2px;font-size:12px;color:var(--mut2)">3 waiting</span></button><button data-a="go:categories" style="display:flex;flex-direction:column;align-items:flex-start;min-height:112px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink);font:inherit;text-align:left;cursor:pointer"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg><span style="margin-top:auto;font-weight:600;font-size:15px;line-height:1.25">Categories</span><span style="margin-top:2px;font-size:12px;color:var(--mut2)">6 in use</span></button><button data-a="go:backup" style="display:flex;flex-direction:column;align-items:flex-start;min-height:112px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink);font:inherit;text-align:left;cursor:pointer"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span style="margin-top:auto;font-weight:600;font-size:15px;line-height:1.25">Backup and export</span><span style="margin-top:2px;font-size:12px;color:var(--mut2)">Never backed up</span></button></div></div><div class="sec"><h2 class="grow">Reminders at</h2></div><div class="pad"><div class="chips"><button class="chip" data-a="rem:8:00" aria-pressed="false">8:00</button><button class="chip" data-a="rem:9:00" aria-pressed="true">9:00</button><button class="chip" data-a="rem:10:00" aria-pressed="false">10:00</button></div></div><div class="sec"><h2 class="grow">Theme</h2></div><div class="pad"><div class="chips"><button class="chip" data-a="theme:Dark" aria-pressed="true">Dark</button><button class="chip" data-a="theme:Light" aria-pressed="false">Light</button></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

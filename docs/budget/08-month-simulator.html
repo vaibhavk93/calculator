@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget month engine — simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#081020; --surface:#10192A; --raised:#192334; --sheet:#141D2D; --line:#2C3648;
+  --ink:#F0F5FE; --ink-2:#B8BEC8; --ink-3:#999FA8;
+  --accent:#59E4F3; --accent-fill:#59E4F3; --accent-ink:#001E2B; --accent-dim:#1F7E91;
+  --alert:#EA6660; --warn:#F2B966; --positive:#5AC576; --negative:#EA6660;
+  --tint-2:#152A2F; --tint-ink-2:#B2D1D9; --tint-5:#102743; --tint-ink-5:#A8CEFF;
+  --r-sm:4px; --r-md:10px; --r-lg:20px;
+}
+body.light{
+  --bg:#FAFCFE; --surface:#F0F5FB; --raised:#E9EEF5; --sheet:#FFFFFF; --line:#DADEE5;
+  --ink:#111B28; --ink-2:#4A5666; --ink-3:#5B6777;
+  --accent:#045E8C; --accent-fill:#056190; --accent-ink:#FFFFFF; --accent-dim:#045E8C;
+  --alert:#C52B30; --warn:#6B4200; --positive:#024D24; --negative:#C52B30;
+  --tint-2:#E7F2F5; --tint-ink-2:#314D54; --tint-5:#EBF1F9; --tint-ink-5:#3B495B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 0.9375rem/1.45 'IBM Plex Sans',sans-serif}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+header{padding:24px 24px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+h1{margin:0;font-size:1.25rem;font-weight:600}
+.sub{color:var(--ink-2);font-size:0.8125rem;max-width:62ch}
+main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,1fr) minmax(320px,1.1fr);gap:0}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+section{padding:20px 24px;border-right:1px solid var(--line);min-width:0}
+section:last-child{border-right:none}
+h2{margin:0 0 4px;font-size:1rem;font-weight:600}
+.lane{color:var(--ink-3);font-size:0.75rem;margin-bottom:16px}
+label{display:block;font-size:0.8125rem;color:var(--ink-2);margin-bottom:4px}
+input,select,button{font-family:inherit;font-size:0.9375rem}
+input,select{width:100%;padding:10px 12px;background:transparent;color:var(--ink);border:1px solid var(--ink-3);border-radius:var(--r-sm);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fields .wide{grid-column:1/-1}
+button.primary{width:100%;min-height:44px;background:var(--accent-fill);color:var(--accent-ink);border:none;border-radius:var(--r-md);font-weight:600;cursor:pointer}
+button.quiet{background:none;border:1px solid var(--ink-3);color:var(--ink);border-radius:var(--r-md);min-height:44px;padding:0 14px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{background:none;border:1px solid var(--ink-3);color:var(--ink-2);border-radius:var(--r-sm);padding:7px 10px;font-size:0.8125rem;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{border-color:var(--accent-dim);color:var(--ink)}
+.group{border-top:1px solid var(--line);margin-top:16px}
+.row{display:flex;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
+.row .grow{flex:1;min-width:0}
+.row .meta{display:block;color:var(--ink-3);font-size:0.75rem;margin-top:2px}
+.row .amt{flex:none}
+.del{background:none;border:none;color:var(--ink-3);cursor:pointer;font-size:0.8125rem;padding:4px;min-height:32px}
+.hero{padding:4px 0 2px}
+.hero .lbl{color:var(--ink-2);font-size:0.8125rem}
+.hero .num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;font-size:2.25rem;font-weight:500;line-height:1.1}
+.bar{height:6px;background:var(--raised);border-radius:var(--r-sm);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--accent-fill)}
+.bar.close i{background:var(--warn)}
+.bar.reached i,.bar.over i{background:var(--negative)}
+.state{font-size:0.8125rem;color:var(--ink-2)}
+.neg{color:var(--negative)}
+.pos{color:var(--positive)}
+.warnline{color:var(--warn);font-size:0.8125rem}
+.log{margin:0;padding:0;list-style:none;font-size:0.8125rem}
+.log li{padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink-2)}
+.log b{color:var(--ink);font-weight:500}
+.log .when{color:var(--ink-3);font-family:'IBM Plex Mono',monospace;font-size:0.75rem}
+.note{background:var(--tint-2);color:var(--ink);border-radius:var(--r-md);padding:12px 14px;font-size:0.8125rem;margin:16px 0}
+.note h3{margin:0 0 6px;font-size:0.875rem;font-weight:600;color:var(--tint-ink-2)}
+.cite{color:var(--ink-3);font-size:0.75rem}
+.toggle{display:flex;gap:8px}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width 200ms ease-out}}
+.empty{color:var(--ink-3);font-size:0.8125rem;padding:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <div style="flex:1;min-width:260px">
+    <h1>Budget month engine — simulator</h1>
+    <p class="sub">Add dated entries on the left and watch the month engine decide. Every rule here mirrors
+    <code>src/lib/budget.ts</code>: <code>countsAsSpend</code>, <code>signedAmount</code>, <code>limitState</code>
+    (<code>CLOSE_AT = 0.8</code>), <code>needsAttention</code> (worst 3), <code>paceLeft</code>,
+    <code>compareLastMonth</code>, <code>monthFlow</code> and <code>cycleRange</code>. Mock data only.</p>
+  </div>
+  <div class="toggle">
+    <button class="quiet" id="themeBtn" type="button">Light</button>
+    <button class="quiet" id="caseBtn" type="button">Load test case</button>
+    <button class="quiet" id="clearBtn" type="button">Clear</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>1 · Entries</h2>
+    <p class="lane">What the user logs. Lane 1 of 3.</p>
+    <div class="fields">
+      <div><label for="d">Date</label><input id="d" type="date" value="2027-01-11"></div>
+      <div><label for="a">Amount in rupees</label><input id="a" class="mono" inputmode="decimal" value="1200"></div>
+      <div><label for="c">Category</label><select id="c">
+        <option>Food</option><option>Groceries</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Uncategorised</option>
+      </select></div>
+      <div><label for="k">Kind</label><select id="k">
+        <option value="spend">Spending</option>
+        <option value="income">Money in</option>
+        <option value="refund">Refund</option>
+        <option value="cardBill">Card bill payment</option>
+        <option value="transfer">Transfer between own accounts</option>
+      </select></div>
+      <div class="wide"><label for="i">Paid with</label><select id="i">
+        <option value="card">Tata Neo card (statement day 15)</option>
+        <option value="bank">HDFC Salary — bank</option>
+        <option value="cash">Cash</option>
+      </select></div>
+    </div>
+    <button class="primary" id="addBtn" type="button">Add entry</button>
+
+    <div class="chips" role="group" aria-label="Limits">
+      <button class="chip" id="limitBtn" type="button">Month limit: ₹60,000</button>
+      <button class="chip" id="foodBtn" type="button">Food limit: ₹8,000</button>
+      <button class="chip" id="todayBtn" type="button">Today: 18 Jan 2027</button>
+    </div>
+
+    <div class="group" id="list"></div>
+  </section>
+
+  <section>
+    <h2>2 · The month engine</h2>
+    <p class="lane">What the rules compute. Nothing here is a design choice.</p>
+    <div class="hero">
+      <span class="lbl">Spent this month</span>
+      <div class="num" id="spent">₹0</div>
+      <div class="state" id="flow"></div>
+    </div>
+    <div class="bar" id="bar"><i style="width:0%"></i></div>
+    <div class="state" id="limitLine"></div>
+    <div class="state" id="paceLine" style="margin-top:6px"></div>
+    <div class="state" id="cmpLine" style="margin-top:6px"></div>
+
+    <div class="group">
+      <div class="row"><span class="grow">Counted as spending<span class="meta">Card bills, transfers and money in are excluded</span></span><span class="amt mono" id="countedN">0</span></div>
+      <div class="row"><span class="grow">Excluded from totals<span class="meta">Still listed, never in a total</span></span><span class="amt mono" id="excludedN">0</span></div>
+      <div class="row"><span class="grow">Card statement cycle<span class="meta" id="cycleMeta">16 Dec – 15 Jan</span></span><span class="amt mono" id="cycleAmt">₹0</span></div>
+      <div class="row"><span class="grow">Daily average so far<span class="meta" id="avgMeta"></span></span><span class="amt mono" id="avgAmt">₹0</span></div>
+    </div>
+
+    <div id="attention"></div>
+  </section>
+
+  <section>
+    <h2>3 · What the screen says</h2>
+    <p class="lane">The words a user would read, plus why.</p>
+    <div id="screen"></div>
+
+    <div class="note">
+      <h3>Test case, translated</h3>
+      <p style="margin:0">The source prompt tested <b>11 Jan ×3, 14 Jan ×1, 18 Jan ×2</b> against a re-issue rule. There
+      is no re-issue here, so the same dates test the two boundaries that do exist: the <b>calendar month</b> (which the
+      hero number uses) and the <b>card statement cycle</b> (which the card view uses). With a statement day of 15,
+      the 11 and 14 Jan entries fall in the cycle that <i>ends</i> 15 Jan, and the 18 Jan ones fall in the next cycle —
+      so the same six entries give two different, both-correct totals. Press <b>Load test case</b> and read the log.</p>
+    </div>
+
+    <h2 style="margin-top:20px">Why each number moved</h2>
+    <p class="lane">Newest first.</p>
+    <ul class="log" id="log"></ul>
+  </section>
+</main>
+
+<script>
+'use strict';
+// Money in paise, so no float drift. The app uses decimal.js; integers are enough for a simulator.
+const P = (rupees) => Math.round(Number(rupees) * 100);
+const money = (paise) => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: paise % 100 ? 2 : 0 });
+const CLOSE_AT = 0.8;
+const STATEMENT_DAY = 15;
+
+let state = { entries: [], overall: P(60000), foodLimit: P(8000), today: '2027-01-18', month: '2027-01', log: [] };
+let seq = 1;
+
+const daysInMonth = (m) => { const [y, mm] = m.split('-').map(Number); return new Date(y, mm, 0).getDate(); };
+const shiftMonth = (m, d) => { const [y, mm] = m.split('-').map(Number); const t = new Date(y, mm - 1 + d, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); };
+const pad2 = (n) => String(n).padStart(2, '0');
+const dayOf = (date) => Number(date.slice(8, 10));
+const monthOf = (date) => date.slice(0, 7);
+
+// cycleRange, from budget.ts: the cycle ENDING on statementDay of `month`.
+function cycleRange(statementDay, month) {
+  const prev = shiftMonth(month, -1), startDay = statementDay + 1;
+  const from = startDay > daysInMonth(prev) ? month + '-01' : prev + '-' + pad2(startDay);
+  return { from, to: month + '-' + pad2(statementDay) };
+}
+const countsAsSpend = (e) => e.kind === 'spend' || e.kind === 'refund';
+const signed = (e) => (e.kind === 'refund' ? -e.amount : e.amount);
+function limitState(spent, limit) {
+  if (spent > limit) return 'over';
+  if (spent === limit) return 'reached';
+  return spent >= Math.round(limit * CLOSE_AT) ? 'close' : 'fine';
+}
+const monthCmp = (m, today) => (m === monthOf(today) ? 0 : m < monthOf(today) ? -1 : 1);
+
+function spentIn(month, throughDay = 31, filter = {}) {
+  let t = 0;
+  for (const e of state.entries) {
+    if (monthOf(e.date) !== month) continue;
+    if (!countsAsSpend(e)) continue;
+    if (dayOf(e.date) > throughDay) continue;
+    if (filter.category && e.category !== filter.category) continue;
+    t += signed(e);
+  }
+  return t;
+}
+function monthFlow(month) {
+  let cameIn = 0;
+  for (const e of state.entries) if (e.kind === 'income' && monthOf(e.date) === month) cameIn += e.amount;
+  const spent = spentIn(month), kept = cameIn - spent;
+  return { cameIn, spent, kept, keptPercent: cameIn <= 0 || kept < 0 ? null : Math.round((kept / cameIn) * 100) };
+}
+function compareLastMonth(month) {
+  const c = monthCmp(month, state.today);
+  if (c > 0) return null;
+  const prev = shiftMonth(month, -1);
+  const throughDay = c === 0 ? Math.min(dayOf(state.today), daysInMonth(prev)) : 31;
+  const current = spentIn(month, c === 0 ? dayOf(state.today) : 31);
+  const previous = spentIn(prev, throughDay);
+  return { prev, throughDay: c === 0 ? throughDay : null, current, previous, diff: current - previous, pct: previous <= 0 ? null : Math.round(((current - previous) / previous) * 100) };
+}
+function paceLeft(left, month) {
+  if (monthCmp(month, state.today) !== 0 || left <= 0) return null;
+  const days = daysInMonth(month) - dayOf(state.today) + 1;
+  return { perDay: Math.round(left / days), days };
+}
+function dailyAverage(spent, month) {
+  const c = monthCmp(month, state.today);
+  if (c > 0) return null;
+  const days = c === 0 ? dayOf(state.today) : daysInMonth(month);
+  return { perDay: Math.round(spent / days), days };
+}
+
+function say(what, why) { state.log.unshift({ n: seq++, what, why }); }
+
+const KIND_LABEL = { spend: 'Spending', income: 'Money in', refund: 'Refund', cardBill: 'Card bill payment', transfer: 'Transfer' };
+const INST_LABEL = { card: 'Tata Neo card', bank: 'HDFC Salary', cash: 'Cash' };
+const dayLabel = (date) => { const [y, m, d] = date.split('-').map(Number); return d + ' ' + new Date(y, m - 1, d).toLocaleString('en-IN', { month: 'short' }); };
+
+function addEntry(e) {
+  state.entries.push(e);
+  const before = spentIn(state.month, 31);
+  const counted = countsAsSpend(e);
+  if (!counted) {
+    say(KIND_LABEL[e.kind] + ' of ' + money(e.amount) + ' on ' + dayLabel(e.date) + ' changed no total.',
+      e.kind === 'income' ? 'Money in is not spending. It only changes "kept of what came in".' : 'countsAsSpend() excludes card bills and transfers: moving your own money is not a new cost.');
+  } else if (e.kind === 'refund') {
+    say('Refund of ' + money(e.amount) + ' took ' + money(e.amount) + ' off the month.', 'signedAmount() makes a refund negative, so a refund is not a second expense.');
+  } else {
+    say(money(e.amount) + ' on ' + dayLabel(e.date) + ' · ' + e.category + ' added to the month.', 'Same calendar month as the hero number, so the hero moved by exactly this much.');
+  }
+  if (counted && e.instrument === 'card') {
+    const r = cycleRange(STATEMENT_DAY, state.month);
+    const inCycle = e.date >= r.from && e.date <= r.to;
+    say('Card view: this entry is in the ' + (inCycle ? 'cycle ending ' + dayLabel(r.to) : 'next cycle') + '.',
+      'cycleRange(' + STATEMENT_DAY + ') runs ' + dayLabel(r.from) + ' to ' + dayLabel(r.to) + '. A calendar month and a statement cycle are different windows over the same entries.');
+  }
+  render();
+}
+
+function render() {
+  const month = state.month;
+  const spent = spentIn(month, 31);
+  const flow = monthFlow(month);
+  const limit = state.overall;
+  const st = limitState(spent, limit);
+  const pct = limit === 0 ? (spent === 0 ? 0 : 100) : Math.round((spent / limit) * 100);
+
+  document.getElementById('spent').textContent = money(spent);
+  document.getElementById('flow').textContent = flow.cameIn > 0
+    ? 'Kept ' + money(flow.kept) + ' of ' + money(flow.cameIn) + ' that came in' + (flow.keptPercent === null ? '' : ' (' + flow.keptPercent + '%)')
+    : 'No money-in entries this month, so nothing to compare against';
+
+  const bar = document.getElementById('bar');
+  bar.className = 'bar ' + st;
+  bar.firstElementChild.style.width = Math.min(100, pct) + '%';
+
+  const left = limit - spent;
+  const words = { fine: 'inside the limit', close: 'close to the limit', reached: 'at the limit', over: 'over the limit' }[st];
+  document.getElementById('limitLine').innerHTML = 'Monthly limit <span class="mono">' + money(spent) + ' / ' + money(limit) + '</span> — ' +
+    (st === 'over' ? '<span class="neg">over by ' + money(-left) + '</span>' : words + ', ' + money(left) + ' left') +
+    ' <span class="cite">· limitState(): close at ' + Math.round(CLOSE_AT * 100) + '%</span>';
+
+  const pace = paceLeft(left, month);
+  document.getElementById('paceLine').textContent = pace
+    ? 'About ' + money(pace.perDay) + ' a day for the ' + pace.days + ' days left, to stay inside it'
+    : st === 'over' ? 'No daily pace is shown once you are over: there is nothing left to divide.' : 'Pace is only shown for the month you are in.';
+
+  const cmp = compareLastMonth(month);
+  document.getElementById('cmpLine').textContent = !cmp ? '' :
+    (cmp.previous <= 0 ? 'Nothing logged in ' + cmp.prev + ', so no comparison.'
+      : (cmp.diff >= 0 ? 'Up ' : 'Down ') + money(Math.abs(cmp.diff)) + (cmp.pct === null ? '' : ' (' + Math.abs(cmp.pct) + '%)') +
+        ' against the same ' + cmp.throughDay + ' days of last month');
+
+  const counted = state.entries.filter((e) => monthOf(e.date) === month && countsAsSpend(e));
+  const excluded = state.entries.filter((e) => monthOf(e.date) === month && !countsAsSpend(e));
+  document.getElementById('countedN').textContent = counted.length;
+  document.getElementById('excludedN').textContent = excluded.length;
+
+  const r = cycleRange(STATEMENT_DAY, month);
+  let cyc = 0;
+  for (const e of state.entries) if (e.instrument === 'card' && countsAsSpend(e) && e.date >= r.from && e.date <= r.to) cyc += signed(e);
+  document.getElementById('cycleMeta').textContent = dayLabel(r.from) + ' – ' + dayLabel(r.to) + ' · Tata Neo card only';
+  document.getElementById('cycleAmt').textContent = money(cyc);
+
+  const avg = dailyAverage(spent, month);
+  document.getElementById('avgAmt').textContent = avg ? money(avg.perDay) : '—';
+  document.getElementById('avgMeta').textContent = avg ? 'over ' + avg.days + ' days' : 'a future month has no average';
+
+  // needsAttention: categories with a limit at 80% or more, worst first, at most 3. Food is the only one with a limit here.
+  const att = [];
+  const foodSpent = spentIn(month, 31, { category: 'Food' });
+  if (state.foodLimit > 0) {
+    const fs = limitState(foodSpent, state.foodLimit);
+    if (fs !== 'fine') att.push({ name: 'Food', spent: foodSpent, limit: state.foodLimit, state: fs });
+  }
+  document.getElementById('attention').innerHTML = !att.length ? '' :
+    '<div class="group"><div class="row"><span class="grow">Needs attention<span class="meta">needsAttention(): a limit at 80% or more, worst first, at most 3</span></span></div>' +
+    att.map((a) => '<div class="row"><span class="grow warnline">⚠ ' + a.name + ' — ' + money(a.spent) + ' of ' + money(a.limit) + ', ' +
+      (a.state === 'over' ? 'over by ' + money(a.spent - a.limit) : a.state === 'reached' ? 'at the limit' : Math.round((a.spent / a.limit) * 100) + '% used') +
+      '</span></div>').join('') + '</div>';
+
+  // Entries list
+  const list = document.getElementById('list');
+  const sorted = [...state.entries].sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1));
+  list.innerHTML = !sorted.length ? '<p class="empty">No entries yet. Add one, or load the test case.</p>' :
+    sorted.map((e) => '<div class="row"><span class="grow">' + e.category +
+      '<span class="meta">' + dayLabel(e.date) + ' · ' + KIND_LABEL[e.kind] + ' · ' + INST_LABEL[e.instrument] + (monthOf(e.date) === state.month ? '' : ' · another month') + '</span></span>' +
+      '<span class="amt mono' + (e.kind === 'income' ? ' pos' : '') + '">' + (e.kind === 'income' ? '+' : e.kind === 'refund' ? '−' : '') + money(e.amount) + '</span>' +
+      '<button class="del" type="button" data-del="' + e.id + '" aria-label="Delete this entry">Delete</button></div>').join('');
+
+  // What the screen would say
+  const sc = document.getElementById('screen');
+  const state4 = state.entries.length === 0 ? 'Empty' : counted.length < 5 ? 'Starting' : 'Running';
+  sc.innerHTML = '<div class="group">' +
+    '<div class="row"><span class="grow">Usage state<span class="meta">Presentation only. Never shown as a label.</span></span><span class="amt mono">' + state4 + '</span></div>' +
+    '<div class="row"><span class="grow">Hero line</span><span class="amt">' + (state.entries.length ? money(spent) : 'Nothing logged yet') + '</span></div>' +
+    '<div class="row"><span class="grow">One action</span><span class="amt">' + (st === 'over' ? 'Review this month' : 'Add expense') + '</span></div>' +
+    '<div class="row"><span class="grow">Tone<span class="meta">negative only where bad is unambiguous; warn carries an icon and words</span></span><span class="amt">' +
+      (st === 'over' ? '<span class="neg">negative</span> on the hero' : st === 'close' || st === 'reached' ? '<span class="warnline">warn</span> on the limit line' : att.length ? '<span class="warnline">warn</span> on the category row only' : 'none') + '</span></div>' +
+    '</div>';
+
+  document.getElementById('log').innerHTML = !state.log.length ? '<li class="empty">Nothing has happened yet.</li>' :
+    state.log.map((l) => '<li><span class="when">' + String(l.n).padStart(2, '0') + '</span> <b>' + l.what + '</b><br>' + l.why + '</li>').join('');
+}
+
+document.getElementById('addBtn').addEventListener('click', () => {
+  const date = document.getElementById('d').value;
+  const rupees = document.getElementById('a').value;
+  if (!date || !(Number(rupees) > 0)) { say('Nothing added.', 'A date and an amount above zero are both needed — validateExpense() in the app says the same.'); render(); return; }
+  addEntry({ id: Date.now() + Math.random(), date, amount: P(rupees), category: document.getElementById('c').value, kind: document.getElementById('k').value, instrument: document.getElementById('i').value });
+});
+document.getElementById('list').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-del]'); if (!b) return;
+  const id = Number(b.dataset.del);
+  const e = state.entries.find((x) => String(x.id) === b.dataset.del || x.id === id);
+  state.entries = state.entries.filter((x) => x !== e);
+  say('Deleted ' + money(e.amount) + ' on ' + dayLabel(e.date) + '.', 'In the app this is undoable for one screen, then it is gone (deletedAt, not a hard delete).');
+  render();
+});
+document.getElementById('limitBtn').addEventListener('click', () => {
+  state.overall = state.overall === P(60000) ? P(20000) : state.overall === P(20000) ? 0 : P(60000);
+  document.getElementById('limitBtn').textContent = 'Month limit: ' + (state.overall ? money(state.overall) : 'none');
+  say('Month limit set to ' + (state.overall ? money(state.overall) : 'none') + '.', 'effectiveOverall() reads a per-month override first and the every-month limit second. No limit means no bar and no pace.');
+  render();
+});
+document.getElementById('foodBtn').addEventListener('click', () => {
+  state.foodLimit = state.foodLimit === P(8000) ? P(2000) : state.foodLimit === P(2000) ? 0 : P(8000);
+  document.getElementById('foodBtn').textContent = 'Food limit: ' + (state.foodLimit ? money(state.foodLimit) : 'none');
+  say('Food limit set to ' + (state.foodLimit ? money(state.foodLimit) : 'none') + '.', 'A category limit is independent of the month limit: a category can be over while the month is fine.');
+  render();
+});
+document.getElementById('todayBtn').addEventListener('click', () => {
+  state.today = state.today === '2027-01-18' ? '2027-01-31' : state.today === '2027-01-31' ? '2027-01-12' : '2027-01-18';
+  document.getElementById('todayBtn').textContent = 'Today: ' + dayLabel(state.today) + ' 2027';
+  say('Today moved to ' + dayLabel(state.today) + '.', 'paceLeft() divides by the days left, and compareLastMonth() compares only the same days of last month — so the same entries read differently on a different day.');
+  render();
+});
+document.getElementById('themeBtn').addEventListener('click', (e) => {
+  document.body.classList.toggle('light');
+  e.target.textContent = document.body.classList.contains('light') ? 'Dark' : 'Light';
+});
+document.getElementById('clearBtn').addEventListener('click', () => { state.entries = []; state.log = []; seq = 1; render(); });
+document.getElementById('caseBtn').addEventListener('click', () => {
+  state.entries = []; state.log = []; seq = 1;
+  const mk = (date, rupees, category, kind = 'spend', instrument = 'card') => ({ id: Date.now() + Math.random(), date, amount: P(rupees), category, kind, instrument });
+  // Last month, so the comparison has something to compare with.
+  state.entries.push(mk('2026-12-10', 30000, 'Bills', 'spend', 'bank'));
+  state.entries.push(mk('2027-01-01', 90000, 'Uncategorised', 'income', 'bank'));
+  say('Loaded: last month ₹30,000, salary ₹90,000 on 1 Jan.', 'A comparison needs a previous month; "kept of what came in" needs a money-in entry.');
+  // The translated test case.
+  [[11, 3000, 'Food'], [11, 2500, 'Food'], [11, 1800, 'Shopping'], [14, 2600, 'Food'], [18, 9000, 'Shopping'], [18, 1200, 'Groceries']]
+    .forEach(([day, amt, cat]) => addEntry(mk('2027-01-' + pad2(day), amt, cat)));
+  render();
+});
+render();
+</script>
+</body>
+</html>

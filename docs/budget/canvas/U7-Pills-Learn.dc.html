@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How the category pills learn</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bd{width:1240px;height:970px;box-sizing:border-box;padding:24px 32px;background:#081020;color:#F0F5FE;font:400 14px/1.45 'IBM Plex Sans',system-ui,sans-serif;overflow:hidden}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.t1{margin:0 0 4px;font-size:26px;font-weight:600;line-height:1.2}
+.lede{margin:0 0 16px;font-size:14px;color:#B8BEC8;max-width:120ch}
+.grid{display:grid;gap:14px}
+.card{background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:14px}
+.t2{margin:0 0 3px;font-size:15px;font-weight:600}
+.sm{font-size:12px;color:#B8BEC8;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:600;color:#B8BEC8;border-bottom:1px solid #2C3648;padding:5px 9px 5px 0;vertical-align:bottom}
+td{border-bottom:1px solid #192334;padding:5px 9px 5px 0;vertical-align:top;color:#F0F5FE}
+td.q{color:#B8BEC8}
+.ok{color:#5AC576}
+.no{color:#F2B966}
+.pill{display:inline-block;border:1px solid #2C3648;border-radius:20px;padding:1px 8px;font-size:11px;color:#B8BEC8}
+.flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.step{border:1px solid #2C3648;border-radius:10px;padding:6px 9px;font-size:12px;background:#10192A}
+.step b{display:block;font-size:12px;font-weight:600}
+.step span{color:#999FA8;font-size:11px}
+.arr{color:#999FA8;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 13px;box-sizing:border-box;border:1px solid #999FA8;border-radius:20px;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif}
+.chip.sel{background:#10192A;color:#F0F5FE;border-color:#1F7E91;border-width:2px;padding:0 12px;font-weight:500}
+.chip.dim{color:#999FA8;border-color:#2C3648}
+.chip.new{color:#59E4F3;border-color:#1F7E91;border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.fabx{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 17px;border:1px solid #59E4F3;border-radius:20px;background:#59E4F3;color:#001E2B;font:600 14px 'IBM Plex Sans',sans-serif}
+.bars{display:flex;gap:5px;align-items:flex-end;height:58px}
+.bars i{flex:1;background:#192334;border-radius:4px;display:block}
+.bars i.now{background:#1F7E91}
+.trk{position:relative;height:10px;background:#192334;border-radius:4px;overflow:hidden}
+.fil{position:absolute;left:0;top:0;bottom:0;background:#1F7E91}
+.fil.over{position:absolute;background:#EA6660}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F0F5FE}
+.strip{display:flex;gap:2px;align-items:flex-end;height:28px;background:#10596A;padding:7px;border-radius:6px}
+.strip i{flex:1;background:rgba(255,255,255,0.22);border-radius:2px;display:block;height:100%}
+.strip i.hi{background:#FFFFFF}
+.strip i.fu{background:rgba(255,255,255,0.10)}
+</style>
+</helmet>
+
+
+<div class="bd">
+  <h1 class="t1">How the category pills learn, and why nobody is asked</h1>
+  <p class="lede">
+    The “pick your categories” screen is gone. A question whose answer the app can observe is a question
+    it should not ask: on day one nobody knows what they will spend on, the answer they give is a guess about
+    themselves, and it is then stale for ever. Order comes from use instead, and it keeps moving.
+  </p>
+
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:14px">
+    <div class="card">
+      <div style="display:flex;align-items:baseline;gap:8px"><span class="pill">Day 1</span><h2 class="t2 grow">A default set, in a fixed order</h2></div>
+      <div class="chips" style="margin:9px 0 7px"><span class="chip">Food</span><span class="chip">Groceries</span><span class="chip">Transport</span><span class="chip">Shopping</span><span class="chip">Bills</span><span class="chip">Rent</span><span class="chip">Health</span><span class="chip">Fun</span><span class="chip new">+ New</span></div>
+      <p class="sm">
+        Eight, chosen for what Indian household spending actually divides into, in a fixed order because there is
+        nothing yet to learn from. Nobody is asked to confirm them. The <b>+ New</b> pill is there from the first
+        second, so a category the defaults missed costs one tap, not a trip to settings.
+      </p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:baseline;gap:8px"><span class="pill">Week 3</span><h2 class="t2 grow">Use has reordered them</h2></div>
+      <div class="chips" style="margin:9px 0 7px"><span class="chip sel">Food</span><span class="chip">Transport</span><span class="chip">Groceries</span><span class="chip">Chai</span><span class="chip">Shopping</span><span class="chip">Bills</span><span class="chip dim">2 more…</span><span class="chip new">+ New</span></div>
+      <p class="sm">
+        41 entries in. Food leads because it is tapped most, Chai is a category this person made in week 2 and now
+        uses daily, and Rent, entered once a month by a standing item, never by hand, has fallen behind
+        <b>More</b>. Health and Fun are still there, just not in the first row.
+      </p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:baseline;gap:8px"><span class="pill">Month 4</span><h2 class="t2 grow">Behaviour changed, so the order did</h2></div>
+      <div class="chips" style="margin:9px 0 7px"><span class="chip sel">Fuel</span><span class="chip">Transport</span><span class="chip">Groceries</span><span class="chip">Food</span><span class="chip">Chai</span><span class="chip">Bills</span><span class="chip dim">4 more…</span><span class="chip new">+ New</span></div>
+      <p class="sm">
+        They bought a car and stopped ordering in. Fuel did not exist in month 1 and now leads; Food has slid to
+        fourth without being deleted or hidden. <b>Nothing was configured.</b> The same four weeks of different
+        behaviour would have slid it back.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1.2fr 1fr 1fr;gap:14px;margin-top:14px">
+    <div class="card">
+      <h2 class="t2">The rule, precisely</h2>
+      <table style="margin-top:8px">
+        <tr><th style="width:150px">Part</th><th>Proposal</th></tr>
+        <tr><td><b>Score</b></td><td>Each entry in a category adds 1 to that category's score.</td></tr>
+        <tr><td><b>Decay</b></td><td>The score <b>halves every 30 days</b>. Last month counts twice as much as the month before, and four months ago is a sixteenth. This is the whole mechanism by which a change in behaviour shows up.</td></tr>
+        <tr><td><b>Order</b></td><td>Highest score first. Ties break by most recent use.</td></tr>
+        <tr><td><b>Ceiling</b></td><td>Top 8, then a <span class="mn">More…</span> pill, then <b>+ New</b>, which is never behind More.</td></tr>
+        <tr><td><b>A new category</b></td><td>Sits first for its first 7 days. You made it for a reason, and it has no score yet to earn its place.</td></tr>
+        <tr><td><b>Within a session</b></td><td>The order is frozen while the add screen is open, so a pill never moves under your thumb between two taps.</td></tr>
+        <tr><td><b>Never</b></td><td>No category is hidden, archived or deleted by the ranking. It only moves.</td></tr>
+      </table>
+      <p class="sm" style="margin-top:8px">
+        One number per category, recomputed on write. No history table, nothing to migrate, and it stays on the
+        phone like everything else.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">What this removes, and what it costs</h2>
+      <p class="sm" style="margin-top:6px">
+        <b>Removed:</b> F1-3, the “pick your categories” screen. The Start flow is now first run →
+        a limit → the first expense. One screen shorter, and one fewer decision before anyone has seen the app
+        work.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>The cost, stated plainly:</b> day one is a guess the app makes instead of a guess the user makes. If the
+        defaults miss, the price is one extra tap on <span class="mn">More…</span> or on <b>+ New</b> , 
+        paid once, and the ranking fixes it within a few entries.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        That is a better trade than a set-up screen, because a set-up screen charges everyone for a problem only
+        some people have, and charges them at the worst moment: before they have any reason to trust the app.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        The same ranking already governs <b>cards and accounts</b> (F6-2) and the <b>paid how</b> pills, so this is
+        one rule across the add flow rather than a special case for categories.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">Yours to decide</h2>
+      <p class="sm" style="margin-top:6px">
+        <b>The half-life.</b> 30 days is a proposal, not a finding. Shorter and the pills chase last week; longer and
+        a real change in your life takes a season to show. It is one constant.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>The eight defaults.</b> Listed above. They are my choice from how the Budget docs describe the spending
+        this app is for, not from data about you.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>Sub-categories.</b> Same rule, scored within their parent? Or alphabetical, since there are rarely more
+        than five? I would use the same rule, for one behaviour to learn rather than two.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>A pin.</b> Whether to let someone force one category to the front regardless of score. Cards already have
+        it. I would not add it to categories unless you want it: it is a setting that exists to fight the ranking.
+      </p>
+      <p class="sm" style="margin-top:9px;color:#F2B966">
+        Nothing here is measured. There is no analytics in this app and I have invented no usage data: the three
+        rows above are illustrations of the rule, not observations of anyone.
+      </p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":970}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

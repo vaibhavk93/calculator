@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Strategy map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd{width:1240px;height:900px;box-sizing:border-box;padding:26px 36px;background:#081020;color:#F0F5FE;font:400 14px/1.4 "IBM Plex Sans",sans-serif;overflow:hidden;position:relative}
+.t1{margin:0 0 6px;font-size:28px;font-weight:600;line-height:1.2}
+.t2{margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.3}
+.sm{font-size:12px;color:#999FA8;line-height:1.4}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.sec{color:#B8BEC8}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.35}
+.tb th{text-align:left;font-weight:600;color:#B8BEC8;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648}
+.tb td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648;color:#F0F5FE}
+.tb td.s{color:#B8BEC8}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2C3648;vertical-align:-2px;margin-right:8px;box-sizing:border-box}
+.pn{background:#10192A;border-radius:10px;padding:16px 18px;box-sizing:border-box}
+.ln{border-bottom:1px solid #2C3648;padding:7px 0}
+.ln:last-child{border-bottom:0}
+</style>
+</helmet>
+<div class="bd">
+<div class="t1">Strategy map</div>
+<div class="sec" style="font-size:14px;margin-bottom:16px">Each requirement from the project docs, the design idea that answers it, and the guardrail that stops it going wrong.</div>
+<table class="tb" style="font-size:14px;line-height:1.4">
+<colgroup><col style="width:270px"><col style="width:290px"><col style="width:100px"><col style="width:220px"><col style="width:288px"></colgroup>
+<tr><th>Requirement</th><th>Design idea</th><th>Lever</th><th>Metric</th><th>Guardrail</th></tr>
+<tr><td>Entry stays amount + label + at most 2 taps</td><td class="s">Two-field add sheet, everything else optional</td><td class="s">Capture</td><td class="s">Entries logged per active week</td><td class="s">Never add a required field.</td></tr>
+<tr><td>Budget home answers how am I doing this month</td><td class="s">Comparison-led hero + bullet bar</td><td class="s">Intent</td><td class="s">Share of months with a limit set</td><td class="s">No projection stated as fact.</td></tr>
+<tr><td>Alert states in words, never colour alone</td><td class="s">Words first, bar second, icon with every warning</td><td class="s">Trust</td><td class="s">None (no telemetry)</td><td class="s">Colour is never the only signal.</td></tr>
+<tr><td>No push notifications in v1</td><td class="s">In-app crossing notice once per crossing per month</td><td class="s">Trust</td><td class="s">None (no telemetry)</td><td class="s">Never repeat after a dismissal (CCPA nagging).</td></tr>
+<tr><td>Settlements and money in are never spending</td><td class="s">Card bills and transfers listed but in no total, labelled on the row</td><td class="s">Correctness</td><td class="s">None (no telemetry)</td><td class="s">One function gates every total.</td></tr>
+<tr><td>Two levels of category, pick don&#8217;t type</td><td class="s">Five recent chips plus a searchable picker</td><td class="s">Capture</td><td class="s">Taps per entry</td><td class="s">A rule never creates a category.</td></tr>
+<tr><td>Delete is undoable</td><td class="s">Undo on every delete, including categories and cards</td><td class="s">Trust</td><td class="s">None (no telemetry)</td><td class="s">If a delete cannot be undone, say so before it happens.</td></tr>
+<tr><td>Nothing leaves the phone</td><td class="s">No peer counts, no social proof, no network call</td><td class="s">Trust</td><td class="s">None (no telemetry)</td><td class="s">Any comparison is against the user&#8217;s own past only.</td></tr>
+</table>
+<div class="pn" style="margin-top:20px;font-size:14px;color:#F0F5FE">There is no analytics in this app and there never will be, so no design here can be claimed to work. Every row above is argued from a rule, a cited study, or the owner&#8217;s judgement.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

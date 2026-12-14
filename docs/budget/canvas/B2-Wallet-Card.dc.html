@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wallet — one card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.ph { width: 390px; height: 844px; box-sizing: border-box; background: #081020; color: #F0F5FE;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.45;
+  display: flex; flex-direction: column; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.pad { padding-left: 18px; padding-right: 18px; }
+.meta { font-size: 12px; color: #999FA8; }
+.grow { flex: 1; min-width: 0; }
+.head { display: flex; align-items: center; gap: 8px; padding: 14px 18px 2px; }
+.back { min-width: 44px; min-height: 44px; border: 0; background: none; color: #B8BEC8; font-size: 17px;
+  text-decoration: none; display: flex; align-items: center; }
+.card { background: #1C1838; border: 1px solid #332C5C; border-radius: 20px; padding: 16px; margin: 6px 18px 0; }
+.cnum { font: 400 13px 'IBM Plex Mono', monospace; color: #B5ACE8; }
+.cbig { font: 500 30px/1.05 'IBM Plex Mono', monospace; margin-top: 10px; }
+.cyc { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: #2A2450; margin-top: 14px; }
+.cyc i { display: block; height: 100%; }
+.pills { display: flex; gap: 6px; padding: 10px 18px 0; overflow: hidden; }
+.pill { min-height: 34px; padding: 0 12px; border: 1px solid #2C3648; border-radius: 20px; background: none;
+  color: #B8BEC8; font: 400 12px 'IBM Plex Sans', sans-serif; white-space: nowrap; }
+.pill[aria-pressed="true"] { background: #10192A; color: #F0F5FE; border-color: #1F7E91; }
+.sec { display: flex; align-items: baseline; gap: 8px; padding: 16px 18px 6px; }
+.sec h2 { margin: 0; font-size: 13px; font-weight: 600; color: #B8BEC8; }
+.rw { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 46px; padding: 9px 18px;
+  box-sizing: border-box; border: 0; border-top: 1px solid #192334; background: none; color: #F0F5FE;
+  font: inherit; text-align: left; }
+.dot { width: 9px; height: 9px; border-radius: 4px; display: inline-block; margin-right: 7px; }
+.btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px;
+  box-sizing: border-box; border: 0; border-radius: 20px; background: #59E4F3; color: #001E2B;
+  font: 600 15px 'IBM Plex Sans', sans-serif; text-decoration: none; }
+.btn2 { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px;
+  box-sizing: border-box; border: 1px solid #2C3648; border-radius: 20px; background: none; color: #F0F5FE;
+  font: 500 15px 'IBM Plex Sans', sans-serif; }
+.tabs { display: flex; border-top: 1px solid #2C3648; background: #10192A; margin-top: auto; }
+.tab { flex: 1; min-height: 56px; border: 0; background: none; color: #999FA8;
+  font: 400 11px 'IBM Plex Sans', sans-serif; display: flex; align-items: center; justify-content: center; }
+.tab[aria-current="page"] { color: #59E4F3; }
+</style>
+</helmet>
+
+<div class="ph">
+
+  <div class="head">
+    <a class="back" href="B1-Wallet-Home.dc.html" aria-label="Back to Budget">&#8592;</a>
+    <h1 class="grow" style="margin: 0; font-size: 19px; font-weight: 600;">Tata Neo card</h1>
+    <button class="back" type="button" aria-label="Edit this card">&#9881;</button>
+  </div>
+
+  <div class="card">
+    <div style="display: flex; align-items: baseline;">
+      <span class="cnum grow">&#183;&#183;&#183;&#183; 4417</span>
+      <span class="cnum">bills on the 2nd</span>
+    </div>
+    <div class="meta" style="color: #B5ACE8; margin-top: 12px;">On this cycle so far</div>
+    <div class="cbig">&#8377;17,300</div>
+    <div class="cyc" role="img" aria-label="The cycle runs 3 January to 2 February. Nineteen of thirty-one days are spent, and 17,300 rupees of the cycle's spending has happened in the first eleven of them.">
+      <i style="width: 55%; background: #9A8CF0;"></i><i style="width: 6%; background: #F0F5FE;"></i>
+    </div>
+    <div style="display: flex; justify-content: space-between; margin-top: 6px;">
+      <span class="meta mn" style="color: #B5ACE8;">3 Jan</span>
+      <span class="meta" style="color: #B5ACE8;">today</span>
+      <span class="meta mn" style="color: #B5ACE8;">2 Feb</span>
+    </div>
+    <div style="font-size: 13px; margin-top: 12px;">The bill lands on 2 February, and 13 days of spending are still to come.</div>
+  </div>
+
+  <div class="pills">
+    <button class="pill" type="button" aria-pressed="true">Tata Neo</button>
+    <button class="pill" type="button" aria-pressed="false">HDFC Salary</button>
+    <button class="pill" type="button" aria-pressed="false">Cash</button>
+    <button class="pill" type="button" aria-pressed="false">UPI</button>
+  </div>
+
+  <div class="sec"><h2 class="grow">What is on it</h2><span class="meta">5 entries</span></div>
+  <button class="rw" type="button">
+    <span class="grow"><span class="dot" style="background: #9A8CF0;"></span>Nykaa<span class="meta" style="display: block;">18 Jan &#183; Shopping</span></span>
+    <span class="mn">&#8377;9,000</span>
+  </button>
+  <button class="rw" type="button">
+    <span class="grow"><span class="dot" style="background: #E0A54A;"></span>Zomato<span class="meta" style="display: block;">11 Jan &#183; Food</span></span>
+    <span class="mn">&#8377;3,000</span>
+  </button>
+  <button class="rw" type="button">
+    <span class="grow"><span class="dot" style="background: #E0A54A;"></span>Swiggy<span class="meta" style="display: block;">14 Jan &#183; Food</span></span>
+    <span class="mn">&#8377;2,600</span>
+  </button>
+  <button class="rw" type="button">
+    <span class="grow"><span class="dot" style="background: #E0A54A;"></span>Zepto<span class="meta" style="display: block;">11 Jan &#183; Food</span></span>
+    <span class="mn">&#8377;2,500</span>
+  </button>
+  <button class="rw" type="button">
+    <span class="grow"><span class="dot" style="background: #5FBF8A;"></span>Blinkit<span class="meta" style="display: block;">18 Jan &#183; Groceries</span></span>
+    <span class="mn">&#8377;1,200</span>
+  </button>
+
+  <div class="pad" style="display: flex; flex-direction: column; gap: 10px; padding-top: 14px; padding-bottom: 12px;">
+    <a class="btn" href="B1-Wallet-Home.dc.html">Add an expense on this card</a>
+    <button class="btn2" type="button">Remind me before 2 February</button>
+  </div>
+
+  <nav class="tabs" aria-label="Main">
+    <button class="tab" type="button">Calculate</button>
+    <button class="tab" type="button">Tools</button>
+    <button class="tab" type="button">Notes</button>
+    <button class="tab" type="button">Due</button>
+    <button class="tab" type="button" aria-current="page">Budget</button>
+  </nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

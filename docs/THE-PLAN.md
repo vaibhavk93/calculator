@@ -167,7 +167,7 @@ critic (per the project's own rule on big suggestions) pushed back once and the 
 | # | Item | Size |
 |---|---|---|
 | D1 | **Income and net cash flow** — the biggest content gap; Budget tracks spending only | M |
-| D2 | Limit crossed 80% / 100% notification | S |
+| D2 | Limit crossed 75% / 100% notification | S |
 | D3 | Month-end summary | S |
 | D4 | Expense tags (cross-category, e.g. "Goa trip", "reimbursable") | M |
 | D5 | Merchant rules you can see and edit | S-M |
@@ -213,6 +213,8 @@ no primary source), break-even. **Open:** goal-sip grows "already saved" yearly 
 ### Portfolio P1 — smallest honest version (owner: build it; critic shrank it ~3x, 2026-11-05)
 
 **A list of things you own or owe: each has ONE current value and a date, plus an append-only history of past values.** Net worth, split and
+
+> Update 2026-12-14: Net worth is now designed as its own flow (header icon, own page with Back, monthly "Update old values"). See `docs/budget/27-net-worth-flow.md`.
 trend are all derived from that. `Holding { id, name, kind, deletedAt, values: { date, amount }[] }`, `amount` a positive Decimal string, sign from
 `kind` (bank, fd_rd, stocks_mf, gold, property, retirement, other | loan, card_debt); caps 100 holdings, 120 values each. **Lives as a page inside
 Budget** (like Bills; the 5-tab bar is full; hidden if Budget is switched off in Phase 7, data stays in the backup). One-glance: net worth as a bare

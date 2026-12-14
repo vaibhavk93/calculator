@@ -4,6 +4,74 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## Handoff 2026-12-14 (end of day): resume from `docs/budget/28-handoff-2026-12-14.md`, section "Resume here"
+
+Canvas v395. Add expense (Flow 2) and Add a card (Flow 6) approved and in their flows; Recurring extras tidied to the final design and still in To check with Net worth. Open: the Amount field change (owner has not said how), card names to verify on bank sites, build still at D1 only. Everything is mirrored in `docs/budget/canvas/`; nothing is committed in git.
+
+## Handoff 2026-12-14: canvas saved and docs brought up to date
+
+**Last prompts (owner):** save the designs so the work can continue on another account; update the handover file and every file that needs it. Before that, a long run of canvas comments (see `docs/budget/28-handoff-2026-12-14.md` section 5).
+**Done (docs and canvas only, nothing in the app, nothing committed):** every board mirrored in `docs/budget/canvas/` with `canvas.json` and the generators in `docs/budget/canvas/_tools/`; handoff `docs/budget/28-handoff-2026-12-14.md` (where things live, decisions D1 to D9, status, how to move ahead, regenerate and publish); build plan sections 9 to 14; Net worth flow `27-net-worth-flow.md`; stale docs corrected (17, 19, 23, 25, 26). Canvas `https://claude.ai/code/artifact/87e3d818-26fa-4833-bda8-9ec790928313` (v370).
+**State:** final: Flows 1 to 9, Close a card, Settings. To review: kind row and Money in on Add expense, the fixed-total sum, Edit a category, bank and card dropdowns, Recurring extras, Net worth (Flow 11). D1 to D9 decided. Four questions wait on the owner (accent pill, one-time reminders in Recurring, a tab row on Bank messages, debit/bank/wallet card pages).
+**App change (first build step):** `CLOSE_AT` 0.8 to 0.75 (D1) in `src/lib/budget.ts`, test updated, 119 budget tests pass. `npm run check`: 2 date-dependent golden failures in `savingsDurationUnits.test.ts`, not related. **Not done:** the rest of the build (P1 onward); 200% font check; no phone render; card names for the dropdown unchecked; pre-commit hook decision and the real-app commit still pending.
+
+## Flows 1 to 9 final; Flow 10 drawn; build plan written (2026-12-13)
+
+**Last prompt (owner, canvas comment):** Flows 1 to 9 are final except the paused simple flow. Show what is pending as screens, add the remaining flows, compare every screen with the app's last build, put app-only features in a separate highlighted section, write a development plan for design-only features, and cover happy, error, corner and other cases so nothing breaks later.
+**Done (canvas and docs only, nothing in the app):** Flow 10 on the canvas (`F10-1` to `F10-12`, dark and light: net worth with add, update and empty, bill pause and stop, edit card, reminders, backup, bank messages settings, money in). Docs: `docs/budget/25-design-vs-app.md` (parity, with evidence and what was not checked), `docs/budget/26-build-plan.md` (charter, nine owner decisions D1 to D9, phases P1 to P7, case matrix, risks). Also done earlier today: the messages flow rebuilt as 5 screens plus Learned payees (`24-add-from-messages.md`), the Flow 7 section rearranged by journey, calmer header colours (`F9-7`).
+**Found in code:** net worth is a Home switch (built, undesigned); Auto-add mode exists and switches itself off after 2 of 10 undone; cards can only be deleted (no Closed); categories cannot be hidden or merged; repeating bills have no weekly option and end after N payments.
+**Not done:** the owner's review of Flow 10 and D1 to D9; "mark for build"; a few unchecked screens (undo failed, month rollover, maths keys, duplicate warning); no 200% font pass; boards never rendered on a phone. Nothing is committed (the pre-commit hook question is still open).
+
+## Design status and delta, 2026-12-13
+
+**Last prompt (owner):** which screens of the earlier flows are complete and which are pending; finalize the designs; update the docs; add anything in the last build that the design lacks.
+**Done (canvas and docs only):** `V2-Review-Status` board (70 screens: 48 final, 16 need a decision, 6 new); five app features drawn that were missing (Add from messages, capture explainer and blocked state, merchant rules, category edit, export); the written status and the gap in both directions: `docs/budget/23-design-status-and-delta.md`. Simple flow is separate: `21`, `22`.
+**Not done:** 16 owner decisions; Portfolio, Ignore sheet, bill pause and stop, card close, income and refund choices still undrawn; no 200% font check; boards never rendered.
+
+## Card bill flow designed on the canvas (2026-12-13)
+
+**Last prompt (owner, canvas comment):** a card bill needs a "mark as paid", a reminder 3 days before the due date for each card, and no repeat once paid; check all screens and write the backlog against the last build.
+**Done (canvas and docs only, nothing in the app):** boards `F6-5-Card-Bill`, `F6-6-Mark-Paid`, `F6-7-Bill-Paid` (dark and light) and "Upcoming bills" on `F6-1-Paid-With`. Full write-up, gaps, rules, architecture and backlog B1 to B14: `docs/budget/17-card-bill-flow.md`.
+**Found in code:** the card-bill reminder rings 1 day before (`src/store/app.ts:539`), and marking it done records no payment.
+**Not verified:** boards never rendered; reminders unproven on a phone.
+
+## Add expense: calmer sheet (2026-12-09)
+
+**Owner:** jerky when sections appear on tap; keep my state; do not show Cash/bank payments automatically.
+**Done:** "Paid with", the account/card chooser, "Remember this merchant" and "Repeats" now live in the one "More options" accordion (closed on a new entry; open only when editing an entry that has them). A note no longer fills in how it was paid, only the category. The accordion opens by itself if Save needs a field inside it. e2e AC01 to AC03 (closed by default, nothing above moves, state kept after the category list); NT05/NT08 now expect no auto mode. Card bill still shows its card in the main form.
+**Not done (canvas-only items in the same message, not in the app):** "paying this over months" and the "There is already a Pets" popup do not exist in the app. Highlighting an existing category when adding a duplicate, and the sub-category accordion, are open.
+
+## Flow 1 "Start once, ever" built in the real app (2026-12-09)
+
+**Last prompt (owner):** implement Flow 1: first-run Budget, optional monthly limit, add first expense, updated home, skip branch. Keep the data contract; no unrelated refactors.
+
+**Done (uncommitted, on `dev`).** `FirstRun.tsx` (Getting started, read-failure state), `BudgetScreen.tsx` wiring, `settings.budgetStart` ('limit'|'skipped', sanitised, in backups), `OverallLimitSheet`/`ExpenseSheet` `onSaved`, double-save guard, `budget.css` outline. Screen map: `docs/budget/16-flow1-screen-map.md`.
+**Verified:** 24 jsdom tests (`firstRun.test.tsx`); Budget e2e 131/131 including 10 new FR cases (360px, 200% font, light theme); real browser at 390px and 360px/200% font; mutation checks fail the targeted tests. Other e2e files assume nothing about a fresh Budget beyond smoke (updated to expect 'Getting started').
+**Known:** two `savingsDurationUnits` golden tests fail on untouched HEAD (date-dependent), not from this work.
+**Owner decisions:** see the screen map, "Product rules needing the owner".
+
+## Budget Tracker design — the final version, flow by flow (2026-12-09)
+
+**Last prompt (owner):** improve it further — infographics, animation, gaps; are all screens, bottom sheets and
+pop-ups covered; lay it out as user flows with the explanatory material in its own section; the light components
+sheet has two buttons both reading "Add"; make Add expense floating; use pills for category, sub-category, payment
+mode, type of payment and bank, each with its own visible add button; themes, corner cases, error cases. Then,
+mid-run: the "Needs a look" heading is smaller than the rows under it and there is no space between sections.
+
+**Done.** Canvas v28, 109 boards: 55 new ones in nine flow rows (Start, Add, Home, Read, Limits, Cards, Automatic,
+Repair, Themes) plus a six-board **Understand** section (flow map, 22 gaps found, pill system, motion spec, picture
+kit, state matrix and tokens). Four deliberate rule changes in `docs/DESIGN-SYSTEM.md`: the `section` type step
+(16/600 in `ink` — the owner's point, the old rule made headings smaller than their rows), all six
+`--accent-field` values, new section 15 for pill groups and the floating action, and accent-filled controls taking
+`--accent-edge`.
+
+**Verified:** all 113 boards rendered and measured in a browser (0 overflow, 17 found and fixed); contrast computed
+across six themes, every text pair ≥ 4.5:1 and every control edge ≥ 3:1.
+**Not verified:** 200% font and 360px width on the new boards. **No app code was written** — everything owed is
+listed on board U6 and in `docs/budget/15-final-version.md`.
+
+Canvas: https://claude.ai/artifact/HnFrhiRBybyXzg96d6him8 · boards mirrored in `docs/budget/canvas/`
+
 ## Phase 2 fixes (2026-11-29, worktree agent)
 
 | Fix | State |
@@ -577,3 +645,15 @@ must show `rwx`. A hook that is enabled, correct and non-executable looks exactl
 
 **Not done this round:** nothing was pushed, nothing was installed on the phone, and the P1 money bugs
 (negative amounts saving as positive, B-23; bill-payment delete not restoring Owes, ST12) are still open.
+
+- 2026-12-14: updated Add expense / Add a card screens are in the To check zone awaiting approval (see 28-handoff, last section). Canvas v372.
+
+- 2026-12-14: updated Add expense and Add a card approved and moved into Flows 2 and 6 (canvas v380). Open: owner wants the Amount field changed, details not given.
+
+- 2026-12-14 (later): canvas v385. Add expense and the credit card pages approved and in Flows 2 and 6. Debit, bank, wallet and the bank/card list pages still wait in To check. Nothing is committed in the repo.
+
+- 2026-12-14 (latest): canvas v390. Add expense and Add a card fully approved and in Flows 2 and 6. To check holds only Net worth and Recurring extras.
+
+- 2026-12-14 (late): canvas v398. Recurring approved and in Flow 7; To check holds only Net worth.
+
+- 2026-12-14 (end): canvas v401, all boards mirrored in docs/budget/canvas/. Net worth still in To check. Nothing committed.

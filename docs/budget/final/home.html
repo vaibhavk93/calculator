@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Final — Budget home, four states</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* inlined from ../prototypes/tokens.css */
+/* Aurora, the default theme, dark and light. Values copied from src/lib/theme.ts.
+   Nothing in a prototype file may use a raw colour: use these tokens only. */
+:root{
+  --bg:#081020; --surface:#10192A; --raised:#192334; --sheet:#141D2D; --line:#2C3648;
+  --ink:#F0F5FE; --ink-2:#B8BEC8; --ink-3:#999FA8;
+  --accent:#59E4F3; --accent-fill:#59E4F3; --accent-ink:#001E2B; --accent-dim:#1F7E91; --accent-edge:#59E4F3;
+  --alert:#EA6660; --warn:#F2B966; --positive:#5AC576; --negative:#EA6660;
+  --key-digit:#192334; --key-digit-pressed:#283244;
+  --tint-1:#242143; --tint-2:#152A2F; --tint-3:#312401; --tint-4:#381A32;
+  --tint-5:#102743; --tint-6:#2F1D3C; --tint-7:#1D2833; --tint-8:#312414;
+  --tint-ink-1:#C4C4FF; --tint-ink-2:#B2D1D9; --tint-ink-3:#E6C77C; --tint-ink-4:#F4B2E5;
+  --tint-ink-5:#A8CEFF; --tint-ink-6:#DFB9FC; --tint-ink-7:#BCCDDE; --tint-ink-8:#DEC6AB;
+  --r-sm:4px; --r-md:10px; --r-lg:20px;
+}
+.light{
+  --bg:#FAFCFE; --surface:#F0F5FB; --raised:#E9EEF5; --sheet:#FFFFFF; --line:#DADEE5;
+  --ink:#111B28; --ink-2:#4A5666; --ink-3:#5B6777;
+  --accent:#045E8C; --accent-fill:#056190; --accent-ink:#FFFFFF; --accent-dim:#045E8C; --accent-edge:#056190;
+  --alert:#C52B30; --warn:#6B4200; --positive:#024D24; --negative:#C52B30;
+  --key-digit:#E9EEF5; --key-digit-pressed:#D9DEE4;
+  --tint-1:#EEEEFF; --tint-2:#E7F2F5; --tint-3:#F9EFD8; --tint-4:#FFE9F9;
+  --tint-5:#EBF1F9; --tint-6:#F6EBFF; --tint-7:#EBF1F7; --tint-8:#F7EFE5;
+  --tint-ink-1:#433E7B; --tint-ink-2:#314D54; --tint-ink-3:#5A4403; --tint-ink-4:#67305D;
+  --tint-ink-5:#3B495B; --tint-ink-6:#58366F; --tint-ink-7:#3C4958; --tint-ink-8:#57432C;
+}
+
+/* ---- the phone frame and the shared app furniture ---- */
+*{box-sizing:border-box}
+.phone{width:390px;height:844px;background:var(--bg);color:var(--ink);
+  font:400 0.9375rem/1.45 'IBM Plex Sans',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.scroll{flex:1;overflow:hidden;padding-bottom:8px}
+
+/* headings: L1 1.25/600, L2 1/600, L3 .875/600 ink-2 */
+.h1{margin:0;font-size:1.25rem;font-weight:600;line-height:1.25}
+.h2{margin:0;font-size:1rem;font-weight:600}
+.h3{margin:0;font-size:0.875rem;font-weight:600;color:var(--ink-2)}
+.lbl{font-size:0.8125rem;color:var(--ink-2)}
+.meta{font-size:0.75rem;color:var(--ink-3)}
+.pad{padding:0 20px}
+.screenhead{padding:20px 20px 12px;display:flex;align-items:center;gap:12px}
+
+/* tier 1: the answer. no card, no tint, no border */
+.hero{padding:16px 20px 4px}
+.hero__num{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;
+  font-size:2.5rem;font-weight:500;line-height:1.05;letter-spacing:-0.01em}
+.hero__num--sm{font-size:1.5rem}
+
+/* tier 2: content. hairline rows, never a tint */
+.group{border-top:1px solid var(--line);margin-top:4px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:11px 20px;
+  border:none;border-bottom:1px solid var(--line);background:none;color:var(--ink);
+  font:inherit;text-align:left;cursor:pointer}
+.row:last-child{border-bottom:1px solid var(--line)}
+.row__grow{flex:1;min-width:0}
+.row__amt{flex:none;font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.row--static{cursor:default}
+
+/* tier 3: navigation and quiet actions */
+.navrow{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:11px 20px;
+  border:none;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.chev{flex:none;width:15px;height:15px;color:var(--ink-3)}
+.link{background:none;border:none;padding:8px 0;min-height:44px;color:var(--accent);font:inherit;cursor:pointer;text-align:left}
+
+/* controls */
+.btn{display:block;width:100%;min-height:48px;padding:13px;border:1px solid var(--accent-edge);
+  border-radius:var(--r-md);background:var(--accent-fill);color:var(--accent-ink);
+  font:600 0.9375rem/1.2 inherit;cursor:pointer}
+.btn--quiet{background:none;border:1px solid var(--ink-3);color:var(--ink);font-weight:400}
+.btnwrap{padding:16px 20px 12px}
+.chip{min-height:44px;padding:10px 12px;border:1px solid var(--ink-3);border-radius:var(--r-sm);
+  background:none;color:var(--ink-2);font:inherit;font-size:0.8125rem;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent-dim);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px}
+.seg{display:flex;background:var(--surface);border-radius:var(--r-md);padding:3px;margin:12px 20px 0}
+.seg button{flex:1;min-height:44px;border:none;border-radius:var(--r-sm);background:none;
+  color:var(--ink-2);font:inherit;font-size:0.8125rem;cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--raised);color:var(--ink);font-weight:600;
+  box-shadow:none;border:1px solid var(--accent-dim)}
+.field{padding:0 20px 14px}
+.field input{width:100%;min-height:48px;padding:11px 12px;border:1px solid var(--ink-3);
+  border-radius:var(--r-sm);background:transparent;color:var(--ink);font:inherit}
+.field .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* bars: always with the numbers in text beside them */
+.bar{height:6px;background:var(--raised);border-radius:var(--r-sm);overflow:hidden;margin:8px 0 6px}
+.bar>i{display:block;height:100%;background:var(--accent-dim)}
+.bar--close>i{background:var(--warn)}
+.bar--over>i{background:var(--negative)}
+.bar--neutral>i{background:var(--ink-3)}
+
+/* tone */
+.neg{color:var(--negative)}
+.pos{color:var(--positive)}
+.warn{color:var(--warn)}
+.warnline{display:flex;gap:8px;align-items:flex-start;color:var(--warn);font-size:0.8125rem}
+
+/* heatmap: one hue, five steps, built from the ground up in lightness */
+.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 20px}
+.hm i{aspect-ratio:1;border-radius:var(--r-sm);background:var(--surface);display:block}
+.hm i[data-l="1"]{background:var(--raised)}
+.hm i[data-l="2"]{background:var(--accent-dim);opacity:.45}
+.hm i[data-l="3"]{background:var(--accent-dim);opacity:.7}
+.hm i[data-l="4"]{background:var(--accent-dim)}
+.hm i[data-future="1"]{background:none;border:1px solid var(--line)}
+
+/* snack */
+.snack{margin:12px 16px;padding:12px 14px;background:var(--raised);border-radius:var(--r-md);
+  display:flex;gap:12px;align-items:center;font-size:0.875rem}
+.snack .link{color:var(--accent);padding:0;min-height:0}
+
+/* sheet */
+.sheet{margin-top:auto;background:var(--sheet);border-radius:var(--r-lg) var(--r-lg) 0 0;
+  border-top:1px solid var(--line);display:flex;flex-direction:column;max-height:92%}
+.sheet__head{display:flex;align-items:center;gap:12px;padding:16px 20px 12px}
+.sheet__x{margin-left:auto;min-width:44px;min-height:44px;border:none;background:none;color:var(--ink-2);font-size:1.1rem;cursor:pointer}
+.sheet__body{overflow:hidden;padding-bottom:4px}
+.sheet__foot{padding:12px 20px 16px;border-top:1px solid var(--line)}
+
+/* tab bar */
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--surface)}
+.tabs button{flex:1;min-height:56px;border:none;background:none;color:var(--ink-3);
+  font:inherit;font-size:0.6875rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.tabs button[aria-current="page"]{color:var(--accent)}
+.tabs svg{width:20px;height:20px}
+
+/* a section tint, used only where a tint is allowed: identity, never state */
+.tintcard{margin:16px 20px;padding:14px 16px;border-radius:var(--r-md);background:var(--tint-2);color:var(--ink)}
+.tintcard .h3{color:var(--tint-ink-2)}
+
+@media (prefers-reduced-motion:no-preference){
+  .bar>i{transition:width 200ms ease-out}
+  .rowin{animation:rowin 200ms ease-out}
+  @keyframes rowin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+}
+
+</style>
+<style>
+/* inlined from ./_shell.css */
+/* Page chrome for the final boards. The phone frames themselves use ../prototypes/tokens.css only. */
+html,body{margin:0;background:#0C1118;color:#E8ECF2;font:400 0.9375rem/1.5 'IBM Plex Sans',system-ui,sans-serif}
+.wrap{max-width:1560px;margin:0 auto;padding:24px 24px 64px}
+header.top{border-bottom:1px solid #2A3240;padding-bottom:16px;margin-bottom:24px}
+h1.page{margin:0;font-size:1.3125rem;font-weight:600}
+h2.sec{margin:36px 0 4px;font-size:1.0625rem;font-weight:600}
+h3.sub{margin:0 0 10px;font-size:0.9375rem;font-weight:600;color:#C7CEDA}
+p.lede{margin:8px 0 0;font-size:0.875rem;color:#A9B2C0;max-width:74ch}
+p.small{margin:6px 0 0;font-size:0.8125rem;color:#A9B2C0;max-width:74ch}
+.rowlabel{margin:24px 0 10px;font-size:0.8125rem;color:#8E99A9;border-top:1px solid #2A3240;padding-top:12px}
+.rail{display:flex;gap:24px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}
+figure{margin:0;flex:none;width:390px}
+figcaption{margin-top:10px;font-size:0.8125rem;color:#A9B2C0}
+figcaption b{color:#E8ECF2;font-weight:600;display:block;font-size:0.875rem}
+figcaption .id{font-family:'IBM Plex Mono',monospace;font-size:0.6875rem;color:#7F8A99}
+.frame{width:390px;height:844px;border:1px solid #2A3240;border-radius:20px;overflow:hidden}
+table.tok{border-collapse:collapse;font-size:0.8125rem;margin-top:10px}
+table.tok th,table.tok td{border-bottom:1px solid #2A3240;padding:7px 14px 7px 0;text-align:left;vertical-align:top}
+table.tok th{color:#8E99A9;font-weight:500}
+code{font-family:'IBM Plex Mono',monospace;font-size:0.8125rem}
+a{color:#59E4F3}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #39424F;vertical-align:-2px;margin-right:6px}
+ul.tight{margin:8px 0 0;padding-left:20px;font-size:0.875rem;color:#C7CEDA}
+ul.tight li{margin-bottom:5px}
+nav.boards{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+nav.boards a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid #39424F;border-radius:10px;text-decoration:none;color:#E8ECF2;font-size:0.875rem}
+.sampleflag{margin-top:12px;font-size:0.75rem;color:#8E99A9}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1 class="page">Budget home — the recommended screen, in four states</h1>
+  <p class="lede">One set of components. The four states change <strong>only the top of the Budget tab</strong>;
+  the tab bar, the navigation and every other screen are identical for everyone. The state is derived on read
+  from entries already on the phone, is never stored, and is <strong>never shown to the user as a label</strong>.
+  Aurora dark is the default; Aurora light is the same markup with different token values.</p>
+  <nav class="boards">
+    <a href="./index.html">Index and how it is built</a>
+    <a href="./capture.html">Add an expense</a>
+    <a href="./summary.html">Where did it go</a>
+    <a href="./infographics.html">Infographic kit</a>
+    <a href="../prototypes/explore.html">The 50 variants</a>
+  </nav>
+  <p class="sampleflag">All amounts are sample data for January 2027.</p>
+</header>
+<div id="out"></div>
+</div>
+
+<script>
+'use strict';
+const tabs = (cur) => `
+  <nav class="tabs" aria-label="Main">
+    <button type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h8M8 12h8M8 16h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Calculate</button>
+    <button type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L4 17l3 3 5.1-5.1a4 4 0 0 0 5.6-5.6l-2.3 2.3-2-2 2.3-2.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Tools</button>
+    <button type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Notes</button>
+    <button type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Due</button>
+    <button type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.6"/></svg>Budget</button>
+  </nav>`;
+
+const head = () => `
+  <div class="screenhead"><h1 class="h1">Budget</h1></div>
+  <div class="seg" role="tablist" aria-label="View">
+    <button type="button" role="tab" aria-selected="true">Spending</button>
+    <button type="button" role="tab" aria-selected="false">Net worth</button>
+  </div>
+  <div class="pad" style="display:flex;align-items:center;gap:12px;padding-top:14px">
+    <button class="link" type="button" aria-label="Previous month" style="min-width:44px">&larr;</button>
+    <span class="lbl" style="flex:1;text-align:center">January 2027</span>
+    <button class="link" type="button" aria-label="Next month" style="min-width:44px;text-align:right">&rarr;</button>
+  </div>`;
+
+const warnIcon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M12 4l8.5 15H3.5L12 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.6" r="0.9" fill="currentColor"/></svg>`;
+const chev = `<svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const moreRow = `<button class="navrow" type="button"><span class="row__grow">More in Budget</span>${chev}</button>`;
+
+/* ---------------- RUNNING: the default. Verdict sentence + the number + what to do ---------------- */
+const running = `
+<div class="phone">
+  ${head()}
+  <div class="scroll">
+    <div class="hero" style="padding-top:12px">
+      <span class="lbl">Spent this month</span>
+      <div class="hero__num">₹20,100</div>
+      <p class="lbl" style="margin:8px 0 0">Inside your ₹60,000 limit, ₹39,900 left — about ₹2,850 a day for the 14 days left.</p>
+    </div>
+    <div class="pad" style="padding-top:8px">
+      <div class="bar" aria-hidden="true"><i style="width:34%"></i></div>
+      <span class="meta">₹20,100 of ₹60,000 · down ₹9,900 against the same 18 days of December</span>
+    </div>
+    <div class="group" style="margin-top:6px">
+      <div class="row row--static"><span class="row__grow"><span class="h3">Needs attention</span></span></div>
+      <button class="row" type="button">
+        <span class="row__grow"><span class="warnline">${warnIcon}<span>Food — over by ₹100</span></span>
+        <span class="meta">₹8,100 of ₹8,000</span></span>${chev}</button>
+      <button class="row" type="button">
+        <span class="row__grow">Shopping — 90% used<span class="meta">₹9,000 of ₹10,000</span></span>${chev}</button>
+    </div>
+    <div class="group">
+      <div class="row row--static"><span class="row__grow"><span class="h3">Recent</span></span>
+        <span class="meta">Today</span></div>
+      <button class="row" type="button"><span class="row__grow">Blinkit<span class="meta">Groceries · Tata Neo card</span></span><span class="row__amt">₹1,200</span></button>
+      <button class="row" type="button"><span class="row__grow">Nykaa<span class="meta">Shopping · Tata Neo card</span></span><span class="row__amt">₹9,000</span></button>
+    </div>
+    <div class="group">${moreRow}</div>
+    <div class="btnwrap" style="padding-top:12px"><button class="btn" type="button">Add expense</button></div>
+  </div>
+  ${tabs()}
+</div>`;
+
+/* ---------------- EMPTY: one action, one route to the thing that cuts effort ---------------- */
+const empty = `
+<div class="phone">
+  ${head()}
+  <div class="scroll">
+    <div class="hero" style="padding-top:28px">
+      <h2 class="h2" style="font-size:1.0625rem">Nothing logged yet</h2>
+      <p class="lbl" style="margin:10px 0 0;max-width:30ch">Add what you spent today. An amount and a word is enough — everything else is optional.</p>
+    </div>
+    <div class="btnwrap" style="padding-top:20px"><button class="btn" type="button">Add expense</button></div>
+    <div class="group" style="margin-top:24px">
+      <button class="navrow" type="button"><span class="row__grow">Catch bank payments automatically<span class="meta">Reads only bank messages, on this phone. Off until you turn it on.</span></span>${chev}</button>
+      <button class="navrow" type="button"><span class="row__grow">Set a monthly limit<span class="meta">Then this screen can tell you where you stand</span></span>${chev}</button>
+    </div>
+  </div>
+  ${tabs()}
+</div>`;
+
+/* ---------------- STARTING: the habit is the subject, not the month ---------------- */
+const starting = `
+<div class="phone">
+  ${head()}
+  <div class="scroll">
+    <div class="hero">
+      <span class="lbl">This month so far</span>
+      <div class="hero__num">4 entries</div>
+      <p class="lbl" style="margin:8px 0 0">₹4,250 logged. A week of entries is enough for the month summary to mean something.</p>
+    </div>
+    <div class="group" style="margin-top:18px">
+      <div class="row row--static"><span class="row__grow"><span class="h3">Recent</span></span></div>
+      <button class="row" type="button"><span class="row__grow">Blinkit<span class="meta">Groceries · Today</span></span><span class="row__amt">₹1,200</span></button>
+      <button class="row" type="button"><span class="row__grow">Auto<span class="meta">Transport · Yesterday</span></span><span class="row__amt">₹60</span></button>
+      <button class="row" type="button"><span class="row__grow">Swiggy<span class="meta">Food · 14 Jan</span></span><span class="row__amt">₹2,600</span></button>
+      <button class="row" type="button"><span class="row__grow">Metro card<span class="meta">Transport · 12 Jan</span></span><span class="row__amt">₹390</span></button>
+    </div>
+    <div class="group">
+      <button class="navrow" type="button"><span class="row__grow">Set a monthly limit<span class="meta">Optional. It turns the list into a budget.</span></span>${chev}</button>
+      ${moreRow}
+    </div>
+    <div class="btnwrap" style="padding-top:12px"><button class="btn" type="button">Add expense</button></div>
+  </div>
+  ${tabs()}
+</div>`;
+
+/* ---------------- LAPSED: the figure is thin, and the screen says so instead of judging ---------------- */
+const lapsed = `
+<div class="phone">
+  ${head()}
+  <div class="scroll">
+    <div class="hero">
+      <span class="lbl">Last entry 19 days ago</span>
+      <div class="hero__num hero__num--sm">₹2,400 logged in January</div>
+      <p class="lbl" style="margin:10px 0 0;max-width:34ch">This is almost certainly not everything you spent, so limits and comparisons are off for now.</p>
+    </div>
+    <div class="btnwrap" style="padding-top:18px"><button class="btn" type="button">Add expense</button></div>
+    <div class="group" style="margin-top:14px">
+      <button class="navrow" type="button"><span class="row__grow">Add from bank messages<span class="meta">Fill the gap from your own SMS, on this phone</span></span>${chev}</button>
+      <div class="row row--static"><span class="row__grow">December, in full<span class="meta">₹48,600 across 61 entries</span></span><span class="row__amt">₹48,600</span></div>
+      ${moreRow}
+    </div>
+  </div>
+  ${tabs()}
+</div>`;
+
+const BOARDS = [
+  {id:'S1-V05 + S1-V01 + S5-V09', name:'Settled month', note:'The default. A verdict sentence does the work the number alone cannot, then the limit, then the two categories that need a look, then three recent rows. One accent: the button.', html:running},
+  {id:'S1-V10', name:'Nothing logged yet', note:'One action and two quiet routes, against the six routes on the screen today. The bank-message row stays because it is the one feature that cuts the effort that ends tracking (research R1).', html:empty},
+  {id:'S1-V04', name:'First week', note:'A rupee hero at four entries is noise, so the count leads and the amount follows. The trend, heatmap and limit panel stay hidden until they can say something true.', html:starting},
+  {id:'S1-V09', name:'After a gap', note:'The month figure is demoted and explicitly called incomplete; limit judgements are suppressed rather than computed on partial data. No guilt, no streak, no scolding.', html:lapsed}
+];
+
+document.getElementById('out').innerHTML = ['dark','light'].map((mode) => `
+  <p class="rowlabel">${mode === 'dark' ? 'Aurora dark — the default on a fresh install' : 'Aurora light — identical markup, different token values'}</p>
+  <div class="rail">
+    ${BOARDS.map((b) => `<figure>
+      <div class="frame"><div class="${mode === 'light' ? 'light' : ''}" style="height:100%">${b.html}</div></div>
+      <figcaption><span class="id">${b.id}</span><b>${b.name}</b>${b.note}</figcaption>
+    </figure>`).join('')}
+  </div>`).join('');
+</script>
+</body>
+</html>

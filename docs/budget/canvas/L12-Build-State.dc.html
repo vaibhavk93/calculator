@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ledger · the state table</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd { width: 1240px; height: 900px; box-sizing: border-box; padding: 24px 32px; background: #081020;
+  color: #F0F5FE; font: 400 14px/1.45 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.t1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; line-height: 1.2; }
+.lede { margin: 0 0 14px; font-size: 13px; color: #B8BEC8; max-width: 116ch; }
+.mx { display: grid; grid-template-columns: 124px repeat(11, minmax(0, 1fr)); column-gap: 5px; }
+.mx > span { padding: 7px 2px; border-bottom: 1px solid #192334; font-size: 11px; line-height: 1.25; }
+.mh { color: #999FA8; font-size: 10px; border-bottom: 1px solid #2C3648 !important; }
+.sc { color: #F0F5FE; font-size: 11.5px; font-weight: 500; }
+.new { color: #59E4F3; font-family: 'IBM Plex Mono', monospace; }
+.na { color: #4A5666; }
+.lightrow { margin: 10px 0 0; font-size: 12px; color: #B8BEC8; background: #10192A; border: 1px solid #2C3648;
+  border-radius: 10px; padding: 10px 12px; }
+.lightrow b { color: #F0F5FE; font-weight: 600; }
+.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.card { background: #10192A; border: 1px solid #2C3648; border-radius: 10px; padding: 13px 15px; }
+.card h2 { margin: 0 0 7px; font-size: 13.5px; font-weight: 600; }
+.card ul { margin: 0; padding-left: 15px; }
+.card li { font-size: 11.5px; color: #B8BEC8; line-height: 1.45; margin-bottom: 5px; }
+.card li b { color: #F0F5FE; font-weight: 600; }
+.key { display: flex; gap: 16px; margin: 8px 0 0; font-size: 11px; color: #999FA8; }
+.gate { margin-top: 12px; border-top: 1px solid #2C3648; padding-top: 9px; font-size: 12px; color: #B8BEC8; }
+.gate b { color: #F0F5FE; font-weight: 600; }
+</style>
+</helmet>
+
+<div class="bd">
+  <h1 class="t1">Ledger · the state table, closed</h1>
+  <p class="lede">
+    Twenty-four screens. Every state that can arise is drawn, and the dashes are states that cannot happen on
+    that screen rather than ones I skipped. The amber column of owed work from the last pass is empty; what is
+    left is listed on the right, and none of it is a screen.
+  </p>
+
+  <div class="mx">
+    <span class="mh">Screen</span><span class="mh">First paint</span><span class="mh">Nothing yet</span><span class="mh">First week</span>
+    <span class="mh">After a gap</span><span class="mh">Settled</span><span class="mh">Invalid</span><span class="mh">Duplicate</span>
+    <span class="mh">Failed</span><span class="mh">Over ceiling</span><span class="mh">No limit</span><span class="mh">Limit &lt; spend</span>
+
+    <span class="sc">Home</span>
+    <span class="new">L2</span><span class="new">L3</span><span class="new">L13</span><span class="new">L4</span><span class="new">A1</span>
+    <span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+
+    <span class="sc">Add an expense</span>
+    <span class="na">, </span><span class="new">L14</span><span class="na">, </span><span class="na">, </span><span class="new">L5</span>
+    <span class="new">L6</span><span class="new">L7</span><span class="new">L15</span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+
+    <span class="sc">After saving</span>
+    <span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="new">L8</span>
+    <span class="na">, </span><span class="na">, </span><span class="new">L16</span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+
+    <span class="sc">Where it went</span>
+    <span class="new">L19</span><span class="new">L17</span><span class="na">, </span><span class="new">L18</span><span class="new">A2</span>
+    <span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+
+    <span class="sc">Act on a limit</span>
+    <span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="new">L20</span>
+    <span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="new">L9</span><span class="new">L10</span><span class="new">L21</span>
+
+    <span class="sc">Paid with</span>
+    <span class="na">, </span><span class="new">L23</span><span class="na">, </span><span class="na">, </span><span class="new">L22</span>
+    <span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span><span class="na">, </span>
+  </div>
+  <p class="key">
+    <span><span class="new">board</span> drawn</span>
+    <span><span class="na">, </span> cannot arise on that screen</span>
+    <span>24 screens, 6 of them states nothing had been drawn for before this pass</span>
+  </p>
+
+  <p class="lightrow">
+    <b>Aurora light: L11 and L24, deliberately not eleven more screens.</b> Light is a token swap on the same
+    markup, L11 proves the home, and L24 puts every part that had only existed in dark on one sheet: the
+    field, the tiles, a field caught wrong, the three states of the track, the failure box, the undo, the day
+    grid, the tabs, the keypad and the skeleton. Eleven light screens would have been eleven copies of those
+    decisions. If you would rather see them as screens, say so and they are a mechanical pass.
+  </p>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Fixed in this pass</h2>
+      <ul>
+        <li><b>Control borders.</b> Every input, chip, key, segment and outlined button was using the separator
+        colour. The app itself borders controls with <span class="mn">--ink-3</span> in 17 places; 22 boards were
+        corrected to match. Measured: 7.13:1 dark, 5.59:1 light, where 3:1 is the bar.</li>
+        <li>That was my mistake, not a rule change, section 9 already said it.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>What the six new states settle</h2>
+      <ul>
+        <li><b>L13</b> says five days is not a trend, in words, next to the figure.</li>
+        <li><b>L16</b> an undo that failed: the total stays honest and says so, with a second way out.</li>
+        <li><b>L18</b> a gapped month shows no chart at all, because a thin chart reads as a thin month.</li>
+        <li><b>L21</b> offers the three-month average without pre-filling it.</li>
+        <li><b>L23</b> says the card list is optional and does not nag.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Owed in code</h2>
+      <ul>
+        <li><span class="mn">--accent-field</span> per theme in <span class="mn">theme.ts</span>. Aurora dark and
+        light are set; <b>Graphite and Marigold are not</b>.</li>
+        <li>The amount as a real input with <span class="mn">inputmode=numeric</span>.</li>
+        <li>Duplicate check: same amount, same name, same day, within the hour.</li>
+        <li>Ceiling rule, and the pace suppressed once over.</li>
+        <li>Gap rule: 7 silent days, or fewer than 3 logged days.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Verified, and not</h2>
+      <ul>
+        <li><b>Measured:</b> 33 colour pairs across both themes. All text passes 4.5:1; all control borders pass
+        3:1. One failure was found this way and fixed.</li>
+        <li><b>Not rendered.</b> Nothing has been opened in a browser; every height is computed by hand against
+        844px.</li>
+        <li><b>Not done:</b> 200% font, 360px width, Graphite and Marigold.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="gate"><b>Where this stands.</b> The design side of Budget is finished to the edge of what drawing can
+  settle. Everything remaining is either a measurement that needs a browser, two colour themes, or the five
+  changes in <span class="mn">src/lib</span> and <span class="mn">src/features/budget</span> that make any of it real.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

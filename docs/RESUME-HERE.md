@@ -3,6 +3,7 @@
 **Written 2026-11-11 12:27 IST.** Purpose: if the owner's usage limit is hit, or a session dies, anyone (another Claude account, another
 session, or a person) can pick up from this file alone. **Update the status table when an agent finishes.** Plain language on purpose.
 The long-term plans live in `docs/THE-PLAN.md` (everything) and `docs/SMS-INBOX-PLAN.md` (SMS capture). This file is the **live work log**.
+> **Budget design canvas (2026-12-14):** where it lives, what is final, what is waiting and how to continue from another account: `docs/budget/28-handoff-2026-12-14.md`.
 
 ---
 

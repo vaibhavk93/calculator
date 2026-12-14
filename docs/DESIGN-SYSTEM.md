@@ -1,5 +1,14 @@
 # Design System v2
 
+> **Amendment 2026-12-14: the toggle (switch).** 52 × 32 px track inside a 44 px-tall row target, a 22 px thumb, and the state shown by shape as well as colour, with no "On" or "Off" text (owner: it is intuitive): a check mark in the thumb and a full-fill track when on, a smaller muted thumb on an empty track when off. On: `fill` track with a white thumb. Off: transparent track with a 2px `ink-3` border. The label and the switch are one control (`role="switch"`, `aria-checked`). Boards: `F10-9`, `F10-10`, `F10-11`.
+
+> **Amendment 2026-12-13: motion for a toast in a list, and for list reflow.** (1) A toast shown inside a screen (not the bottom snackbar) is on screen **3 seconds** for a non-destructive notice, with a **progress bar on its lower border** that fills left to right over exactly those 3 seconds (3px, accent colour, `linear`). Destructive notices keep the 6-second Undo snackbar. (2) The toast **enters** over 160 ms (fade and slide, ease-out) and, when the time is up, **collapses**: its height, margins and opacity go to 0 over 240 to 300 ms with `ease-out`, and everything below it slides up as the height shrinks. Content below must never jump: animate the wrapper's `max-height` or `grid-template-rows`, and put the margins inside the wrapper so they collapse too. (3) The same collapse is used whenever a row or section is removed from a list (a bill nudge, a dismissed card, a paid bill). (4) `prefers-reduced-motion`: no movement; the toast just disappears after 3 seconds and the bar stays still at its half-way mark in the design boards. (5) A pressed toast action (Undo) stops the timer; releasing it restarts nothing, the notice stays until the action finishes. (6) **Floating buttons and a bottom toast:** when the Undo toast ("Added ₹1,200 · Undo", 6 seconds, with the same countdown bar) rises above the tab bar, the floating Add expense and Limit buttons rise with it by the toast's height plus a 12px gap, and drop back the moment it leaves. They move together with the toast, in the same 240 to 320 ms, using `transform` only (never `top` or `bottom`, which would jump). The toast enters sliding up 16px while fading in and leaves the same way. Reference boards: `F1-4-First-Expense-Saved` and `F2-12-Saved` (both play in a loop). Reference board: canvas `F3-16-Home-Nudge-Moved` (plays in a loop). The app's `SnackBar.tsx` today is a bottom bar of 8 seconds without a bar (`UX-GUIDELINES.md` says 6); build item P1-5 adds a `Toast` with a countdown and the reflow.
+
+> **Amendment 2026-12-13: a row or toast inside a list screen never touches the band next to it.** Any slim row placed between a header block and a list (a bill nudge, an Undo toast, a banner) has 12px above and 12px below it, 18px on the sides, and its own 1px `line` border with `var(--r-md)` corners. It never sits flush against a day heading, a section band or the header block. Boards: `F3-15`, `F3-16`, `F7-5f`, `F6-7b`.
+
+
+> **Amendment 2026-12-13 (owner decision D5): inputs are boxed.** A text box, amount box and picker trigger is a box: 1px `ink-3` border, `var(--r-md)` corners, `surface` fill, 44px or taller. An invalid field's border is `warn`, 2px, with the warning icon and words as before. Wherever this file says an input has an underline (about lines 112, 505 to 507, 557), read the boxed border. The underline stays only for the chosen option of a segmented control. Build item P1-3 in `docs/budget/26-build-plan.md`. Option board: canvas `V3-Input-Variants`.
+
 **Status:** v2.0 — replaces the colour and type sections of `UX-GUIDELINES.md`
 **Why there's a v2:** v1 was generic. This document says exactly why, and what
 replaced it.
@@ -57,6 +66,18 @@ true neutral at **chroma exactly 0** — no hidden warm or cool tint.
 **Strategy: Restrained** — the product default. Neutral surfaces, **one accent,
 used on under 10% of any screen.**
 
+**Amendment, 2026-12-09 — the accent field (Budget home only).** One screen may spend the accent as a
+*field*: a single full-bleed block at the top of Budget's home, carrying the one figure that answers
+"can I spend?", at up to a fifth of the screen. The field is a **deeper tone** of the accent
+(`--accent-field`), never the accent itself, so the accent stays the only colour meaning "you can act on
+this" — the brightest thing inside the field is still a control. One field per screen, and nowhere but
+Budget home. Every other screen holds at under 10%. `--accent-field` is owed a value per theme in
+`src/lib/theme.ts`. All six are now chosen and measured: Aurora `#10596A` dark / `#056190` light, Graphite
+`#515908` / `#434602`, Marigold `#804407` / `#6E3702`. White on each clears 6.7:1 and the quiet label on it
+clears 5.2:1; the three dark values sit at 2.4–2.6:1 against their page, deliberately matched to each other so
+the themes feel like one app. A field is a surface, not a control, so 3:1 does not bind it. Why: the restrained strategy produced
+a correct screen that felt like a spreadsheet. See `docs/budget/13-direction-reset.md`.
+
 Authored in OKLCH; hex is the compiled output. Every value lives in `src/lib/theme.ts`; the tables here are a guide.
 
 ### Three colour themes (2026-11-26)
@@ -91,7 +112,7 @@ later, separate decision (`docs/design/themes.md`).
 ### Errors: warn, an icon and words
 
 > **An error is not a money fact.** Errors use `warn` + a warning icon + plain words. `negative` is only for money
-> that is bad for you (over the limit, a penalty, a loss). The required `*` is `ink`, never red.
+> that is bad for you (over the limit, a penalty, a loss). The required `*` is the one exception: it is always `negative` (red), the owner's rule of 2026-12-09; the word "required" is still available to a screen reader, so colour is not the only signal.
 
 Decided 2026-11-26 from the design QA (`docs/design/QA-2026-11-26.md`, section 1), which found errors split three ways
 (`negative`, `warn`, `alert`). One CSS rule (`global.css`, "Errors") gives every error line the same look: `.ffield__error`
@@ -321,13 +342,37 @@ plain rem size cut "Calculate" to "Calcu…" on every phone width. The tab's nam
 | `amount` | 17–20 / 500, mono | Ledger amounts, EMI figures |
 | `expression` | 15 / 400, mono, `ink-3` | The expression above the result |
 | `title` | 19 / 600, sans | Screen titles |
+| `section` | 16 / 600, sans, `ink` | Section headings inside a screen (2026-12-09) |
 | `body` | 15 / 400, sans | Rows, content |
 | `label` | 13 / 400, sans, `ink-2` | Field labels, meta — **sentence case, normal tracking** |
 
 **Banned outright:** `text-transform: uppercase` combined with positive
-`letter-spacing` on small text. That is the v1 eyebrow. If a section needs
-naming, it gets a sentence-case line in `ink-2` at 13px — or more often,
-nothing, because position already says what it is.
+`letter-spacing` on small text. That is the v1 eyebrow. A section that needs no name gets none,
+because position usually says what it is.
+
+**Amendment, 2026-12-09 — a section heading is a heading.** This used to read "if a section needs naming, it
+gets a sentence-case line in `ink-2` at 13px". That produced headings **smaller and quieter than the rows
+underneath them**, so the only thing carrying the heading was its weight, and sections stopped reading as
+sections (owner, on the Budget boards). A named section now takes the `section` step — **16 / 600 in `ink`**,
+with about 17px of space above it — so it wins on size, weight and contrast, not on weight alone.
+
+**Group with space, not with rules** (2026-12-09, owner, replacing the conditional-hairline rule above). A list
+has **no rules between its rows at all**. Rows take 13px of vertical padding, a section heading takes 28px above
+it, and the boundary is carried by rhythm — a 15px name over a 12px `ink-3` line, with any amount in a
+right-aligned column. The only hairline left on a screen is above the tab bar, which is a real edge between the
+app and the system.
+
+Three approaches were built and compared on canvas board **U9** (space only / one container per group / a rule
+between sections). Space won because **whitespace does not accumulate**: twenty rows is twenty rows of air, where
+containers become one tall enclosure and section rules creep back toward where we started. On the settled home
+this took **nine lines to one**, across 85 boards.
+
+The condition: this works only while a row has two lines of content. **If the copy ever becomes single-line, the
+rule comes back** — the rhythm is what is doing the separating.
+
+On the colour: `--line` is already the quietest value the contrast rules allow — **1.56:1** on the dark ground,
+**1.33:1** on the light. It cannot be made subtler without becoming invisible in light. When a screen feels
+over-ruled the answer is **fewer lines, not fainter ones**.
 
 ---
 
@@ -346,6 +391,28 @@ The primary grouping device is a **1px rule in `line`**, not a bordered card.
 
 Cards survive in exactly one place: the **EMI result**, where one figure genuinely
 is the subject of the screen and deserves a distinct plane. **Nested cards never.**
+
+**Amendment, 2026-12-09 — stat tiles.** A second place: a row of **stat tiles**, three across, one figure
+each, hairline border, radius 10. Three unrelated numbers side by side cannot be grouped by a horizontal
+rule, which is the one job hairlines cannot do. A tile holds a label and a number and nothing else — no
+bar, no rows, no chevron, no second tile. **Nested cards never**, still.
+
+**Amendment, 2026-12-09 (second) — a tile may carry a control, and when a tile grid beats rows.** A tile may hold a
+label, a sub-line of four words or fewer, and **one** of: a number, or a control. Never a bar, a chevron, a second
+control or a nested tile. Chosen by the owner over the row list it replaced on Budget's first-run screen.
+
+Use a tile grid instead of rows only when **all** of these hold:
+
+- the items are **parallel and unordered** — a sequence is a numbered list, never a grid;
+- there are **exactly four (2×2) or two**. Three is either a cramped three-across or an orphan, and at 390px a
+  third-width tile wraps a four-word label onto three lines;
+- **no item carries an amount.** Amounts live in rows so the figures align in a column — that is the whole point of
+  tabular figures, and a grid destroys it;
+- each label fits on one line at the default size.
+
+Otherwise: rows and hairlines, as above. Checked at 390px; **not yet checked at 200% font**, where a half-width tile
+is the first thing that will break — which is why the row version of a converted screen is kept rather than deleted.
+
 
 ### Few, deliberate values
 
@@ -417,9 +484,9 @@ A screen ships only if every line passes:
 
 - [ ] No uppercase + letter-spaced small text anywhere
 - [ ] No two adjacent elements with the same card treatment doing different jobs
-- [ ] No nested cards
+- [ ] No nested cards — a stat tile holds a label and a number, nothing else (section 5)
 - [ ] Radius is 4, 10 or 20 — nothing else
-- [ ] Accent covers under 10% of the screen and marks only interaction
+- [ ] Accent covers under 10% of the screen and marks only interaction — unless this is Budget home's one accent field (section 3)
 - [ ] Every number the user reads is Plex Mono, tabular
 - [ ] Contrast verified by computation, not by eye
 - [ ] Exactly one primary action
@@ -625,3 +692,195 @@ and delete icons in their own column. No nested cards: a card holds rows, not ot
 - [ ] Information is where 14.2 says, and a hint appears only on focus
 - [ ] The scripted audit (`e2e/audit-harness.js`) reports nothing
 
+
+---
+
+## 15. Pill groups and the floating action (2026-12-09)
+
+*Added while designing Budget's add flow. Five questions used to be two fields and a shrug; these are the rules that
+stop the replacement becoming a wall of forty buttons. Drawn on the canvas board **U3 — the pill system**.*
+
+### 15.1 A pill group
+
+A pill is **a choice you can see before you make it**. That is the only reason to prefer it to a picker, and the
+reason it stops being right past about twelve options.
+
+| State | Treatment |
+|---|---|
+| Choose | 1px `ink-3` border, `ink-2` text — the control border of section 9 |
+| Chosen | 2px `accent-dim` border on a `surface` ground, `ink` text, 500 weight. **Never an accent fill**: a filled pill reads as "the one thing to press", which is the primary button's job |
+| Out of reach | `line` border, `ink-3` text, **not in the tab order** and not announced as a button |
+| Create | **Dashed** `accent-dim` border, `accent` text, a leading `+`. Dashed because it makes something that is not there; accent because accent means you can act on it |
+
+- 38px tall inside a 44px row, 13px label, 7px gaps. The **row** carries the 44px touch area, the pill is its visible part.
+- Ordered by how often the user picks them, never alphabetically; stable within a session so a pill never moves
+  under a thumb. **The app never asks someone to choose or arrange them** (2026-12-09, owner): each use adds 1
+  to a score that halves every 30 days, so a change in behaviour reorders the pills on its own. Ties break by
+  most recent use; a new one sits first for 7 days; the ranking only moves a pill, never hides or deletes it.
+  Day one uses a fixed default set, because there is nothing yet to learn from. Canvas board U7.
+- Past twelve: the top eight, a `More…` pill, and **always** the Create pill. Create is never hidden behind "more" —
+  it is what people need when the list has failed them, which is exactly when the list is longest.
+- Each group is a labelled set; each pill a button with `aria-pressed`. Create is a plain button, never pressed,
+  named for what it makes ("New category"), not "plus".
+- At 200% font, pills become one per row and wrap. Nothing truncates.
+
+### 15.2 Choosing never leaves the page; creating always does (2026-12-09)
+
+Owner's decision, replacing the step-by-step cascade this section used to describe.
+
+**Every choice for one record lives on one page**, in the order the record is built: the amount, what it was, the
+category, its sub-category, how it was paid, which instrument, which day. No steps, no wizard, no summary screen.
+The only transition is dismissing the keyboard, which reveals the rest of the page rather than navigating anywhere.
+
+**Creating a new option opens a sheet of its own** — a new category, a new card, a new payment method, an EMI
+schedule. That is the dividing line: picking from what exists stays put, making something new gets a surface.
+
+Two consequences worth keeping:
+
+- **A question answered elsewhere is not asked here.** Credit versus debit was a step until the instrument list
+  carried it ("Tata Neo · credit"), because the card's type was given when the card was added. Look for these
+  before adding a step.
+- **An option that is really a capability becomes a chip that opens a sheet**, not a step: `Over months…` in the
+  instrument row.
+
+### 15.3 A floating action
+
+Budget's home may carry one floating `Add expense`: accent fill, `accent-edge` border, radius 20, 48px tall, bottom
+right, above the tab bar. **Shadows stay banned.** A floating control is lifted by its own opaque ground and its 1px
+edge, and the column reserves **66px of flexible space below its last row** so the button can never cover anything.
+Reserved space is the honest substitute for a shadow. One per screen, and only where the screen's one action is used
+many times a day.
+
+### 15.4 An accent-filled control always takes `--accent-edge`
+
+`--accent-fill` against a light page is **1.50:1** in Graphite and **1.84:1** in Marigold — a primary button with no
+visible outline. `--accent-edge` exists for exactly this and is 7.21:1 and 7.30:1. Every accent-filled control takes
+its 1px border from `--accent-edge`, never from `--accent-fill`. In the four themes where the two values are equal it
+costs nothing.
+
+### 15.5 Helper text on a screen (2026-12-09)
+
+Counted on the Budget boards before this rule existed: **127 paragraphs of 12px grey text across 79 screens,
+3,059 words, averaging 24 words each.** None of it was read, and most of it was design reasoning printed onto the
+product (owner, on the canvas).
+
+- **One helper line per screen, fifteen words at most**, and only where it stops a wrong number or a wrong reading.
+- It takes the **`label` step, 13px** — not the 12px `meta` step. A line worth keeping is worth being readable.
+- Nothing a control, pill, chip or heading already says gets said again in prose.
+- Reasoning goes in `docs/` or on a canvas board made for it, never on a screen.
+
+Applied to the 55 final Budget boards the same day: 2,118 words to 303, an 86% cut.
+
+### 15.6 Large text (2026-12-09)
+
+Measured for the first time by re-rendering every Budget board with all type doubled, which is what a 200% system
+setting does to rem-based sizes.
+
+- **A row of tiles wraps.** Three fixed columns clipped by up to 160px on 12 screens: `repeat(3, 1fr)` cannot hold
+  a six-figure amount at double size. Use a wrapping flex row (`flex: 1 1 auto` on each tile), so three become two
+  lines when the text needs it and nothing changes at the default size.
+- **A flex row of buttons wraps, and a button never shrinks below its own label.** `.grow` sets `min-width: 0`, so
+  a button in a flex row is squeezed narrower than its word and the word is cut. Buttons in a row take
+  `min-width: max-content` and the row takes `flex-wrap: wrap`.
+- A screen getting taller at 200% is correct and needs no fix; a screen getting **wider** than the viewport is the
+  fault to hunt.
+
+Result after these two rules: 51 final boards at 200%, nothing clipping sideways.
+
+### 15.7 Text entry, and the one place the app draws its own keys (2026-12-09)
+
+Three owner decisions on Budget's add sheet, taken together.
+
+- **Adding an expense is a sheet over Budget, never a page.** The home stays visible and dimmed above it. The sheet
+  sizes itself to the space above the keyboard; it is never drawn behind it. Out by swipe-down, by tapping the
+  dimmed home, or by the X. The system back is not required.
+- **An ordinary input uses the phone's keyboard** (`inputmode="numeric"` for money). Draw it in the system's own
+  neutral greys in any mock-up, never in a theme's colours: that surface is not ours. This retires the older note
+  that the app supplied its own keypad "so the sheet never hides behind the system one" — the sheet sizing solves
+  that. **The calculator screens keep their own keypad**, because there the keys are the product.
+
+  **The keyboard follows the field, and so does the row above it** (2026-12-09): a numeric field gets the phone's
+  numeric pad and the `+ − × ÷` accessory row; a text field gets the letters keyboard and **no accessory row**,
+  because operators belong to a number, not to a name.
+
+  **Drawing it:** in any mock-up the system keyboard carries its toolbar strip, a fourth column with backspace and
+  a return key in the system's own accent, and the gesture bar. A bare 3x4 grid of digits is a calculator keypad,
+  not a keyboard, and reviewers will read it as one (owner, on the canvas).
+
+  **In light, the phone's keyboard is the phone's light keyboard** (2026-12-09): white keys on a pale grey bed,
+  never recoloured to the theme. A system surface that follows our tokens lies about whose it is and stops matching
+  every other app on the phone. Our accessory row sits above it in our colours, so the seam is visible and
+  deliberate. **A sheet over a scrimmed page is not an elevation exception:** light's "a raised surface is darker
+  than the page" governs resting surfaces such as cards and tiles. Modality is carried by the scrim, softer in
+  light (`rgba(17,27,40,.38)`) than in dark (`.55`) — the same opacity over a pale ground reads as a dirty wash,
+  not depth.
+- **A rule is not a screen.** The operator row is present only while a numeric field has focus and absent for a text
+  field. That is stated here and not drawn as a board: a board that differs from another only in its keyboard
+  duplicates it. Draw a state when it changes the layout, not when it changes the chrome.
+
+  **An amount field accepts arithmetic, in the field itself** (2026-12-09, owner). `+ − × ÷` sit in an accessory
+  row between the field and the keyboard, always present while the field has focus, with the one in use taking the
+  chosen-pill treatment.
+
+  - **One field, nothing beside or under it.** The working and the total are the same line, `450 + 320 + 95 =
+    865`: the working in `ink-2` at regular weight, the `=` in `ink-3`, the total in `ink` at medium weight. There is
+    no separate result row.
+  - **The field scrolls horizontally and opens scrolled to the total**, so the number that matters is always the one
+    in view. Scroll left to read the working. It is a one-line field that never wraps, and the first characters
+    clipping at the left edge is the affordance that tells you it scrolls.
+  - **Only the total is kept.** On Done the field collapses to the plain total and the working is discarded: it is
+    not stored and cannot be reopened. This replaces an earlier rule that stored the result but let you tap it to
+    see the working again. The calculation is scaffolding for getting one number; the entry holds the number.
+  - **Left to right, no precedence** — owner's decision. `450 + 320 x 2` is 1,540, not 1,090. A field this size
+    cannot show precedence, and a silently different answer is worse than a simpler rule; the total shown at the
+    right end of the field is what makes it safe, because the number is visible before it is saved.
+  - Two decimals, stated when rounding happens; evaluated with the engine's `Decimal`, never a JavaScript number.
+  - Implementation note: a plain `<input>` cannot style the working and the total differently. This is a
+    single-line editable region with `role="textbox"` and `inputmode="numeric"`, scrolled to its end on open. Its
+    accessible name reads the whole expression ("450 plus 320 plus 95 equals 865").
+
+### 15.8 Every page in both themes, and drawn at full height (2026-12-09)
+
+Owner's decisions on the Budget boards.
+
+- **A page is not designed until it exists in both themes.** Produce the light twin by substituting the theme's
+  token values into the dark board, never by redrawing: a stray raw hex then fails the substitution, which makes
+  the twin a check on the dark board as well as a deliverable. Lay the canvas out as two rows per flow, dark above
+  light, in the same left-to-right order.
+- **Draw a page at its true height, never clipped to the viewport**, and mark where the first screen ends with a
+  dashed line and a plain label. A board cropped at 844px hides exactly the part a reviewer needs to see. Where the
+  page is taller than the viewport and is not a sheet, pin the tab bar at the fold, where the phone keeps it.
+- **Lay a canvas out from measured heights, never a fixed pitch** (2026-12-09). A fixed row pitch is only correct
+  while every board is the same height; the first board drawn at full height overlaps its light twin and the next
+  heading. Position each row from its tallest board, keep at least 190px between a subtext line and the boards
+  under it (a subtext can wrap to three lines), and check for overlaps geometrically before publishing.
+- Measured on the 45 final Budget pages: **only two run past one screen**, so the fold marker is rare by design. If
+  it starts appearing everywhere, the pages have got too long, not the rule too strict.
+
+### 15.10 A toast is transient; a note is not (2026-12-09)
+
+Found by the owner asking what a box on the saved screen was for. The same boxed style had been used for two
+unrelated things: 2 transient undo confirmations and 5 permanent notes. A box that sometimes disappears and
+sometimes does not teaches people to ignore it.
+
+- **A transient confirmation is a floating toast.** It sits above the tab bar, out of the page flow, with the
+  floating action lifted clear of it. It carries one control (Undo), a short text of the *new* information only
+  ("Added ₹1,200"; never the figure the page already shows), and a thin countdown bar along its bottom edge so it
+  reads as temporary even on a still frame. It lasts ten seconds and does not return.
+- **Permanent information is a plain helper line, never a box** (see 15.5: one line, fifteen words at most).
+- **Do not leave a note on a page that describes a toast.** A line such as "Undo stays for ten seconds" outlives
+  the toast in the real app and becomes wrong.
+- The one remaining boxed block is a **quoted bank message**, which is content being reviewed, not a message from
+  the app.
+
+### 15.9 When there are a lot of them (2026-12-09)
+
+- **Model the account, not the app it was paid from.** Five UPI apps drawing on four bank accounts is four pills,
+  not five. Whose money it was is the account, and that is what the bill, the balance and the comparison run on.
+- Per group, show as many pills as fit two rows at 390px with the longest real label — about **three instruments**
+  (bank, nickname, last four) or **five categories** — then a count, then create. **Create is never behind the
+  count.**
+- **The ranking only ever moves a pill.** Nothing is hidden, archived or deleted by use, and cash can never be
+  ranked away.
+- Two instruments of the same bank are told apart by nickname and last four. If a label must be shortened,
+  **truncate the nickname, never the digits**: the digits disambiguate, the nickname reminds.

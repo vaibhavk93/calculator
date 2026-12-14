@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three directions · and what each one costs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd { width: 1240px; height: 925px; box-sizing: border-box; padding: 24px 32px; background: #081020;
+  color: #F0F5FE; font: 400 14px/1.45 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.t1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; line-height: 1.2; }
+.lede { margin: 0 0 16px; font-size: 13px; color: #B8BEC8; max-width: 116ch; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { background: #10192A; border: 1px solid #2C3648; border-radius: 10px; padding: 15px 16px; }
+.hd { display: flex; align-items: baseline; gap: 8px; }
+.hd h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.hd span { font: 500 11px 'IBM Plex Mono', monospace; color: #999FA8; }
+.sw { display: flex; gap: 5px; margin: 10px 0 12px; }
+.sw i { width: 26px; height: 14px; border-radius: 4px; display: block; border: 1px solid #2C3648; }
+.k { font-size: 11px; color: #999FA8; margin: 11px 0 2px; }
+.v { font-size: 12.5px; line-height: 1.45; color: #DCE3EC; margin: 0; }
+.v b { color: #F0F5FE; font-weight: 600; }
+.ask { background: #0C1626; border: 1px solid #2C3648; border-radius: 4px; padding: 8px 10px; margin-top: 4px; }
+.ask li { font-size: 12px; color: #F2B966; line-height: 1.4; margin-bottom: 4px; }
+.ask ul { margin: 0; padding-left: 15px; }
+.foot { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-top: 16px; }
+.foot h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.foot li { font-size: 12px; color: #B8BEC8; line-height: 1.45; margin-bottom: 5px; }
+.foot li b { color: #F0F5FE; font-weight: 600; }
+.foot ul { margin: 0; padding-left: 15px; }
+</style>
+</helmet>
+
+<div class="bd">
+  <h1 class="t1">Three directions, and what each one asks you to give up</h1>
+  <p class="lede">
+    The first direction was right about the evidence and wrong about the feeling: correct, careful and dry. These
+    three start again from the look, and each one is drawn as two real screens in the row above. None is a restyle
+    of another. The amber list in each card is the part that matters, the design rules in your own doc that the
+    direction cannot keep. Changing a rule is allowed, deliberately, and the doc changes with it.
+  </p>
+
+  <div class="cols">
+
+    <div class="card">
+      <div class="hd"><h2 class="grow">Ledger</h2><span>A1, A2</span></div>
+      <div class="sw"><i style="background:#10596A"></i><i style="background:#081020"></i><i style="background:#10192A"></i><i style="background:#1F7E91"></i><i style="background:#59E4F3"></i></div>
+      <p class="k">The one idea</p>
+      <p class="v">A cockpit. A solid teal field at the top carries the one figure that answers the question, with all
+      31 days of the month drawn inside it, and the screen below is dense, ranked and quiet.</p>
+      <p class="k">What it keeps</p>
+      <p class="v">Length, not angle. Bars, a day strip and a lightness heatmap, every picture in the earlier
+      research survives, just packed tighter and set against a coloured ground.</p>
+      <p class="k">What it asks you to change</p>
+      <div class="ask"><ul>
+        <li>Accent under a tenth of the screen, the hero field is nearer a fifth.</li>
+        <li>Grouping by hairline, not boxes, three stat tiles sit in a row.</li>
+      </ul></div>
+      <p class="k">The risk</p>
+      <p class="v">Density can tip into a dashboard nobody reads. It also leans hardest on a limit being set.</p>
+      <p class="k">Pick it if</p>
+      <p class="v">You want the app to feel capable the moment it opens, and you are the sort who reads numbers.</p>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h2 class="grow">Wallet</h2><span>B1, B2</span></div>
+      <div class="sw"><i style="background:#2A1F0C"></i><i style="background:#1C1838"></i><i style="background:#0F2318"></i><i style="background:#0D2430"></i><i style="background:#28141C"></i></div>
+      <p class="k">The one idea</p>
+      <p class="v">Objects, not a report. Six categories as tiles you can touch, each with a colour of its own, and
+      every card you pay with as a thing of its own with a cycle that fills up.</p>
+      <p class="k">What it keeps</p>
+      <p class="v">The pace mark, the comparison with This month, and bars inside every tile. Nothing is a ring or a pie.</p>
+      <p class="k">What it asks you to change</p>
+      <div class="ask"><ul>
+        <li>Six identity hues, where the doc rejected a palette of category colours for colliding with good and bad.</li>
+        <li>Rounded tiles holding their own bars, surfaces inside surfaces.</li>
+        <li>Four colour meanings becomes ten, so warning and over-limit must shout louder to stay legible.</li>
+      </ul></div>
+      <p class="k">The risk</p>
+      <p class="v">The real one. Once Food is amber by identity, amber cannot also mean “close to the limit”
+      without a second signal, and that is the system the whole app leans on.</p>
+      <p class="k">Pick it if</p>
+      <p class="v">You open the app to poke at categories and cards, not to read a month.</p>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h2 class="grow">Statement</h2><span>C1, C2</span></div>
+      <div class="sw"><i style="background:#0C0B0A"></i><i style="background:#F4F1EA"></i><i style="background:#D9A85C"></i><i style="background:#2A2721"></i><i style="background:#A8A299"></i></div>
+      <p class="k">The one idea</p>
+      <p class="v">A printed statement. Warm near-black, a serif sentence that says the answer in words, amounts in a
+      ruled column with dotted leaders, and brass for the single thing you can do.</p>
+      <p class="k">What it keeps</p>
+      <p class="v">The honesty: the sentence states the figure, the change against This month sits in its own column, and
+      the month is dated like a statement period.</p>
+      <p class="k">What it asks you to change</p>
+      <div class="ask"><ul>
+        <li>A fourth theme, with warm tokens that are not a recolour of the other three.</li>
+        <li>IBM Plex Serif added to the type stack, for headings only.</li>
+        <li>Numbers you read in mono stays, but the pictures nearly all go, leaving one hairline pace line.</li>
+      </ul></div>
+      <p class="k">The risk</p>
+      <p class="v">It is the most beautiful and the least glanceable. Dropping the bars argues with the one piece of
+      evidence I trust most.</p>
+      <p class="k">Pick it if</p>
+      <p class="v">You want it to feel like something of yours rather than a fintech product.</p>
+    </div>
+
+  </div>
+
+  <div class="foot">
+    <div>
+      <h2>What all three keep, because it is evidence and not taste</h2>
+      <ul>
+        <li><b>No ring, dial, pie or treemap.</b> Length is read more accurately than angle or area, and that does not change with the mood of the screen.</li>
+        <li><b>No number that counts up,</b> no celebration, no streak. A figure you have to wait for is a figure you cannot read.</li>
+        <li><b>A gap in the entries is never read as a fall in spending</b>, the state machine behind the screens is untouched by all of this.</li>
+        <li><b>Every amount here is the same This month,</b> so the three can be compared honestly: ₹20,100 spent, ₹60,000 limit, day 18, pace ₹34,839.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What I would pick, and what happens next</h2>
+      <ul>
+        <li><b>Ledger.</b> It fixes what was wrong with the first attempt, it feels like something, for the smallest change to your rules, and it keeps the colour system intact.</li>
+        <li><b>Wallet</b> is the one I would argue against: the identity hues cost you the good-and-bad system.</li>
+        <li>Say which, and the chosen one gets every screen and every state, in dark and light, and the old boards above come down.</li>
+        <li>Say “none of these” and that is a useful answer too, tell me which <i>parts</i> of which, and I will cross them.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":925}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

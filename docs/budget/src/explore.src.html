@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget Tracker — exploration</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./tokens.css">
+<style>
+html,body{margin:0;background:#0C1118;color:#E8ECF2;font:400 0.9375rem/1.5 'IBM Plex Sans',system-ui,sans-serif}
+body.pagelight{background:#F3F5F8;color:#16202C}
+a{color:inherit}
+.wrap{max-width:1500px;margin:0 auto;padding:24px}
+header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;border-bottom:1px solid #2A3240;padding-bottom:16px;margin-bottom:20px}
+body.pagelight header.top{border-color:#D7DCE4}
+h1{margin:0;font-size:1.25rem;font-weight:600}
+.sub{font-size:0.8125rem;opacity:.72;max-width:70ch;margin:6px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.ctl button,.ctl select{min-height:44px;padding:0 14px;border:1px solid #39424F;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}
+body.pagelight .ctl button,body.pagelight .ctl select{border-color:#C6CDD7}
+.ctl button[aria-pressed="true"]{border-color:#59E4F3;color:#59E4F3}
+nav.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav.steps button{min-height:44px;padding:0 14px;border:1px solid #39424F;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}
+nav.steps button[aria-current="true"]{background:#59E4F3;color:#001E2B;border-color:#59E4F3;font-weight:600}
+body.pagelight nav.steps button[aria-current="true"]{background:#056190;color:#fff;border-color:#056190}
+.stepintro{margin:0 0 16px;font-size:0.875rem;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:28px}
+.card{display:flex;flex-direction:column;gap:10px}
+.frame{width:390px;height:844px;border:1px solid #2A3240;border-radius:20px;overflow:hidden;flex:none}
+body.pagelight .frame{border-color:#D7DCE4}
+.card h3{margin:0;font-size:0.9375rem;font-weight:600}
+.card .id{font-family:'IBM Plex Mono',monospace;font-size:0.75rem;opacity:.6}
+.tags{display:flex;gap:6px;flex-wrap:wrap;font-size:0.6875rem}
+.tag{padding:3px 7px;border:1px solid #39424F;border-radius:4px;opacity:.9}
+.tag--gray{border-color:#F2B966;color:#F2B966}
+.tag--good{border-color:#5AC576;color:#5AC576}
+body.pagelight .tag--good{border-color:#024D24;color:#024D24}
+body.pagelight .tag--gray{border-color:#6B4200;color:#6B4200}
+dl.why{margin:0;font-size:0.8125rem;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+dl.why dt{opacity:.6}
+dl.why dd{margin:0}
+.flowbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.flowbar .thesis{font-size:0.8125rem;opacity:.8}
+.dots{display:flex;gap:6px}
+.dots i{width:28px;height:4px;border-radius:2px;background:#39424F;display:block}
+.dots i[data-on="1"]{background:#59E4F3}
+.single{display:flex;gap:28px;flex-wrap:wrap}
+.note{font-size:0.8125rem;opacity:.75;max-width:60ch}
+.sample{font-size:0.6875rem;opacity:.6;font-style:normal}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Budget Tracker — exploration</h1>
+      <p class="sub">50 variants across 5 steps, and 10 end-to-end flows. Built on the real Aurora
+      tokens from <code>src/lib/theme.ts</code>; every rule from <code>docs/DESIGN-SYSTEM.md</code> applies.
+      <strong>All amounts are sample data.</strong> Cards marked <em>gray area</em> need a deliberate decision
+      before they ship; manipulative patterns are not here, they are in <a href="./lab.html">the lab</a>.</p>
+    </div>
+    <div class="ctl">
+      <button id="theme" type="button">Light theme</button>
+      <button id="pagebg" type="button">Light page</button>
+      <a class="ctl" href="./lab.html" style="min-height:44px;padding:0 14px;border:1px solid #39424F;border-radius:10px;display:inline-flex;align-items:center;text-decoration:none">Dark-pattern lab</a>
+    </div>
+  </header>
+
+  <nav class="steps" id="nav"></nav>
+  <p class="stepintro" id="intro"></p>
+  <div id="view"></div>
+</div>
+
+<script src="./catalog.js"></script>
+<script src="./variants-S1.js"></script>
+<script src="./variants-S2.js"></script>
+<script src="./variants-S3.js"></script>
+<script src="./variants-S4.js"></script>
+<script src="./variants-S5.js"></script>
+<script>
+'use strict';
+const V = window.VARIANTS || {};
+const C = window.CATALOG;
+let dark = true, page = 'dark', mode = 'S1', flowIx = 0, flowStep = 0;
+
+const byId = (id) => {
+  for (const s of C.steps) for (const v of s.variants) if (v.id === id) return v;
+  return null;
+};
+const frame = (id) => {
+  const html = V[id] ? V[id].html : '<div class="phone"><div class="hero"><span class="lbl">Not built</span><div class="hero__num">—</div></div></div>';
+  return '<div class="frame"><div class="' + (dark ? '' : 'light') + '" style="height:100%">' + html + '</div></div>';
+};
+const tags = (v) => '<div class="tags">' +
+  '<span class="tag">' + v.state + '</span>' +
+  '<span class="tag">' + v.action + '</span>' +
+  '<span class="tag ' + (v.label === 'beneficial' ? 'tag--good' : 'tag--gray') + '">' + v.label + '</span></div>';
+const why = (v) => '<dl class="why">' +
+  '<dt>Need</dt><dd>' + v.need + '</dd>' +
+  '<dt>Choice</dt><dd>' + v.choice + '</dd>' +
+  '<dt>Evidence</dt><dd>' + v.evidence + '</dd>' +
+  '<dt>Trade-off</dt><dd>' + v.tradeoff + '</dd></dl>';
+
+function renderNav() {
+  document.getElementById('nav').innerHTML =
+    C.steps.map((s) => '<button type="button" data-mode="' + s.id + '" aria-current="' + (mode === s.id) + '">' + s.id + ' · ' + s.name + '</button>').join('') +
+    '<button type="button" data-mode="flows" aria-current="' + (mode === 'flows') + '">Flows (10)</button>';
+}
+
+function renderStep(stepId) {
+  const s = C.steps.find((x) => x.id === stepId);
+  document.getElementById('intro').textContent = '"' + s.question + '" — habit loop: ' + s.loop + '. ' + s.variants.length + ' variants.';
+  document.getElementById('view').innerHTML = '<div class="grid">' + s.variants.map((v) =>
+    '<article class="card"><span class="id">' + v.id + '</span><h3>' + v.name + '</h3>' + tags(v) + frame(v.id) + why(v) + '</article>').join('') + '</div>';
+}
+
+function renderFlows() {
+  const f = C.flows[flowIx];
+  const id = f.path[flowStep];
+  const v = byId(id);
+  document.getElementById('intro').textContent = 'One variant per step, walked end to end. Every one of the 50 variants appears in exactly one flow.';
+  document.getElementById('view').innerHTML =
+    '<div class="flowbar">' +
+      '<select id="pick">' + C.flows.map((x, i) => '<option value="' + i + '"' + (i === flowIx ? ' selected' : '') + '>' + x.id + ' · ' + x.name + '</option>').join('') + '</select>' +
+      '<button id="back" type="button">Back</button><button id="next" type="button">Next step</button><button id="reset" type="button">Reset</button>' +
+      '<span class="dots">' + f.path.map((_, i) => '<i data-on="' + (i <= flowStep ? 1 : 0) + '"></i>').join('') + '</span>' +
+      '<span class="thesis">' + f.thesis + '</span>' +
+    '</div>' +
+    '<div class="single"><div><span class="id">' + v.id + ' · step ' + (flowStep + 1) + ' of ' + f.path.length + '</span><h3>' + v.name + '</h3>' + tags(v) + frame(v.id) + '</div>' +
+    '<div style="max-width:46ch">' + why(v) + '<p class="note">Step ' + (flowStep + 1) + ': ' +
+      C.steps[flowStep].name + ' — "' + C.steps[flowStep].question + '"</p>' +
+      '<p class="note sample">Sample data. Nothing here reads from a real budget.</p></div></div>';
+  document.getElementById('pick').onchange = (e) => { flowIx = +e.target.value; flowStep = 0; renderFlows(); };
+  document.getElementById('next').onclick = () => { flowStep = Math.min(f.path.length - 1, flowStep + 1); renderFlows(); };
+  document.getElementById('back').onclick = () => { flowStep = Math.max(0, flowStep - 1); renderFlows(); };
+  document.getElementById('reset').onclick = () => { flowStep = 0; renderFlows(); };
+}
+
+function render() {
+  renderNav();
+  if (mode === 'flows') renderFlows(); else renderStep(mode);
+}
+document.getElementById('nav').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mode]'); if (!b) return;
+  mode = b.dataset.mode; if (mode === 'flows') { flowStep = 0; }
+  render();
+});
+document.getElementById('theme').addEventListener('click', (e) => {
+  dark = !dark; e.target.textContent = dark ? 'Light theme' : 'Dark theme'; render();
+});
+document.getElementById('pagebg').addEventListener('click', (e) => {
+  page = page === 'dark' ? 'light' : 'dark';
+  document.body.classList.toggle('pagelight', page === 'light');
+  e.target.textContent = page === 'dark' ? 'Light page' : 'Dark page';
+});
+render();
+</script>
+</body>
+</html>

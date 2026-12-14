@@ -212,6 +212,9 @@ was wrong.
 
 ## 14. The ranked list (all areas)
 
+> Budget design to app: the plan, decisions and case matrix are in `docs/budget/26-build-plan.md`; the comparison is in `docs/budget/25-design-vs-app.md`.
+> Budget design status, decisions D1 to D9 (all decided), and how to move ahead: `docs/budget/28-handoff-2026-12-14.md`. Net worth flow: `docs/budget/27-net-worth-flow.md`.
+
 Ranked by: wrong money number first, then silent data loss, then irreversible, then privacy, then daily friction.
 
 | Rank | Item | Owner? | Status |

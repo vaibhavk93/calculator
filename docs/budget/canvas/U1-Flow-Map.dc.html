@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The nine flows</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bd{width:1240px;height:1500px;box-sizing:border-box;padding:24px 32px;background:#081020;color:#F0F5FE;font:400 14px/1.45 'IBM Plex Sans',system-ui,sans-serif;overflow:hidden}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.t1{margin:0 0 4px;font-size:26px;font-weight:600;line-height:1.2}
+.lede{margin:0 0 16px;font-size:14px;color:#B8BEC8;max-width:120ch}
+.grid{display:grid;gap:14px}
+.card{background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:14px}
+.t2{margin:0 0 3px;font-size:15px;font-weight:600}
+.sm{font-size:12px;color:#B8BEC8;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:600;color:#B8BEC8;border-bottom:1px solid #2C3648;padding:5px 9px 5px 0;vertical-align:bottom}
+td{border-bottom:1px solid #192334;padding:5px 9px 5px 0;vertical-align:top;color:#F0F5FE}
+td.q{color:#B8BEC8}
+.ok{color:#5AC576}
+.no{color:#F2B966}
+.pill{display:inline-block;border:1px solid #2C3648;border-radius:20px;padding:1px 8px;font-size:11px;color:#B8BEC8}
+.flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.step{border:1px solid #2C3648;border-radius:10px;padding:6px 9px;font-size:12px;background:#10192A}
+.step b{display:block;font-size:12px;font-weight:600}
+.step span{color:#999FA8;font-size:11px}
+.arr{color:#999FA8;font-size:13px}
+</style>
+</helmet>
+
+
+<div class="bd">
+  <h1 class="t1">The nine flows</h1>
+  <p class="lede">
+    One row of the canvas per flow, in the order a person meets it. A flow is a route with an outcome, not a group of
+    screens that look alike: that is why “where it went” and “limits” are separate even though
+    they share a bar, and why every error state sits inside the flow it interrupts rather than in a pile of its own.
+    Boards are named for their flow, so the canvas order and the file names cannot drift apart.
+  </p>
+  <div class="grid" style="gap:9px">
+  <div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 1</span><h2 class="t2 grow">Start</h2><span class="sm">once, ever</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F1-1b</b><span>first run</span></div><span class="arr">→</span><div class="step"><b>F1-2</b><span>a month limit</span></div><span class="arr">→</span><div class="step"><b>F2-2</b><span>first expense</span></div><span class="arr">→</span><div class="step"><b>F1-4</b><span>one entry in</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> Skip the limit → everything still works, and the home says which figures are waiting on it.</p></div><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 2</span><h2 class="t2 grow">Add an expense</h2><span class="sm">the one that has to be fast</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F2-1b</b><span>typing the amount</span></div><span class="arr">→</span><div class="step"><b>F2-2</b><span>everything on one page</span></div><span class="arr">→</span><div class="step"><b>F2-3</b><span>it repeats</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> F2-8 a new category, which gets a sheet of its own · F2-9 invalid · F2-11 the save failed. Choosing never leaves the page; creating always does. “Just after saving” lives in flow 3, with the other home states.</p></div><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 3</span><h2 class="t2 grow">Home, every state</h2><span class="sm">the screen you open</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F3-2</b><span>not read yet</span></div><span class="arr">→</span><div class="step"><b>F3-3</b><span>nothing yet</span></div><span class="arr">→</span><div class="step"><b>F3-4</b><span>first week</span></div><span class="arr">→</span><div class="step"><b>F3-1</b><span>settled</span></div><span class="arr">→</span><div class="step"><b>F3-5</b><span>after a gap</span></div><span class="arr">→</span><div class="step"><b>F3-6</b><span>past the limit</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> The gap state is a stop, not a style: the pace and “left to spend” disappear rather than lie.</p></div><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 4</span><h2 class="t2 grow">Read the month</h2><span class="sm">after the fact</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F4-1</b><span>where it went</span></div><span class="arr">→</span><div class="step"><b>F4-2</b><span>one day</span></div><span class="arr">→</span><div class="step"><b>F4-3</b><span>one category</span></div><span class="arr">→</span><div class="step"><b>F4-4</b><span>one entry</span></div><span class="arr">→</span><div class="step"><b>F4-5</b><span>search everything</span></div><span class="arr">→</span><div class="step"><b>F4-6</b><span>biggest spends</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> Every one of these can be reached from the one before it and from the home. None is more than two taps deep.</p></div><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 5</span><h2 class="t2 grow">Limits</h2><span class="sm">now and then</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F5-1</b><span>all of them</span></div><span class="arr">→</span><div class="step"><b>F1-2b</b><span>which category</span></div><span class="arr">→</span><div class="step"><b>F5-3</b><span>below what is spent</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> Two doors into F5-2: the limits screen, and the <b>One category</b> pill on the month-limit sheet (F1-2 → F1-2b). A limit under today’s spend is a question with two right answers, so it is asked, not refused.</p></div><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 6</span><h2 class="t2 grow">Cards and accounts</h2><span class="sm">set up once, used daily</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F6-4</b><span>none yet</span></div><span class="arr">→</span><div class="step"><b>F6-3</b><span>add one</span></div><span class="arr">→</span><div class="step"><b>F6-2</b><span>manage them</span></div><span class="arr">→</span><div class="step"><b>F6-1</b><span>what paid for this month</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> A card is put away, never deleted, because past entries name it.</p></div><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 7</span><h2 class="t2 grow">What the app enters for you</h2><span class="sm">the quiet one</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F7-1</b><span>standing items</span></div><span class="arr">→</span><div class="step"><b>F7-2</b><span>add one</span></div><span class="arr">→</span><div class="step"><b>F7-3</b><span>from bank messages</span></div><span class="arr">→</span><div class="step"><b>F7-4</b><span>messages refused</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> Everything here is reviewable and attributed. A varying bill is never estimated into a total.</p></div><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 8</span><h2 class="t2 grow">Repair</h2><span class="sm">when it is wrong</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F8-1</b><span>edit</span></div><span class="arr">→</span><div class="step"><b>F8-2</b><span>delete</span></div><span class="arr">→</span><div class="step"><b>F8-3</b><span>the undo failed</span></div><span class="arr">→</span><div class="step"><b>F8-4</b><span>the month turned over</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> Edit and delete both show what moves before they move it.</p></div><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:9px"><span class="pill">Flow 9</span><h2 class="t2 grow">Themes</h2><span class="sm">the same screen, six ways</span></div><div class="flow" style="margin-top:9px"><div class="step"><b>F9-1</b><span>Graphite dark</span></div><span class="arr">→</span><div class="step"><b>F9-2</b><span>Graphite light</span></div><span class="arr">→</span><div class="step"><b>F9-3</b><span>Marigold dark</span></div><span class="arr">→</span><div class="step"><b>F9-4</b><span>Marigold light</span></div><span class="arr">→</span><div class="step"><b>F9-5</b><span>Aurora light</span></div><span class="arr">→</span><div class="step"><b>F9-6</b><span>the parts, in light</span></div></div><p class="sm" style="margin:7px 0 0"><b>Branches:</b> One markup, six token sets. Where a theme breaks a rule it is the token that changes, never the screen.</p></div>
+  </div>
+  <p class="sm" style="margin:12px 0 0">
+    <b>Not a flow:</b> the Understand boards (U1–U6). They are what the flows are built on, the gaps found,
+    the pill rules, the motion, the pictures, the state table and the tokens still owed in code. Nothing in them is a
+    screen, and nothing in them is sample data pretending to be a finding.
+  </p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

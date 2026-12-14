@@ -51,7 +51,7 @@ amount plus note.
 +--------------------------------------+
 | [        Add expense        ]        |   primary, 44px+
 +--------------------------------------+
-| Needs attention              (max 3) |   only items at 80% or more
+| Needs attention              (max 3) |   only items at 75% or more
 | Food            Over by ₹400         |
 +--------------------------------------+
 | Spending summary                   > |   one row, opens page C
@@ -294,16 +294,16 @@ date. A rule older than 90 days shows "Check this rate is still right" (90 is a 
 
 | State | Test | Words |
 |---|---|---|
-| Fine | under 80% | "₹3,000 left of ₹15,000" |
-| Close | 80% up to the limit | "Close to the limit: ₹800 left of ₹15,000" |
+| Fine | under 75% | "₹3,000 left of ₹15,000" |
+| Close | 75% up to the limit | "Close to the limit: ₹800 left of ₹15,000" |
 | Reached | spent equals limit | "Limit reached" |
 | Over | spent above limit | "Over by ₹400" |
 | Pace | limit, days and money left | "₹620 a day for the next 20 days" (not shown if left is zero or less) |
 
 Shown on rows, in "Needs attention" on the home, and as a one-line snack after saving an entry that
-crosses 80% or 100% ("Food is now ₹400 over its limit"), once per crossing per month. **No push
+crosses 75% or 100% ("Food is now ₹400 over its limit"), once per crossing per month. **No push
 notifications in v1**: 9:00 am reminders are unproven on phones that kill background apps (HANDOFF).
-The 80% line is a guess (Spendee reviews cite 75, 90, 100): **unproven**; keep it one constant.
+The 75% line is a guess (Spendee reviews cite 75, 90, 100): **unproven**; keep it one constant. (Owner decided 75% on 2026-12-13; see `docs/budget/26-build-plan.md` D1.)
 
 ---
 

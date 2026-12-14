@@ -1,5 +1,7 @@
 # Forms, sheets and feedback
 
+> **Update 2026-12-13:** inputs are boxed (decision D5, see `DESIGN-SYSTEM.md` amendment). Forms are full pages, never bottom sheets (owner's rule); the sheet rules below become page rules in build items P1-2 and P1-3 (`docs/budget/26-build-plan.md`).
+
 **Status:** proposal, researched 2026-11-02. Nothing here is built yet.
 **Reads with:** `DESIGN-SYSTEM.md` (9, 11, 12, 14) and `UX-GUIDELINES.md` (5.3, 12, 16).
 **If a rule here changes a rule there, change both together** (CLAUDE.md says so).

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dark-pattern lab: research only, do not ship</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./tokens.css">
+<style>
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 0.9375rem/1.5 'IBM Plex Sans',system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+.banner{border:2px solid var(--warn);padding:16px 20px;margin:0 0 24px;border-radius:var(--r-sm)}
+.banner b{display:block;font-size:1.5rem;color:var(--warn);margin-bottom:6px}
+.banner p{margin:0}
+section.lab{border-top:1px solid var(--line);padding:28px 0;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.lab__text{flex:1 1 320px;min-width:0}
+.lab__text h2{margin:0 0 4px;font-size:1.125rem}
+.lab__text dl{margin:12px 0 0}
+.lab__text dt{font-size:0.8125rem;color:var(--ink-3);margin-top:12px}
+.lab__text dd{margin:2px 0 0}
+.mockbox{flex:none;width:390px;max-width:100%;border:1px solid var(--warn);border-radius:var(--r-sm)}
+.mockbox__tag{padding:4px 10px;border-bottom:1px solid var(--warn);color:var(--warn);font-size:0.8125rem}
+.mock{padding:14px 12px;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:0.8125rem;display:flex;flex-direction:column;gap:10px}
+.mock .big{font-size:1.125rem;font-weight:500}
+.mock .box{border:1px dashed var(--ink-3);padding:10px;text-align:center}
+.mock .fat{border:1px solid var(--ink-3);padding:16px 10px;text-align:center;font-size:1rem}
+.mock .tiny{font-size:0.6875rem;color:var(--ink-3);text-align:center}
+.mock .faint{font-size:0.6875rem;color:var(--ink-3)}
+a{color:var(--ink)}
+.note{border-top:1px solid var(--line);padding-top:24px;max-width:70ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="banner" role="note"><b>Research only — do not ship</b>
+<p>These patterns exist on this page so the team can recognise and avoid them. None of them is used in any Budget screen.</p></div>
+<p><a href="./explore.html">Back to the exploration</a></p>
+<h1 class="h1" style="margin:16px 0 8px">Dark-pattern lab</h1>
+<p class="lbl" style="max-width:70ch;margin:0 0 20px">Eight ways a budgeting or reminder feature could slip into a pattern named in India's CCPA 2023 dark-pattern guidelines. Each mock is crude on purpose and is the wrong answer. The honest alternative sits beside it.</p>
+
+<section class="lab" aria-labelledby="l01"><div class="mockbox"><div class="mockbox__tag">manipulative mock</div><div class="mock" aria-label="Mock of a streak countdown">
+<div class="big">Your 12-day streak dies in 3:42:11</div><div class="fat">Log something now</div><div class="faint">timer is a fixed picture here, nothing counts down</div></div></div>
+<div class="lab__text"><h2 id="l01">L01 · Streak death countdown</h2><dl>
+<dt>CCPA 2023 pattern</dt><dd>False urgency (CCPA 2023, 1)</dd>
+<dt>What it does</dt><dd>"Your 12-day streak dies in 3:42:11" with a live timer.</dd>
+<dt>Why it is wrong</dt><dd>Nothing actually expires at midnight; the timer invents the pressure.</dd>
+<dt>The honest alternative</dt><dd>S3-V09: an opt-in count, no countdown, no reset shaming.</dd></dl></div></section>
+
+<section class="lab" aria-labelledby="l02"><div class="mockbox"><div class="mockbox__tag">manipulative mock</div><div class="mock" aria-label="Mock of a shaming decline button">
+<div>Turn on spending alerts?</div><div class="fat">Yes, protect my money</div><div class="tiny">No thanks, I don't care about my money</div></div></div>
+<div class="lab__text"><h2 id="l02">L02 · Guilt decline button</h2><dl>
+<dt>CCPA 2023 pattern</dt><dd>Confirm shaming (3)</dd>
+<dt>What it does</dt><dd>"No thanks, I don't care about my money."</dd>
+<dt>Why it is wrong</dt><dd>Shames a refusal; R1 found 8.9% already feel guilt after stopping.</dd>
+<dt>The honest alternative</dt><dd>"Not now", plain, at the same visual weight as the other button.</dd></dl></div></section>
+
+<section class="lab" aria-labelledby="l03"><div class="mockbox"><div class="mockbox__tag">manipulative mock</div><div class="mock" aria-label="Mock of a permission wall">
+<div class="big">Budget is locked</div><div class="box">Allow access to your messages to continue</div><div class="fat">Allow messages</div><div class="faint">no other way in, no manual entry</div></div></div>
+<div class="lab__text"><h2 id="l03">L03 · Permission wall</h2><dl>
+<dt>CCPA 2023 pattern</dt><dd>Forced action (4)</dd>
+<dt>What it does</dt><dd>Budget unusable until SMS permission is granted.</dd>
+<dt>Why it is wrong</dt><dd>Conditions a working feature on an optional permission.</dd>
+<dt>The honest alternative</dt><dd>The real build: capture is off until asked for, and manual entry is complete on its own.</dd></dl></div></section>
+
+<section class="lab" aria-labelledby="l04"><div class="mockbox"><div class="mockbox__tag">manipulative mock</div><div class="mock" aria-label="Mock of a hidden decline option">
+<div>Read your bank messages to add expenses?</div><div class="fat">Allow messages</div><div class="tiny">Not now</div></div></div>
+<div class="lab__text"><h2 id="l04">L04 · Hidden "Not now"</h2><dl>
+<dt>CCPA 2023 pattern</dt><dd>Interface interference (6)</dd>
+<dt>What it does</dt><dd>A dominant "Allow messages" with "Not now" as 11px grey text.</dd>
+<dt>Why it is wrong</dt><dd>Weights the choice the app prefers.</dd>
+<dt>The honest alternative</dt><dd>CaptureExplainer's two buttons at equal weight.</dd></dl></div></section>
+
+<section class="lab" aria-labelledby="l05"><div class="mockbox"><div class="mockbox__tag">manipulative mock</div><div class="mock" aria-label="Mock of a repeated prompt">
+<div class="faint">App opened: 3rd time since "Not now"</div><div class="big">Read your messages now?</div><div class="fat">Yes</div><div class="tiny">Ask me again later</div></div></div>
+<div class="lab__text"><h2 id="l05">L05 · Nagging re-ask</h2><dl>
+<dt>CCPA 2023 pattern</dt><dd>Nagging (10)</dd>
+<dt>What it does</dt><dd>The capture prompt returns on every third app open after "Not now".</dd>
+<dt>Why it is wrong</dt><dd>Repeated interruption after a refusal is the pattern by name.</dd>
+<dt>The honest alternative</dt><dd>Ask once; leave a row in More in Budget for whenever they want it.</dd></dl></div></section>
+
+<section class="lab" aria-labelledby="l06"><div class="mockbox"><div class="mockbox__tag">manipulative mock</div><div class="mock" aria-label="Mock of a double negative opt-out">
+<div class="box">[x] Uncheck to not stop auto-adding payments</div><div class="faint">checked or unchecked, which one stops it?</div></div></div>
+<div class="lab__text"><h2 id="l06">L06 · Double-negative opt-out</h2><dl>
+<dt>CCPA 2023 pattern</dt><dd>Trick question (11)</dd>
+<dt>What it does</dt><dd>"Uncheck to not stop auto-adding payments."</dd>
+<dt>Why it is wrong</dt><dd>Deliberately unreadable.</dd>
+<dt>The honest alternative</dt><dd>"Add confident payments automatically", with a plain on/off.</dd></dl></div></section>
+
+<section class="lab" aria-labelledby="l07"><div class="mockbox"><div class="mockbox__tag">manipulative mock</div><div class="mock" aria-label="Mock of an inflated saving claim">
+<div class="big">You saved ₹12,000 this month!</div><div class="faint">spending merely fell against an unusual month</div></div></div>
+<div class="lab__text"><h2 id="l07">L07 · Inflated saving</h2><dl>
+<dt>CCPA 2023 pattern</dt><dd>Bait and switch (7)</dd>
+<dt>What it does</dt><dd>"You saved ₹12,000 this month!" when spending merely fell against an unusual month.</dd>
+<dt>Why it is wrong</dt><dd>Claims a saving the app cannot know about.</dd>
+<dt>The honest alternative</dt><dd>"Down ₹9,900 against the same 18 days of last month" — the figure compareLastMonth actually computes.</dd></dl></div></section>
+
+<section class="lab" aria-labelledby="l08"><div class="mockbox"><div class="mockbox__tag">manipulative mock</div><div class="mock" aria-label="Mock of an invented peer claim">
+<div class="big">People like you spend 23% less on Food</div><div class="faint">there is no network and no other user</div></div></div>
+<div class="lab__text"><h2 id="l08">L08 · Invented peer proof</h2><dl>
+<dt>CCPA 2023 pattern</dt><dd>Unverifiable social proof (R4). Not a numbered CCPA pattern: the research notes file it under false urgency and bait and switch.</dd>
+<dt>What it does</dt><dd>"People like you spend 23% less on Food."</dd>
+<dt>Why it is wrong</dt><dd>There is no network and no other user, so the number would be fabricated.</dd>
+<dt>The honest alternative</dt><dd>No peer claims at all. Compare the user only against their own past.</dd></dl></div></section>
+
+<div class="note">
+<h2 class="h2" style="margin:0 0 8px">Before anyone relies on this page</h2>
+<p>The final text of the CCPA dark-pattern guidelines (notified 30 Nov 2023) could not be retrieved from a government URL in this research pass. The 13-pattern list comes from law-firm summaries, so the gazette must be checked before anything is published. Whether the guidelines bind a free offline app that sells nothing is an open legal question.</p>
+<p><a href="./explore.html">Back to the exploration</a></p>
+</div>
+</div>
+</body>
+</html>

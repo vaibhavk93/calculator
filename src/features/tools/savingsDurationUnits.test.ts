@@ -1,10 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { D, type Dec } from '../../engine'
 import { effectiveYield, fd, lumpsum, sip } from '../../engine/investments/invest'
 import { defaultValues, isError, type Computed, type Field, type Output, type ToolSpec, type Values } from '../../lib/tool'
 import golden from './savingsGolden.json'
 import { SAVINGS_CASES } from './savingsGolden.cases'
 import { ALL_TOOLS } from './registry'
+
+// Some answers ("Runs out around …") depend on today's date. The golden file was made on 5 Nov 2026, so the clock is pinned to
+// that day; otherwise the suite fails every time the month changes.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-05T12:00:00+05:30'))
+})
+afterAll(() => vi.useRealTimers())
 
 const tool = (id: string): ToolSpec => ALL_TOOLS.find((s) => s.id === id)!
 const run = (id: string, over: Values = {}) => {

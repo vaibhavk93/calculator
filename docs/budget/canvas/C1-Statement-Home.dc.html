@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Statement — home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.ph { width: 390px; height: 844px; box-sizing: border-box; background: #0C0B0A; color: #F4F1EA;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5;
+  display: flex; flex-direction: column; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.sf { font-family: 'IBM Plex Serif', Georgia, serif; }
+.pad { padding-left: 24px; padding-right: 24px; }
+.meta { font-size: 12px; color: #A8A299; }
+.grow { flex: 1; min-width: 0; }
+.rule { height: 1px; background: #2A2721; margin: 0 24px; }
+.hd { display: flex; align-items: baseline; gap: 10px; padding: 20px 24px 0; }
+.mo { font: 500 27px/1.15 'IBM Plex Serif', Georgia, serif; }
+.lede { font: 400 23px/1.4 'IBM Plex Serif', Georgia, serif; margin: 14px 0 0; }
+.lede .mn { font-size: 23px; }
+.sub { font-size: 14px; color: #A8A299; margin: 9px 0 0; }
+.pline { position: relative; height: 1px; background: #3A362E; margin-top: 22px; }
+.pline i { position: absolute; left: 0; top: -1px; height: 3px; background: #F4F1EA; display: block; }
+.pline b { position: absolute; top: -6px; width: 1px; height: 13px; background: #D9A85C; }
+.plbl { display: flex; justify-content: space-between; margin-top: 9px; font-size: 11px; color: #A8A299; }
+.secl { font-size: 12px; color: #A8A299; padding: 20px 24px 8px; }
+.led { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 9px 24px; box-sizing: border-box;
+  border: 0; background: none; color: #F4F1EA; font: inherit; text-align: left; min-height: 44px; }
+.led .nm { font-size: 15px; }
+.led .am { font: 400 16px 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; flex: none; }
+.led .ch { font: 400 12px 'IBM Plex Mono', monospace; color: #A8A299; flex: none; width: 58px; text-align: right; }
+.dots { flex: 1; border-bottom: 1px dotted #3A362E; transform: translateY(-4px); }
+.act { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px;
+  box-sizing: border-box; border: 0; border-radius: 4px; background: #D9A85C; color: #171410;
+  font: 500 15px 'IBM Plex Sans', sans-serif; text-decoration: none; }
+.tabs { display: flex; border-top: 1px solid #2A2721; margin-top: auto; }
+.tab { flex: 1; min-height: 56px; border: 0; background: none; color: #A8A299;
+  font: 400 11px 'IBM Plex Sans', sans-serif; display: flex; align-items: center; justify-content: center; }
+.tab[aria-current="page"] { color: #F4F1EA; }
+</style>
+</helmet>
+
+<div class="ph">
+
+  <div class="hd">
+    <h1 class="mo grow" style="margin: 0;">January 2027</h1>
+    <button type="button" aria-label="Previous month" style="min-width:44px;min-height:44px;border:0;background:none;color:#A8A299;font-size:15px;">&#8592;</button>
+    <button type="button" aria-label="Next month" style="min-width:44px;min-height:44px;border:0;background:none;color:#A8A299;font-size:15px;">&#8594;</button>
+  </div>
+  <p class="meta mn pad" style="margin: 2px 0 0;">1&#8211;18 January &#183; day 18 of 31 &#183; 6 entries</p>
+
+  <div class="pad">
+    <p class="lede" style="margin-top: 16px;">
+      You have <span class="mn">&#8377;39,900</span> left.
+    </p>
+    <p class="sub">About &#8377;2,850 a day for the 14 days that remain, and &#8377;9,900 less spent than by this day in December.</p>
+
+    <div class="pline" role="img" aria-label="Spent 20,100 rupees of a 60,000 rupee limit. The mark for the day-18 pace stands at 34,839 rupees.">
+      <i style="width: 33.5%;"></i><b style="left: 58%;"></b>
+    </div>
+    <div class="plbl"><span class="mn">&#8377;20,100 spent</span><span>day-18 pace</span><span class="mn">&#8377;60,000</span></div>
+  </div>
+
+  <p class="secl">Where it has gone</p>
+  <div class="rule"></div>
+  <button class="led" type="button"><span class="nm">Shopping</span><span class="dots"></span><span class="am">9,000</span><span class="ch">+6,200</span></button>
+  <div class="rule"></div>
+  <button class="led" type="button"><span class="nm">Food</span><span class="dots"></span><span class="am">8,100</span><span class="ch">&#8722;3,900</span></button>
+  <div class="rule"></div>
+  <button class="led" type="button"><span class="nm">Groceries</span><span class="dots"></span><span class="am">1,200</span><span class="ch">&#8722;4,100</span></button>
+  <div class="rule"></div>
+  <button class="led" type="button"><span class="nm">Transport, Bills, Health</span><span class="dots"></span><span class="am">1,800</span><span class="ch">&#8722;8,100</span></button>
+  <div class="rule"></div>
+  <p class="meta pad" style="margin: 9px 0 0;">The right-hand column is the change against the same 18 days of December. Food is over its limit by &#8377;100.</p>
+
+  <p class="secl">Noted today</p>
+  <div class="rule"></div>
+  <button class="led" type="button"><span class="nm">Nykaa<span class="meta" style="display:block;">Shopping &#183; Tata Neo card</span></span><span class="dots"></span><span class="am">9,000</span></button>
+  <div class="rule"></div>
+  <button class="led" type="button"><span class="nm">Blinkit<span class="meta" style="display:block;">Groceries &#183; Tata Neo card</span></span><span class="dots"></span><span class="am">1,200</span></button>
+  <div class="rule"></div>
+
+  <div class="pad" style="padding-top: 16px; padding-bottom: 14px;">
+    <a class="act" href="C2-Statement-Add.dc.html">Note an expense</a>
+  </div>
+
+  <nav class="tabs" aria-label="Main">
+    <button class="tab" type="button">Calculate</button>
+    <button class="tab" type="button">Tools</button>
+    <button class="tab" type="button">Notes</button>
+    <button class="tab" type="button">Due</button>
+    <button class="tab" type="button" aria-current="page">Budget</button>
+  </nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

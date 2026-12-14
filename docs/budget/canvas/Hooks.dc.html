@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hooks used and discarded</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd{width:1240px;height:900px;box-sizing:border-box;padding:26px 36px;background:#081020;color:#F0F5FE;font:400 14px/1.4 "IBM Plex Sans",sans-serif;overflow:hidden;position:relative}
+.t1{margin:0 0 6px;font-size:28px;font-weight:600;line-height:1.2}
+.t2{margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.3}
+.sm{font-size:12px;color:#999FA8;line-height:1.4}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.sec{color:#B8BEC8}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.35}
+.tb th{text-align:left;font-weight:600;color:#B8BEC8;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648}
+.tb td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648;color:#F0F5FE}
+.tb td.s{color:#B8BEC8}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2C3648;vertical-align:-2px;margin-right:8px;box-sizing:border-box}
+.pn{background:#10192A;border-radius:10px;padding:16px 18px;box-sizing:border-box}
+.ln{border-bottom:1px solid #2C3648;padding:7px 0}
+.ln:last-child{border-bottom:0}
+</style>
+</helmet>
+<style>
+.hk{display:flex;gap:24px;margin-top:14px}
+.hk .a{width:716px}.hk .b{width:428px}
+.hn{font-weight:600;font-size:14px;margin-bottom:2px}
+.hp{font-size:13px;line-height:1.4;color:#B8BEC8}
+.hp b{font-weight:500;color:#F0F5FE}
+</style>
+<div class="bd">
+<div class="t1">Hooks used and discarded</div>
+<div class="sec" style="font-size:14px">Five engagement ideas kept in an honest form, six dropped, each with the reason.</div>
+<div class="hk">
+<div class="pn a">
+<div class="t2">Used</div>
+<div class="ln"><div class="hn">Goal gradient</div><div class="hp"><b>Honest version:</b> &#8220;&#8377;39,900 left&#8221; and the pace mark. <b>Evidence:</b> Kivetz, 2006. <b>Dark pattern if:</b> the limit is redrawn to flatter.</div></div>
+<div class="ln"><div class="hn">Small steps</div><div class="hp"><b>Honest version:</b> &#8220;an amount and a word is enough&#8221;, literally true. <b>Evidence:</b> Epstein, 2016. <b>Dark pattern if:</b> it stops being true, so only while the rest stays optional.</div></div>
+<div class="ln"><div class="hn">Cue-bound reminder</div><div class="hp"><b>Honest version:</b> &#8220;after dinner, add today&#8217;s spends&#8221;. <b>Evidence:</b> Gollwitzer, d = .65. <b>Dark pattern if:</b> it nags by repeating after &#8220;not now&#8221;.</div></div>
+<div class="ln"><div class="hn">Endowed progress</div><div class="hp"><b>Honest version:</b> the month is never empty: starter categories, last month&#8217;s trend, known bills. <b>Evidence:</b> Nunes &amp; Dr&#232;ze, 2006. <b>Dark pattern if:</b> the head start is not real.</div></div>
+<div class="ln"><div class="hn">Journey preview</div><div class="hp"><b>Honest version:</b> &#8220;what this screen shows once you have a week of entries&#8221;. <b>Evidence:</b> a hypothesis. <b>Dark pattern if:</b> it promises a number the app cannot compute.</div></div>
+</div>
+<div class="pn b">
+<div class="t2">Discarded</div>
+<div class="ln"><div class="hn">Celebration and confetti</div><div class="hp">The design system bans decorative motion and counting-up numbers.</div></div>
+<div class="ln"><div class="hn">Streaks (three kinds), including a spend streak</div><div class="hp">No controlled evidence streaks work, and a spend-more streak works against the user.</div></div>
+<div class="ln"><div class="hn">Peer proof and FOMO</div><div class="hp">No network and no other user, so any count would be fabricated.</div></div>
+<div class="ln"><div class="hn">Loss framing</div><div class="hp">One deposit-loss study found worse outcomes, and guilt is already a reported outcome of stopping.</div></div>
+<div class="ln"><div class="hn">Total at stake and back-loaded bonuses</div><div class="hp">They need a reward pot; there is none.</div></div>
+<div class="ln"><div class="hn">Coins, gold, vouchers and scratch cards</div><div class="hp">No currency exists in this app.</div></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
