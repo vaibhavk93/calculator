@@ -112,3 +112,23 @@ Every screen has one way in and a visible Back. At most three taps to anything. 
 The two summary lines under the Net worth figure are now three small cards in a row: You own, You owe, Since <date> (green when up, red when down). Hidden shows dots in the same cards; the negative page shows two cards (You own, You owe in red) under the warning line.
 
 Number format rule: money is always Indian grouping with the rupee sign (₹21,90,000). The hero figure and list rows show the full number. A card shows the full number while it fits on one line (up to ₹99,99,999); from one crore up, a card shows a short form (₹1.24 Cr, ₹21.9 L) and the full number is one tap away. Applies to any card or tile that shows money (also future Budget summary tiles). The existing money formatter in `src/lib` and the engine's `Dec` handle grouping; the short form is new work.
+
+## 8. Design R1 (frozen 2026-12-14, canvas publish 21): what changed, what the build must follow
+
+These supersede the sections above where they differ. Board history is in `canvas-changelog.md`, and the release is defined in `design-releases.md`.
+
+| Topic | R1 rule | Replaces |
+|---|---|---|
+| Header | The total, then one line: "+₹62,000 since the last update, 12 Dec" (green up, red down). Below it, two columns split by a hairline: You own, You owe. No boxed cards. | The three header cards; "since last month" (P6-6) |
+| Change since | Compared with the value before the **last update** (decision 10), not with last month | P6-6 |
+| Old values | No stale tile or alert. Old rows say "updated 2 Oct · old" in the warning colour, and the footer button reads "Update N values" | The stale tile (P6-7 keeps the one-go Update page) |
+| Card bills | A "Card bills" group under What you owe, filled automatically from Budget entries per card, with the row note "from Budget · match it to your statement". It is not added by hand (decision 8) | Section 6, "Card dues" idea, now decided |
+| Add: own or owe | A small I own / I owe pill toggle first. The type chips below change with it (decision 9). Own: 13 types. Owe: Home loan, Car loan, Personal loan, Education loan, Gold loan, Owed to a person, Other. All owe types roll up into "Loans" | One mixed chip list, "Loan" |
+| Edit | The toggle is locked to the original side, with a note. To move a holding between own and owe, remove it and add it again (past values never flip sign) | — |
+| Negative total | Red minus total; no sentence under it. The chart draws a ₹0 line: bars above in the accent colour, bars below in red. Use the zero line whenever any month in view is ₹0 or less | The warning-colour sentence; bars rising for negative months |
+| Went down | New board F11-3f: red change line, same layout. The chart has no caption | — |
+| Chart caption | None on any board. Its meaning goes into the chart's screen-reader label | "Up ₹2,52,000 since July" captions |
+| Words | "Net worth" everywhere (no "portfolio"); "type" (no "kind"). Titles: "Add to net worth", "Update values", "Edit name or type", "Remove from net worth". No text that repeats what the screen shows | Earlier wording |
+| Update page | Intro: "Change what moved. The rest are saved as checked today." No "No change" line. Failure: "Couldn't save / Nothing was saved. Your entries are still here." | "Same as before", "Your values are unchanged" |
+
+Open, decide before or during the build (defaults in brackets): the total stays green while above zero even when the change is red [keep]; Edit lock [keep locked]; past-value rows 40 px, not tappable on F11-5 [read-only].

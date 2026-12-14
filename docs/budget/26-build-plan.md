@@ -93,7 +93,10 @@ Rules: `24-add-from-messages.md`. Engine and storage stay (`smsParse`, `dupes`, 
 | P6-3 Entry kinds: money in, transfer, card bill payment forms on the page shell | M |
 | P6-4 Closed card (D4, decided): one optional `closedAt` on a card (sanitised, in backups); closing keeps past entries and totals; a closed card is not offered in Paid from or Add card pickers but still shows on an entry that uses it and in filters; Cards and accounts gets a Closed section; Reopen clears `closedAt`, with Undo on both. Rules in section 9 | M |
 | P6-11 Bank, then card dropdowns (owner, 2026-12-14): pick a bank from a list with search, then a card from that bank's list; the name is filled in and the network too when the card has only one; "My card isn't listed" lets the person type any name, so nothing is ever blocked. Add card, Edit card, debit card and bank account all use the bank dropdown. Add a card or account becomes a full page (was a sheet) and More details opens in place. **The list ships inside the app** (offline, no network call) and every card name must be checked on the issuer's own page before it is added (`DATA-FRESHNESS.md`); an old list only means "not listed", never a wrong figure. Boards F6-3 to F6-3h, F10-8 | M |
-| P6-5 to P6-10 Net worth flow (Flow 11): pushed page from the header icon, change since last month, stale tile and one-go Update old values, one list by kind, Add (all 15 kinds as chips, no extra picker screen) and Update as full pages with Past values, first visit page and Undo toast. Details and cases: `27-net-worth-flow.md` | L |
+| P6-5 to P6-10 Net worth flow (Flow 11), built from **design R1** (`design-releases.md`): pushed page from the header icon, change since the last update, old rows plus "Update N values" and the one-go Update page, one list by type, Add (own/owe toggle, then type chips) and Update as full pages with Past values, first visit page and Undo toast | L |
+| P6-11 Card bills group in What you owe, filled automatically from Budget entries per card (R1 decision 8) | M |
+| P6-12 Chart with a ₹0 line when any month is at or below zero; "went down" state; no captions (label for screen readers) | S |
+| Details and cases: `27-net-worth-flow.md`, section 8 overrides earlier sections | |
 
 ### P7 Quality gate (runs through every phase, closes the release)
 

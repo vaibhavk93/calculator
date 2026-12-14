@@ -4,6 +4,11 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## Canvas reopened in the owner's second account (2026-12-14)
+
+**Last prompt (owner):** do you have access to the canvas from the other session; open those designs here.
+**Done:** the old canvas (`87e3d818…` / `HnFrhiRBybyXzg96d6him8`) is not visible to this account. The local mirror (`docs/budget/canvas/`, v402) was published as a new Design canvas: **https://claude.ai/artifact/GWvWg6RgAd6h8wxdhCWvUd** (392 boards, same layout, notes and zones). Left out: the editor-drawn `Piece-igcq` line (no file in the mirror) and 9 old unlisted board files that were not on the canvas. Comment threads from the old canvas did not come across. Publish root used: a scratchpad copy of `docs/budget/canvas/` under `project/`; to republish, recreate that folder (see `docs/budget/28-handoff-2026-12-14.md` section 7). App code unchanged; `npm run check` passes (4546 tests).
+
 ## Handoff 2026-12-14 (end of day): resume from `docs/budget/28-handoff-2026-12-14.md`, section "Resume here"
 
 Canvas v395. Add expense (Flow 2) and Add a card (Flow 6) approved and in their flows; Recurring extras tidied to the final design and still in To check with Net worth. Open: the Amount field change (owner has not said how), card names to verify on bank sites, build still at D1 only. Everything is mirrored in `docs/budget/canvas/`; nothing is committed in git.
