@@ -53,6 +53,31 @@ Lenses (report only real findings):
 - Development: data not stored yet, rules a developer would guess, backup and restore, money as exact decimals.
 - Future: 2 years of data, 15 cards, a phone switch.
 
+Research (before judging, keep it short, cite every source with a link):
+- Similar apps: look at 4 to 6 apps that do the same job (for example Indian ones such as CRED, Jupiter, Fi, INDmoney,
+  Walnut/axio, ET Money, and global ones such as YNAB, Copilot, Monarch, Spendee). For each, note how it handles this
+  flow's job: steps, words, what it shows first. Use screenshots or reviews you can find; say when you could not see
+  the app itself. Borrow ideas, never copy a screen.
+- User behaviour: what real users complain about or praise for this job (Play Store and App Store reviews, Reddit
+  r/IndiaInvestments and r/personalfinanceindia, articles). Note the top 3 pains and whether our design avoids them.
+- Known patterns: established UX research on the job (forms, money entry, charts, notifications, onboarding), from
+  sources such as Nielsen Norman Group, Baymard, Material and Apple guidelines.
+- Dark patterns check: for each screen, does it nudge, guilt, hide a cost, make leaving or deleting harder, use
+  confirmshaming, false urgency, or pre-ticked choices? Calc must have none. Report any found as a Fix.
+- Trust and privacy: does the screen say clearly what stays on the phone and what Calc never does (no bank login)?
+Every research-based finding says where the idea came from ("seen in YNAB", "NN/g on form labels") so I can judge it.
+
+Do not degrade the design. Every suggestion must pass these checks, or be marked "Decide" with the trade-off:
+- Locked decisions: anything in the "Owner's decisions" list below, in CLAUDE.md "Owner's rules", or in
+  docs/budget/26-build-plan.md decisions D1 to D9 is not reversed. If research argues against one, say so once under
+  "Decisions for me"; do not put it in the screen list.
+- Owner's decisions (2026-12-14): no text that repeats what the screen shows; controls light, not bulky (pill toggle,
+  chips); tasks are full pages, never bottom sheets; hairlines, not boxes; red and green only for clear good or bad;
+  Net worth change is since the last update; card owed = charges minus card bill payments.
+- No added steps, words or screens unless the suggestion removes more than it adds. Count it: "+1 line, −2 taps".
+- No suggestion that only matches another app; it must fix a real problem for our user.
+- Keep what works: list in one line per flow what must not change (the strengths), so Prompt B protects them.
+
 Then:
 1. Merge or shorten: screens to combine, steps to drop, taps saved.
 2. Gaps across the app: the same thing named or drawn two ways (ids F<flow>#X<n>).
@@ -80,6 +105,13 @@ it on every changelog line. For each board you change:
 4. Bump the board to v<N+1> and add one changelog line per section changed to docs/budget/canvas-changelog.md,
    including the finding id, the canvas publish number and the undo pointer.
 5. If the same pattern appears on other boards, list them and ask before changing them.
+6. No-regression check before publishing, for each changed board, old version against new:
+   - same or fewer words and taps, unless the finding said otherwise;
+   - still passes the design rules (tokens, 44 px, hairlines, 12 px around slim rows, dark and light alike);
+   - the strengths listed in the review are untouched;
+   - numbers still add up across boards (totals, counts, dates);
+   - nothing from the owner's decisions list is undone.
+   If any check fails, do not publish that board. Report it and ask.
 
 Publish once at the end. Reply in each finding's comment thread (if there is one) with: what changed, the new
 version, and how to undo it. Leave threads open if I need to look. Then tell me in one line what went out.
