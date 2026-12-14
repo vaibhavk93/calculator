@@ -1,92 +1,223 @@
-# Design against the app: what matches, what does not
+# Design R1 against the app: what is the same, what is not
 
-Written 2026-12-13, on the owner's instruction: Flows 1 to 9 are final (the simple flow "Flow S" is paused and left out); now find what the app has that the design lacks, and what the design has that the app lacks, so the two stay in sync.
+Rewritten 2026-12-14 for the owner. It compares **Design R1** (the canvas frozen on 2026-12-14, mirrored in `docs/budget/canvas/`, see `design-releases.md`) with the app as it is in git today (commit `0b87ad5`, which includes the first-run screen). Nothing in the app was changed to write this.
 
-Updated 2026-12-14: board ids below follow the canvas as it stands (Net worth is Flow 11; Settings is Flow 10 in the final zone; Money in is part of Add expense). Current status is in `28-handoff-2026-12-14.md`.
+**How it was checked.** Every board in the final zone (Flows 1 to 10) and the To check zone (Flow 11, Net worth) was read as text from its HTML file. The app was read in `src/features/budget`, `src/features/settings`, `src/lib/budget.ts`, `portfolio.ts`, `recurring.ts`, `inbox.ts`, `src/engine/investments/portfolio.ts`, `src/store/app.ts`, `src/components/SnackBar.tsx` and the CSS. The paused simple flow (Flow S), the dropped zone, and three loose board files not on the canvas (`F2-10`, `F3-14`, `F10-5`) are left out. Net worth follows `27-net-worth-flow.md` section 8, which overrides its older sections.
 
-Labels: ✅ read in code (file named) · ⚠️ inferred, not opened in code · ❌ not in the app. The app was read from `src/features/budget`, `src/features/settings`, `src/lib/budget.ts`, `recurring.ts`, `inbox.ts`, `captureStatus.ts`, `portfolio.ts`. Nothing in the app was changed.
+**Words used here**
 
-Status codes used below: **Match** (design and app agree), **Design ahead** (designed, not built: goes into the build plan, `26-build-plan.md`), **App ahead** (built, not designed: now drawn in Flow 10 on the canvas, highlighted for review), **Differs** (both exist, but they disagree: needs a decision).
+- **Board**: one drawn screen on the canvas. Its id (for example `F6-5`) is the start of its file name in `docs/budget/canvas/`. F = flow, the number after it is the flow, the rest is the step.
+- **To build**: drawn in the design, missing from the app.
+- **App only**: in the app, not drawn. The owner decides: draw it, or drop it from the app.
+- **Differs**: both have it, but they do not agree. Someone has to decide which one wins (the default is the design).
+- **Size**: S = under half a day, M = about a day, L = several days.
+- **(not checked in code)**: inferred from names or older notes; a developer should open the code before relying on it.
 
-## 1. One-line verdict
+## 1. Totals
 
-| Flow | Verdict |
+| Bucket | Items |
 |---|---|
-| 1 First run | **Match** ✅ `FirstRun.tsx`, `settings.budgetStart`; built 2026-12-09 (see `SESSION-STATE.md`) |
-| 2 Add expense | **Differs** in form: the app is a sheet; the design is a full page (owner's rule, no bottom sheets for tasks). Fields and suggestions match ✅ `sheets.tsx`, `suggestFor` |
-| 3 Home | **Mostly match** ✅ `BudgetScreen.tsx`. Differs: design bell page vs app "Needs attention" panel; design month grid vs app prev/next arrows. **App ahead**: Spending / Net worth switch |
-| 4 Entries and search | **Match** ✅ `SpendSummary.tsx`, `DayView.tsx`, `FilterSheet.tsx`, `PaidWithTree.tsx` |
-| 5 Limits | **Design ahead**: counts on pills, 25/50/75 marks, "Set ₹X" chips, add-category button. Category edit **Match** ✅ `CategoryEditSheet.tsx` |
-| 6 Paid with, cards | Cards and types **Match** ✅ (`INSTRUMENT_KINDS`: credit, debit, bank, wallet). Card bill flow **Design ahead**. "Closed" card **Design ahead**, the app can only delete |
-| 7 Every month, messages | **Design ahead**: the whole messages flow (list, card, off page, learned payees first). Repeating bill form **Differs** (section 3) |
-| 8 Repair | Edit, delete with Undo, Export **Match** ✅ (`ExportSheet.tsx`, Undo snackbars). Undo failed, month rollover ⚠️ not opened |
-| 9 Themes | **Match** ✅ Graphite, Marigold, Aurora (default). **Design ahead**: calmer header colour (`F9-7`) |
+| To build | 49 |
+| App only | 19 |
+| Differs | 33 |
+| Match (listed) | 3 |
 
-## 2. App ahead: built, not designed (now drawn as Flow 10, highlighted)
+The biggest pieces of work: the bank messages screens (Flow 7), card bills (Flow 6), Net worth (Flow 11), search and Summary (Flow 4), and the shared building blocks every screen needs first (full-page forms, boxed fields, the new toast).
 
-| App feature | Where in the app | New boards |
+## 2. Building blocks that cut across every flow
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| To build | Forms as full pages with Back and a pinned button. The app uses sheets that slide up for every form | All form boards; app `components/Sheet` used in `sheets.tsx`, `InstrumentForm.tsx`, `limits.tsx`, `BillsScreen.tsx`, `PortfolioScreen.tsx` | L |
+| To build | Boxed input fields. The app draws only a line under each field | All form boards; app `styles/global.css` `.field` | L |
+| To build | Toast inside the screen with a 3-second bar, then a smooth collapse | `F2-12`, `F10-6f`, `F11-3e` | M |
+| Differs | Undo message stays 6 seconds in the design; the app keeps it 8 seconds and has no countdown bar | `F10-7b`, `F11-3d`; `SnackBar.tsx` (`VISIBLE_MS = 8000`) | S |
+| To build | Coloured header block at the top of Home and Summary. The app's top figure has no coloured block, so "calmer header colours" has nothing to change yet | `F3-1`, `F4-1`, `F9-7`; `styles/budget.css` `.budget__sum`, `lib/theme.ts` (no header token) | M |
+| Differs | Names. Design: Recurring, Learned payees, Net worth, type, Not an expense. App: Bills and subscriptions, Merchant rules, Portfolio, kind, Not a spend | Many boards; `BillsScreen.tsx`, `RulesScreen.tsx`, `PortfolioScreen.tsx`, `ReviewKit.tsx` | S |
+
+## 3. Flow by flow
+
+### Flow 1: first run
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| Differs | First screen. Design: "Nothing here yet" with four cards on what Budget can tell you. App: "Getting started" with two numbered steps. Both have Set a monthly limit and Just add an expense | `F1-1b`, `F3-0`; `FirstRun.tsx` | S |
+| To build | Limit form: choose Everything or One category; round-number chips (₹30,000, ₹50,000, ₹60,000); for one category, its last three months and suggested amounts; "Skip, no limit for now". App asks only for one overall amount, every month or this month only | `F1-2`, `F1-2b`; `limits.tsx` `OverallLimitSheet` | M |
+| To build | Warning when the limit is below what is already spent | `F5-3`; not found in `lib/budget.ts` | S |
+| App only | A second read-failure message ("Your saved data is damaged… restore it from Settings") with Open Settings. Design shows only Try again | `F3-9`; `FirstRun.tsx` `Unreadable` | S |
+
+### Flow 2: add an expense
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| Differs | Kind of entry. Design: three chips at the top (Expense, Money in, Refund); card bill payments start from the card page. App: five choices (Spending, Refund, Money in, Card bill, Transfer) inside the form | `F2-2`, `F2-15`; `sheets.tsx` `chooseKind` | M |
+| Differs | Layout. Design: everything on one page (category, sub-category, how paid, which card, day, repeat). App: hides how it was paid, the card and repeat under "More options" | `F2-2`; `sheets.tsx` (`More options`) | M |
+| To build | Amount typed as a sum ("1,250 + 450 + …" = 5,335) | `F2-1b`; app `MoneyInput` in `formKit.tsx` takes one number | M |
+| To build | Day as chips: Today, Yesterday, Tomorrow, A date. App has a date box | `F2-2`; `sheets.tsx` | S |
+| To build | Repeat choices Every week and Another rhythm. App: monthly, quarterly, yearly only | `F2-3`; `BILL_REPEATS` in `lib/budget.ts` | M (see Flow 7) |
+| Differs | Save failed: design shows the message just above the pinned button for 6 seconds; app shows it at the top of the form | `F2-11`; `sheets.tsx` `storeError` | S |
+| Differs | Adding a new category or card from inside the form. Design: its own small form with "Already exists" and similar names. App: an existing name is simply selected | `F2-8`, `F2-13`, `F2-14`; `sheets.tsx` | S |
+| App only | Transfer between own accounts as a kind | `sheets.tsx`, `SETTLEMENT_LABEL` | S |
+| App only | "Make it a bill" hint when an entry looks monthly | `sheets.tsx` (`looksMonthly`) | S |
+| App only | "Remember this merchant" switch while reviewing a bank message | `sheets.tsx` | S |
+| App only | A short history of changes on an edited entry | `sheets.tsx` (`expense__trail`) | S |
+
+### Flow 3: Home
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| To build | Header icons: Net worth, Search, and a bell with a count | `F3-1`, `F10-1e`; `BudgetScreen.tsx` has none | S |
+| Differs | Month choice. Design: a month menu with a year grid and "Also in Budget: Limits, Cards and accounts". App: previous and next arrows | `F3-13`, `F10-8-0a`; `SpendSummary.tsx` `MonthNav` | M |
+| Differs | Top figure. Design: "Spent of limit", day 18 of 31, and the per-day amount always shown, with a Summary button. App: one figure, a limit bar, pace behind a link | `F3-1`, `F3-10`; `BudgetScreen.tsx` | S |
+| Differs | List. Design: the whole month by day, with day totals. App: the 5 latest entries and "All entries (N)" | `F3-1`, `F3-4`; `BudgetScreen.tsx` | S |
+| To build | Floating Limit and Add expense buttons | every Home board | S |
+| To build | Notifications page: limits that need a look, bills, bank messages (decision D7 keeps the Home panel too) | `F3-7`; not in app | M |
+| To build | Bill row on Home 3 days before a card bill is due; dismiss moves it to the bell with Undo | `F3-15`, `F3-16`; not in app | M |
+| To build | After a gap: each missed day with Add manually or Find from messages | `F3-5`; not in app | M |
+| Differs | Nothing logged yet: design offers Read bank messages and Add a recurring bill; app's empty state has a longer list of links | `F3-3`; `BudgetScreen.tsx` `EmptyState` | S |
+| App only | Spending / Net worth switch at the top (decision D9 removes it) | `BudgetScreen.tsx` | S |
+| App only | "More in Budget" sheet holding Summary, Bills, messages, settings, categories, rules | `BudgetScreen.tsx` | S |
+| App only | Always-there "To review" row for bank messages | `BudgetScreen.tsx` | S |
+| App only | "Kept ₹X of ₹Y that came in" line under the figure | `BudgetScreen.tsx` (`monthFlow`) | S |
+| App only | "New here?" tour row | `BudgetScreen.tsx` (`useTour`) | S |
+
+### Flow 4: read the month
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| Differs | Summary. Design: tabs Category, Day, Paid with, Biggest, and "Fair share so far". App: Summary and Entries tabs, cards for category, biggest, day by day, last 6 months, paid with, cards, limits | `F4-1`; `SpendSummary.tsx` | M |
+| To build | Search as its own page with filter chips (category, paid with, type, day), totals per group, newest first | `F4-7`, `F4-7b`, `F4-7c`; app searches inside the Entries tab | L |
+| To build | Filter and sort: by type (spending, refund, money in, card bill, transfer) and sort order. App filters by card or account only | `F4-8`; `FilterSheet.tsx` | M |
+| To build | "Narrowed by" chips and "Nothing matches" with ways out | `F4-5`, `F4-10` | S |
+| Differs | One category: design has its own page (limit, a day, last month, sub-categories). App opens the Entries list for that category (not fully checked in code) | `F4-3`; `SpendSummary.tsx` | M |
+| Differs | One entry: design opens a read view with the card's bill cycle, then Edit. App opens the edit form straight away | `F4-4`; `BudgetScreen.tsx` `EntryRow` | M |
+| Differs | One day: design has "See the week"; app has Add expense and Add a note | `F4-2`; `DayView.tsx` | S |
+| App only | Statement cycle view (Calendar month or Statement cycle) | `SpendSummary.tsx` | S |
+| App only | Last 6 months on Summary; compare with last month | `SpendSummary.tsx` | S |
+
+### Flow 5: limits
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| To build | Limits page: month figure, counts (over, 75% or more, 50% or more, under 50%), bars in four quarters, "Set ₹X" from what you usually spend, New category with a limit | `F5-1`; app lists limits as rows in Categories and cards (`ManageScreen.tsx`) | M |
+| To build | No limits yet: suggested month limit from last month, and per category | `F5-2` | S |
+| Differs | Edit a category: design has limit, months available, sub-categories; app has the same plus delete (matches, small layout differences) | `F5-4`; `CategoryEditSheet.tsx` | S |
+| (done) | "Close to the limit" at 75% (decision D1) is in the app | `CLOSE_AT = 0.75` in `lib/budget.ts` | — |
+
+### Flow 6: cards, accounts and card bills
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| To build | Paid with page: credit cards with cycle and due date, bank and UPI, cash, a Card bills section, a link to recurring bills, Manage. App shows "Paid with" as a card inside Summary | `F6-1`, `F6-1b`; `PaidWithTree.tsx` | M |
+| Differs | Cards and accounts. Design: grouped by type, "₹4,000 owed" or "Nothing owed" on each credit card. App: same idea, owed shown in the small grey line | `F6-2`, `F10-8a`; `ManageScreen.tsx` (uses `cardOutstanding`) | S |
+| To build | Add a card as a full page: pick bank, then card from a bundled list, network filled in, "My card isn't listed" | `F6-3` to `F6-3i`; `InstrumentForm.tsx` (bank list only, `KNOWN_BANKS`) | M |
+| To build | Reminder lead on the card: On the day, 1, 3, 5 days (3 by default). App: one switch, rings 1 day before | `F6-3`, `F6-5`; `InstrumentForm.tsx`, `store/app.ts` (`leadDays: 1`) | S |
+| To build | Debit card "Pays from" an account; wallet chips (Paytm, PhonePe…) | `F6-3b`, `F6-3d`; no such field on `PayInstrument` | S |
+| To build | Empty Paid with with one-tap Add credit card, debit card, wallet, bank account | `F6-4` | S |
+| To build | A card's bill page: so far this cycle, due date, reminder, paid bills | `F6-5` | M |
+| To build | Mark bill as paid: full, part (still owed shown), more than the bill (credit), paid in two; Undo. App: marking the reminder done records no payment | `F6-6`, `F6-6b`, `F6-6c`, `F6-7`, `F6-7b`, `F6-7c`; `17-card-bill-flow.md` | L |
+| To build | Card page: owed, bill due, credit used, key points, See entries, Edit details | `F10-8d`, `F10-8e`; app opens the edit form | M |
+| To build | Delete a card: shows what you lose, offers Close instead, then Undo for 6 seconds. App warns "can't be undone" and has no Undo (breaks the app rule "every delete is undoable") | `F10-8f`, `F10-8g`; `InstrumentForm.tsx` | M |
+| To build | Close and Reopen a card, Closed section (decision D4: later) | `F10-8b`, `F10-8c`, `F6-2b` | M |
+| App only | Extra card fields: name on card, annual fee, UPI ID, reward notes, account type; "this card so far" cost line | `InstrumentForm.tsx`, `cardCostIn` | S |
+| Differs | Card owed rule. Both use: everything charged to the card minus every Card bill payment recorded for it (`cardOutstanding`). The design has no place for what was already owed when the card was added (spec gap 1) | `F10-8d`, `F11-3`; `lib/budget.ts` `cardOutstanding` | S |
+
+### Flow 7: what the app enters for you (bank messages and recurring bills)
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| To build | Add from messages as one list: "Up to date · Check again", checks on opening, filters with counts, Needs a look first, add all recognised, Show more, Undo | `F7-5`, `F7-5b`, `F7-5d`, `F7-5f`; `ImportScreen.tsx` scans only when tapped, then groups by payee | L |
+| Differs | How far back. App: 7, 30 or 90 days chosen before a scan. Design: no choice, just Check again | `F7-5`; `ImportScreen.tsx` | S |
+| To build | Review one payment: Who is this (shop, person, bill, my own account), What was it for, See the message, Skip, Not an expense, Add; money in; card bill with Mark bill paid; All reviewed summary | `F7-3` to `F7-3d`, `F7-5c`; app has row buttons in `InboxScreen.tsx`, `ReviewKit.tsx` | L |
+| To build | Not an expense list (card bill, own transfer, ATM, refund) with Mark paid, Add, Add refund; ignore the sender after | `F7-5e`, `F7-3e`; `IgnoreSheet.tsx` is a sheet | M |
+| Differs | Messages off and blocked by Android: design has full pages; app has an explainer sheet | `F7-6`, `F7-6b`; `CaptureExplainer.tsx` | M |
+| Differs | Learned payees first, "Picks for you / Asks you". App puts the rule form first and the learned list under it | `F7-7`, `F7-7b`; `RulesScreen.tsx` | S |
+| App only | "Recently auto-added" list with one-tap Undo (last 14 days) | `InboxScreen.tsx` | S |
+| App only | Two messages for one payment merged into one | `lib/dupes.ts` | S |
+| Differs | Recurring page. Design: Planned this month, added and still to come, Coming up and Already added, "month 2 of 6". App: "Recurring spend / mo", groups Due this week, Later, Not running | `F7-1`; `BillsScreen.tsx` | M |
+| To build | Bills whose amount varies ("Varies, ₹1,900 to ₹4,200 · Estimate") | `F7-1`; `RecurringItem.amount` is one fixed amount | M |
+| Differs | When a bill's entry appears. Design: bills "add themselves each period". App: the entry is added only when the reminder is marked paid in Due | `F10-6d`, `F8-4`; `store/app.ts` `settleBill` | M |
+| To build | Recurring empty page with starters (Rent, EMI, Netflix…) | `F10-6d` | S |
+| To build | Add and edit a recurring bill as a full page; repeats every week, month, 3 months, 6 months, year, Another rhythm; next entry preview | `F7-2`, `F10-6c`, `F10-6e`; `BillsScreen.tsx` `BillSheet`, `BILL_REPEATS` | M |
+| Differs | Pause, Resume, Stop. Both have them; design shows them in place with toasts, app as links and a sheet | `F10-6`, `F10-6b`, `F10-7`, `F10-7b`; `BillsScreen.tsx` | S |
+| App only | Card bill reminders listed on the bills screen | `BillsScreen.tsx` | S |
+
+### Flow 8: repair
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| To build | Edit an entry shows what the change does (month total, category, limit) before saving | `F8-1`; `sheets.tsx` | M |
+| Differs | Delete. Design: a confirm page with what goes with it, then Undo. App: deletes at once with Undo | `F8-2`; `store/app.ts` `deleteExpense` | S |
+| To build | "Unable to undo. The entry is still saved" message | `F8-3`; no such message found | S |
+| To build | The month turned over: last month's result, bills waiting on the 1st, card bill still open | `F8-4`; not found in code | M |
+| Match | Export expenses with a date range | `F8-5`; `ExportSheet.tsx` | — |
+
+### Flow 9: themes
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| Match | Graphite, Marigold, Aurora (default), dark and light | `F9-1`, `F9-3`; `lib/theme.ts` | — |
+| To build | Header colour choice in Appearance (theme default plus 7 colours) | `F9-7`, `F9-8`; no `headerColor` setting | S |
+
+### Flow 10: settings
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| Differs | Settings page. Design: a short list of pages (Bank messages, Reminders, Backup and export, Appearance, Numbers). App: one long page with sections | `F10-9a`; `SettingsScreen.tsx` | M |
+| Differs | Reminders as its own page with a summary at the top. App: a section, plus the reliable reminders sheet | `F10-9`; `SettingsScreen.tsx`, `ReliableRemindersSheet.tsx` | S |
+| Differs | Backup and export page with last backup at the top. App: same features, no summary | `F10-10`; `BackupScreen.tsx` | S |
+| Differs | Bank messages page with counts, learned payees and ignored senders. App: a section with capture, Review first or Auto-add (switches off after 2 of 10 undone), ignored, delete | `F10-11`; `BankMessages.tsx` | S |
+| App only | Settings not on the design's page: Privacy (Lock Calc, hide in recent apps), Show in the app, Behaviour, Tips and tours, advance-tax offer, number details | `SettingsScreen.tsx` | S |
+
+### Flow 11: Net worth
+
+| Bucket | What | Where | Size |
+|---|---|---|---|
+| To build | Way in: trend icon in the Budget header opens Net worth as its own page with Back | `F10-1e`, `F11-3`; app uses the switch | S |
+| To build | First visit page: what it is, values typed by hand, starters | `F11-1`; app "Nothing listed yet" | S |
+| Differs | Add: design is a full page with I own / I owe first, then type chips. App: a sheet with one long kind picker | `F11-2`, `F11-2b`; `PortfolioScreen.tsx` | M |
+| To build | Owe types: Home loan, Car loan, Personal loan, Education loan, Gold loan, Owed to a person, Other, all counted as Loans. App has only Loan and Card due | `F11-2b`; `engine/investments/portfolio.ts` `LIABILITY_KINDS` | M |
+| To build | Header: total, "+₹62,000 since the last update", You own and You owe side by side | `F11-3`; app has total and own/owe, no change line | S |
+| Differs | Old values: design marks each old row "· old" and the button says "Update 3 values". App shows a stale banner sentence | `F11-3`; `PortfolioScreen.tsx` `staleWords` | S |
+| To build | Update values page: all old values on one page, saved together, a clear failure state | `F11-4`, `F11-4b`, `F11-3e`; no store action saves several at once | M |
+| Differs | One list by type. App shows a "Split by kind" block and then the same totals again in the list | `F11-3`; `PortfolioScreen.tsx` | S |
+| To build | Card bills under What you owe, filled from Budget per credit card | `F11-3` | M |
+| To build | Chart with a ₹0 line, red below it; "went down" state; no caption | `F11-3c`, `F11-3f` | S |
+| To build | One holding page: new value first, three past values, Edit name or type (own/owe locked), Remove with Undo toast | `F11-5`, `F11-6`, `F11-3d`; app has an "Update value" sheet | M |
+| To build | Past values page: every stored value, correct or remove one | `F11-7`; values are stored (up to 120) but never shown | M |
+| Match | Hide amounts (eye) hides numbers and bars | `F11-3b`; `PortfolioScreen.tsx` | — |
+| App only | Two old kinds kept for existing holdings | `KIND_LABEL` in `lib/portfolio.ts` | S |
+
+## 4. Not checked in code (open before building)
+
+- One category page (`F4-3`): how much of it the Entries list already gives.
+- Whether the Summary cards can be re-cut into the four design tabs without losing the app-only cards.
+- Export page wording against `F8-5` (features match).
+- The exact copy of each Home state (`F3-6`, `F3-8`, `F3-10`) against `BudgetScreen.tsx`.
+
+## 5. Spec gaps: what the PRD must answer before building
+
+The PRD (`docs/PRD.md`) covers Budget only in passing (G5 "mark paid", D14 net worth). These questions have no answer in the design or the docs. Each has a suggested default; if the owner says nothing, build the default.
+
+| # | Question | Suggested default |
 |---|---|---|
-| Net worth: what you own and owe, split by kind, last 6 months, holdings | `BudgetScreen.tsx` switch, `PortfolioScreen.tsx`, `lib/portfolio.ts` | `F10-1e` (the way in) and `F11-1` to `F11-7` (first visit, add, net worth and its states, update old values, one holding, edit, past values). See `27-net-worth-flow.md` |
-| Pause, Resume, Stop a recurring bill; edit (name, amount, how often, next date) | `BillsScreen.tsx`, `BillSheet` | `F10-6*` and `F10-7*` (empty, errors, after add, edit, paused, resumed, stop, after stop) |
-| Edit a card or account; "Delete card or account" with a warning | `InstrumentForm.tsx` | `F10-8` (Edit details), card page `F10-8d`/`F10-8e`, delete confirm `F10-8f`/`F10-8g` |
-| Reminder time, quiet hours, reliable reminders | `SettingsScreen.tsx`, `ReliableRemindersSheet.tsx`, `lib/quietHours.ts` | `F10-9a` (Settings) and `F10-9` (final) |
-| Backup (passphrase, file), restore, weekly automatic backup, export | `BackupScreen.tsx`, `lib/backupCrypto.ts`, `autoBackup.ts` | `F10-10` (final) |
-| Bank messages settings: capture on or off, **Review first or Auto-add the confident ones** (switches itself off if 2 of the last 10 auto-adds were undone), ignored cards and senders, delete captured messages | `settings/BankMessages.tsx`, `lib/captureStatus.ts` | `F10-11` |
-| Entry kinds: spending, refund, money in, card bill payment, transfer between own accounts | `sheets.tsx` (`chooseKind`), `lib/budget.ts` (`SETTLEMENT_LABEL`) | Money in and Refund: a kind row on the Add expense page and the state `F2-15`. Card bill payment: from the card page. Transfer: not drawn |
-
-Found while reading, not yet drawn: duplicate "twin message" merging (`lib/dupes.ts`, one payment sends two messages); "Auto-added" marker with Undo on an entry; the Inbox "To review" list (`InboxScreen.tsx`) beside "Add from messages"; scan range 7, 30, 90 days (`ImportScreen.tsx`).
-
-Correction: an earlier note (`23-design-status-and-delta.md`) said the category screen can hide or merge categories. It cannot. It can add, rename, set a limit, choose months available, add subcategories and **delete** (entries stay as Uncategorised) ✅ `CategoryEditSheet.tsx`.
-
-## 3. Design ahead, or differs: needs work in the app (or a design change)
-
-| Design | App today | Gap and recommendation |
-|---|---|---|
-| Add expense as a full page (`F2-*`) | Sheet with a "More options" accordion ✅ | Rebuild as a page. Build item P1-2 |
-| (D3 decided 2026-12-13: design now follows the app.) Repeating bill form `F7-2`: was "Every week", day chips, Ends "On a date" | Repeat is monthly, quarterly or yearly only; the next due date is a date; the end is "N payments left" ✅ `BILL_REPEATS`, `RecurringItem.remaining` | **Differs.** Recommend aligning the design to the app: drop "Every week", drop "On a date", keep "After N payments". Day chips are a nicer way to set the next date and can stay as a shortcut |
-| Card bill: cycle timeline, Mark paid, Bill paid, reminder 3 days before, partial payment | Card has `statementDay`, `dueDay`; a card-bill reminder rings 1 day before; marking it done records no payment ✅ (`store/app.ts`, `17-card-bill-flow.md`) | Backlog B1 to B14 already written in `17-card-bill-flow.md`. Build item P3 |
-| "Closed" card, Reopen | Only Delete ✅ `InstrumentForm.tsx` | ❌ Decided 2026-12-13 (D4): build later (P6), not in the first release. Drawn as the Close a card flow (`F10-8a` to `F10-8g`, `F6-2b`); rules in `26-build-plan.md` section 9 |
-| Limits page: pills with counts, 25/50/75% marks, "Set ₹X" chips, "Add category" | Limits list in Manage; alert at 80% (`CLOSE_AT`) ✅ | Design ahead. Decision pending: pill at 75% or 80%. Build item P4 |
-| Messages list with status line, filters with counts, bulk "Add N recognised", Undo toast | `ImportScreen.tsx`: Scan with 7, 30, 90 days, payee groups ("clubs") with a sheet, add or skip each ✅ | Design ahead. Rebuild the screen around the new list. The scan engine (`smsParse`, `dupes`, `inbox`) stays. Build item P2 |
-| Decision card, one payment at a time; money in; card bill; Not an expense; ignore sender | `ReviewKit.tsx` rows with a main and outline buttons; `IgnoreSheet.tsx` ✅ | Design ahead. Build item P2 |
-| Messages off page with explainer, full page | `CaptureExplainer.tsx`, a sheet ✅ | Rebuild as a page. Text corrected to the app's facts (encrypted on the phone, bank senders only). P2 |
-| Learned payees first, "Picks for you / Asks you" | `RulesScreen.tsx` has a learned list under the rule form ✅; Auto after 2 confirmations (`AUTO_AFTER`) ✅ | Re-order the screen and add the status words. Small. P2 |
-| Scan range "Pick dates" and "All messages" | 7, 30, 90 only; needs a native Android plugin change | Plugin change. P5, optional |
-| Status line "Up to date · Check again" and check on opening | Scan only when the user taps | Small. P2 |
-| Home bell page `F3-7` | "Needs attention" panel on Home ✅ | **Differs.** Decide one. Recommend keeping the panel (less to build) |
-| Month grid sheet `F3-13` | Prev and next arrows ✅ `SpendSummary.tsx` | Design ahead, low value. Recommend dropping or P6 |
-| Empty states `F3-3`, `F4-9`, `F4-10`, `F6-4`, `F5-2` | `EmptyState` component exists ✅ | Copy and shortcuts per `19-empty-states.md`. P4 |
-| Calmer header colour (`F9-7`) | Token set in `lib/theme.ts` ✅ | Change two tokens per theme. P1-1 |
-| Input style (boxed, underline, filled, floating), `V3` | Underline (PickerSelect) ✅ | Owner decision pending (recommendation A, boxed). Large if chosen. P1-3 |
-
-## 4. Not checked in code (do before building)
-
-Undo failed (`F8-3`) and month rollover (`F8-4`); the maths keys on the amount field (`F2-1b`); the duplicate warning on manual entry (`F2-10`); whether `chooseKind` forms for transfer and card bill payment need From and To accounts. Each needs a short read before its board is called final.
-
-## 5. Where Net worth starts (decided D9, 2026-12-14)
-
-Built today: the second view of the Budget tab's first screen (a Spending / Net worth switch, `BudgetScreen.tsx`). **Decided:** it shows only when the user wants it. A small trend icon in the Budget header, beside search and the bell, opens Net worth as its own page with Back and the hide-amounts eye (`PortfolioScreen.tsx` becomes a pushed screen; the switch and its unsaved view state go). From it: "Add to portfolio" opens Add; tapping a holding opens Update value; both return to Net worth. Boards `F10-1e` (the way in), `F10-1`, `F10-4`; the icon is drawn on every Home board. Check that the header fits at 200% font.
-
-## 6. Bill nudge (2026-12-13, D6)
-
-New, not in the app: a one-row bill nudge on Home 3 days before due, and a Bills section on a notification page. The app has only the Home "Needs attention" panel, which shows limits, not bills. Rules: `17-card-bill-flow.md` section 9; build item P3-4.
-
-## 7. The delta list for the build (2026-12-14): what the app must change to match the final designs
-
-Read with `26-build-plan.md` (phases and case matrix). "Files" are where the change goes in the app today.
-
-| Design | App today | Change | Files | Phase |
-|---|---|---|---|---|
-| Calmer header colours, header colour choice | Graphite and Marigold headers are strong | Change two tokens per theme; a `headerColor` setting | `src/lib/theme.ts`, `src/features/settings/Appearance.tsx`, `designSystem` tests | P1-1, P1-1b |
-| "Close to limit" at 75%, quarter marks | `CLOSE_AT = 0.8` | Change to 0.75; comments and tests | `src/lib/budget.ts`, `budget.test.ts`, `limits.tsx` | P4 (D1) |
-| Add expense as a page with the Expense / Money in / Refund row | Sheet with "More options" and a `chooseKind` step | Full page; kind row; fewer fields for Money in and Refund | `sheets.tsx`, `formKit.tsx` | P1-2, P2 |
-| Boxed inputs on every form | Underline style (`PickerSelect`, `FormField`) | One boxed look | `formKit.tsx`, `pick.tsx`, `global.css` | P1-3 (D5) |
-| Toast with countdown bar and collapse; Undo toast 6 s | `SnackBar.tsx` bottom bar, 8 s, no bar | New `Toast`; fix 6 vs 8 s | `src/components/SnackBar.tsx` | P1-5 |
-| Net worth: header icon, own page with Back, monthly "Update old values", one list by kind, change since last month | A Spending / Net worth switch on Budget | Pushed page; remove the switch; batch update action | `BudgetScreen.tsx`, `PortfolioScreen.tsx`, `lib/portfolio.ts`, store | P6-5 to P6-10 |
-| Bank messages as a list with decision cards, learned payees first | `ImportScreen.tsx` scan with clubs and sheets | Rebuild around the new list | `ImportScreen.tsx`, `ReviewKit.tsx`, `RulesScreen.tsx`, `InboxScreen.tsx` | P2 |
-| Card page (owed, bill due, credit used, key points), Close a card (only at ₹0), delete with what you lose and Undo | Edit form; delete with a warning | Card page, `closedAt`, shared "not closed" filter | `InstrumentForm.tsx`, `ManageScreen.tsx`, store | P6-4 (D4, later) |
-| Add card: bank then card dropdowns, More details in place | Bank chips, sheet | Bundled bank and card list (verified), full page | `InstrumentForm.tsx`, new data file | P6-11 |
-| Recurring: name, empty state, edit, pause, resume, stop with Undo | `BillsScreen.tsx` "Bills" with sheet actions | Rename, page forms, toasts | `BillsScreen.tsx`, `recurring.ts` | P3 |
-| Card bills: mark paid, part paid, reminder 3 days before, bill nudge on Home | Reminder 1 day before; marking done records no payment | New card-bill screen and nudge | `store/app.ts`, `BudgetScreen.tsx`, new `CardBillScreen` | P3 (D2, D6) |
-| Settings pages in the Summary style, new toggle | Existing Settings sections | Restyle; hero rows; switch component | `SettingsScreen.tsx`, `BackupScreen.tsx`, `BankMessages.tsx`, `global.css` | P6 |
-| Names: Recurring, Card bills, Added | "Bills", "Upcoming", "Landed" | Rename in the UI strings | several | P3 |
+| 1 | A card is added with money already owed on it. Where is that typed, and how does it count? | Add an optional "Already owed when added" amount on Add card and Edit card (credit cards only). It is added to what is owed (charges minus Card bill payments). Not spending, not in any month total |
+| 2 | What is "the bill" on Mark paid: everything owed, or only the last closed cycle? | The last closed cycle's charges minus payments since it closed; before the cycle closes, show "so far this cycle". The card page's "Owed" stays the all-time figure |
+| 3 | A credit card has no statement day. What do the bill page and the Home row show? | Owed only; no cycle, no bill page; the form says "Add the statement day to see each bill" |
+| 4 | More than the bill was paid. Where does the credit show? | Owed goes below zero and shows "₹500 credit" on the card page; Net worth leaves it out |
+| 5 | Do recurring bill entries add themselves on the due day, or only when marked paid in Due (today's app)? | Add themselves on the due day, shown under Already added with Undo; the reminder stays for bills not on autopay |
+| 6 | How is the estimate for a bill whose amount varies worked out, and what amount does its entry get? | Average of its last three entries; no automatic entry, the reminder asks for the amount |
+| 7 | What does "Another rhythm…" offer? (The page is not drawn.) | Every N days, weeks or months, N from 1 to 365 |
+| 8 | Add expense shows "Until you stop it: No end, 6 months, 12 months, A date…"; the Recurring form shows "Never / After N payments" (decision D3). Which one? | Follow D3: Never or After N payments, on both |
+| 9 | When does a recurring bill's reminder ring? | 1 day before, as today; card bills 3 days before (D2) |
+| 10 | Transfers between own accounts are not on the new kind row. Where does a person add one? | Keep it only on Edit and from "Not an expense" in bank messages |
+| 11 | Should Money in say which account it went into? | Yes, an optional "Into which account" |
+| 12 | Add expense, the limit form and Mark paid are drawn with a close (X) like a sheet, but the owner's rule says tasks are full pages. Which? | Full pages with Back; only pickers (bank, card, month) stay as bottom sheets |
+| 13 | Net worth "since the last update": holdings are updated on different days. Since when, exactly? | The total now against the total just before the most recent day any value was saved |
+| 14 | Card bills in Net worth: which cards, and which figure? | Each credit card (closed ones too) with owed above ₹0, using the all-time owed from gap 1 |
+| 15 | People already have "Card due" and "Loan" holdings. What happens to them when owe types change and card bills come from Budget? | "Loan" becomes "Other loan"; "Card due" stays and is shown under Card bills marked "typed by you", with a one-time note about double counting |
+| 16 | "Set ₹X" uses "what you usually spend". Over how many months, rounded how? | Average of the last three full months, rounded up to the next ₹500 |
+| 17 | The delete board says "Undo for ten seconds, then thirty days"; the rule says Undo for 6 seconds. Which? | 6 seconds on screen, then 30 days in Trash (as the app keeps deleted entries) |
+| 18 | The month turned over: is that screen shown once on the 1st, or every time until something is added? | Until the first entry of the new month, or until dismissed |
+| 19 | The app's extra card fields (name on card, annual fee, UPI ID, reward notes, account type) are not drawn. Keep or drop? | Keep them, under the drawn fields, on Edit card only |
+| 20 | Where do the card list names come from, and how is the list kept current? | Bundled in the app; each name checked on the bank's own page before shipping; an unlisted card is typed by hand |

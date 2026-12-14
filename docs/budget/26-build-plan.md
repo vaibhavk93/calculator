@@ -6,6 +6,100 @@ Written 2026-12-13. Source of truth for what is built next. Inputs: `25-design-v
 
 **Marked for build when:** the owner has closed the Flow 10 review and the section 2 decisions. Until then nothing below starts.
 
+## Roadmap from Design R1 (2026-12-14)
+
+The build order for Design R1 (`design-releases.md`), from the gap list in `25-design-vs-app.md`. Project rule: data and logic first (`engine` and `lib`, with tests), then shared components, then screens. Each line: item, size (S under half a day, M about a day, L several days), and the older item id it covers. Sections 1 to 14 below stay as the detail; where they disagree, this list and `27-net-worth-flow.md` section 8 win.
+
+**Card owed rule (owner, decided):** what you owe on a card = everything charged to it minus every "Card bill payment" recorded for it. The app already does this (`cardOutstanding` in `src/lib/budget.ts`, entries with `settlement: 'cardBill'`); every screen that shows owed (card page, Cards and accounts, card bills, Net worth, Close a card at ₹0) must call that one function. **Spec gap:** a card added with money already owed needs an "Already owed when added" amount; it is not designed (gap 1 in `25-design-vs-app.md` section 5; suggested default there).
+
+### Phase 0: before code (owner)
+
+| Item | Size |
+|---|---|
+| R0-1 Answer the 20 spec gaps in `25-design-vs-app.md` section 5 (or accept the defaults) | S |
+| R0-2 Check every card name for the bundled list on the bank's own page (`DATA-FRESHNESS.md`) | M |
+
+### Phase 1: data and logic, with unit tests (no screens)
+
+| Item | Size |
+|---|---|
+| R1-1 "Already owed when added" on credit cards: one optional field, sanitised, in backups, counted in `cardOutstanding`; tests (gap 1) | S |
+| R1-2 Card bill maths: cycle bill, still owed, state (upcoming, part paid, paid, credit), next due; test per row of `17-card-bill-flow.md` section 8 (B2) | M |
+| R1-3 `payCardBill` store action with Undo, reminder moves on, no double entry; card-bill reminder lead default 3 days (B1, B3) | M |
+| R1-4 Recurring rhythms: weekly, every 6 months, every N (gap 7); month-end days still clamp; old backups still load | M |
+| R1-5 Recurring totals: planned this month, added, still to come; auto-add on due day and the varying-amount estimate if the owner accepts gaps 5 and 6 | M |
+| R1-6 Net worth engine: new owe types rolled up as Loans, migration of old `loan` and `card_debt` (gap 15); change since the last update (gap 13); save N values in one go; correct or remove one past value | M |
+| R1-7 Net worth card bills: one derived figure per credit card from R1-1, never stored (P6-11) | S |
+| R1-8 Limits: "usually spend" suggestion and rounding (gap 16); counts per quarter band; limit below spent check | S |
+| R1-9 Notifications list: limits that need a look, bills due in 3 days, messages to review; the shown-once flag per bill and due date (P3-4 data) | M |
+| R1-10 Bank and card list data file with search (P6-13 data) | M |
+| R1-11 Settings `headerColor` with a contrast test (P1-1b data); Undo time 6 seconds (fixes the 8 seconds in `SnackBar.tsx`) | S |
+
+### Phase 2: shared building blocks
+
+| Item | Size |
+|---|---|
+| R2-1 Full-page form shell with Back and pinned button (P1-2) | L |
+| R2-2 Boxed input fields, every form moved once together with R2-1 (P1-3) | L |
+| R2-3 Toast with 3-second bar and collapse; bottom Undo bar with countdown (P1-5) | M |
+| R2-4 Section and row components (P1-4) | M |
+| R2-5 Coloured header block on Home and Summary with the calmer colours, then the colour choice in Appearance (P1-1, P1-1b) | M |
+
+### Phase 3: everyday screens
+
+| Item | Size |
+|---|---|
+| R3-1 Add expense page: kind row (Expense, Money in, Refund), day chips, repeat choices, sum in the amount (P1-2, P6-3) | L |
+| R3-2 Home: header icons (Net worth, Search, bell), month menu, whole month by day, floating buttons, top figure as drawn; remove the switch and "More in Budget" once every link has a new home | L |
+| R3-3 Notifications page and the Home bill row (P3-4) | M |
+| R3-4 Search page, filter and sort, "Narrowed by" chips | L |
+| R3-5 Summary tabs, one category page, one entry read view | M |
+
+### Phase 4: cards and card bills
+
+| Item | Size |
+|---|---|
+| R4-1 Paid with page with the Card bills section (B6) | M |
+| R4-2 Add a card page with bank then card lists, reminder lead, "Already owed when added" (P6-13, B7) | M |
+| R4-3 Card page: owed, bill due, credit used, key points (P6-4 part) | M |
+| R4-4 Card bill page and Mark paid: full, part, more than the bill, two payments, Undo (P3-3, B4, B5) | L |
+| R4-5 Delete a card with what you lose and 6-second Undo | M |
+
+### Phase 5: recurring bills and bank messages
+
+| Item | Size |
+|---|---|
+| R5-1 Recurring page, empty page, add and edit pages, pause, resume, stop in place (P3-1, P3-2) | M |
+| R5-2 Messages list with status line and filters, check on opening (P2-2, P2-7) | L |
+| R5-3 Review one payment, money in, card bill to Mark paid, All reviewed (P2-3) | L |
+| R5-4 Not an expense list and ignore sender; off and blocked pages; Learned payees first (P2-1, P2-4, P2-5) | M |
+
+### Phase 6: Net worth (Flow 11, rules in `27-net-worth-flow.md` section 8)
+
+| Item | Size |
+|---|---|
+| P6-5 Pushed page from the header icon; switch removed | S |
+| P6-6 Header: total, change since the last update, own and owe columns | S |
+| P6-7 Old rows marked, "Update N values" page, failure state | M |
+| P6-8 One list by type, split block removed | S |
+| P6-9 Add, holding and Edit name or type as full pages; own/owe toggle locked on edit; Past values page | M |
+| P6-10 First visit page; Remove with Undo toast | S |
+| P6-11 Card bills group under What you owe, from R1-7 | M |
+| P6-12 Chart with a ₹0 line (red below), went-down state, no caption | S |
+
+### Phase 7: limits, repair, settings
+
+| Item | Size |
+|---|---|
+| R7-1 Limits page and No limits page, limit form with one category and chips (P4-1, P4-2) | M |
+| R7-2 Edit shows what the change does; delete confirm; undo failed message; month turned over | M |
+| R7-3 Settings as a list of pages: Reminders, Backup and export, Bank messages (P6-2); decide where the app-only settings go | M |
+| R7-4 Empty states (P4-3) | M |
+
+### Later
+
+Close and Reopen a card (P6-4, decision D4); scan "pick dates" (P5-2, needs the Android plugin); SMS "payment received" suggests Mark paid (B13). Quality gate P7 runs through every phase.
+
 ## 1. Rules for every build item (the charter)
 
 1. Layering stays: `engine` then `lib` then `store` then `components` then `features` (`CLAUDE.md`, `architecture.test.ts`). Money is never a JS number.
@@ -92,7 +186,7 @@ Rules: `24-add-from-messages.md`. Engine and storage stay (`smsParse`, `dupes`, 
 | P6-2 Settings: Reminders, Backup and export, Bank messages pages on the new shell | M |
 | P6-3 Entry kinds: money in, transfer, card bill payment forms on the page shell | M |
 | P6-4 Closed card (D4, decided): one optional `closedAt` on a card (sanitised, in backups); closing keeps past entries and totals; a closed card is not offered in Paid from or Add card pickers but still shows on an entry that uses it and in filters; Cards and accounts gets a Closed section; Reopen clears `closedAt`, with Undo on both. Rules in section 9 | M |
-| P6-11 Bank, then card dropdowns (owner, 2026-12-14): pick a bank from a list with search, then a card from that bank's list; the name is filled in and the network too when the card has only one; "My card isn't listed" lets the person type any name, so nothing is ever blocked. Add card, Edit card, debit card and bank account all use the bank dropdown. Add a card or account becomes a full page (was a sheet) and More details opens in place. **The list ships inside the app** (offline, no network call) and every card name must be checked on the issuer's own page before it is added (`DATA-FRESHNESS.md`); an old list only means "not listed", never a wrong figure. Boards F6-3 to F6-3h, F10-8 | M |
+| P6-13 (was numbered P6-11, renamed 2026-12-14 so it no longer clashes with the card bills item) Bank, then card dropdowns (owner, 2026-12-14): pick a bank from a list with search, then a card from that bank's list; the name is filled in and the network too when the card has only one; "My card isn't listed" lets the person type any name, so nothing is ever blocked. Add card, Edit card, debit card and bank account all use the bank dropdown. Add a card or account becomes a full page (was a sheet) and More details opens in place. **The list ships inside the app** (offline, no network call) and every card name must be checked on the issuer's own page before it is added (`DATA-FRESHNESS.md`); an old list only means "not listed", never a wrong figure. Boards F6-3 to F6-3h, F10-8 | M |
 | P6-5 to P6-10 Net worth flow (Flow 11), built from **design R1** (`design-releases.md`): pushed page from the header icon, change since the last update, old rows plus "Update N values" and the one-go Update page, one list by type, Add (own/owe toggle, then type chips) and Update as full pages with Past values, first visit page and Undo toast | L |
 | P6-11 Card bills group in What you owe, filled automatically from Budget entries per card (R1 decision 8) | M |
 | P6-12 Chart with a ₹0 line when any month is at or below zero; "went down" state; no captions (label for screen readers) | S |
