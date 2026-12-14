@@ -75,6 +75,14 @@ export interface PayInstrument {
   /** Plain decimal string. Credit cards only. */
   creditLimit?: string | null
   annualFee?: string | null
+  /** Plain decimal string above 0. Credit cards only: what was already owed when the card was added. Not spending. */
+  openingOwed?: string | null
+  /**
+   * Deleted credit cards only: what the card still owed at the moment it was deleted (its `cardOutstanding` then,
+   * opening amount included), a plain decimal string above 0. A delete detaches the card's entries, so this keeps the
+   * unpaid debt in Net worth card bills (gap 14). Set by the delete, never typed; not spending.
+   */
+  closedOwed?: string | null
   /** "name@handle". Bank accounts and wallets only. */
   upiHandle?: string
   /** Bank accounts only. */
@@ -170,6 +178,8 @@ export interface InstrumentDraft {
   dueDay?: number | string | null
   creditLimit?: string | null
   annualFee?: string | null
+  /** Credit cards only. Blank, null and undefined mean "not set". */
+  openingOwed?: string | null
   upiHandle?: string
   accountType?: AccountType | string | null
 }
@@ -194,6 +204,7 @@ export interface InstrumentErrors {
   dueDay?: string
   creditLimit?: string
   annualFee?: string
+  openingOwed?: string
   upiHandle?: string
   accountType?: string
 }
@@ -416,6 +427,7 @@ export function validateInstrumentFields(d: InstrumentFields): InstrumentErrors 
   if (!blank(d.creditLimit)) out.creditLimit = d.kind !== 'credit' ? 'Only credit cards have a credit limit' : (optionalMoney(d.creditLimit, 'the limit', false) ?? undefined)
   const fee = optionalMoney(d.annualFee, 'the fee', true)
   if (fee) out.annualFee = fee
+  if (!blank(d.openingOwed)) out.openingOwed = d.kind !== 'credit' ? 'Only credit cards have an amount already owed' : (optionalMoney(d.openingOwed, 'the amount owed', true) ?? undefined)
   const handle = String(d.upiHandle ?? '').trim()
   if (handle !== '') {
     if (d.kind !== 'bank' && d.kind !== 'wallet') out.upiHandle = 'Only bank accounts and wallets have a UPI ID'
@@ -430,6 +442,7 @@ export function validateInstrumentFields(d: InstrumentFields): InstrumentErrors 
 export function dropInapplicable<T extends InstrumentFields>(d: T): T {
   const out = { ...d }
   if (d.kind !== 'credit') out.creditLimit = null
+  if (d.kind !== 'credit') out.openingOwed = null
   if (d.kind !== 'bank' && d.kind !== 'wallet') out.upiHandle = ''
   if (d.kind !== 'bank') out.accountType = null
   return out
@@ -447,12 +460,13 @@ export function validateInstrumentDraft(d: InstrumentFields, budget: Pick<Budget
 
 const orUndef = (v: string): string | undefined => (v === '' ? undefined : v)
 const plainMoney = (v: unknown): string | null => (blank(v) ? null : new D(decimalComma(String(v)).replace(/[,₹\s]/g, '')).toFixed())
+const positiveOrUndef = (v: string | null): string | undefined => (v === null || new D(v).lte(0) ? undefined : v)
 const dayOrNull = (v: unknown): number | null => (blank(v) ? null : Number(String(v).trim()))
 
 /** Trims and checks a draft. Returns the clean fields or the reason it is not acceptable. Network is kept only for cards. Unset optional fields come back undefined. */
 export function cleanInstrument(d: InstrumentDraft): { ok: true; value: Omit<PayInstrument, 'id' | 'deletedAt'> } | { ok: false; error: string } {
   const bad = validateInstrumentFields({ ...d, bank: String(d.bank ?? '').trim().slice(0, MAX_BANK_NAME), rewardNote: String(d.rewardNote ?? '').trim().slice(0, MAX_REWARD_NOTE) })
-  const first = Object.values({ name: bad.name, kind: bad.kind, last4: bad.last4, rewardNote: bad.rewardNote, variant: bad.variant, holder: bad.holder, statementDay: bad.statementDay, dueDay: bad.dueDay, creditLimit: bad.creditLimit, annualFee: bad.annualFee, upiHandle: bad.upiHandle, accountType: bad.accountType }).find(Boolean)
+  const first = Object.values({ name: bad.name, kind: bad.kind, last4: bad.last4, rewardNote: bad.rewardNote, variant: bad.variant, holder: bad.holder, statementDay: bad.statementDay, dueDay: bad.dueDay, creditLimit: bad.creditLimit, annualFee: bad.annualFee, openingOwed: bad.openingOwed, upiHandle: bad.upiHandle, accountType: bad.accountType }).find(Boolean)
   if (first) return { ok: false, error: first }
   const card = d.kind === 'credit' || d.kind === 'debit'
   return {
@@ -470,6 +484,7 @@ export function cleanInstrument(d: InstrumentDraft): { ok: true; value: Omit<Pay
       dueDay: dayOrNull(d.dueDay) ?? undefined,
       creditLimit: d.kind === 'credit' ? (plainMoney(d.creditLimit) ?? undefined) : undefined,
       annualFee: plainMoney(d.annualFee) ?? undefined,
+      openingOwed: d.kind === 'credit' ? positiveOrUndef(plainMoney(d.openingOwed)) : undefined,
       upiHandle: d.kind === 'bank' || d.kind === 'wallet' ? orUndef(String(d.upiHandle ?? '').trim()) : undefined,
       accountType: d.kind === 'bank' && isAccountType(d.accountType) ? d.accountType : undefined,
     },
@@ -925,12 +940,32 @@ export function summarise(budget: BudgetData, month: string, filter: Filter = {}
   }
 }
 
+/** The saved "already owed" figure when it is valid for this kind (a credit card; a plain amount above 0, 2 decimals at most, up to ₹10 crore); otherwise undefined. */
+export function sanitizeOpeningOwed(kind: unknown, v: unknown): string | undefined {
+  if (kind !== 'credit' || typeof v !== 'string' || !/^\d+(\.\d{1,2})?$/.test(v)) return undefined
+  const n = new D(v)
+  return n.gt(0) && n.lte(MAX_AMOUNT) ? v : undefined
+}
+
+/** The saved closing figure of a deleted credit card when valid (a plain amount above 0, 2 decimals at most); otherwise undefined. */
+export function sanitizeClosedOwed(kind: unknown, deletedAt: unknown, v: unknown): string | undefined {
+  if (kind !== 'credit' || typeof deletedAt !== 'number' || typeof v !== 'string' || !/^\d{1,15}(\.\d{1,2})?$/.test(v)) return undefined
+  return new D(v).gt(0) ? v : undefined
+}
+
 /**
- * What a credit card still owes: its charges (mode credit, or UPI from that card; not deleted, not a settlement) minus the
- * bill payments recorded for it. Exact. Negative means paid in advance. All time, not one month.
+ * What a credit card still owes: its opening amount, plus its charges (mode credit, or UPI from that card; not deleted,
+ * not a settlement), minus the bill payments recorded for it. Exact. Negative means paid in advance. All time, not one month.
+ * A deleted card starts from its closing figure instead (the opening amount is already inside it), since its entries were detached.
  */
-export function cardOutstanding(budget: Pick<BudgetData, 'expenses'>, instrumentId: string): Dec {
+export function cardOutstanding(budget: Pick<BudgetData, 'expenses'> & { instruments?: readonly PayInstrument[] }, instrumentId: string): Dec {
   let owed = ZERO()
+  // "Already owed when added" (or, once deleted, owed at deletion): a credit card only. Never an expense, so no month total or limit reads it.
+  const inst = budget.instruments?.find((i) => i.id === instrumentId)
+  if (inst && inst.kind === 'credit') {
+    const o = inst.deletedAt !== null ? sanitizeClosedOwed(inst.kind, inst.deletedAt, inst.closedOwed) : sanitizeOpeningOwed(inst.kind, inst.openingOwed)
+    if (o !== undefined) owed = owed.plus(o)
+  }
   for (const e of budget.expenses) {
     if (e.deletedAt !== null || e.instrumentId !== instrumentId) continue
     const amount = signedAmount(e)
@@ -938,6 +973,36 @@ export function cardOutstanding(budget: Pick<BudgetData, 'expenses'>, instrument
     else if (countsAsSpend(e) && (e.mode === 'credit' || e.mode === 'upi')) owed = owed.plus(amount) // a refund is negative, so it lowers what is owed
   }
   return owed
+}
+
+/** One credit card's bill as Net worth shows it. Derived from `cardOutstanding`, never stored. */
+export interface CardBillLine {
+  instrumentId: string
+  name: string
+  last4: string
+  closed: boolean
+  owed: Dec
+}
+
+/**
+ * Net worth card bills (R1-7, gap 14): every credit card, live or deleted, that owes more than 0 right now.
+ * Live cards first, then the biggest amount first. Paid-ahead and zero cards are left out. A deleted card
+ * reads its closing figure (`closedOwed`, written by the delete), so its unpaid debt stays in Net worth.
+ */
+export function netWorthCardBills(budget: Pick<BudgetData, 'expenses' | 'instruments'>): CardBillLine[] {
+  const lines: CardBillLine[] = []
+  for (const i of budget.instruments) {
+    if (i.kind !== 'credit') continue
+    const owed = cardOutstanding(budget, i.id)
+    if (owed.lte(0)) continue
+    lines.push({ instrumentId: i.id, name: i.name, last4: i.last4, closed: i.deletedAt !== null, owed })
+  }
+  return lines.sort((a, b) => (a.closed === b.closed ? b.owed.comparedTo(a.owed) : a.closed ? 1 : -1))
+}
+
+/** The total of the card bills, exact. */
+export function cardBillsTotal(lines: readonly CardBillLine[]): Dec {
+  return lines.reduce((t, l) => t.plus(l.owed), ZERO())
 }
 
 /**

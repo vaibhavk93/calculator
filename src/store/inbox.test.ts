@@ -5,7 +5,7 @@ import { memorySmsQueue } from '../lib/smsQueue'
 import { drainQueue } from '../lib/inbox'
 import { bootStore } from './boot'
 import { createAppStore } from './app'
-import { STORAGE_KEY, defaultPersisted, migrate, sanitizeBudget, sanitizeSettings } from './persistence'
+import { CURRENT_SCHEMA, STORAGE_KEY, defaultPersisted, migrate, sanitizeBudget, sanitizeSettings } from './persistence'
 import { buildBackup, parseBackup } from './backup'
 
 let n = 0
@@ -225,10 +225,10 @@ describe('storage: additive, sanitised, old backups load', () => {
     expect(defaultPersisted().settings).toMatchObject({ smsCapture: false, smsMode: 'review', smsAutoPausedAt: null })
     expect(sanitizeSettings({ smsMode: 'bogus', smsCapture: 'yes', smsAutoPausedAt: -5 })).toMatchObject({ smsCapture: false, smsMode: 'review', smsAutoPausedAt: null })
   })
-  it('an old file with no inbox loads, schema stays 3, and the saved shape gains nothing when unused', () => {
+  it('an old schema 3 file with no inbox loads as the current schema, and the saved shape gains nothing when unused', () => {
     const old = { schemaVersion: 3, settings: {}, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false }, budget: { overall: null, categories: [], instruments: [], expenses: [] } }
     const d = migrate(old)
-    expect(d.schemaVersion).toBe(3)
+    expect(d.schemaVersion).toBe(CURRENT_SCHEMA)
     expect(d.budget.inbox).toBeUndefined()
     expect(d.budget.learned).toBeUndefined()
     expect(d.settings.smsMode).toBe('review')

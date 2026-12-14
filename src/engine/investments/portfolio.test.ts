@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest'
+import { D } from '../decimal'
 import {
+  ASSET_KINDS,
+  HOLDING_KINDS,
+  LIABILITY_KINDS,
+  NEW_OWE_KINDS,
+  OWE_KINDS,
+  OWE_TYPES,
+  OWN_TYPES,
+  changeSinceLastUpdate,
+  isHoldingKind,
+  isTypedCardDue,
+  netWorthParts,
+  oweGroupOf,
+  sideOf,
+  splitForNetWorth,
+  withCorrectedValue,
+  withoutValue,
   countedHoldings,
   daysBetween,
   isAmount,
@@ -199,5 +216,159 @@ describe('monthlySeries', () => {
   it('stays exact in decimal', () => {
     const s = monthlySeries([h('a', 'bank', [['2026-01-01', '0.1']]), h('b', 'gold', [['2026-01-01', '0.2']])], TODAY, 1)
     expect(s[0]!.total.toFixed()).toBe('0.3')
+  })
+})
+
+describe('R1-6 types: side and group come from the type alone', () => {
+  const OWN = ['bank', 'fd_rd', 'stocks', 'mutual_funds', 'reits', 'bonds', 'sgb', 'gold', 'property', 'nps', 'epf', 'ppf', 'other', 'stocks_mf', 'retirement'] as const
+  const LOANS = ['home_loan', 'car_loan', 'personal_loan', 'education_loan', 'gold_loan', 'owed_person', 'loan'] as const
+
+  it('every own id is own with no owe group; every loan id is owe and rolls up as Loans; card_debt is a typed card due', () => {
+    for (const k of OWN) {
+      expect(sideOf(k), k).toBe('own')
+      expect(isLiability(k), k).toBe(false)
+      expect(oweGroupOf(k), k).toBeNull()
+      expect(isTypedCardDue(k), k).toBe(false)
+    }
+    for (const k of LOANS) {
+      expect(sideOf(k), k).toBe('owe')
+      expect(isLiability(k), k).toBe(true)
+      expect(oweGroupOf(k), k).toBe('loans')
+      expect(isTypedCardDue(k), k).toBe(false)
+    }
+    expect(sideOf('card_debt')).toBe('owe')
+    expect(oweGroupOf('card_debt')).toBe('card_bills')
+    expect(isTypedCardDue('card_debt')).toBe(true)
+  })
+
+  it('old ids are pinned (saved data stores them): 17 old kinds still valid, P1 lists unchanged, 13 own and 7 owe types offered', () => {
+    const OLD = [...OWN, 'loan', 'card_debt']
+    for (const k of OLD) expect(isHoldingKind(k), k).toBe(true)
+    expect(HOLDING_KINDS.slice(0, 17)).toEqual(['bank', 'fd_rd', 'stocks', 'mutual_funds', 'reits', 'bonds', 'sgb', 'gold', 'property', 'nps', 'epf', 'ppf', 'other', 'stocks_mf', 'retirement', 'loan', 'card_debt'])
+    expect(HOLDING_KINDS).toHaveLength(23)
+    expect([...LIABILITY_KINDS]).toEqual(['loan', 'card_debt'])
+    expect([...ASSET_KINDS]).toEqual([...OWN])
+    expect(OWN_TYPES).toHaveLength(13)
+    expect(OWE_TYPES).toEqual(['home_loan', 'car_loan', 'personal_loan', 'education_loan', 'gold_loan', 'owed_person', 'loan'])
+    expect([...OWE_KINDS].sort()).toEqual([...NEW_OWE_KINDS, ...LIABILITY_KINDS].sort())
+  })
+
+  it('netWorth subtracts every new owe type', () => {
+    expect(netWorth([h('a', 'bank', [['2026-11-01', '5000000']]), h('l', 'home_loan', [['2026-11-01', '3800000']])]).toFixed()).toBe('1200000')
+    for (const k of NEW_OWE_KINDS) expect(netWorth([h('l', k, [['2026-11-01', '10']])]).toFixed(), k).toBe('-10')
+  })
+})
+
+describe('netWorthParts (holdings plus derived card bills)', () => {
+  const list = [
+    h('own', 'property', [['2026-11-01', '5000000']]),
+    h('home', 'home_loan', [['2026-11-01', '4000000']]),
+    h('pers', 'personal_loan', [['2026-11-01', '1200000']]),
+    h('typed', 'card_debt', [['2026-11-01', '30000']]),
+    h('gone', 'gold_loan', [['2026-11-01', '999']], 5),
+  ]
+
+  it('a negative net worth: every part exact, and netWorth alone still counts holdings only', () => {
+    const p = netWorthParts(list, [new D('45000.50')])
+    expect(p.own.toFixed()).toBe('5000000')
+    expect(p.loans.toFixed()).toBe('5200000')
+    expect(p.typedCardDues.toFixed()).toBe('30000')
+    expect(p.cardBills.toFixed()).toBe('45000.5')
+    expect(p.owe.toFixed()).toBe('5275000.5')
+    expect(p.total.toFixed()).toBe('-275000.5')
+    expect(netWorth(list).toFixed()).toBe('-230000')
+  })
+
+  it('a card paid ahead (owed at or below zero) adds nothing', () => {
+    expect(netWorthParts(list, [new D('-2000'), new D(0)]).cardBills.toFixed()).toBe('0')
+    expect(netWorthParts([], []).total.toFixed()).toBe('0')
+  })
+
+  it('crore amounts stay exact', () => {
+    const p = netWorthParts([h('a', 'stocks', [['2026-11-01', '2500000000.75']]), h('l', 'home_loan', [['2026-11-01', '1999999999.25']])], [])
+    expect(p.total.toFixed()).toBe('500000001.5')
+  })
+})
+
+describe('splitForNetWorth', () => {
+  it('own rows biggest first; one Loans roll-up with children; typed card dues apart; deleted and empty types left out', () => {
+    const s = splitForNetWorth([
+      h('b', 'bank', [['2026-11-01', '100']]),
+      h('g', 'gold', [['2026-11-01', '300']]),
+      h('hl', 'home_loan', [['2026-11-01', '1000']]),
+      h('hl2', 'home_loan', [['2026-11-01', '500']]),
+      h('o', 'loan', [['2026-11-01', '50']]),
+      h('c', 'card_debt', [['2026-11-01', '70']]),
+      h('x', 'car_loan', [['2026-11-01', '9999']], 1),
+    ])
+    expect(s.own.map((r) => [r.kind, r.total.toFixed()])).toEqual([['gold', '300'], ['bank', '100']])
+    expect(s.loans.total.toFixed()).toBe('1550')
+    expect(s.loans.count).toBe(3)
+    expect(s.loans.byKind.map((r) => [r.kind, r.total.toFixed(), r.count])).toEqual([['home_loan', '1500', 2], ['loan', '50', 1]])
+    expect(s.typedCardDues).toMatchObject({ count: 1 })
+    expect(s.typedCardDues.total.toFixed()).toBe('70')
+  })
+  it('nothing gives empty groups', () => {
+    const s = splitForNetWorth([])
+    expect(s.own).toEqual([])
+    expect(s.loans.count).toBe(0)
+    expect(s.loans.total.toFixed()).toBe('0')
+    expect(s.typedCardDues.count).toBe(0)
+  })
+})
+
+describe('changeSinceLastUpdate (gap 13)', () => {
+  it('holdings updated on different days: now against the total just before the most recent update day', () => {
+    const c = changeSinceLastUpdate([
+      h('bank', 'bank', [['2026-10-01', '1000'], ['2026-12-12', '1500']]),
+      h('fd', 'fd_rd', [['2026-11-20', '5000']]),
+      h('loan', 'home_loan', [['2026-09-01', '3000'], ['2026-11-01', '2800']]),
+    ])!
+    expect(c.lastUpdate).toBe('2026-12-12')
+    expect(c.before.toFixed()).toBe('3200') // 1000 + 5000 - 2800
+    expect(c.now.toFixed()).toBe('3700') // 1500 + 5000 - 2800
+    expect(c.change.toFixed()).toBe('500')
+  })
+  it('a same-day replace counts once: only the day before the last update is compared', () => {
+    const vals = withValue([{ date: '2026-12-01', amount: '100' }, { date: '2026-12-12', amount: '120' }], { date: '2026-12-12', amount: '150' })
+    const c = changeSinceLastUpdate([h('a', 'bank', vals.map((v) => [v.date, v.amount]))])!
+    expect(c.change.toFixed()).toBe('50')
+  })
+  it('null with no holdings, one value only, or every value on one single day', () => {
+    expect(changeSinceLastUpdate([])).toBeNull()
+    expect(changeSinceLastUpdate([h('a', 'bank', [])])).toBeNull()
+    expect(changeSinceLastUpdate([h('a', 'bank', [['2026-12-01', '5']])])).toBeNull()
+    expect(changeSinceLastUpdate([h('a', 'bank', [['2026-12-01', '5']]), h('b', 'loan', [['2026-12-01', '3']])])).toBeNull()
+  })
+  it('a holding first added on the update day counts 0 before; deleted holdings are ignored', () => {
+    const c = changeSinceLastUpdate([
+      h('a', 'bank', [['2026-11-01', '1000']]),
+      h('new', 'gold', [['2026-12-12', '400']]),
+      h('gone', 'bank', [['2026-11-01', '99999'], ['2026-12-20', '1']], 7),
+    ])!
+    expect(c.lastUpdate).toBe('2026-12-12')
+    expect(c.before.toFixed()).toBe('1000')
+    expect(c.change.toFixed()).toBe('400')
+  })
+  it('a fall gives a negative change; no movement gives 0, not null', () => {
+    expect(changeSinceLastUpdate([h('a', 'bank', [['2026-11-01', '1000'], ['2026-12-01', '700']])])!.change.toFixed()).toBe('-300')
+    expect(changeSinceLastUpdate([h('a', 'bank', [['2026-11-01', '1000'], ['2026-12-01', '1000']])])!.change.toFixed()).toBe('0')
+    // A new loan taken on the update day makes the change fall by its amount.
+    expect(changeSinceLastUpdate([h('a', 'bank', [['2026-11-01', '1000']]), h('l', 'car_loan', [['2026-12-01', '400']])])!.change.toFixed()).toBe('-400')
+  })
+})
+
+describe('withCorrectedValue and withoutValue', () => {
+  const vals = [{ date: '2026-10-01', amount: '100' }, { date: '2026-11-01', amount: '200' }]
+  it('withCorrectedValue changes only the amount on that date, keeps order, does not change the input', () => {
+    expect(withCorrectedValue(vals, '2026-10-01', '150')).toEqual([{ date: '2026-10-01', amount: '150' }, { date: '2026-11-01', amount: '200' }])
+    expect(vals[0]!.amount).toBe('100')
+    expect(withCorrectedValue(vals, '2026-10-02', '150')).toBeNull()
+  })
+  it('withoutValue removes one; refuses a missing date and the only value', () => {
+    expect(withoutValue(vals, '2026-11-01')).toEqual([{ date: '2026-10-01', amount: '100' }])
+    expect(vals).toHaveLength(2)
+    expect(withoutValue(vals, '2026-12-01')).toBeNull()
+    expect(withoutValue([vals[0]!], '2026-10-01')).toBeNull()
   })
 })

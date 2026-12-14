@@ -7,7 +7,7 @@ import {
 } from './budget'
 import { dailyTotals, dayLongLabel, limitLabel, monthShortLabel, monthWeeks, monthWindow, owesWords, recentCategoryIds } from './budget'
 import type { BudgetData, BudgetExpense, PayInstrument } from './budget'
-import { cardCostIn, isCostCategory, utilisationWords } from './budget'
+import { cardCostIn, isCostCategory, utilisationWords, sanitizeOpeningOwed, sanitizeClosedOwed, netWorthCardBills, cardBillsTotal } from './budget'
 
 const cat = (id: string, limit: string | null = null, deletedAt: number | null = null, parentId: string | null = null) => ({ id, name: id, limit, parentId, deletedAt })
 const exp = (id: string, date: string, amount: string, categoryId: string | null, deletedAt: number | null = null) => ({ id, date, amount, categoryId, mode: null, instrumentId: null, note: '', deletedAt })
@@ -978,5 +978,99 @@ describe('trip or event as a subcategory', () => {
     const travel = s.lines.find((l) => l.id === 'travel')!
     expect(travel.count).toBe(2)
     expect(travel.children.find((c) => c.id === 'goa')!.count).toBe(1)
+  })
+})
+
+describe('R1-1 already owed when added (credit cards)', () => {
+  const card = (over: Partial<PayInstrument> = {}): PayInstrument => ({ id: 'cc', name: 'Neo', kind: 'credit', network: 'rupay', bank: '', last4: '', rewardNote: '', deletedAt: null, ...over })
+  const ex = (id: string, amount: string, over: Partial<BudgetExpense> = {}): BudgetExpense => ({ ...exp(id, '2026-11-05', amount, 'food'), mode: 'credit', instrumentId: 'cc', ...over })
+  const pay = ex('p', '5000', { mode: null, categoryId: null, settlement: 'cardBill' })
+
+  it('no opening amount: same figure as before, including calls with only expenses', () => {
+    const expenses = [ex('1', '1000'), pay]
+    expect(cardOutstanding({ expenses }, 'cc').toFixed()).toBe('-4000')
+    expect(cardOutstanding({ expenses, instruments: [card()] }, 'cc').toFixed()).toBe('-4000')
+  })
+  it('owed = opening + charges - Card bill payments', () => {
+    const expenses = [ex('1', '10000'), pay]
+    expect(cardOutstanding({ expenses, instruments: [card({ openingOwed: '25000' })] }, 'cc').toFixed()).toBe('30000')
+  })
+  it('can go negative (paid ahead)', () => {
+    const expenses = [ex('1', '1000'), ex('p2', '8000', { mode: null, categoryId: null, settlement: 'cardBill' })]
+    expect(cardOutstanding({ expenses, instruments: [card({ openingOwed: '5000' })] }, 'cc').toFixed()).toBe('-2000')
+  })
+  it('a non-credit instrument never counts it', () => {
+    expect(cardOutstanding({ expenses: [], instruments: [card({ kind: 'debit', openingOwed: '5000' })] }, 'cc').toFixed()).toBe('0')
+  })
+  it('is never in a month total', () => {
+    const b: BudgetData = { overall: null, instruments: [card({ openingOwed: '25000' })], categories: [cat('food')], expenses: [ex('1', '100')] }
+    expect(spentIn(b, '2026-11').toFixed()).toBe('100')
+    expect(summarise(b, '2026-11').spent.toFixed()).toBe('100')
+  })
+  it('validation: only credit cards; 2 decimals; up to 10 crore; zero is allowed and cleaned to none', () => {
+    const ok = (v: string) => cleanInstrument({ name: 'x', kind: 'credit', openingOwed: v })
+    const good = ok('99999999.99')
+    expect(good.ok && good.value.openingOwed).toBe('99999999.99')
+    expect(ok('100000000.01').ok).toBe(false)
+    for (const bad of ['-5', '1.234', 'abc']) expect(ok(bad).ok).toBe(false)
+    const zero = ok('0')
+    expect(zero.ok && zero.value.openingOwed).toBeUndefined()
+    expect(cleanInstrument({ name: 'x', kind: 'debit', openingOwed: '10' })).toEqual({ ok: false, error: 'Only credit cards have an amount already owed' })
+    const blank = cleanInstrument({ name: 'x', kind: 'credit', openingOwed: '' })
+    expect(blank.ok && blank.value.openingOwed).toBeUndefined()
+  })
+  it('dropInapplicable clears it for a non-credit kind', () => {
+    expect(dropInapplicable({ kind: 'debit', openingOwed: '10' }).openingOwed).toBeNull()
+    expect(dropInapplicable({ kind: 'credit', openingOwed: '10' }).openingOwed).toBe('10')
+  })
+  it('sanitizeOpeningOwed keeps a valid amount on a credit card and drops the rest', () => {
+    expect(sanitizeOpeningOwed('credit', '2500.50')).toBe('2500.50')
+    expect(sanitizeOpeningOwed('debit', '10')).toBeUndefined()
+    for (const v of ['0', '-1', '1e5', 'abc', '1.234', 5, null, '100000000.01', '']) expect(sanitizeOpeningOwed('credit', v)).toBeUndefined()
+  })
+})
+
+describe('netWorthCardBills (R1-7)', () => {
+  const card = (id: string, over: Partial<PayInstrument> = {}): PayInstrument => ({ id, name: id, kind: 'credit', network: 'rupay', bank: '', last4: '1234', rewardNote: '', deletedAt: null, ...over })
+  const ch = (id: string, cardId: string, amount: string, over: Partial<BudgetExpense> = {}): BudgetExpense => ({ ...exp(id, '2026-11-05', amount, 'food'), mode: 'credit', instrumentId: cardId, ...over })
+  const bill = (id: string, cardId: string, amount: string): BudgetExpense => ({ ...ch(id, cardId, amount), mode: null, categoryId: null, settlement: 'cardBill' })
+
+  it('lists credit cards owing above zero: live first, then biggest first; skips zero, paid ahead and non-credit', () => {
+    const instruments = [
+      card('a'), card('b', { openingOwed: '9000' }), card('c'), card('d'), card('deb', { kind: 'debit' }),
+      card('old', { deletedAt: 5 }),
+    ]
+    const expenses = [ch('1', 'a', '1000'), ch('2', 'c', '500'), bill('3', 'c', '500'), ch('4', 'd', '100'), bill('5', 'd', '300'), ch('6', 'deb', '700'), ch('7', 'old', '50000')]
+    const lines = netWorthCardBills({ instruments, expenses })
+    expect(lines.map((l) => l.instrumentId)).toEqual(['b', 'a', 'old'])
+    expect(lines.map((l) => l.closed)).toEqual([false, false, true])
+    expect(lines.map((l) => l.owed.toFixed())).toEqual(['9000', '1000', '50000'])
+    expect(lines[0]!.last4).toBe('1234')
+    expect(cardBillsTotal(lines).toFixed()).toBe('60000')
+    expect(cardBillsTotal([]).toFixed()).toBe('0')
+  })
+  it('opening amount counts, and paid-ahead cards are left out', () => {
+    const instruments = [card('a', { openingOwed: '5000' })]
+    expect(netWorthCardBills({ instruments, expenses: [ch('1', 'a', '1000'), bill('2', 'a', '8000')] })).toEqual([])
+    expect(netWorthCardBills({ instruments, expenses: [ch('1', 'a', '1000')] })[0]!.owed.toFixed()).toBe('6000')
+  })
+  it('is exact for paise and does not touch month totals', () => {
+    const instruments = [card('a'), card('b')]
+    const expenses = [ch('1', 'a', '0.10'), ch('2', 'b', '0.20')]
+    const lines = netWorthCardBills({ instruments, expenses })
+    expect(cardBillsTotal(lines).toFixed()).toBe('0.3')
+  })
+  it('a deleted card reads its closing figure, not its opening amount (which is already inside it)', () => {
+    expect(netWorthCardBills({ instruments: [card('a', { deletedAt: 1, openingOwed: '40000', closedOwed: '50000' })], expenses: [] }).map((l) => [l.closed, l.owed.toFixed()])).toEqual([[true, '50000']])
+    // paid off before the delete: no closing figure, and the kept opening amount must not come back
+    expect(netWorthCardBills({ instruments: [card('a', { deletedAt: 1, openingOwed: '40000' })], expenses: [] })).toEqual([])
+    // a closing figure on a live card is ignored (only a delete writes it)
+    expect(cardOutstanding({ instruments: [card('a', { closedOwed: '50000' })], expenses: [] }, 'a').toFixed()).toBe('0')
+  })
+  it('sanitizeClosedOwed keeps only a positive plain amount on a deleted credit card', () => {
+    expect(sanitizeClosedOwed('credit', 5, '50000.25')).toBe('50000.25')
+    expect(sanitizeClosedOwed('credit', null, '50000')).toBeUndefined()
+    expect(sanitizeClosedOwed('debit', 5, '50000')).toBeUndefined()
+    for (const bad of ['0', '-1', '1.234', '1e5', '', 50000]) expect(sanitizeClosedOwed('credit', 5, bad)).toBeUndefined()
   })
 })

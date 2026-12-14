@@ -114,11 +114,16 @@ const FULL: PersistedData = {
     instruments: [
       {
         id: card, name: 'Regalia', kind: 'credit', network: 'visa', bank: 'HDFC Bank', last4: '1234', rewardNote: '4 points per 150',
-        deletedAt: null, variant: 'Gold', holder: 'Self', statementDay: 12, dueDay: 2, creditLimit: '300000', annualFee: '2500',
+        deletedAt: null, variant: 'Gold', holder: 'Self', statementDay: 12, dueDay: 2, creditLimit: '300000', annualFee: '2500', openingOwed: '15000.50',
       },
       {
         id: bank, name: 'Salary', kind: 'bank', network: null, bank: 'ICICI Bank', last4: '9876', rewardNote: '', deletedAt: null,
         upiHandle: 'me@icici', accountType: 'salary',
+      },
+      // A deleted credit card keeps its opening amount and the debt frozen at deletion (gap 14).
+      {
+        id: 'inst-old', name: 'Old card', kind: 'credit', network: 'rupay', bank: 'SBI', last4: '5555', rewardNote: '',
+        deletedAt: NOW - 500, openingOwed: '40000', closedOwed: '50000.7',
       },
     ],
     expenses: [
@@ -160,6 +165,14 @@ const FULL: PersistedData = {
   portfolio: [
     { id: 'p1', name: 'PPF', kind: 'ppf', deletedAt: null, values: [{ date: '2025-04-01', amount: '150000' }, { date: '2025-10-01', amount: '162000' }] },
     { id: 'p2', name: 'Car loan', kind: 'loan', deletedAt: null, values: [{ date: '2025-11-01', amount: '400000' }] },
+    // R1-6 owe types, and a typed card due: each must survive a backup unchanged.
+    { id: 'p3', name: 'SBI home loan', kind: 'home_loan', deletedAt: null, values: [{ date: '2025-11-01', amount: '3800000' }] },
+    { id: 'p4', name: 'Car', kind: 'car_loan', deletedAt: null, values: [{ date: '2025-11-02', amount: '420000.50' }] },
+    { id: 'p5', name: 'Personal', kind: 'personal_loan', deletedAt: null, values: [{ date: '2025-11-03', amount: '75000' }] },
+    { id: 'p6', name: 'Masters', kind: 'education_loan', deletedAt: null, values: [{ date: '2025-11-04', amount: '650000' }] },
+    { id: 'p7', name: 'Gold loan', kind: 'gold_loan', deletedAt: null, values: [{ date: '2025-11-05', amount: '90000' }] },
+    { id: 'p8', name: 'Ravi', kind: 'owed_person', deletedAt: null, values: [{ date: '2025-11-06', amount: '12000' }] },
+    { id: 'p9', name: 'HDFC card due', kind: 'card_debt', deletedAt: null, values: [{ date: '2025-11-07', amount: '30000' }] },
   ],
   drafts: { sip: { amount: '5000', rate: '12', years: '10' } },
 }

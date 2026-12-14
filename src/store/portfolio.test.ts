@@ -4,8 +4,8 @@ import { MAX_HOLDINGS, MAX_VALUES, sanitizePortfolio, validateHolding, validateH
 import { netWorth } from '../engine/investments/portfolio'
 import { buildBackup, parseBackup } from './backup'
 import { bootStore } from './boot'
-import { createAppStore } from './app'
-import { STORAGE_KEY, defaultPersisted, migrate } from './persistence'
+import { createAppStore, purgeTrash } from './app'
+import { CURRENT_SCHEMA, STORAGE_KEY, defaultPersisted, loadChecked, migrate } from './persistence'
 import { TRASH_DAYS } from './types'
 
 const DAY_MS = 86_400_000
@@ -289,9 +289,10 @@ describe('backup and storage', () => {
     if (p.ok) get().restore(p.data)
     expect(get().portfolio).toEqual([])
   })
-  it('the schema version stays 3, and an unused portfolio adds nothing to the saved file', () => {
+  it('the snapshot carries the current schema (4 since R1-6), and an unused portfolio adds nothing to the saved file', () => {
     const snap = createAppStore(defaultPersisted()).getState().snapshot()
-    expect(snap.schemaVersion).toBe(3)
+    expect(snap.schemaVersion).toBe(CURRENT_SCHEMA)
+    expect(CURRENT_SCHEMA).toBe(4)
     expect('portfolio' in snap).toBe(false)
     expect(JSON.stringify(snap)).not.toContain('portfolio')
   })
@@ -340,5 +341,111 @@ describe('Holding kinds: stocks, funds, REITs, bonds, SGB, NPS, EPF, PPF', () =>
     expect(get().setHoldingKind('l', 'bonds')).toBe(false)
     expect(get().setHoldingKind('a', 'not-a-kind' as never)).toBe(false)
     expect(get().portfolio.map((x) => x.kind)).toEqual(['bonds', 'loan'])
+  })
+})
+
+describe('R1-6 store actions: Update N values, correct or remove one past value', () => {
+  it('updateHoldingValues saves every listed value in ONE state change, unchanged amounts re-dated', () => {
+    const { store, get } = setup([h('a', [['2026-10-01', '100']]), h('b', [['2026-10-01', '50']], { kind: 'car_loan' }), h('c', [['2026-10-01', '9']])])
+    let changes = 0
+    const off = store.subscribe((s, p) => { if (s.portfolio !== p.portfolio) changes++ })
+    expect(get().updateHoldingValues([{ id: 'a', amount: '120' }, { id: 'b', amount: '50' }], TODAY)).toBe(true)
+    off()
+    expect(changes).toBe(1)
+    expect(get().portfolio.map((x) => x.values.at(-1))).toEqual([{ date: TODAY, amount: '120' }, { date: TODAY, amount: '50' }, { date: '2026-10-01', amount: '9' }])
+  })
+  it('a failure saves nothing and says why', () => {
+    const before = [h('a', [['2026-10-01', '100']]), h('b', [['2026-10-01', '50']])]
+    const { get } = setup(before)
+    expect(get().updateHoldingValues([{ id: 'a', amount: '120' }, { id: 'b', amount: 'abc' }], TODAY)).toBe(false)
+    expect(get().notice?.text).toBe('Enter an amount above zero')
+    expect(get().portfolio).toEqual(before)
+    expect(get().updateHoldingValues([{ id: 'a', amount: '1' }], '2026-11-07')).toBe(false)
+    expect(get().portfolio).toEqual(before)
+  })
+
+  it('correctHoldingValue changes one past amount; Undo puts it back', () => {
+    const { get } = setup([h('a', [['2026-10-01', '100'], ['2026-11-01', '300']])])
+    expect(get().correctHoldingValue('a', '2026-10-01', '1,50,000')).toBe(true)
+    expect(get().portfolio[0]!.values).toEqual([{ date: '2026-10-01', amount: '150000' }, { date: '2026-11-01', amount: '300' }])
+    expect(get().snack?.canUndo).toBe(true)
+    get().undoRemoval()
+    expect(get().portfolio[0]!.values).toEqual([{ date: '2026-10-01', amount: '100' }, { date: '2026-11-01', amount: '300' }])
+  })
+  it('correctHoldingValue refuses a bad amount, a missing date and a deleted holding', () => {
+    const { get } = setup([h('a', [['2026-10-01', '100']]), h('d', [['2026-10-01', '1']], { deletedAt: 1 })])
+    expect(get().correctHoldingValue('a', '2026-10-01', '0')).toBe(false)
+    expect(get().correctHoldingValue('a', '2026-10-02', '5')).toBe(false)
+    expect(get().notice?.text).toMatch(/no longer here/)
+    expect(get().correctHoldingValue('d', '2026-10-01', '5')).toBe(false)
+    expect(get().portfolio[0]!.values).toEqual([{ date: '2026-10-01', amount: '100' }])
+  })
+  it('Undo after another edit to that holding does nothing (a later edit is never overwritten)', () => {
+    const { get } = setup([h('a', [['2026-10-01', '100'], ['2026-11-01', '300']])])
+    get().correctHoldingValue('a', '2026-10-01', '150')
+    get().updateHoldingValue('a', { amount: '400', date: TODAY })
+    get().undoRemoval()
+    expect(get().portfolio[0]!.values).toEqual([{ date: '2026-10-01', amount: '150' }, { date: '2026-11-01', amount: '300' }, { date: TODAY, amount: '400' }])
+  })
+
+  it('removeHoldingValue removes one past value; Undo puts it back in date order', () => {
+    const { get } = setup([h('a', [['2026-09-01', '50'], ['2026-10-01', '100'], ['2026-11-01', '300']])])
+    expect(get().removeHoldingValue('a', '2026-10-01')).toBe(true)
+    expect(get().portfolio[0]!.values.map((v) => v.date)).toEqual(['2026-09-01', '2026-11-01'])
+    get().undoRemoval()
+    expect(get().portfolio[0]!.values.map((v) => v.date)).toEqual(['2026-09-01', '2026-10-01', '2026-11-01'])
+  })
+  it('removeHoldingValue refuses the only value and a missing date', () => {
+    const { get } = setup([h('a', [['2026-10-01', '100']])])
+    expect(get().removeHoldingValue('a', '2026-10-01')).toBe(false)
+    expect(get().notice?.text).toBe('A holding needs one value. Remove the holding instead')
+    expect(get().removeHoldingValue('a', '2026-10-05')).toBe(false)
+    expect(get().portfolio[0]!.values).toHaveLength(1)
+  })
+  it('a rename in between does not block Undo (the values are untouched by it)', () => {
+    const { get } = setup([h('a', [['2026-10-01', '100'], ['2026-11-01', '300']])])
+    get().removeHoldingValue('a', '2026-10-01')
+    get().renameHolding('a', 'Savings')
+    get().undoRemoval()
+    expect(get().portfolio[0]).toMatchObject({ name: 'Savings', values: [{ date: '2026-10-01', amount: '100' }, { date: '2026-11-01', amount: '300' }] })
+  })
+
+  it('setHoldingKind: moves within a side (old and new owe types), never across', () => {
+    const { get } = setup([h('l', [['2026-11-01', '90']], { kind: 'loan' }), h('c', [['2026-11-01', '20']], { kind: 'card_debt' }), h('a', [['2026-11-01', '700']])])
+    expect(get().setHoldingKind('l', 'home_loan')).toBe(true)
+    expect(get().setHoldingKind('l', 'owed_person')).toBe(true)
+    expect(get().setHoldingKind('c', 'gold_loan')).toBe(true)
+    expect(get().setHoldingKind('a', 'home_loan')).toBe(false)
+    expect(get().setHoldingKind('l', 'bank')).toBe(false)
+    expect(get().portfolio.map((x) => x.kind)).toEqual(['owed_person', 'gold_loan', 'bank'])
+  })
+  it('addHolding accepts every new owe type, and net worth subtracts them', () => {
+    const { get } = setup()
+    for (const kind of ['home_loan', 'car_loan', 'personal_loan', 'education_loan', 'gold_loan', 'owed_person'] as const) {
+      expect(get().addHolding({ name: kind, kind, amount: '10', date: TODAY })).toBe(true)
+    }
+    expect(netWorth(get().portfolio).toFixed()).toBe('-60')
+  })
+})
+
+describe('R1-6 saved data: schema 4, old files load, newer files are flagged', () => {
+  it('a schema 3 file becomes 4 with the same data (loan and card_debt kept as they are)', () => {
+    const old = [h('l', [['2026-10-01', '400000']], { kind: 'loan' }), h('c', [['2026-10-01', '30000']], { kind: 'card_debt' })]
+    const d = migrate({ ...defaultPersisted(), schemaVersion: 3, portfolio: old })
+    expect(d.schemaVersion).toBe(4)
+    expect(d.portfolio).toEqual(old)
+  })
+  it('a file from a newer build (schema 5) loads as newer, keeping what it understands', async () => {
+    const storage = createMemoryStorage()
+    await storage.set(STORAGE_KEY, JSON.stringify({ ...defaultPersisted(), schemaVersion: CURRENT_SCHEMA + 1, portfolio: [h('x', [['2026-10-01', '5']], { kind: 'gold_loan' })] }))
+    const r = await loadChecked(storage)
+    expect(r.failed).toBe('newer')
+    expect(r.data.portfolio?.[0]?.kind).toBe('gold_loan')
+  })
+  it('purgeTrash empties deleted holdings of the new types like any other', () => {
+    const old = NOW - (TRASH_DAYS + 1) * DAY_MS
+    const d = defaultPersisted()
+    const out = purgeTrash({ ...d, portfolio: [h('g', [['2026-10-01', '5']], { kind: 'education_loan', deletedAt: old }), h('k', [['2026-10-01', '5']], { kind: 'owed_person' })] }, NOW)
+    expect(out?.portfolio?.map((x) => x.id)).toEqual(['k'])
   })
 })

@@ -9,7 +9,7 @@ import { isTxnKind, isUnnamed } from '../lib/smsParse'
 import { MAX_PAYEE_KINDS, PAYEE_KINDS, type PayeeKind, type PayeeKindName } from '../lib/payeeKey'
 import { MAX_COUNT, MAX_INBOX, MAX_LEARNED, DRIFT_WINDOW, payeeKey, type AutoLogEntry, type InboxItem, type LearnedPayee } from '../lib/inbox'
 import { MAX_COUNTED_TOOLS, MAX_PINNED_TOOLS, MAX_USE_COUNT } from '../lib/toolUse'
-import { MAX_RECURRING, MAX_RULES, RULE_MAX, cleanRuleMatch, sanitizeEdits, isAccountType, isBillRepeat, isPaymentCount, isMonthKey, isSettlement, type MerchantRule, type RecurringItem } from '../lib/budget'
+import { sanitizeOpeningOwed, sanitizeClosedOwed, MAX_RECURRING, MAX_RULES, RULE_MAX, cleanRuleMatch, sanitizeEdits, isAccountType, isBillRepeat, isPaymentCount, isMonthKey, isSettlement, type MerchantRule, type RecurringItem } from '../lib/budget'
 import {
   DEFAULT_SETTINGS,
   MAX_HISTORY,
@@ -47,7 +47,7 @@ import type { Values } from '../lib/tool'
 
 export const STORAGE_KEY = 'vkcalc.data'
 /** Bump when the stored shape changes, and add a step to MIGRATIONS. */
-export const CURRENT_SCHEMA = 3
+export const CURRENT_SCHEMA = 4
 
 export function defaultPersisted(): PersistedData {
   return {
@@ -443,6 +443,8 @@ export function sanitizeBudget(raw: unknown): BudgetData {
         dueDay: day28(i.dueDay),
         creditLimit: i.kind === 'credit' && isPlainNumber(i.creditLimit) && !i.creditLimit.startsWith('-') ? i.creditLimit : undefined,
         annualFee: isPlainNumber(i.annualFee) && !i.annualFee.startsWith('-') ? i.annualFee : undefined,
+        openingOwed: sanitizeOpeningOwed(i.kind, i.openingOwed),
+        closedOwed: sanitizeClosedOwed(i.kind, num(i.deletedAt), i.closedOwed),
         upiHandle: (i.kind === 'bank' || i.kind === 'wallet') && /^[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,}$/.test(str(i.upiHandle, 40).trim()) ? str(i.upiHandle, 40).trim() : undefined,
         accountType: i.kind === 'bank' && isAccountType(i.accountType) ? i.accountType : undefined,
       }),
@@ -654,6 +656,10 @@ const MIGRATIONS: Record<number, Migration> = {
   // v2 had no memo on a history entry. It is optional and additive, so old data needs no change:
   // sanitizeHistory reads `memo` if present and leaves it out otherwise.
   2: (data) => data,
+  // v3 had no Net worth owe types beyond 'loan' and 'card_debt', and no "already owed" amount on a credit card. Both are additive:
+  // old ids stay valid and the new field is optional, so old data needs no change. The bump makes an older build load a v4 file
+  // as newer (shown, never written back) instead of silently dropping the new types and amounts.
+  3: (data) => data,
 }
 
 /** Turns whatever was in storage (or a backup file) into valid current-schema data. Never throws. */

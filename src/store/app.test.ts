@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createAppStore } from './app'
-import { defaultPersisted } from './persistence'
+import { netWorthCardBills } from '../lib/budget'
+import { defaultPersisted, sanitizeBudget } from './persistence'
 import { DEFAULT_SETTINGS, MAX_HISTORY, type PersistedData } from './types'
 import type { Key } from '../engine'
 
@@ -694,5 +695,67 @@ describe('editing inside the expression', () => {
     expect(get().input).toEqual({ expr: '5+3', fresh: false })
     press('*')
     expect(get().input.expr).toBe('5*3')
+  })
+})
+
+describe('R1-1 already owed when added (store)', () => {
+  it('is saved, kept on an edit, cleared on a kind change and on delete, and sanitised on load', () => {
+    const { get } = make()
+    const id = get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '25,000' })!
+    expect(get().budget.instruments[0]!.openingOwed).toBe('25000')
+    expect(get().updateInstrument(id, { variant: 'Plus' })).toBe(true)
+    expect(get().budget.instruments[0]!.openingOwed).toBe('25000')
+    const id2 = get().addInstrument({ name: 'Other', kind: 'credit', openingOwed: '10' })!
+    expect(get().updateInstrument(id2, { kind: 'debit' })).toBe(true)
+    expect(get().budget.instruments.find((i) => i.id === id2)!.openingOwed).toBeUndefined()
+    get().deleteInstrument(id)
+    // A delete keeps every stored field (it used to wipe the opening amount for good).
+    expect(get().budget.instruments.find((i) => i.id === id)!.openingOwed).toBe('25000')
+    const raw = { overall: null, categories: [], expenses: [], instruments: [
+      { id: 'a', name: 'A', kind: 'credit', openingOwed: '500.25', deletedAt: null },
+      { id: 'b', name: 'B', kind: 'bank', openingOwed: '500', deletedAt: null },
+      { id: 'c', name: 'C', kind: 'credit', openingOwed: '-1', deletedAt: null },
+      { id: 'd', name: 'D', kind: 'credit', deletedAt: null },
+    ] }
+    const s = sanitizeBudget(raw)
+    expect(s.instruments.map((i) => i.openingOwed)).toEqual(['500.25', undefined, undefined, undefined])
+    expect(sanitizeBudget(JSON.parse(JSON.stringify(s))).instruments[0]!.openingOwed).toBe('500.25')
+  })
+})
+
+describe('R1-7 a deleted credit card keeps its debt in Net worth card bills (gap 14, store)', () => {
+  const entry = (over = {}) => ({ amount: '10000', categoryId: null, date: '2026-11-02', note: 'x', ...over })
+  it('opening amount plus charges survives deleteInstrument, as a closed line', () => {
+    const { get } = make()
+    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', last4: '1111', openingOwed: '40000' })!
+    expect(get().addExpense(entry({ mode: 'credit', instrumentId: cc }))).toBe(true)
+    expect(netWorthCardBills(get().budget).map((l) => l.owed.toFixed())).toEqual(['50000'])
+    get().deleteInstrument(cc)
+    const lines = netWorthCardBills(get().budget)
+    expect(lines.map((l) => [l.instrumentId, l.closed, l.owed.toFixed()])).toEqual([[cc, true, '50000']])
+    expect(get().budget.instruments[0]).toMatchObject({ openingOwed: '40000', closedOwed: '50000' })
+    // and it survives a save and load
+    expect(netWorthCardBills(sanitizeBudget(JSON.parse(JSON.stringify(get().budget))))[0]!.owed.toFixed()).toBe('50000')
+  })
+  it('opening amount alone survives deleteInstrument', () => {
+    const { get } = make()
+    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '50000' })!
+    get().deleteInstrument(cc)
+    expect(netWorthCardBills(get().budget).map((l) => l.owed.toFixed())).toEqual(['50000'])
+  })
+  it('a card paid off (or paid ahead) before it is deleted drops out, and its opening amount is not counted again', () => {
+    const { get } = make()
+    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '40000' })!
+    get().addExpense(entry({ mode: 'credit', instrumentId: cc }))
+    get().addExpense(entry({ settlement: 'cardBill', instrumentId: cc, amount: '60000' }))
+    get().deleteInstrument(cc)
+    expect(get().budget.instruments[0]!.closedOwed).toBeUndefined()
+    expect(netWorthCardBills(get().budget)).toEqual([])
+  })
+  it('non-credit instruments never get a closing figure', () => {
+    const { get } = make()
+    const bank = get().addInstrument({ name: 'HDFC', kind: 'bank' })!
+    get().deleteInstrument(bank)
+    expect(get().budget.instruments[0]!.closedOwed).toBeUndefined()
   })
 })

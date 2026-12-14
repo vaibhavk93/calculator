@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createAppStore } from './app'
-import { defaultPersisted, migrate, sanitizeBudget } from './persistence'
+import { CURRENT_SCHEMA, defaultPersisted, migrate, sanitizeBudget } from './persistence'
 import { starterBudget } from './types'
 import type { ExpenseDraft } from '../lib/budget'
 
@@ -267,7 +267,7 @@ describe('saved data', () => {
   it('an old backup with no bills or refunds loads with safe defaults', () => {
     const old = { ...defaultPersisted(), schemaVersion: 3 }
     const out = migrate(JSON.parse(JSON.stringify(old)))
-    expect(out.schemaVersion).toBe(3)
+    expect(out.schemaVersion).toBe(CURRENT_SCHEMA)
     expect(out.budget.recurring).toBeUndefined()
   })
   it('bills, refunds and links survive a round trip; bad ones are dropped', () => {

@@ -26,6 +26,7 @@ import {
   categoryName,
   categoryActiveIn,
   categoryUsable,
+  cardOutstanding,
   cleanInstrument,
   countsAsSpend,
   expenseChanges,
@@ -51,8 +52,8 @@ import { MAX_IGNORED, isIgnored, withRule, type IgnoreRule } from '../lib/smsIgn
 import { withPayeeKind } from '../lib/payeeKey'
 import { applyPlan, forgetPayee, driftTripped, logBad, noteCorrection, payeeKey, pendingItems, reclassify, recordConfirm, resuggest, suggestionConfirmed, type DrainPlan, type InboxItem } from '../lib/inbox'
 import { startTab, tabOn } from '../lib/modules'
-import { MAX_HOLDINGS, cleanHoldingAmount, cleanHoldingName, validateHolding, validateHoldingAmount, validateValueDay, type Holding, type HoldingKind } from '../lib/portfolio'
-import { isHoldingKind, isLiability, withValue } from '../engine/investments/portfolio'
+import { MAX_HOLDINGS, applyValueUpdates, cleanHoldingAmount, cleanHoldingName, validateHolding, validateHoldingAmount, validateValueDay, type Holding, type HoldingKind, type ValueUpdate } from '../lib/portfolio'
+import { isHoldingKind, isLiability, withCorrectedValue, withValue, withoutValue } from '../engine/investments/portfolio'
 import { dayText } from '../lib/tasks'
 import type { Values } from '../lib/tool'
 import { TOOLS_HOME, closeTool, handOffTool, type CardFrom, type CardReturn, type ToolsNav } from './toolTrail'
@@ -301,6 +302,15 @@ export interface AppState {
   addHolding: (d: { name: string; kind: HoldingKind; amount: string; date: string }) => boolean
   /** A new dated value for a holding. A value on a day that already has one REPLACES it. History is never edited any other way. */
   updateHoldingValue: (id: string, d: { amount: string; date: string }) => boolean
+  /**
+   * "Update N values": every listed holding gets a value on `date` in one save, all or nothing. Unchanged amounts are saved too, so
+   * they are re-dated. Returns false (and says why) when any one is not right; then nothing changes.
+   */
+  updateHoldingValues: (updates: readonly ValueUpdate[], date: string) => boolean
+  /** Corrects the amount of one past value (the one on `date`). Undoable. */
+  correctHoldingValue: (id: string, date: string, amount: string) => boolean
+  /** Removes one past value (the one on `date`). Refuses the only value: a holding keeps one. Undoable. */
+  removeHoldingValue: (id: string, date: string) => boolean
   renameHolding: (id: string, name: string) => boolean
   /** Moves a holding to another kind on the same side (own to own, owe to owe), so net worth never flips sign. */
   setHoldingKind: (id: string, kind: HoldingKind) => boolean
@@ -509,6 +519,13 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       // A refund is spending turned round, so it only exists for ordinary spending.
       const refund = !settlement && d.refund === true
       return { amount: toPlain(parseNum(d.amount)!), categoryId, mode, instrumentId, date: d.date, note: d.note.trim().slice(0, 200), settlement, refund, income }
+    }
+
+    /** Undo for a past-value change: puts `old` back only while the holding is live and still holds exactly what that change wrote. */
+    const restoreValues = (id: string, wrote: Holding['values'], old: Holding['values']) => {
+      const cur = get().portfolio
+      if (!cur.some((x) => x.id === id && x.deletedAt === null && x.values === wrote)) return
+      set({ portfolio: cur.map((x) => (x.id === id ? { ...x, values: old } : x)) })
     }
 
     /** A snackbar whose Undo runs `run`. Only valid while that snackbar is showing. */
@@ -1356,6 +1373,38 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         return true
       },
 
+      updateHoldingValues: (updates, date) => {
+        const r = applyValueUpdates(get().portfolio, updates, date, dayText(deps.now()))
+        if (!r.ok) return fail(r.error)
+        set({ portfolio: r.portfolio, notice: null })
+        return true
+      },
+
+      correctHoldingValue: (id, date, amount) => {
+        const { portfolio } = get()
+        const h = portfolio.find((x) => x.id === id && x.deletedAt === null)
+        if (!h) return false
+        const bad = validateHoldingAmount(amount)
+        if (bad) return fail(bad)
+        const values = withCorrectedValue(h.values, date, cleanHoldingAmount(amount))
+        if (!values) return fail('That value is no longer here')
+        set({ portfolio: portfolio.map((x) => (x.id === id ? { ...x, values } : x)), notice: null })
+        undoable('Value corrected', () => restoreValues(id, values, h.values))
+        return true
+      },
+
+      removeHoldingValue: (id, date) => {
+        const { portfolio } = get()
+        const h = portfolio.find((x) => x.id === id && x.deletedAt === null)
+        if (!h) return false
+        if (!h.values.some((v) => v.date === date)) return fail('That value is no longer here')
+        const values = withoutValue(h.values, date)
+        if (!values) return fail('A holding needs one value. Remove the holding instead')
+        set({ portfolio: portfolio.map((x) => (x.id === id ? { ...x, values } : x)), notice: null })
+        undoable('Value removed', () => restoreValues(id, values, h.values))
+        return true
+      },
+
       setHoldingKind: (id, kind) => {
         const { portfolio } = get()
         const h = portfolio.find((x) => x.id === id && x.deletedAt === null)
@@ -1438,10 +1487,14 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         if (bill) get().stopBill(bill.id)
         const { budget } = get() // read after stopBill, which changed it
         const at = deps.now()
+        // The delete detaches the card's entries, so freeze what a credit card still owes now (gap 14: Net worth keeps
+        // counting a deleted card's unpaid bill). Every other stored field, the opening amount included, is kept.
+        const owed = cardOutstanding(budget, id)
+        const closedOwed = owed.gt(0) ? owed.toFixed() : undefined
         set({
           budget: {
             ...budget,
-            instruments: budget.instruments.map((i) => (i.id === id && i.deletedAt === null ? { ...i, deletedAt: at } : i)),
+            instruments: budget.instruments.map((i) => (i.id === id && i.deletedAt === null ? { ...i, deletedAt: at, ...(i.kind === 'credit' && closedOwed ? { closedOwed } : {}) } : i)),
             expenses: budget.expenses.map((x) => (x.instrumentId === id ? { ...x, instrumentId: null } : x)),
           },
         })
