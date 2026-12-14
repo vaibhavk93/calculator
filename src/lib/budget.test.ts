@@ -333,14 +333,14 @@ describe('spend summary maths', () => {
   it('share percent and limit states are exact at the edges', () => {
     expect(sharePercent(new D(1), new D(3))).toBe(33)
     expect(sharePercent(new D(1), new D(0))).toBe(0)
-    expect(CLOSE_AT).toBe(0.8)
-    expect(limitState(new D('79.99'), new D(100))).toBe('fine')
-    expect(limitState(new D(80), new D(100))).toBe('close')
+    expect(CLOSE_AT).toBe(0.75)
+    expect(limitState(new D('74.99'), new D(100))).toBe('fine')
+    expect(limitState(new D(75), new D(100))).toBe('close')
     expect(limitState(new D('99.99'), new D(100))).toBe('close')
     expect(limitState(new D(100), new D(100))).toBe('reached')
     expect(limitState(new D('100.01'), new D(100))).toBe('over')
   })
-  it('needs attention lists parents and subcategories at 80% or more, worst first', () => {
+  it('needs attention lists parents and subcategories at 75% or more, worst first', () => {
     const s = summarise({ ...b, expenses: [ex('x', '2026-11-02', '45', 'eat'), ex('y', '2026-11-03', '50', 'food')] }, '2026-11')
     expect(needsAttention(s.lines).map((i) => [i.name, i.state])).toEqual([['food', 'close'], ['food › eat', 'close']])
   })

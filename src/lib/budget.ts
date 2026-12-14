@@ -1130,8 +1130,8 @@ export function topEntries(entries: BudgetExpense[], n: number): BudgetExpense[]
 /** Whole percent of `part` in `total`; 0 when the total is zero. Callers show "under 1%" when part is above zero and this is 0. */
 export const sharePercent = (part: Dec, total: Dec): number => (total.lte(0) || part.lte(0) ? 0 : Math.round(part.div(total).times(100).toNumber()))
 
-/** Where spending stands against a limit. The 80% line is a guess (unproven): keep it in this one constant. */
-export const CLOSE_AT = 0.8
+/** Where spending stands against a limit. The 75% line (owner's decision D1, 2026-12-13: it matches the quarter marks drawn on the Limits page) lives in this one constant. */
+export const CLOSE_AT = 0.75
 export type LimitState = 'fine' | 'close' | 'reached' | 'over'
 export function limitState(spent: Dec, limit: Dec): LimitState {
   if (spent.gt(limit)) return 'over'
@@ -1149,7 +1149,7 @@ export interface AttentionItem {
   state: Exclude<LimitState, 'fine'>
 }
 
-/** Categories and subcategories with a limit that are at 80% or more of it, worst first, at most `max`. */
+/** Categories and subcategories with a limit that are at 75% or more of it, worst first, at most `max`. */
 export function needsAttention(lines: CategoryLine[], max = 3): AttentionItem[] {
   const out: AttentionItem[] = []
   for (const p of lines) {

@@ -65,6 +65,7 @@ const FULL: PersistedData = {
     toolUse: { emi: 4 },
     pinnedTools: ['sip'],
     tours: { budget: 'done', notes: 'skipped' },
+    budgetStart: 'limit',
     notesCardView: true,
     dueCardView: true,
     modules: { budget: true, notes: false },

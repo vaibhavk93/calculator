@@ -16,8 +16,10 @@ import { Segmented } from '../settings/controls'
 import { BillsScreen } from './BillsScreen'
 import { CaptureExplainer } from './CaptureExplainer'
 import { DayView } from './DayView'
+import { FirstRun, Unreadable } from './FirstRun'
 import { ImportScreen } from './ImportScreen'
 import { InboxScreen } from './InboxScreen'
+import { OverallLimitSheet } from './limits'
 import { ManageScreen } from './ManageScreen'
 import { PortfolioView } from './PortfolioScreen'
 import { RulesScreen } from './RulesScreen'
@@ -52,6 +54,8 @@ export function BudgetScreen() {
   const [day, setDay] = useState<string | null>(null)
   // The explanation before Android's permission dialog, opened from the empty state.
   const [explain, setExplain] = useState(false)
+  // Flow 1 (F1-S02): the monthly-limit sheet opened from the first-run screen. Saving it goes straight on to the first expense.
+  const [firstLimit, setFirstLimit] = useState(false)
 
   // Tapping the Budget tab while on it goes back to this month, on the home. The view stays; amounts hide again.
   useEffect(() => {
@@ -61,6 +65,7 @@ export function BudgetScreen() {
     setDay(null)
     setShowPace(false)
     setMoreOpen(false)
+    setFirstLimit(false)
     setHidden(true)
   }, [tabTap])
 
@@ -77,6 +82,9 @@ export function BudgetScreen() {
   const autoRecent = useMemo(() => recentlyAuto(budget, Date.now()).length, [budget, hour])
   const capturing = useApp((x) => x.settings.smsCapture)
   const setOverlay = useApp((x) => x.setOverlay)
+  const storageProblem = useApp((x) => x.storageProblem)
+  const budgetStart = useApp((x) => x.settings.budgetStart)
+  const updateSettings = useApp((x) => x.updateSettings)
   const bankSettings = () => { jumpToSettingsSection('bank'); setOverlay('settings') }
   const never = useMemo(() => budget.expenses.every((e) => e.deletedAt !== null), [budget])
   const goSummary = (tab: SummaryTab, categoryId: string | null = null) => {
@@ -101,7 +109,24 @@ export function BudgetScreen() {
     setSheet({ id: null })
   }, [launch, store])
 
-  const sheets = sheet !== null && <ExpenseSheet expense={budget.expenses.find((e) => e.id === sheet.id)} onClose={() => setSheet(null)} />
+  const sheets = (
+    <>
+      {sheet !== null && <ExpenseSheet expense={budget.expenses.find((e) => e.id === sheet.id)} onClose={() => setSheet(null)} />}
+      {firstLimit && (
+        <OverallLimitSheet
+          month={month}
+          onClose={() => setFirstLimit(false)}
+          onSaved={() => {
+            // The sheet also accepts an empty box, which means "no limit". That is the same choice as skipping, so it is recorded as one.
+            const b = store.getState().budget
+            const set = b.overall !== null || Object.values(b.overallByMonth ?? {}).some((v) => v !== null)
+            updateSettings({ budgetStart: set ? 'limit' : 'skipped' })
+            setSheet({ id: null })
+          }}
+        />
+      )}
+    </>
+  )
   const pages = (
     <>
       {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={() => setPage('home')} onManage={() => setPage('manage')} initialTab={open.tab} initialCategory={open.categoryId} onOpenDay={setDay} />}
@@ -120,13 +145,27 @@ export function BudgetScreen() {
   const pace = s.overall ? paceLeft(s.overall.left, month, new Date()) : null
   const paceDay = pace ? pace.perDay.floor() : null
   const attention = needsAttention(s.lines, 3)
+  // F1-S01. Three different empties, never confused: the data could not be read (so "nothing" would be false), the very first
+  // visit (no entries, no limit, no choice made yet), and an ordinary month with nothing logged. A limit chosen for one month only
+  // (even "no limit this month") counts as a limit decision.
+  const unreadable = storageProblem === 'unreadable' || storageProblem === 'damaged'
+  const decidedLimit = budget.overall !== null || Object.keys(budget.overallByMonth ?? {}).length > 0
+  const firstRun = isNow && !decidedLimit && budgetStart === undefined && !unreadable
   const biggest = s.lines.filter((l) => l.spent.gt(0)).sort((a, b) => b.spent.comparedTo(a.spent))[0]
   const recent = s.entries.slice(0, 5)
   const flow = useMemo(() => monthFlow(budget, month), [budget, month])
   const cameIn = new D(flow.cameIn)
   const kept = new D(flow.kept)
 
-  const spending = never && s.entries.length === 0 ? (
+  const spending = never && s.entries.length === 0 ? unreadable ? (
+    <Unreadable damaged={storageProblem === 'damaged'} onTryAgain={() => window.location.reload()} onSettings={() => setOverlay('settings')} />
+  ) : firstRun ? (
+    <FirstRun
+      monthName={monthLabel(month)}
+      onSetLimit={() => setFirstLimit(true)}
+      onJustAdd={() => { updateSettings({ budgetStart: 'skipped' }); setSheet({ id: null }) }}
+    />
+  ) : (
     <EmptyState
       title="No spending yet"
       level="h2"
@@ -135,12 +174,14 @@ export function BudgetScreen() {
         { label: 'Add from bank messages', onClick: () => setPage('import') },
         smsPort() && !capturing ? { label: 'Capture bank messages', onClick: () => setExplain(true) } : null,
         { label: 'Bills and subscriptions', onClick: () => setPage('bills') },
-        { label: 'Set a monthly limit', onClick: () => setPage('manage') },
+        s.overall ? null : { label: 'Set a monthly limit', onClick: () => setPage('manage') },
         { label: 'Categories and cards', onClick: () => setPage('manage') },
         tour.empty,
       ]}
     >
-      Add what you spend, one entry at a time. Set a monthly limit and this page shows what is left. It all stays on this phone.
+      {s.overall
+        ? `Your limit for ${monthLabel(month)} is ${money(s.overall.limit)}. Add what you spend, one entry at a time, and this page shows what is left.`
+        : 'Add what you spend, one entry at a time. Set a monthly limit and this page shows what is left. It all stays on this phone.'}
     </EmptyState>
   ) : (
     <>
@@ -257,7 +298,8 @@ export function BudgetScreen() {
         />
       </div>
 
-      {view === 'spending' && tour.row}
+      {/* The first-run screen is the one onboarding prompt while it shows: the "New here?" tip waits until it has been dealt with. */}
+      {view === 'spending' && !(never && s.entries.length === 0 && firstRun) && tour.row}
       {/* Quiet and always here, so the bank-message features can be found with nothing waiting: a plain ruled row, no badge, no notification.
           Waiting or lately auto-added: say so (Undo is never out of reach). Capture on: "To review, Nothing waiting". Capture off: how to set it up. */}
       {view === 'spending' && (

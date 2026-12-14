@@ -91,7 +91,7 @@ export function LimitField({ d, id, label, onUseEvery }: { d: LimitDraft; id: st
 }
 
 /** The overall limit for all spending in a month. */
-export function OverallLimitSheet({ month, onClose }: { month: string; onClose: () => void }) {
+export function OverallLimitSheet({ month, onClose, onSaved }: { month: string; onClose: () => void; /** Called once, after a limit is saved and before the sheet closes. The first-run flow uses it to go on to the first expense. */ onSaved?: () => void }) {
   const overall = useApp((s) => s.budget.overall)
   const byMonth = useApp((s) => s.budget.overallByMonth)
   const store = useAppStore()
@@ -103,7 +103,10 @@ export function OverallLimitSheet({ month, onClose }: { month: string; onClose: 
   const save = () => {
     d.submit()
     if (d.problem) return focusField('overall-limit')
-    if (d.apply(setOverallLimit, () => clearMonthLimit('overall', month))) return onClose()
+    if (d.apply(setOverallLimit, () => clearMonthLimit('overall', month))) {
+      onSaved?.()
+      return onClose()
+    }
     setStoreError(store.getState().notice?.text ?? 'Could not save this limit')
   }
 

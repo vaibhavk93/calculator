@@ -227,8 +227,8 @@ async function backToCalculate(page) {
   await page.waitForSelector('.sheet', { state: 'detached' })
   check('Escape closes the sheet', (await page.locator('.sheet').count()) === 0)
 
-  // ---- Tabs: Notes, Due and Budget show an honest empty state; Tools shows its search + list.
-  for (const [tab, title] of [['Notes', 'No notes yet'], ['Due', 'No reminders yet'], ['Budget', 'No spending yet']]) {
+  // ---- Tabs: Notes, Due and Budget show an honest empty state (Budget, on a brand-new profile, its first-run "Getting started"); Tools shows its search + list.
+  for (const [tab, title] of [['Notes', 'No notes yet'], ['Due', 'No reminders yet'], ['Budget', 'Getting started']]) {
     await page.getByRole('navigation').getByRole('button', { name: tab }).tap()
     check(`${tab} tab shows an honest empty state`, (await text(page, '.empty :is(h1, h2)')) === title, await text(page, '.empty :is(h1, h2)'))
     await shot(page, `09-dark-${tab.toLowerCase()}`)

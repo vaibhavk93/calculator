@@ -87,7 +87,8 @@
 }
 
 .req {
-  color: var(--ink);
+  /* Owner's rule (2026-12-09): the mandatory star is always red. */
+  color: var(--negative);
   font-weight: 700;
 }
 
@@ -106,6 +107,17 @@
 .ffield__error {
   color: var(--warn);
   font-weight: 500;
+  /* Owner's rule: an error eases in (fade and a small slide) so it is noticed, never a pop. */
+  animation: msg-in 260ms ease-out;
+}
+
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ffield__error { animation: none; }
 }
 
 .ffield[data-invalid] .field,

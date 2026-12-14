@@ -25,7 +25,8 @@ const cat = (id, name, o = {}) => ({ id, name, limit: null, parentId: null, dele
 const inst = (id, name, kind, o = {}) => ({ id, name, kind, network: null, bank: '', last4: '', rewardNote: '', deletedAt: null, ...o })
 const exp = (date, amount, o = {}) => ({ id: 'x' + ++nid, date, amount: String(amount), categoryId: null, mode: null, instrumentId: null, note: '', deletedAt: null, ...o })
 const budgetOf = (o = {}) => ({ overall: null, categories: [], instruments: [], expenses: [], ...o })
-const seed = (budget, settings = {}) => ({ schemaVersion: 3, settings: { startupTab: 'budget', ...settings }, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false }, budget })
+// budgetStart 'skipped': these cases are about Budget after the first-run screen (Flow 1, F1-S01). The first-run cases are section 0 below.
+const seed = (budget, settings = {}) => ({ schemaVersion: 3, settings: { startupTab: 'budget', budgetStart: 'skipped', ...settings }, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false }, budget })
 const CATS = () => [
   cat('c-food', 'Food'), cat('c-del', 'Delivery', { parentId: 'c-food' }), cat('c-groc', 'Groceries', { parentId: 'c-food' }),
   cat('c-rent', 'Rent'), cat('c-trav', 'Travel'),
@@ -69,6 +70,7 @@ const makeCtx = () => {
 // ------------------------------------------------------------------ page helpers
 const S = (page) => page.locator('.sheet')
 const addBtn = (page) => page.getByRole('button', { name: 'Add expense', exact: true }).first()
+const ensureMore = async (page) => { const d = S(page).locator('details.more'); if (await d.count() && !(await d.evaluate((e) => e.open))) await d.locator('summary').click() }
 const openAdd = async (page) => { await addBtn(page).click(); await page.locator('.sheet').waitFor() }
 /**
  * Blurs whatever has focus and waits two frames. The Add expense form USED TO show "Enter an amount above zero" the moment the
@@ -123,7 +125,7 @@ async function fillExpense(page, f = {}) {
   if (f.date !== undefined) await s.locator('#exp-date').fill(f.date)
   if (f.settlement) await s.getByRole('radio', { name: f.settlement, exact: true }).click()
   if (f.cat !== undefined) await chooseCat(page, f.cat)
-  if (f.mode !== undefined) await s.locator('#exp-mode .chip', { hasText: new RegExp('^' + f.mode + '$') }).click()
+  if (f.mode !== undefined) { await ensureMore(page); await s.locator('#exp-mode .chip', { hasText: new RegExp('^' + f.mode + '$') }).click() }
   if (f.inst !== undefined) await chooseInst(page, f.inst)
   if (f.note !== undefined) await s.locator('#exp-note').fill(f.note)
 }
@@ -170,8 +172,121 @@ const clipped = (page) => page.evaluate(() => {
 })
 const layoutOk = async (page, what) => { const o = await overflowing(page); eq(o, [], `${what} overflows sideways`); const c = await clipped(page); eq(c, [], `${what} has clipped text`); const t = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1); ok(!t, `${what}: page scrolls sideways`) }
 
+// ================================================================== 0. first run (Flow 1, "Start once, ever")
+// Screen ids from docs/budget/16-flow1-screen-map.md: F1-S01 first run, F1-S02 the limit, F1-S03 the first expense,
+// F1-S04 the home after it, F1-B01 skip the limit. A brand-new profile has no budgetStart; every other section seeds 'skipped'.
+const FRESH = () => ({ schemaVersion: 3, settings: { startupTab: 'budget' }, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false } })
+const startOf = async (page) => (await waitStored(page, () => false, 450))?.settings?.budgetStart
+T('FR01', 'POS', 'F1-S01 a brand-new profile sees Getting started, with both ways on and no invented figures', async (c) => {
+  const { page } = await c.open({ data: FRESH() })
+  await page.locator('section.firstrun').waitFor()
+  const t = await bodyText(page)
+  has(t, 'Getting started'); lacks(t, 'No spending yet'); lacks(t, 'New here?')
+  for (const n of ['Set a monthly limit', 'Just add an expense']) ok((await page.getByRole('button', { name: n, exact: true }).count()) === 1, 'missing button ' + n)
+  eq(await page.locator('section.firstrun [aria-current="step"]').count(), 1)
+  lacks(t, 'left to spend'); lacks(t, '₹')
+  noBadText(t)
+})
+T('FR02', 'POS', 'F1-S02 to F1-S04 a limit, then the first expense: stored once, remaining = limit - spent', async (c) => {
+  const { page } = await c.open({ data: FRESH() })
+  await page.getByRole('button', { name: 'Set a monthly limit', exact: true }).click()
+  await page.locator('#overall-limit').fill('60000')
+  await S(page).getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('#exp-amount').waitFor() // straight on to the first expense
+  await page.locator('#exp-amount').fill('1200')
+  await save(page)
+  await page.locator('.sheet').waitFor({ state: 'detached' })
+  const t = await bodyText(page)
+  has(t, '58,800 left'); has(t, 'All entries (1)'); lacks(t, 'Getting started')
+  const d = await waitStored(page, (x) => x.budget.expenses.length === 1)
+  eq(d.budget.expenses.length, 1); eq(d.budget.overall, '60000'); eq(d.settings.budgetStart, 'limit')
+})
+T('FR03', 'POS', 'F1-B01 skipping the limit opens the add sheet, is remembered, and first run never returns', async (c) => {
+  const { page } = await c.open({ data: FRESH() })
+  await page.getByRole('button', { name: 'Just add an expense', exact: true }).click()
+  await page.locator('#exp-amount').waitFor()
+  eq(await startOf(page), 'skipped')
+  await page.getByRole('button', { name: 'Close Add expense' }).click()
+  await page.reload(); await page.waitForSelector('.app')
+  await page.getByText('No spending yet').waitFor()
+  lacks(await bodyText(page), 'Getting started')
+  const d = await budgetOnDisk(page)
+  eq(d.expenses.length, 0); eq(d.overall, null)
+})
+T('FR04', 'NEG', 'F1-S03 an empty amount is explained at the field, the sheet stays open, the note is kept, nothing is stored', async (c) => {
+  const { page } = await c.open({ data: FRESH() })
+  await page.getByRole('button', { name: 'Just add an expense', exact: true }).click()
+  await page.locator('#exp-note').fill('Blinkit')
+  await save(page)
+  has((await errs(page)).join(' '), 'above zero')
+  eq(await page.locator('#exp-note').inputValue(), 'Blinkit')
+  eq(await page.locator('#exp-amount').getAttribute('aria-invalid'), 'true')
+  const d = await budgetOnDisk(page)
+  eq(d?.expenses?.length ?? 0, 0)
+})
+T('FR05', 'NEG', 'F1-S02 a limit of zero is refused and saves nothing; closing the limit sheet leaves first run as it was', async (c) => {
+  const { page } = await c.open({ data: FRESH() })
+  await page.getByRole('button', { name: 'Set a monthly limit', exact: true }).click()
+  await page.locator('#overall-limit').fill('0')
+  await S(page).getByRole('button', { name: 'Save', exact: true }).click()
+  ok((await S(page).locator('.ffield__error').count()) >= 1, 'no error shown for a limit of zero')
+  await page.getByRole('button', { name: 'Close Overall limit' }).click()
+  await page.locator('section.firstrun').waitFor()
+  eq(await startOf(page), undefined)
+})
+T('FR06', 'CORNER', 'an empty limit save means "no limit": on to the first expense, recorded as skipping', async (c) => {
+  const { page } = await c.open({ data: FRESH() })
+  await page.getByRole('button', { name: 'Set a monthly limit', exact: true }).click()
+  await S(page).getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('#exp-amount').waitFor()
+  eq(await startOf(page), 'skipped')
+  eq((await budgetOnDisk(page)).overall, null)
+})
+for (const [id, label, o] of [['FR07', '360x640', { width: 360, height: 640 }], ['FR08', '200% font', { font: 200 }], ['FR09', 'light theme', { theme: 'light' }], ['FR10', '200% font, 360px', { font: 200, width: 360, height: 640 }]])
+  T(id, 'UI', `F1-S01 first-run layout, ${label}: nothing clipped, both actions reachable and 44px tall`, async (c) => {
+    const { page } = await c.open({ data: FRESH(), ...o })
+    await page.locator('section.firstrun').waitFor()
+    await layoutOk(page, 'first run')
+    for (const n of ['Set a monthly limit', 'Just add an expense']) {
+      const b = page.getByRole('button', { name: n, exact: true })
+      await b.scrollIntoViewIfNeeded()
+      const r = await b.boundingBox()
+      ok(r && r.height >= 43.5, n + ' under 44px tall: ' + r?.height)
+    }
+  })
+
+// ================================================================== 0b. Add expense: calm, and it keeps what you did
+T('AC01', 'UX', 'a new Add sheet does not show how it was paid: it waits inside More options', async (c) => {
+  const { page } = await c.open({ budget: BASE({}) })
+  await openAdd(page)
+  eq(await S(page).locator('#exp-mode').isVisible(), false)
+  eq(await S(page).locator('details.more').evaluate((e) => e.open), false)
+})
+T('AC02', 'UX', 'picking how it was paid moves nothing above it (no jerk)', async (c) => {
+  const { page } = await c.open({ budget: BASE({}) })
+  await openAdd(page); await ensureMore(page)
+  // position within the scrolled content, so Playwright scrolling a chip into view is not counted as movement
+  const y = async () => S(page).locator('#exp-note').evaluate((n) => { let t = n.getBoundingClientRect().top, e = n.parentElement; while (e) { t += e.scrollTop; e = e.parentElement } return Math.round(t) })
+  const before = await y()
+  await S(page).locator('#exp-mode .chip', { hasText: /^UPI$/ }).click()
+  eq(await y(), before, 'note moved')
+  await S(page).locator('#exp-mode .chip', { hasText: /^Cash$/ }).click()
+  eq(await y(), before, 'note moved on switch')
+})
+T('AC03', 'UX', 'the accordion and the choices stay as they were after visiting the category list', async (c) => {
+  const { page } = await c.open({ budget: BASE({}) })
+  await openAdd(page); await ensureMore(page)
+  await S(page).locator('#exp-mode .chip', { hasText: /^UPI$/ }).click()
+  await S(page).locator('#exp-note').fill('Tea')
+  await S(page).locator('#exp-cat .pill--more').click()
+  await page.getByRole('button', { name: 'Back' }).first().click()
+  eq(await S(page).locator('details.more').evaluate((e) => e.open), true)
+  eq(await S(page).locator('#exp-mode .chip[aria-pressed="true"]').allInnerTexts(), ['UPI'])
+  eq(await S(page).locator('#exp-note').inputValue(), 'Tea')
+})
+
 // ================================================================== A. empty state
-const RAW_EMPTY = () => ({ schemaVersion: 3, settings: { startupTab: 'budget' }, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false } })
+const RAW_EMPTY = () => ({ schemaVersion: 3, settings: { startupTab: 'budget', budgetStart: 'skipped' }, history: [], cards: [], reminders: [], memory: null, input: { expr: '', fresh: false } })
 T('EM01', 'POS', 'empty state: title, help text and three actions', async (c) => {
   const { page } = await c.open()
   const t = await bodyText(page)
@@ -458,13 +573,14 @@ T('NT04', 'POS', 'note is trimmed when saved', async (c) => {
   eq((await lastDisk(page, 1)).expenses[0].note, 'tea')
 })
 const PRE = () => BASE({ expenses: [exp('2026-11-02', '849', { categoryId: 'c-del', mode: 'upi', instrumentId: 'i-bank', note: 'Swiggy' })] })
-T('NT05', 'UX', 'pre-fill: typing a known note picks its category, mode and account', async (c) => {
+T('NT05', 'UX', 'pre-fill: typing a known note picks its category only; how it was paid is never filled in', async (c) => {
   const { page } = await c.open({ budget: PRE() })
   await openAdd(page)
   await S(page).locator('#exp-note').fill('swiggy')
   eq(await S(page).locator('#exp-cat .pill[aria-pressed="true"]').allInnerTexts(), ['Food › Delivery'])
-  eq(await S(page).locator('#exp-mode .chip[aria-pressed="true"]').allInnerTexts(), ['UPI'])
-  has(await S(page).locator('button#exp-inst').innerText(), 'HDFC Salary')
+  await ensureMore(page)
+  eq(await S(page).locator('#exp-mode .chip[aria-pressed="true"]').count(), 0, 'no mode filled in')
+  eq(await S(page).locator('#exp-inst, button#exp-inst').count(), 0, 'no account shown')
 })
 T('NT06', 'UX', 'pre-fill does not overwrite what the person already picked', async (c) => {
   const { page } = await c.open({ budget: PRE() })
@@ -478,12 +594,13 @@ T('NT07', 'CORNER', 'pre-fill ignores case and spaces, and skips partial matches
   await S(page).locator('#exp-note').fill('swig'); eq(await S(page).locator('#exp-cat .pill[aria-pressed="true"]').count(), 0, 'partial')
   await S(page).locator('#exp-note').fill('  SWIGGY '); eq(await S(page).locator('#exp-cat .pill[aria-pressed="true"]').count(), 1, 'full')
 })
-T('NT08', 'CORNER', 'pre-fill from an entry whose card was deleted drops the card, keeps the rest', async (c) => {
+T('NT08', 'CORNER', 'pre-fill from an entry whose card was deleted still picks only the category', async (c) => {
   const b = PRE(); b.instruments = b.instruments.map((i) => (i.id === 'i-bank' ? { ...i, deletedAt: 5 } : i))
   const { page } = await c.open({ budget: b })
   await openAdd(page); await S(page).locator('#exp-note').fill('swiggy')
-  eq(await S(page).locator('#exp-mode .chip[aria-pressed="true"]').allInnerTexts(), ['UPI'])
-  has(await S(page).locator('button#exp-inst').innerText(), 'Bank account (default)')
+  eq(await S(page).locator('#exp-cat .pill[aria-pressed="true"]').allInnerTexts(), ['Food › Delivery'])
+  await ensureMore(page)
+  eq(await S(page).locator('#exp-mode .chip[aria-pressed="true"]').count(), 0)
 })
 T('NT09', 'CORNER', 'pre-fill ignores a card bill that has the same note', async (c) => {
   const b = BASE({ expenses: [exp('2026-11-02', '500', { settlement: 'cardBill', instrumentId: 'i-neo', note: 'rent' })] })
@@ -620,7 +737,7 @@ T('PM15', 'NEG', 'a Visa credit card is not offered for UPI; the RuPay one is', 
 T('PM16', 'NEG', 'switching Credit card (Visa Gold chosen) to UPI clears the card', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fillExpense(page, { mode: 'Credit card', inst: 'Visa Gold' })
-  await S(page).locator('#exp-mode .chip', { hasText: /^UPI$/ }).click()
+  await ensureMore(page); await S(page).locator('#exp-mode .chip', { hasText: /^UPI$/ }).click()
   has(await S(page).locator('button#exp-inst').innerText(), 'Bank account (default)')
   await fillExpense(page, { amount: '10' }); await save(page)
   const e = (await lastDisk(page, 1)).expenses[0]; eq([e.mode, e.instrumentId], ['upi', null])
@@ -628,13 +745,13 @@ T('PM16', 'NEG', 'switching Credit card (Visa Gold chosen) to UPI clears the car
 T('PM17', 'POS', 'switching Credit card (Tata Neo, RuPay) to UPI keeps the card', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fillExpense(page, { mode: 'Credit card', inst: 'Tata Neo' })
-  await S(page).locator('#exp-mode .chip', { hasText: /^UPI$/ }).click()
+  await ensureMore(page); await S(page).locator('#exp-mode .chip', { hasText: /^UPI$/ }).click()
   has(await S(page).locator('button#exp-inst').innerText(), 'Tata Neo')
 })
 T('PM18', 'NEG', 'switching Credit card to Debit card takes the credit card off and says so (B-22, fixed 2026-11-24)', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fillExpense(page, { mode: 'Credit card', inst: 'Tata Neo' })
-  await S(page).locator('#exp-mode .chip', { hasText: /^Debit card$/ }).click()
+  await ensureMore(page); await S(page).locator('#exp-mode .chip', { hasText: /^Debit card$/ }).click()
   eq(await S(page).locator('#exp-inst .pill[aria-pressed="true"]').count(), 0, 'card should be cleared')
   const msg = await S(page).innerText()
   ok(/Tata Neo.*doesn't go with Debit card, so it was taken off/.test(msg), 'the sheet says which card was taken off and why')
@@ -642,7 +759,7 @@ T('PM18', 'NEG', 'switching Credit card to Debit card takes the credit card off 
 T('PM19', 'UX', 'tapping the chosen mode again un-chooses it and clears the card', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fillExpense(page, { mode: 'Debit card', inst: 'SBI Debit' })
-  await S(page).locator('#exp-mode .chip', { hasText: /^Debit card$/ }).click()
+  await ensureMore(page); await S(page).locator('#exp-mode .chip', { hasText: /^Debit card$/ }).click()
   eq(await S(page).locator('#exp-mode .chip[aria-pressed="true"]').count(), 0); eq(await S(page).locator('#exp-inst').count(), 0)
 })
 T('PM20', 'UI', 'Cash shows no account section', async (c) => {

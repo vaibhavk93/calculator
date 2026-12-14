@@ -972,6 +972,44 @@ button.heat__cell:active {
   font-weight: 600;
 }
 
+/* Flow 1, "Getting started" (features/budget/FirstRun.tsx). One restrained outline marks where the flow begins; the current step is
+   also bold and aria-current, so colour is never the only signal. The problem variant (data not read) uses the warn colour with its
+   own words, never `negative`. */
+.budget .firstrun {
+  flex: none;
+  margin: var(--s-4);
+  padding: var(--s-5) var(--s-4);
+  border: 1px solid var(--accent-dim);
+  border-radius: var(--r-md);
+}
+
+.budget .firstrun--problem {
+  border-color: var(--warn);
+}
+
+.budget .firstrun h2 {
+  margin: 0;
+}
+
+.firstrun__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--s-1);
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+.firstrun__steps [aria-current="step"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.budget .firstrun .btn {
+  align-self: stretch;
+}
+
 /* The one flat panel: monthly limit and "Needs attention" are one idea (how worried should you be). */
 .budget__panel {
   margin: var(--s-2) var(--s-4) 0;

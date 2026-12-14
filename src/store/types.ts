@@ -62,6 +62,12 @@ export interface Settings {
   pinnedTools: string[]
   /** First-run tours: a tab's tour is absent until it is finished (`done`) or closed (`skipped`). Absent means "show the tip row". */
   tours: Partial<Record<TourId, 'done' | 'skipped'>>
+  /**
+   * Budget first run (Flow 1, F1-S01). Absent until the person has set a monthly limit from the first-run screen (`limit`) or
+   * chosen to add an expense without one (`skipped`). The first-run screen shows once, and only while this is absent and
+   * Budget has nothing in it. Optional, so every older save and backup loads as "not yet seen".
+   */
+  budgetStart?: 'limit' | 'skipped'
   /** Notes: a grid of bordered cards instead of the hairline list. Remembered, per screen. */
   notesCardView: boolean
   /** Due: a grid of bordered cards instead of the hairline list. Remembered, per screen. */
