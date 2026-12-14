@@ -657,3 +657,5 @@ must show `rwx`. A hook that is enabled, correct and non-executable looks exactl
 - 2026-12-14 (late): canvas v398. Recurring approved and in Flow 7; To check holds only Net worth.
 
 - 2026-12-14 (end): canvas v401, all boards mirrored in docs/budget/canvas/. Net worth still in To check. Nothing committed.
+
+- 2026-12-14 (final): committed on branch dev as dc87462 (design canvas mirror, docs, and a clock pin in savingsDurationUnits.test.ts that fixed two date-dependent failures). Not pushed. Other staged app code from earlier work is untouched and still uncommitted.
