@@ -23,13 +23,13 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 
 | Item | Size |
 |---|---|
-| R1-1 "Already owed when added" on credit cards: one optional field, sanitised, in backups, counted in `cardOutstanding`; tests (gap 1) | S |
+| R1-1 "Already owed when added" on credit cards: one optional field, sanitised, in backups, counted in `cardOutstanding`; tests (gap 1) **Done 2026-12-15, 0c8e0b8** | S |
 | R1-2 Card bill maths: cycle bill, still owed, state (upcoming, part paid, paid, credit), next due; test per row of `17-card-bill-flow.md` section 8 (B2) | M |
 | R1-3 `payCardBill` store action with Undo, reminder moves on, no double entry; card-bill reminder lead default 3 days (B1, B3) | M |
 | R1-4 Recurring rhythms: weekly, every 6 months, every N (gap 7); month-end days still clamp; old backups still load | M |
 | R1-5 Recurring totals: planned this month, added, still to come; auto-add on due day and the varying-amount estimate if the owner accepts gaps 5 and 6 | M |
-| R1-6 Net worth engine: new owe types rolled up as Loans, migration of old `loan` and `card_debt` (gap 15); change since the last update (gap 13); save N values in one go; correct or remove one past value | M |
-| R1-7 Net worth card bills: one derived figure per credit card from R1-1, never stored (P6-11) | S |
+| R1-6 Net worth engine: new owe types (new kind ids; old `loan` stays as Other, `card_debt` kept and flagged, schema 4) rolled up as Loans (gap 15); change since the last update (gap 13); save N values in one go; correct or remove one past value **Done 2026-12-15, 0c8e0b8** | M |
+| R1-7 Net worth card bills: one derived figure per credit card from R1-1, never stored (P6-11) **Done 2026-12-15, 0c8e0b8** | S |
 | R1-8 Limits: "usually spend" suggestion and rounding (gap 16); counts per quarter band; limit below spent check | S |
 | R1-9 Notifications list: limits that need a look, bills due in 3 days, messages to review; the shown-once flag per bill and due date (P3-4 data) | M |
 | R1-10 Bank and card list data file with search (P6-13 data) | M |
