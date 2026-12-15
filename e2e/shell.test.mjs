@@ -793,7 +793,7 @@ T('S28', 'NEG', 'Settings controls cannot be set to an invalid value through han
 T('K01', 'POS', 'export gives valid JSON with kind, schemaVersion, exportedAt, app and data', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page)
   const f = await download(page, 'text=Export a backup'); const j = JSON.parse(f.text)
-  ok(j.kind === 'vkcalc-backup' && j.schemaVersion === 3 && j.app === 'Calc', JSON.stringify([j.kind, j.schemaVersion, j.app]))
+  ok(j.kind === 'vkcalc-backup' && j.schemaVersion === 4 && j.app === 'Calc', JSON.stringify([j.kind, j.schemaVersion, j.app]))
   ok(!Number.isNaN(Date.parse(j.exportedAt)), 'exportedAt ' + j.exportedAt)
 })
 T('K02', 'POS', 'export includes budget, tasks, reminders, history (with lock and name) and settings', async (app) => {
@@ -866,7 +866,13 @@ T('K14', 'CORNER', 'restore: older schema (v1) backup is accepted and upgraded',
   await upload(page, 'old.json', backupOf({ settings: { numberSystem: 'international' }, history: [{ id: 'a', expression: '2+2', result: '4', at: 1 }], memory: null, input: { expr: '', fresh: false } }, { schemaVersion: 1 })); await settle(page, 300)
   ok(/calculations \(1\)/.test(await page.locator('.confirm').innerText()), 'confirm: ' + await page.locator('.confirm').innerText())
   await page.click('.confirm .btn--primary'); await settle(page, 300)
-  const s = await stored(page); await settle(page, 400); ok((await stored(page)).schemaVersion === 3, 'schema not upgraded')
+  // v1 -> 2 adds cards and reminders, 2 -> 3 and 3 -> 4 are identity steps: the stored data must be the current schema (4) with
+  // migration 1's lists present and the v1 calculation and setting kept intact through every step.
+  await settle(page, 400); const s = await stored(page)
+  ok(s.schemaVersion === 4, 'schema not upgraded to 4: ' + s.schemaVersion)
+  ok(Array.isArray(s.cards) && Array.isArray(s.reminders), 'migration 1 did not add cards and reminders')
+  ok(s.history.length === 1 && s.history[0].expression === '2+2' && s.history[0].result === '4', 'the v1 calculation was lost: ' + JSON.stringify(s.history))
+  ok(s.settings.numberSystem === 'international', 'the v1 setting was lost: ' + JSON.stringify(s.settings))
 })
 T('K15', 'CORNER', 'restore: a backup from a NEWER schema is accepted without crashing (no warning is shown)', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page); await upload(page, 'new.json', backupOf({ ...seed(), futureField: { a: 1 } }, { schemaVersion: 99 })); await settle(page, 300)

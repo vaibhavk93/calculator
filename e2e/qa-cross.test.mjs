@@ -29,7 +29,8 @@ function fullData(over = {}) {
       // would put a lock screen or a permission flow in front of every other case). Settings added since this list was
       // written made D01/D02 fail: the app (rightly) filled them in, and "identical" no longer held.
       showAdvanceTaxOffer: true, quietHours: { from: '22:00', until: '07:00' }, autoBackup: false, lastAutoBackupAt: h - 500, appLock: false, blankInRecents: true,
-      notesCardView: true, dueCardView: true, modules: { budget: true, notes: true }, smsCapture: false, smsMode: 'auto', smsAutoPausedAt: h - 3000, smsIgnored: [] },
+      notesCardView: true, dueCardView: true, modules: { budget: true, notes: true }, smsCapture: false, smsMode: 'auto', smsAutoPausedAt: h - 3000, smsIgnored: [],
+      headerColor: 'pineGreen' },
     history: [{ id: 'h1', expression: '12*3', result: '36', at: h, memo: 'Rent share', locked: true }, { id: 'h2', expression: '1+1', result: '2', at: h - 1 }],
     cards: [
       { id: 'c-tool', title: 'Home loan', kind: 'tool', toolId: 'emi', inputs: { principal: '5000000', rate: '8.5', years: '20' }, summary: 'EMI 43,391', amount: '43391', amountFmt: 'money', lines: [], note: 'n', tags: ['Loan'], pinned: true, createdAt: h, updatedAt: h, deletedAt: null },

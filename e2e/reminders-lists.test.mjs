@@ -61,8 +61,15 @@ await T('list: three states cycle with words, totals ignore skipped', async (pag
   ok(/1 skipped, not counted/.test(await page.locator('.tape__of').innerText()), 'skipped is said in words')
   await shot(page, '2-three-states')
   await pill(0).click(); ok((await pill(0).innerText()) === 'Pending', 'back to pending')
+  // The app saves 250 ms after the last change (store/boot.ts), so reading storage straight away saw either the untouched seed (a
+  // pass for the wrong reason) or the earlier "skipped" save (a failure), depending on how long the screenshot above took. Wait for
+  // the save that holds this state: line 1 paid (so it is not the seed) and line 0 plain again.
+  const saved = await page.waitForFunction(() => {
+    const l = JSON.parse(localStorage.getItem('vkcalc.data') || 'null')?.cards?.[0]?.lines
+    return l && l[1].done === true && !l[0].skip && !l[0].done
+  }, null, { timeout: 3000 }).then(() => true, () => false)
   const s = await stored(page)
-  ok(!s.cards[0].lines[0].skip && !s.cards[0].lines[0].done, 'stored back to plain')
+  ok(saved, `stored back to plain: ${JSON.stringify(s.cards[0].lines.slice(0, 2))}`)
 }, { data: seed([list()]), now: NOW })
 
 await T('list: paste several lines offers a checklist', async (page) => {

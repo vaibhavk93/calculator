@@ -167,7 +167,7 @@ try {
   const file = readFileSync(await dl.path(), 'utf8')
   const exported = JSON.parse(file).data
   check(Array.isArray(exported.portfolio) && exported.portfolio.length === 7, 'the backup file holds the 7 holdings')
-  check(JSON.parse(file).schemaVersion === 3, 'schema version is still 3')
+  check(JSON.parse(file).schemaVersion === 4, 'schema version is 4 (the R1 Phase 1 bump; Portfolio added none)')
   const b = await openApp(app, { data: data(null), font: 100 })
   await b.page.click('[aria-label=Settings]'); await settle(b.page, 200)
   await b.page.click('text=Backup and export'); await settle(b.page, 200)
