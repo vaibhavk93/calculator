@@ -1,5 +1,5 @@
-import { MAX_TASK_TAGS, MAX_TASK_TITLE, type Reminder, type Repeat, type SavedCard } from './memory'
-import { advance, afterDaysLabel, cleanAfterDays, startOfDay } from './reminders'
+import { MAX_TASK_TAGS, MAX_TASK_TITLE, type Every, type Reminder, type Repeat, type SavedCard } from './memory'
+import { advance, afterDaysLabel, cleanAfterDays, rhythmWord, startOfDay } from './reminders'
 
 /**
  * To-do, as plain data. A task is a SavedCard of kind 'task'; its date is an ordinary Reminder on that card,
@@ -95,9 +95,9 @@ export function validateTask(input: TaskInput, now: number): TaskChecked {
 export const hasErrors = (e: TaskErrors) => Object.keys(e).length > 0
 
 /** The one line a task shows in Trash and in search. */
-export function taskSummary(dueAt: number | null, repeat: Repeat, afterDays?: number | null): string {
+export function taskSummary(dueAt: number | null, repeat: Repeat, afterDays?: number | null, every?: Every): string {
   if (dueAt === null) return 'No date'
-  return `Due ${shortDate(dueAt)}${afterDays ? ` · ${afterDaysLabel(afterDays)}` : repeat === 'none' ? '' : ` · ${repeat}`}`
+  return `Due ${shortDate(dueAt)}${afterDays ? ` · ${afterDaysLabel(afterDays)}` : every ? ` · ${rhythmWord(every)}` : repeat === 'none' ? '' : ` · ${repeat}`}`
 }
 
 // ------------------------------------------------------------------ grouping
@@ -167,7 +167,7 @@ export const todayCount = (g: TaskGroups) => g.overdue.length + g.today.length
  * (a monthly task left for three months jumps to the next future month, not to last month).
  * Returns null for a one-time task: it is finished.
  */
-export function nextOccurrence(r: Pick<Reminder, 'dueAt' | 'repeat' | 'anchorDay'> & { afterDays?: number }, now: number): number | null {
+export function nextOccurrence(r: Pick<Reminder, 'dueAt' | 'repeat' | 'anchorDay'> & { afterDays?: number; every?: Every }, now: number): number | null {
   // "N days after I tick it" counts from today, so it is never in the past.
   if (r.afterDays) return advance(r, now)
   let next = advance(r)

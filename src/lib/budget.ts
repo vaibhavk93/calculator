@@ -3,6 +3,7 @@ import { decimalComma } from './decimalComma'
 import { DATE_LOCALE, dateFormat } from './dateLocale'
 import type { AutoLogEntry, InboxItem, LearnedPayee } from './inbox'
 import type { PayeeKind } from './payeeKey'
+import type { Every } from './memory'
 
 /**
  * A budget bucket. `limit` is a plain decimal string for every month, or null for "no limit".
@@ -601,13 +602,18 @@ export type Settlement = 'cardBill' | 'transfer'
 export const isSettlement = (v: unknown): v is Settlement => v === 'cardBill' || v === 'transfer'
 export const SETTLEMENT_LABEL: Record<Settlement, string> = { cardBill: 'Card bill payment', transfer: 'Transfer between own accounts' }
 
+/** The rhythms offered by name (R1-4). Ids never change: saved bills store them. Each carries its calendar step. */
 export const BILL_REPEATS = [
-  { id: 'monthly', label: 'Monthly', months: 1 },
-  { id: 'quarterly', label: 'Quarterly', months: 3 },
-  { id: 'yearly', label: 'Yearly', months: 12 },
-] as const
-export type BillRepeat = (typeof BILL_REPEATS)[number]['id']
-export const isBillRepeat = (v: unknown): v is BillRepeat => BILL_REPEATS.some((r) => r.id === v)
+  { id: 'weekly', label: 'Weekly', every: { n: 1, unit: 'week' } },
+  { id: 'monthly', label: 'Monthly', every: { n: 1, unit: 'month' } },
+  { id: 'quarterly', label: 'Quarterly', every: { n: 3, unit: 'month' } },
+  { id: 'halfYearly', label: 'Every 6 months', every: { n: 6, unit: 'month' } },
+  { id: 'yearly', label: 'Yearly', every: { n: 12, unit: 'month' } },
+] as const satisfies readonly { id: string; label: string; every: Every }[]
+export type PresetRepeat = (typeof BILL_REPEATS)[number]['id']
+/** A named rhythm, or 'custom' ("Another rhythm": every N days, weeks or months, kept in `RecurringItem.every`, gap 7). */
+export type BillRepeat = PresetRepeat | 'custom'
+export const isBillRepeat = (v: unknown): v is BillRepeat => v === 'custom' || BILL_REPEATS.some((r) => r.id === v)
 export const MAX_RECURRING = 100
 /** The most payments a bill can be set to end after ("EMI for 600 months" is 50 years). */
 export const MAX_PAYMENTS = 600
@@ -652,6 +658,14 @@ export interface RecurringItem {
    * bill's date or card never touches it. Only a 'bill' has one.
    */
   remaining?: number
+  /** Only with repeat 'custom': every N days, weeks or months (R1-4, gap 7). */
+  every?: Every
+  /** The amount changes each time (gap 6): no automatic entry; `amount` is the typed guess until there are entries to average. */
+  varies?: true
+  /** Paid by the bank on the due day (gap 5): the automatic entry also moves the reminder on. Otherwise the reminder stays until Mark paid. */
+  autopay?: true
+  /** "YYYY-MM-DD": the last day the automatic-entry run has looked at, so a deleted automatic entry never comes back. Absent: yesterday. */
+  addedThrough?: string
   deletedAt: number | null
 }
 

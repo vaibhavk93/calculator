@@ -24,6 +24,7 @@ import {
   MAX_TASK_TAGS,
   MAX_PINNED,
   REPEATS,
+  isEvery,
   MAX_CATEGORIES,
   MAX_EXPENSES,
   MAX_INSTRUMENTS,
@@ -349,18 +350,22 @@ export function sanitizeReminders(raw: unknown, cards: SavedCard[]): Reminder[] 
     // Several lead times: a short list of whole days, biggest first. An old reminder has just `leadDays`.
     const list = Array.isArray(r.leads) ? [...new Set(r.leads.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 60))].sort((a, b) => b - a).slice(0, 6) : []
     const after = typeof r.afterDays === 'number' && Number.isInteger(r.afterDays) && r.afterDays >= 1 && r.afterDays <= 365 ? r.afterDays : undefined
+    // A calendar rhythm (R1-4). A damaged one is dropped; a good one always sits on a repeating reminder.
+    const every = !after && isEvery(r.every) ? { n: r.every.n, unit: r.every.unit } : undefined
+    const repeat = oneOf<Repeat>(r.repeat, REPEATS, 'none')
     out.push({
       id: r.id,
       cardId: r.cardId,
       dueAt: r.dueAt,
-      repeat: oneOf<Repeat>(r.repeat, REPEATS, 'none'),
+      repeat: every && repeat === 'none' ? 'monthly' : repeat,
       anchorDay: day,
       leadDays: list.length > 1 ? list[0]! : lead,
       ...(list.length > 1 ? { leads: list } : {}),
       ...(after ? { afterDays: after } : {}),
+      ...(every ? { every } : {}),
       done: r.done === true,
       history: Array.isArray(r.history)
-        ? r.history.slice(-200).flatMap((h) => (isObject(h) && typeof h.paidAt === 'number' ? [{ paidAt: h.paidAt, amount: isPlainNumber(h.amount) ? h.amount : null }] : []))
+        ? r.history.slice(-200).flatMap((h) => (isObject(h) && typeof h.paidAt === 'number' ? [{ paidAt: h.paidAt, amount: isPlainNumber(h.amount) ? h.amount : null, ...(h.estimate === true && isPlainNumber(h.amount) ? { estimate: true as const } : {}) }] : []))
         : [],
     })
   }
@@ -641,7 +646,8 @@ function sanitizeRecurring(raw: unknown, catIds: Set<string>, instById: Map<stri
       kind,
       title,
       amount: kind === 'bill' ? (r.amount as string) : null,
-      repeat: r.repeat,
+      // 'custom' without a usable rhythm cannot be followed: it carries on monthly.
+      repeat: r.repeat === 'custom' && !isEvery(r.every) ? 'monthly' : r.repeat,
       categoryId: typeof r.categoryId === 'string' && catIds.has(r.categoryId) ? r.categoryId : null,
       mode: kind === 'bill' ? mode : null,
       // An instrument that is gone, or that the mode does not accept, is dropped; the bill is kept.
@@ -651,6 +657,10 @@ function sanitizeRecurring(raw: unknown, catIds: Set<string>, instById: Map<stri
       ...(r.paused === true && typeof r.pausedDue === 'number' && Number.isFinite(r.pausedDue) ? { pausedDue: r.pausedDue } : {}),
       ...(r.paused === true ? ifSet({ pausedLeads: leadList(r.pausedLeads) }) : {}),
       ...(kind === 'bill' && isPaymentCount(r.remaining) ? { remaining: r.remaining } : {}),
+      ...(r.repeat === 'custom' && isEvery(r.every) ? { every: { n: r.every.n, unit: r.every.unit } } : {}),
+      ...(kind === 'bill' && r.varies === true ? { varies: true as const } : {}),
+      ...(kind === 'bill' && r.autopay === true ? { autopay: true as const } : {}),
+      ...(kind === 'bill' && typeof r.addedThrough === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.addedThrough) ? { addedThrough: r.addedThrough } : {}),
       deletedAt: num(r.deletedAt),
     })
     if (out.length >= MAX_RECURRING) break

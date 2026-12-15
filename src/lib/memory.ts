@@ -6,6 +6,20 @@ export type Repeat = 'none' | 'monthly' | 'quarterly' | 'yearly'
 export const REPEATS: readonly Repeat[] = ['none', 'monthly', 'quarterly', 'yearly']
 export const REPEAT_MONTHS: Record<Repeat, number> = { none: 0, monthly: 1, quarterly: 3, yearly: 12 }
 
+/** A calendar rhythm: every `n` days, weeks or months (R1-4, gap 7). */
+export type EveryUnit = 'day' | 'week' | 'month'
+export interface Every {
+  n: number
+  unit: EveryUnit
+}
+/** The biggest N in "every N days, weeks or months". */
+export const MAX_EVERY = 365
+export const isEvery = (v: unknown): v is Every => {
+  if (typeof v !== 'object' || v === null) return false
+  const { n, unit } = v as Record<string, unknown>
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_EVERY && (unit === 'day' || unit === 'week' || unit === 'month')
+}
+
 export interface TapeLine {
   id: string
   label: string
@@ -58,6 +72,8 @@ export interface SavedCard {
 export interface Payment {
   paidAt: number
   amount: string | null
+  /** The amount is the estimate of a bill whose amount varies (gap 6), not a figure the person gave. */
+  estimate?: true
 }
 
 export interface Reminder {
@@ -73,6 +89,11 @@ export interface Reminder {
   leads?: number[]
   /** Repeat this many days after it is ticked off, instead of on the calendar. Absent: use `repeat`. */
   afterDays?: number
+  /**
+   * A calendar rhythm that wins over `repeat` (weekly, every 6 months, every N). Only bills set it, and only for rhythms `repeat`
+   * cannot say; `repeat` is then 'monthly' so every "does it repeat" check still holds. Absent: use `repeat`.
+   */
+  every?: Every
   /** A one-time reminder that has been marked paid. Recurring ones never finish: they advance. */
   done: boolean
   history: Payment[]

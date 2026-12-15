@@ -96,13 +96,14 @@ const FULL: PersistedData = {
     {
       id: 'c-task', title: 'Pay card', kind: 'task', toolId: null, inputs: null, summary: '', amount: null, lines: [], done: true,
       doneAt: NOW - 500, note: 'Before the 5th', tags: ['Credit Card'], pinned: false, createdAt: NOW - 5000, updatedAt: NOW - 400, deletedAt: null,
-    },
+    },    // R1-4: a bill's task card whose reminder repeats every 2 weeks.
+    { id: 'c-task2', title: 'Maid', kind: 'task', toolId: null, inputs: null, summary: '', amount: '500', lines: [], note: '', tags: [], pinned: false, createdAt: NOW - 5000, updatedAt: NOW - 400, deletedAt: null },
   ],
   reminders: [
     {
       id: 'r1', cardId: 'c-task', dueAt: NOW + 86_400_000, repeat: 'monthly', anchorDay: 5, leadDays: 3, leads: [3, 1], afterDays: 1,
-      done: false, history: [{ paidAt: NOW - 30 * 86_400_000, amount: '12000' }],
-    },
+      done: false, history: [{ paidAt: NOW - 30 * 86_400_000, amount: '12000', estimate: true }],
+    },    { id: 'r2', cardId: 'c-task2', dueAt: NOW + 3 * 86_400_000, repeat: 'monthly', anchorDay: 8, leadDays: 1, every: { n: 2, unit: 'week' }, done: false, history: [] },
   ],
   memory: '42.5',
   input: { expr: '7+8', fresh: false },
@@ -144,6 +145,11 @@ const FULL: PersistedData = {
       {
         id: 'rec1', kind: 'bill', title: 'Rent', amount: '15000', repeat: 'monthly', categoryId: 'cat-food', mode: 'upi', instrumentId: bank,
         cardId: 'c-task', paused: true, pausedDue: NOW + 2 * 86_400_000, pausedLeads: [5, 1], remaining: 11, deletedAt: null,
+      },
+      // R1-4 and R1-5: every N (gap 7), an amount that varies (gap 6), autopay and the automatic-entry marker (gap 5).
+      {
+        id: 'rec2', kind: 'bill', title: 'Maid', amount: '500', repeat: 'custom', every: { n: 2, unit: 'week' }, categoryId: null, mode: null, instrumentId: null,
+        cardId: 'c-task2', varies: true, autopay: true, addedThrough: '2025-11-04', deletedAt: null,
       },
     ],
     rules: [{ id: 'rule1', match: 'swiggy', categoryId: 'cat-food' }],

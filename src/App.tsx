@@ -260,6 +260,17 @@ function useBlankInRecents() {
   }, [on])
 }
 
+/** Gap 5: bills due today or earlier add their entries whenever the app opens or comes back to the front (store addDueBills). Quiet. */
+function useBillAutoAdd() {
+  const store = useAppStore()
+  useEffect(() => {
+    store.getState().addDueBills()
+    const onShow = () => document.visibilityState === 'visible' && store.getState().addDueBills()
+    document.addEventListener('visibilitychange', onShow)
+    return () => document.removeEventListener('visibilitychange', onShow)
+  }, [store])
+}
+
 /**
  * "Capture bank messages": whenever the app opens or comes back to the front, and when capture is switched on, pull what the phone caught
  * into the Inbox. It saves first and only then lets the phone forget the messages (lib/inbox.ts drainQueue). Quiet: no notice, no badge.
@@ -323,6 +334,7 @@ export function App() {
   useBlankInRecents()
   useShortcuts()
   useSmsDrain()
+  useBillAutoAdd()
   useHardwareBack()
   usePreloadWhenIdle()
   const tab = useApp((s) => s.tab)

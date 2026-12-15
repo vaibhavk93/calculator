@@ -285,7 +285,7 @@ describe('saved data', () => {
         { id: 'a', kind: 'bill', title: 'ok', amount: '10', repeat: 'monthly', categoryId: 'nope', mode: null, instrumentId: null, cardId: 'c', deletedAt: null },
         { id: 'b', kind: 'bill', title: 'no amount', amount: '-1', repeat: 'monthly' },
         { id: 'c', kind: 'cardBill', title: 'no card', amount: null, repeat: 'monthly', instrumentId: 'ghost' },
-        { id: 'd', kind: 'bill', title: 'weekly', amount: '5', repeat: 'weekly' },
+        { id: 'd', kind: 'bill', title: 'fortnightly', amount: '5', repeat: 'fortnightly' },
         { id: 'e', kind: 'bill', title: '', amount: '5', repeat: 'monthly' },
       ],
     }

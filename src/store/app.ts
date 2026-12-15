@@ -36,12 +36,13 @@ import {
   withEdits,
   type BudgetExpense,
   dayKey,
+  validateAmount,
   dropInapplicable,
   instrumentFitsMode,
   instrumentLabel,
   isMonthKey,
   paymentError,
-  type BillRepeat,
+  type PresetRepeat,
   type PaymentModeId,
   type RecurringItem,
   validateCategoryMonths,
@@ -99,8 +100,9 @@ import {
   type Tab,
   type BudgetData,
 } from './types'
-import { addDaysAt, advance, advanceTaxPack, atTime, canSkip, leadFields, leadsOf } from '../lib/reminders'
-import { billForCard, cardBillDue, cardBillFor, firstDue, liveBills, rollForward, validateBill } from '../lib/recurring'
+import { addDaysAt, advance, advanceTaxPack, atTime, canSkip, leadFields, leadsOf, startOfDay } from '../lib/reminders'
+import { autoAddDates, billForCard, cadenceFields, cardBillDue, cardBillFor, expectedAmount, firstDue, liveBills, reminderRhythm, rollForward, validateBill } from '../lib/recurring'
+import type { Every } from '../lib/memory'
 import { isTaskDone, nextOccurrence, parseDay, shortDate, taskSummary } from '../lib/tasks'
 import { lineState, listSummary, nextLineState, repeatLines, tapeTotal, withLineState } from '../lib/tape'
 
@@ -150,6 +152,8 @@ export interface ReminderDraft {
   leads?: number[]
   /** Repeat this many days after it is ticked off, instead of on the calendar. */
   afterDays?: number
+  /** A calendar rhythm that wins over `repeat` (bills only: weekly, every 6 months, every N). */
+  every?: Every
 }
 
 /** One card bill payment as the Mark paid page sends it (R1-3). */
@@ -236,11 +240,21 @@ export interface AppState {
    * With `repeat` the entry is also the first payment of a new recurring bill: one record that owns the Due reminder and the later entries.
    * `payments` (2 to 600, with `repeat`) is how many payments the bill has IN ALL, this entry included; the bill ends after the last.
    */
-  addExpense: (draft: ExpenseDraft, repeat?: BillRepeat | null, payments?: number | null) => boolean
+  addExpense: (draft: ExpenseDraft, repeat?: PresetRepeat | Every | null, payments?: number | null) => boolean
   /** Changes an entry. Same rules as addExpense. `repeat` turns an entry that is not yet a bill into one. */
-  updateExpense: (id: string, draft: ExpenseDraft, repeat?: BillRepeat | null, payments?: number | null) => boolean
-  /** Changes a bill's name, amount, repeat or (when running) next due date ("YYYY-MM-DD"). `remaining` is the payments left, the next included (null = never ends). Returns false (and says why) when refused. */
-  updateBill: (id: string, patch: { title?: string; amount?: string; repeat?: BillRepeat; date?: string; remaining?: number | null }) => boolean
+  updateExpense: (id: string, draft: ExpenseDraft, repeat?: PresetRepeat | Every | null, payments?: number | null) => boolean
+  /**
+   * Changes a bill's name, amount, rhythm (a named one or every N days, weeks or months) or (when running) next due date ("YYYY-MM-DD").
+   * `remaining` is the payments left, the next included (null = never ends). `varies`: the amount changes each time (gap 6). `autopay`:
+   * the bank pays it on the due day (gap 5). Returns false (and says why) when refused.
+   */
+  updateBill: (id: string, patch: { title?: string; amount?: string; repeat?: PresetRepeat | Every; date?: string; remaining?: number | null; varies?: boolean; autopay?: boolean }) => boolean
+  /**
+   * Gap 5: every running fixed-amount bill due today or earlier gets its entry, dated the due day (once: a deleted one never comes back).
+   * An autopay bill's reminder then moves on (counting payments left, ending the bill on its last); any other bill's reminder stays
+   * until Mark paid. Bills whose amount varies are left to Mark paid. Quiet. Returns the ids of the entries added.
+   */
+  addDueBills: () => string[]
   /** No reminder and no new entries until resumed. Past entries stay. */
   pauseBill: (id: string) => void
   /** Carries on from where it was paused (the next due date on or after today). */
@@ -417,7 +431,8 @@ export interface AppState {
   emptyTrash: () => void
   /** Removes what has been in Trash TRASH_DAYS or more (see purgeTrash). Changes nothing, and so saves nothing, when nothing is that old. */
   purgeTrash: () => void
-  markPaid: (reminderId: string) => void
+  /** `amount` (plain decimal) is what was paid this time: a bill whose amount varies asks for it (gap 6); without one it uses the estimate. */
+  markPaid: (reminderId: string, amount?: string) => void
   snooze: (reminderId: string, days: number) => void
   /** Skips the coming occurrence of a repeating reminder or bill once: no payment is recorded, the repeat carries on, Undo puts it back. False when it cannot be skipped. */
   skipOccurrence: (reminderId: string) => boolean
@@ -544,6 +559,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         leadDays: draft.leadDays,
         ...(draft.leads && draft.leads.length > 1 ? { leads: draft.leads } : {}),
         ...(draft.afterDays ? { afterDays: draft.afterDays } : {}),
+        // A form that knows nothing of `every` (the task form) keeps it while the repeat is unchanged; a bill's re-arm always says.
+        ...(draft.every ? { every: draft.every } : !('every' in draft) && !draft.afterDays && existing?.every && existing.repeat === draft.repeat ? { every: existing.every } : {}),
         done: false,
         history: existing?.history ?? [],
       }
@@ -627,15 +644,17 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         // Paused by an older build, which kept no lead: every older build armed bills at 1 day, so it comes back at 1 (B1).
         : item.paused ? { leadDays: BILL_LEAD_DAYS }
         : { leadDays: item.kind === 'cardBill' ? CARD_BILL_LEAD_DAYS : BILL_LEAD_DAYS }
-      const rem = { dueAt, repeat: item.repeat, ...leads }
+      const rhythm = reminderRhythm(item)
+      const rem: ReminderDraft = { dueAt, every: undefined, ...rhythm, ...leads }
+      const summary = taskSummary(dueAt, rhythm.repeat, null, rhythm.every)
       const existing = item.cardId ? get().cards.find((c) => c.id === item.cardId) : undefined
       let cardId: string | null
       if (existing) {
         get().restoreCard(existing.id)
-        get().updateCard(existing.id, { title: item.title, amount: item.amount, summary: taskSummary(dueAt, item.repeat) }, rem)
+        get().updateCard(existing.id, { title: item.title, amount: item.amount, summary }, rem)
         cardId = existing.id
       } else {
-        cardId = get().saveCard({ title: item.title, kind: 'task', toolId: null, inputs: null, summary: taskSummary(dueAt, item.repeat), amount: item.amount, lines: [], note: '', tags: [] }, rem)
+        cardId = get().saveCard({ title: item.title, kind: 'task', toolId: null, inputs: null, summary, amount: item.amount, lines: [], note: '', tags: [] }, rem)
       }
       if (cardId) set({ reminders: get().reminders.map((r) => (r.cardId === cardId ? { ...r, anchorDay } : r)) })
       return cardId
@@ -663,7 +682,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       if (liveBills(get().budget).length >= MAX_RECURRING) return (fail(`You can keep up to ${MAX_RECURRING} bills.`), null)
       const { dueAt, anchorDay, lead, ...fields } = d
       const id = deps.newId()
-      const item: RecurringItem = { id, ...fields, cardId: null, deletedAt: null }
+      const item: RecurringItem = { id, ...fields, ...(fields.kind === 'bill' ? { addedThrough: dayKey(new Date(deps.now())) } : {}), cardId: null, deletedAt: null }
       const cardId = armBill(item, dueAt, anchorDay, lead)
       if (cardId === null) return null
       const { budget } = get()
@@ -675,17 +694,29 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
      * A bill's Due reminder was paid: adds the entry for that period (once; dated the due day, or today if it is not due yet).
      * Returns the new entry's id, or null when nothing was added (not a bill, paused, or already recorded).
      */
-    const settleBill = (r: Reminder): string | null => {
+    const settleBill = (r: Reminder, paid?: string): string | null => {
       const { budget } = get()
       const item = billForCard(budget, r.cardId)
       if (!item || item.kind !== 'bill' || item.paused || !item.amount || budget.expenses.length >= MAX_EXPENSES) return null
       const due = dayKey(new Date(r.dueAt))
       const today = dayKey(new Date(deps.now()))
-      const date = due <= today ? due : today
+      return addBillEntry(item, due <= today ? due : today, paid)
+    }
+
+    /**
+     * One entry for a bill on `date` ("YYYY-MM-DD"), unless it already has one that day. The amount is `paid` when it is a good
+     * amount, else the bill's amount (or its estimate when it varies, gap 6). Returns the entry's id, or null.
+     */
+    const addBillEntry = (item: RecurringItem, date: string, paid?: string): string | null => {
+      const { budget } = get()
+      if (budget.expenses.length >= MAX_EXPENSES) return null
       if (budget.expenses.some((e) => e.deletedAt === null && e.recurringId === item.id && e.date === date)) return null
+      const given = paid !== undefined && !validateAmount(paid) ? toPlain(parseNum(paid)!) : null
+      const amount = given ?? (item.varies ? toPlain(expectedAmount(budget, item)) : item.amount)
+      if (!amount) return null
       const id = deps.newId()
       const fits = paymentError(budget, item.mode, item.instrumentId) === null
-      const entry = { id, date, amount: item.amount, categoryId: item.categoryId !== null && categoryUsable(budget, item.categoryId) ? item.categoryId : null, mode: item.mode, instrumentId: fits ? item.instrumentId : null, note: item.title, deletedAt: null, recurringId: item.id }
+      const entry = { id, date, amount, categoryId: item.categoryId !== null && categoryUsable(budget, item.categoryId) ? item.categoryId : null, mode: item.mode, instrumentId: fits ? item.instrumentId : null, note: item.title, deletedAt: null, recurringId: item.id }
       set({ budget: { ...budget, expenses: [entry, ...budget.expenses] } })
       // A bill paid by credit card is a charge on it, and can change that card's bill.
       syncCardsMoved(budget, [entry])
@@ -785,11 +816,12 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
     const BAD_PAYMENTS = `Number of payments must be a whole number from 2 to ${MAX_PAYMENTS}`
 
     /** Starts a recurring bill from an entry that was just checked: this entry is its first payment. Returns the record's id, or null (and says why). */
-    const startBill = (e: { amount: string; categoryId: string | null; mode: PaymentModeId | null; instrumentId: string | null; date: string; note: string }, repeat: BillRepeat, remaining?: number): string | null => {
+    const startBill = (e: { amount: string; categoryId: string | null; mode: PaymentModeId | null; instrumentId: string | null; date: string; note: string }, cadence: PresetRepeat | Every, remaining?: number): string | null => {
       const { budget, settings } = get()
-      const { dueAt, anchorDay } = firstDue(e.date, repeat, deps.now(), settings.reminderTime)
+      const rhythm = cadenceFields(cadence)
+      const { dueAt, anchorDay } = firstDue(e.date, rhythm, deps.now(), settings.reminderTime)
       const title = (e.note || (e.categoryId ? categoryName(budget, e.categoryId) : 'Recurring bill')).slice(0, 120)
-      return makeBill({ kind: 'bill', title, amount: e.amount, repeat, categoryId: e.categoryId, mode: e.mode, instrumentId: e.instrumentId, ...(remaining !== undefined ? { remaining } : {}), dueAt, anchorDay })
+      return makeBill({ kind: 'bill', title, amount: e.amount, ...rhythm, categoryId: e.categoryId, mode: e.mode, instrumentId: e.instrumentId, ...(remaining !== undefined ? { remaining } : {}), dueAt, anchorDay })
     }
 
     /** A limit as a clean string, null for "none", or undefined (and a notice) when it is not acceptable. */
@@ -1072,14 +1104,19 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const first = bad.title ?? bad.amount ?? bad.date
         if (first) return fail(first)
         const amount = toPlain(parseNum(amountText)!)
-        const repeat = patch.repeat ?? item.repeat
+        const { every: _e, varies: _v, autopay: _a, ...plain } = item
+        const rhythm = patch.repeat !== undefined ? cadenceFields(patch.repeat) : { repeat: item.repeat, ...(item.every ? { every: item.every } : {}) }
+        const varies = patch.varies ?? !!item.varies
+        const autopay = patch.autopay ?? !!item.autopay
         const rem = get().reminders.find((r) => r.cardId === item.cardId)
         const dueAt = patch.date !== undefined ? atTime(parseDay(patch.date)!, settings.reminderTime) : (rem?.dueAt ?? item.pausedDue)
         if (patch.remaining != null && !isPaymentCount(patch.remaining)) return fail(`Number of payments must be a whole number from 1 to ${MAX_PAYMENTS}`)
         // Only an explicit remaining (a number, or null for "never ends") changes it. Any other edit keeps it as it is.
-        const { remaining: kept, ...bare } = item
+        const { remaining: kept, ...bare } = plain
         const remaining = patch.remaining === undefined ? kept : (patch.remaining ?? undefined)
-        const next: RecurringItem = { ...bare, title, amount, repeat, ...(remaining !== undefined ? { remaining } : {}), ...(item.paused && dueAt !== undefined ? { pausedDue: dueAt } : {}) }
+        // Turning varies or autopay on or off starts the automatic entries again from today: the days before are never back-filled.
+        const restart = varies !== !!item.varies || autopay !== !!item.autopay ? { addedThrough: dayKey(new Date(startOfDay(deps.now()) - 43_200_000)) } : {}
+        const next: RecurringItem = { ...bare, ...restart, title, amount, ...rhythm, ...(varies ? { varies: true as const } : {}), ...(autopay ? { autopay: true as const } : {}), ...(remaining !== undefined ? { remaining } : {}), ...(item.paused && dueAt !== undefined ? { pausedDue: dueAt } : {}) }
         patchBill(id, () => next)
         if (!item.paused && dueAt !== undefined) armBill(next, dueAt, patch.date !== undefined ? new Date(dueAt).getDate() : (rem?.anchorDay ?? new Date(dueAt).getDate()))
         else if (item.cardId) get().updateCard(item.cardId, { title, amount, summary: 'Paused' })
@@ -1106,10 +1143,37 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         if (item.kind === 'cardBill' && (!card || card.dueDay == null)) return void fail("Add this card's due day first")
         const base = item.pausedDue ?? now
         const anchor = card?.dueDay ?? new Date(base).getDate()
-        const dueAt = card?.dueDay != null ? cardBillDue(card.dueDay, now, settings.reminderTime) : rollForward(base, item.repeat, anchor, now)
+        const dueAt = card?.dueDay != null ? cardBillDue(card.dueDay, now, settings.reminderTime) : rollForward(base, item, anchor, now)
         const cardId = armBill(item, dueAt, anchor)
         if (cardId === null) return
-        patchBill(id, ({ paused: _p, pausedDue: _d, pausedLeads: _l, ...i }) => ({ ...i, cardId }))
+        // Nothing is added for the time it was paused: the automatic entries start again from today.
+        const yesterday = dayKey(new Date(startOfDay(now) - 43_200_000))
+        patchBill(id, ({ paused: _p, pausedDue: _d, pausedLeads: _l, ...i }) => ({ ...i, cardId, ...(i.kind === 'bill' ? { addedThrough: yesterday } : {}) }))
+      },
+
+      addDueBills: () => {
+        const now = deps.now()
+        const ids: string[] = []
+        for (const item of liveBills(get().budget)) {
+          const rem = item.cardId ? get().reminders.find((r) => r.cardId === item.cardId) : undefined
+          const plan = rem ? autoAddDates(item, rem, get().budget.expenses, now) : null
+          if (!rem || !plan) continue
+          for (const t of plan.add) {
+            const id = addBillEntry(item, dayKey(new Date(t)), undefined)
+            if (id) ids.push(id)
+          }
+          // Only a real change is written, so opening the app saves nothing when nothing is due.
+          if (item.addedThrough !== plan.through) patchBill(item.id, (i) => ({ ...i, addedThrough: plan.through }))
+          if (plan.steps === 0) continue
+          // Autopay: the reminder moves on past every day it paid, and the payments left count down; the last one ends the bill.
+          if (plan.ends) {
+            endBill(item)
+            continue
+          }
+          if (item.remaining !== undefined) patchBill(item.id, (i) => ({ ...i, remaining: item.remaining! - plan.steps }))
+          set({ reminders: get().reminders.map((x) => (x.id === rem.id && plan.next !== null ? { ...x, dueAt: plan.next } : x)) })
+        }
+        return ids
       },
 
       stopBill: (id) => {
@@ -1936,18 +2000,22 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         if (out) set(out)
       },
 
-      markPaid: (reminderId) => {
+      markPaid: (reminderId, paidAmount) => {
         const r = get().reminders.find((x) => x.id === reminderId)
         if (!r) return
         const card = get().cards.find((c) => c.id === r.cardId)
-        const amount = card?.amount ?? null
         // A plain task caught up late jumps to its next FUTURE date, as ticking it in To-do does (QA N-125). A bill pays each period in turn.
         const next = card?.kind === 'task' && !billForCard(get().budget, r.cardId) ? nextOccurrence(r, deps.now()) : advance(r, deps.now())
-        const paid = { ...r, history: [...r.history, { paidAt: deps.now(), amount }].slice(-200) }
         // A bill that repeats also puts this period's payment in the budget (once), and Undo takes both back.
-        const added = settleBill(r)
+        const added = settleBill(r, paidAmount)
         // A bill with a set number of payments counts this one.
         const bill = billForCard(get().budget, r.cardId)
+        // The history keeps the amount actually stored: the amount given, else the entry's (an estimate is marked as one).
+        const given = paidAmount !== undefined && !validateAmount(paidAmount)
+        const stored = added ? get().budget.expenses.find((e) => e.id === added)?.amount : undefined
+        const amount = stored ?? (given ? toPlain(parseNum(paidAmount)!) : (card?.amount ?? null))
+        const estimate = !!stored && !given && bill?.kind === 'bill' && !!bill.varies
+        const paid = { ...r, history: [...r.history, { paidAt: deps.now(), amount, ...(estimate ? { estimate: true as const } : {}) }].slice(-200) }
         const left = bill?.kind === 'bill' && !bill.paused ? bill.remaining : undefined
         if (bill && left !== undefined && left <= 1) {
           // The last payment: the entry is recorded, then the bill ends. ONE Undo takes back both (there is only one undo slot).
@@ -1977,9 +2045,24 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         // The same "next date still ahead" rule a ticked repeating task uses. No history entry, no budget entry, and a bill keeps its payments left.
         const next = nextOccurrence(r, deps.now())
         if (next === null) return false
+        // An entry the automatic run added on the day this reminder stands on (a bill not on autopay) goes too: a skipped period
+        // is not paid. While the reminder still stands there, any entry of the bill on that day came from that run, not Mark paid.
+        const bill = billForCard(get().budget, r.cardId)
+        const day = dayKey(new Date(r.dueAt))
+        const index = bill?.kind === 'bill' && day <= dayKey(new Date(deps.now())) ? get().budget.expenses.findIndex((e) => e.deletedAt === null && e.recurringId === bill.id && e.date === day) : -1
+        const dropped = index >= 0 ? get().budget.expenses[index]! : null
+        if (dropped) dropExpense(dropped.id)
         set({ reminders: get().reminders.map((x) => (x.id === reminderId ? { ...x, dueAt: next } : x)) })
         const title = get().cards.find((c) => c.id === r.cardId)?.title
-        undoable(`Skipped${title ? ` "${title}"` : ''} this time. Next: ${shortDate(next)}`, () => set({ reminders: get().reminders.map((x) => (x.id === reminderId ? r : x)) }))
+        undoable(`Skipped${title ? ` "${title}"` : ''} this time. Next: ${shortDate(next)}`, () => {
+          set({ reminders: get().reminders.map((x) => (x.id === reminderId ? r : x)) })
+          if (!dropped || get().budget.expenses.some((e) => e.id === dropped.id)) return
+          const before = get().budget
+          const expenses = [...before.expenses]
+          expenses.splice(Math.min(index, expenses.length), 0, dropped)
+          set({ budget: { ...before, expenses } })
+          syncCardsMoved(before, [dropped])
+        })
         return true
       },
 

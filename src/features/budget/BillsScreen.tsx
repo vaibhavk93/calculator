@@ -5,9 +5,8 @@ import { ScreenHeader } from '../../components/ScreenHeader'
 import { Sheet } from '../../components/Sheet'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { dotStyle, tintStyle } from '../../components/tint'
-import { D } from '../../engine'
 import { BILL_REPEATS, cleanPaymentCount, type BillRepeat, type RecurringItem } from '../../lib/budget'
-import { billPerMonth, billTotals, billWords, lastPaymentAt, liveBills, paymentsLeftText, repeatWord, validateBill } from '../../lib/recurring'
+import { billPerMonth, billTotals, billWords, lastPaymentAt, liveBills, paymentWords, paymentsLeftText, repeatWord, validateBill } from '../../lib/recurring'
 import { dueLabel, groupReminders } from '../../lib/reminders'
 import { dayText, parseDay, shortDate } from '../../lib/tasks'
 import { DATE_LOCALE } from '../../lib/dateLocale'
@@ -58,8 +57,8 @@ export function BillsScreen({ onBack }: { onBack: () => void }) {
     if (i.paused) return 'Paused: no reminder and no new entries'
     if (at === undefined) return 'No reminder is set. Tap Resume to turn it on'
     const l = dueLabel(at, now).toLowerCase()
-    const per = i.repeat === 'monthly' ? '' : i.repeat === 'quarterly' ? `${money(new D(i.amount!))} every 3 months` : `${money(new D(i.amount!))} a year`
-    return [repeatWord(i.repeat).replace(/^./, (c) => c.toUpperCase()), `${l.includes('overdue') ? l : `due ${l}`} · ${DAY_MONTH.format(at)}`, per, i.remaining !== undefined ? paymentsLeftText(i.remaining) : ''].filter(Boolean).join(' · ')
+    const per = paymentWords(i, money)
+    return [repeatWord(i).replace(/^./, (c) => c.toUpperCase()), `${l.includes('overdue') ? l : `due ${l}`} · ${DAY_MONTH.format(at)}`, per, i.remaining !== undefined ? paymentsLeftText(i.remaining) : ''].filter(Boolean).join(' · ')
   }
   const billRow = (i: RecurringItem) => (
     <div key={i.id} className="bills__item">
@@ -69,7 +68,7 @@ export function BillsScreen({ onBack }: { onBack: () => void }) {
           <span className="row__label">{i.title}{i.paused ? ' (paused)' : ''}</span>
           <span className="row__hint">{meta(i)}</span>
         </span>
-        <span className="budget__amt spend__amt">{money(billPerMonth(i.amount!, i.repeat))}</span>
+        <span className="budget__amt spend__amt">{money(billPerMonth(i.amount!, i))}</span>
       </button>
     </div>
   )
@@ -180,6 +179,8 @@ function BillSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const [title, setTitle] = useState(start.title)
   const [amount, setAmount] = useState(start.amount)
   const [repeat, setRepeat] = useState(start.repeat)
+  // A custom rhythm (every N days, weeks or months) is not on the picker: it stays the bill's own until a named one is picked.
+  const cadence = repeat === 'custom' ? { repeat, every: item?.every } : repeat
   const [date, setDate] = useState(start.date)
   const [left, setLeft] = useState(start.left)
   const [touched, setTouched] = useState<Record<string, boolean>>({})
@@ -194,7 +195,7 @@ function BillSheet({ id, onClose }: { id: string; onClose: () => void }) {
   // The date the count runs out: from the next due date shown here, so changing the date or the count changes it.
   const nextTs = showDate ? parseDay(date) : (item.pausedDue ?? null)
   const anchor = nextTs === null ? null : showDate && rem && date === start.date ? rem.anchorDay : new Date(nextTs).getDate()
-  const lastText = typeof leftCount === 'number' && nextTs !== null && anchor !== null ? `Last payment on ${shortDate(lastPaymentAt(nextTs, repeat, anchor, leftCount))}` : null
+  const lastText = typeof leftCount === 'number' && nextTs !== null && anchor !== null ? `Last payment on ${shortDate(lastPaymentAt(nextTs, cadence, anchor, leftCount))}` : null
   const shown = (f: 'title' | 'amount' | 'date') => (submitted || touched[f] ? errors[f] : undefined)
   const touch = (f: string) => () => setTouched((t) => ({ ...t, [f]: true }))
   const aria = (f: 'title' | 'amount' | 'date') => ({ 'aria-invalid': shown(f) ? (true as const) : undefined, 'aria-describedby': shown(f) ? `bill-${f}-msg` : undefined })
@@ -204,7 +205,7 @@ function BillSheet({ id, onClose }: { id: string; onClose: () => void }) {
     const first = (['title', 'amount', 'date'] as const).find((f) => errors[f])
     if (first) return focusField(`bill-${first}`)
     if (leftError) return focusField('bill-left')
-    if (store.getState().updateBill(id, { title, amount, repeat, remaining: leftCount ?? null, ...(showDate ? { date } : {}) })) return onClose()
+    if (store.getState().updateBill(id, { title, amount, ...(repeat !== 'custom' ? { repeat } : {}), remaining: leftCount ?? null, ...(showDate ? { date } : {}) })) return onClose()
     setStoreError(store.getState().notice?.text ?? 'Could not save this bill')
   }
 
@@ -225,7 +226,7 @@ function BillSheet({ id, onClose }: { id: string; onClose: () => void }) {
           <FormField label="Name" htmlFor="bill-title" required error={shown('title')}>
             <input id="bill-title" className="field" value={title} maxLength={120} autoComplete="off" aria-required="true" onChange={(e) => setTitle(e.target.value)} onBlur={touch('title')} {...aria('title')} />
           </FormField>
-          <FormField label="Amount in rupees" htmlFor="bill-amount" required error={shown('amount')} hint={!errors.amount ? billWords({ amount, repeat }, money) : undefined}>
+          <FormField label="Amount in rupees" htmlFor="bill-amount" required error={shown('amount')} hint={!errors.amount ? billWords({ amount, repeat, every: item?.every }, money) : undefined}>
             <MoneyInput id="bill-amount" value={amount} onChange={setAmount} onBlur={touch('amount')} invalid={!!shown('amount')} describedBy={shown('amount') ? 'bill-amount-msg' : undefined} />
           </FormField>
           <div className="ffield">

@@ -1,5 +1,5 @@
 import { D, type Dec } from '../engine'
-import { REPEAT_MONTHS, type Reminder, type SavedCard } from './memory'
+import { REPEAT_MONTHS, type Every, type Reminder, type SavedCard } from './memory'
 
 const DAY = 86_400_000
 
@@ -22,11 +22,29 @@ export function addDaysAt(from: number, days: number, clock: number): number {
 }
 
 /**
+ * `times` steps of `every` after `ts`. Months aim for `anchorDay` (clamped to the month's length, so the 31st comes back after
+ * February); days and weeks are calendar days at the same time of day (a daylight-saving change cannot move it).
+ */
+export function addEvery(ts: number, every: Every, anchorDay: number, times = 1): number {
+  if (every.unit === 'month') return addMonths(ts, every.n * times, anchorDay)
+  return addDaysAt(ts, every.n * times * (every.unit === 'week' ? 7 : 1), ts)
+}
+
+/** "weekly", "monthly", "quarterly", "yearly", "every 6 months", "every 10 days", "every day". */
+export function rhythmWord(e: Every): string {
+  if (e.n === 1) return e.unit === 'day' ? 'every day' : e.unit === 'week' ? 'weekly' : 'monthly'
+  if (e.unit === 'month' && e.n === 3) return 'quarterly'
+  if (e.unit === 'month' && e.n === 12) return 'yearly'
+  return `every ${e.n} ${e.unit}s`
+}
+
+/**
  * The next due date after paying one. Returns null for a one-time reminder: it is finished.
  * A reminder with `afterDays` repeats that many days after `completedAt` (the day it was ticked), not on the calendar.
  */
-export function advance(r: Pick<Reminder, 'dueAt' | 'repeat' | 'anchorDay'> & { afterDays?: number }, completedAt?: number): number | null {
+export function advance(r: Pick<Reminder, 'dueAt' | 'repeat' | 'anchorDay'> & { afterDays?: number; every?: Every }, completedAt?: number): number | null {
   if (r.afterDays) return addDaysAt(completedAt ?? r.dueAt, r.afterDays, r.dueAt)
+  if (r.every) return addEvery(r.dueAt, r.every, r.anchorDay)
   const step = REPEAT_MONTHS[r.repeat]
   return step === 0 ? null : addMonths(r.dueAt, step, r.anchorDay)
 }

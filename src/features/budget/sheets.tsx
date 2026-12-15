@@ -6,7 +6,7 @@ import { Sheet } from '../../components/Sheet'
 import { tintStyle } from '../../components/tint'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import {
-  type BillRepeat,
+  type PresetRepeat,
   type ExpenseDraft,
   BILL_REPEATS,
   PAYMENT_MODES,
@@ -82,7 +82,7 @@ type View = { v: 'form' } | { v: 'category' } | { v: 'inst' } | { v: 'newInst'; 
  * the button is never disabled. The store checks again before it saves. A list of choices or the card form takes the
  * place of this form inside the same sheet (docs/FORMS-AND-SHEETS.md: never stack a sheet on a sheet), then returns here.
  */
-export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs, onSaved, onClose }: { expense?: BudgetExpense; /** A new entry that starts with these values (a calculator result, or a bank message being reviewed). */ prefill?: Partial<ExpenseDraft> & { amount: string; note: string }; /** Replaces "Add expense" as the sheet's title. */ title?: string; /** "Repeats" starts on this (the Bills page opens the sheet on Monthly). */ startRepeat?: BillRepeat; /** Bank-message review only: the short merchant word a rule can be made from. When the person changes the suggested category, a "Remember this merchant" switch appears. */ rememberAs?: string; /** Called after a NEW entry is saved. */ onSaved?: () => void; onClose: () => void }) {
+export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs, onSaved, onClose }: { expense?: BudgetExpense; /** A new entry that starts with these values (a calculator result, or a bank message being reviewed). */ prefill?: Partial<ExpenseDraft> & { amount: string; note: string }; /** Replaces "Add expense" as the sheet's title. */ title?: string; /** "Repeats" starts on this (the Bills page opens the sheet on Monthly). */ startRepeat?: PresetRepeat; /** Bank-message review only: the short merchant word a rule can be made from. When the person changes the suggested category, a "Remember this merchant" switch appears. */ rememberAs?: string; /** Called after a NEW entry is saved. */ onSaved?: () => void; onClose: () => void }) {
   const budget = useApp((s) => s.budget)
   const add = useApp((s) => s.addExpense)
   const update = useApp((s) => s.updateExpense)
@@ -106,7 +106,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
       settlement: (expense?.settlement ?? prefill?.settlement ?? null) as Settlement | null,
       refund: expense?.refund ?? prefill?.refund ?? false,
       income: expense?.income ?? prefill?.income ?? false,
-      repeat: (startRepeat ?? 'none') as BillRepeat | 'none',
+      repeat: (startRepeat ?? 'none') as PresetRepeat | 'none',
     }
   })
   const [amount, setAmount] = useState(start.amount)
@@ -120,7 +120,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   const [settlement, setSettlement] = useState<Settlement | null>(start.settlement)
   const [refund, setRefund] = useState(start.refund)
   const [income, setIncome] = useState(start.income)
-  const [repeat, setRepeat] = useState<BillRepeat | 'none'>(start.repeat)
+  const [repeat, setRepeat] = useState<PresetRepeat | 'none'>(start.repeat)
   // "Number of payments" for a bill that ends: typed text, '' = never ends. Only used when Repeats is on.
   const [payments, setPayments] = useState('')
   const [view, setView] = useState<View>({ v: 'form' })
@@ -323,7 +323,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   // The entry is payment 1, so a bill of N payments has N - 1 left from the next due date.
   const paymentCount = cleanPaymentCount(payments)
   const paymentsError = paymentCount === undefined || paymentCount === 1 ? 'Use a whole number from 2 to 600, or leave it empty' : undefined
-  const lastDate = first && typeof paymentCount === 'number' && paymentCount >= 2 ? lastPaymentAt(first.dueAt, repeat as BillRepeat, first.anchorDay, paymentCount - 1) : null
+  const lastDate = first && typeof paymentCount === 'number' && paymentCount >= 2 ? lastPaymentAt(first.dueAt, repeat as PresetRepeat, first.anchorDay, paymentCount - 1) : null
   // A quiet guess from the person's own repeats. Never automatic: it only offers, and "Not now" is remembered for this note.
   const hintKey = note.trim().toLowerCase()
   const guess = !linked && !expense?.recurringId && settlement === null && !refund && !income && repeat === 'none' && !hintGone && hintKey !== '' && !dismissedHints.has(hintKey) ? looksMonthly(budget, { note, amount, date }, expense?.id ?? null) : null
@@ -493,12 +493,12 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
                 )}
                 {refund ? null : linked ? (
 
-                  <p className="ffield__hint">This entry is part of a bill that repeats {repeatWord(linked.repeat)}. Change or stop it in Bills.</p>
+                  <p className="ffield__hint">This entry is part of a bill that repeats {repeatWord(linked)}. Change or stop it in Bills.</p>
                 ) : (
                   <>
                   <div className="ffield">
                     <span className="ffield__label" id="exp-repeat-label">Repeats</span>
-                    <Segmented<BillRepeat | 'none'>
+                    <Segmented<PresetRepeat | 'none'>
                       label="Repeats"
                       value={repeat}
                       onChange={setRepeat}
