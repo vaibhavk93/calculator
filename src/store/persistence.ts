@@ -9,6 +9,7 @@ import { isTxnKind, isUnnamed } from '../lib/smsParse'
 import { MAX_PAYEE_KINDS, PAYEE_KINDS, type PayeeKind, type PayeeKindName } from '../lib/payeeKey'
 import { MAX_COUNT, MAX_INBOX, MAX_LEARNED, DRIFT_WINDOW, payeeKey, type AutoLogEntry, type InboxItem, type LearnedPayee } from '../lib/inbox'
 import { MAX_COUNTED_TOOLS, MAX_PINNED_TOOLS, MAX_USE_COUNT } from '../lib/toolUse'
+import { sanitizePaidFrom } from '../lib/cardBill'
 import { sanitizeOpeningOwed, sanitizeClosedOwed, MAX_RECURRING, MAX_RULES, RULE_MAX, cleanRuleMatch, sanitizeEdits, isAccountType, isBillRepeat, isPaymentCount, isMonthKey, isSettlement, type MerchantRule, type RecurringItem } from '../lib/budget'
 import {
   DEFAULT_SETTINGS,
@@ -488,6 +489,8 @@ export function sanitizeBudget(raw: unknown): BudgetData {
       // Added by the app from a bank message. Only a plain spend can carry it.
       ...(e.auto === true && !income && !settlement && e.refund !== true ? { auto: true as const } : {}),
       ...ifSet({ edits: sanitizeEdits(e.edits) }),
+      // What a card bill was paid from: 'cash' or a live bank, debit or wallet id. Only a card bill payment has one.
+      ...(settlement === 'cardBill' ? ifSet({ paidFrom: sanitizePaidFrom(e.paidFrom, instById) }) : {}),
     })
     if (expenses.length >= MAX_EXPENSES) break
   }
@@ -609,6 +612,13 @@ function sanitizeRules(raw: unknown, catIds: Set<string>): MerchantRule[] {
   return out
 }
 
+/** A paused bill's heads-up times: whole days 0 to 60, no repeats, biggest first, at most 6 (the same rule as a reminder's `leads`). Undefined when none. */
+function leadList(raw: unknown): number[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const list = [...new Set(raw.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 60))].sort((a, b) => b - a).slice(0, 6)
+  return list.length > 0 ? list : undefined
+}
+
 /** Bills and subscriptions. A bill needs a real amount; a card bill needs a card that exists and is a credit card. Anything else is dropped. */
 function sanitizeRecurring(raw: unknown, catIds: Set<string>, instById: Map<string, PayInstrument>): RecurringItem[] {
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -637,6 +647,7 @@ function sanitizeRecurring(raw: unknown, catIds: Set<string>, instById: Map<stri
       cardId: goodId(r.cardId) ? r.cardId : null,
       ...(r.paused === true ? { paused: true as const } : {}),
       ...(r.paused === true && typeof r.pausedDue === 'number' && Number.isFinite(r.pausedDue) ? { pausedDue: r.pausedDue } : {}),
+      ...(r.paused === true ? ifSet({ pausedLeads: leadList(r.pausedLeads) }) : {}),
       ...(kind === 'bill' && isPaymentCount(r.remaining) ? { remaining: r.remaining } : {}),
       deletedAt: num(r.deletedAt),
     })
@@ -659,6 +670,9 @@ const MIGRATIONS: Record<number, Migration> = {
   // v3 had no Net worth owe types beyond 'loan' and 'card_debt', and no "already owed" amount on a credit card. Both are additive:
   // old ids stay valid and the new field is optional, so old data needs no change. The bump makes an older build load a v4 file
   // as newer (shown, never written back) instead of silently dropping the new types and amounts.
+  // Schema 4 also carries (R1-3, before any schema 4 build shipped): `paidFrom` on a card bill payment and `pausedLeads` on a paused
+  // bill. Both optional; an older file has neither (its payments read as "Paid from not said"; a bill paused there resumes at 1 day, the
+  // lead every older build armed bills with, so B1 holds: an existing reminder keeps its lead until the person changes it).
   3: (data) => data,
 }
 

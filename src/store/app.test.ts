@@ -491,7 +491,8 @@ describe('budget', () => {
     const { get } = make()
     const cc = get().addInstrument({ name: 'Neo', kind: 'credit', network: 'rupay' })!
     const food = get().budget.categories[0]!.id
-    expect(get().addExpense(draft({ settlement: 'cardBill', instrumentId: cc, categoryId: food, mode: 'cash' }))).toBe(true)
+    // A bill payment is dated on or before the store's today (A8); this store's clock is Nov 2023.
+    expect(get().addExpense(draft({ settlement: 'cardBill', instrumentId: cc, categoryId: food, mode: 'cash', date: '2023-11-01' }))).toBe(true)
     expect(get().budget.expenses[0]).toMatchObject({ settlement: 'cardBill', instrumentId: cc, categoryId: null, mode: null })
     expect(get().addExpense(draft({ settlement: 'cardBill' }))).toBe(false)
     get().addExpense(draft({ settlement: 'transfer', instrumentId: cc }))
@@ -649,7 +650,7 @@ describe('budget', () => {
     it('updateInstrument never detaches a card-bill payment just because editing an unrelated field (B-04)', () => {
       const { get } = make()
       const cc = get().addInstrument(neo)!
-      get().addExpense(draft({ settlement: 'cardBill', instrumentId: cc }))
+      get().addExpense(draft({ settlement: 'cardBill', instrumentId: cc, date: '2023-11-01' }))
       // A settlement has mode: null by design, not because its pairing broke -- editing the holder
       // name (or anything else that leaves kind/network alone) must not read that as "lost its card".
       expect(get().updateInstrument(cc, { holder: 'V Kumawat' })).toBe(true)
@@ -747,7 +748,7 @@ describe('R1-7 a deleted credit card keeps its debt in Net worth card bills (gap
     const { get } = make()
     const cc = get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '40000' })!
     get().addExpense(entry({ mode: 'credit', instrumentId: cc }))
-    get().addExpense(entry({ settlement: 'cardBill', instrumentId: cc, amount: '60000' }))
+    get().addExpense(entry({ settlement: 'cardBill', instrumentId: cc, amount: '60000', date: '2023-11-01' }))
     get().deleteInstrument(cc)
     expect(get().budget.instruments[0]!.closedOwed).toBeUndefined()
     expect(netWorthCardBills(get().budget)).toEqual([])

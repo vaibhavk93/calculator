@@ -10,10 +10,11 @@ import {
   insertExpressionAt,
   insertNumber,
   toPlain,
+  type Dec,
   type InputState,
   type Key,
 } from '../engine'
-import { plural } from '../lib/format'
+import { formatDecimal, plural } from '../lib/format'
 import { THEMES, type ThemePreference } from '../lib/theme'
 import { parseNum } from '../lib/tool'
 import {
@@ -26,6 +27,8 @@ import {
   categoryName,
   categoryActiveIn,
   categoryUsable,
+  NO_FUTURE_PAYMENT,
+  cardMove,
   cardOutstanding,
   cleanInstrument,
   countsAsSpend,
@@ -47,6 +50,17 @@ import {
   validateNewCategoryMonths,
   type ExpenseDraft,
 } from '../lib/budget'
+import {
+  BILL_LEAD_DAYS,
+  CARD_BILL_LEAD_DAYS,
+  billDayWords,
+  cardBill,
+  findCardBillMessage,
+  findCardBillTwin,
+  isCardBillLead,
+  movedCardBillReminder,
+  validateCardBillPayment,
+} from '../lib/cardBill'
 import { capHistory, isPlainNumber, isRawExpression, sanitizeSettings } from './persistence'
 import { MAX_IGNORED, isIgnored, withRule, type IgnoreRule } from '../lib/smsIgnore'
 import { withPayeeKind } from '../lib/payeeKey'
@@ -84,7 +98,7 @@ import {
   type Tab,
   type BudgetData,
 } from './types'
-import { addDaysAt, advance, advanceTaxPack, atTime, canSkip } from '../lib/reminders'
+import { addDaysAt, advance, advanceTaxPack, atTime, canSkip, leadFields, leadsOf } from '../lib/reminders'
 import { billForCard, cardBillDue, cardBillFor, firstDue, liveBills, rollForward, validateBill } from '../lib/recurring'
 import { isTaskDone, nextOccurrence, parseDay, shortDate, taskSummary } from '../lib/tasks'
 import { lineState, listSummary, nextLineState, repeatLines, tapeTotal, withLineState } from '../lib/tape'
@@ -136,6 +150,21 @@ export interface ReminderDraft {
   /** Repeat this many days after it is ticked off, instead of on the calendar. */
   afterDays?: number
 }
+
+/** One card bill payment as the Mark paid page sends it (R1-3). */
+export interface CardBillPaymentDraft {
+  instrumentId: string
+  amount: string
+  /** YYYY-MM-DD, the day paid (D2). Not in the future. */
+  date: string
+  /** PAID_FROM_CASH, a bank, debit card or wallet id, or null/absent = not said. */
+  paidFrom?: string | null
+  note?: string
+  /** The person confirmed "Add anyway" after a twin was found. */
+  allowTwin?: boolean
+}
+/** `twinId`: the same payment looks recorded already (no notice is set; the page asks "Add anyway?"). */
+export type PayCardBillResult = { ok: true; entryId: string } | { ok: false; error: string; twinId?: string }
 
 /** Where a limit applies: every month, or one month only. */
 export type LimitScope = { kind: 'always' } | { kind: 'month'; month: string }
@@ -217,8 +246,20 @@ export interface AppState {
   resumeBill: (id: string) => void
   /** Ends a bill: its reminder goes, past entries stay. The snackbar offers Undo. */
   stopBill: (id: string) => void
-  /** Turns the monthly reminder for a credit card's bill on or off (it needs the card's due day). Returns false (and says why) when refused. */
-  setCardBillReminder: (instrumentId: string, on: boolean) => boolean
+  /**
+   * Turns the monthly reminder for a credit card's bill on or off (it needs the card's due day). Returns false (and says why) when refused.
+   * `lead` (one of CARD_BILL_LEADS) is the heads-up when turning it on; default CARD_BILL_LEAD_DAYS (3 days).
+   */
+  setCardBillReminder: (instrumentId: string, on: boolean, lead?: number) => boolean
+  /** Sets the heads-up time of a card's bill reminder (one of CARD_BILL_LEADS). False with a notice when there is no running reminder. */
+  setCardBillLead: (instrumentId: string, lead: number) => boolean
+  /**
+   * Records one card bill payment (R1-3): one "Card bill payment" entry (not spending), the matching pending bank message
+   * resolved, and the card's bill reminder moved on when the bill is covered. One state change, one Undo.
+   */
+  payCardBill: (d: CardBillPaymentDraft) => PayCardBillResult
+  /** A bank message about a payment that is already recorded: approve it and link that entry, adding nothing. One Undo. */
+  linkInboxToEntry: (itemId: string, entryId: string) => boolean
   /** Removes an entry; the snackbar offers Undo. */
   deleteExpense: (id: string) => void
   /** Remembers what is typed into a calculator (null forgets it). Keeps the newest MAX_DRAFTS. */
@@ -514,7 +555,11 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       // A category that no longer exists falls back to Uncategorised here; the sheet already told the person.
       const categoryId = !settlement && !income && d.categoryId !== null && categoryUsable(budget, d.categoryId) ? d.categoryId : null
       const bad = validateExpense({ amount: d.amount, date: d.date, categoryId, mode, instrumentId, settlement, income }, budget, new Date(), keepCategoryId)
-      const first = bad.amount ?? bad.date ?? bad.category ?? bad.paidWith
+      // A card bill payment is never dated ahead (A8, the rule validateExpense shows on the sheet), judged here on the store's clock:
+      // the one payCardBill and the bill maths use, so every route agrees on what "today" is.
+      const dateProblem = bad.date === NO_FUTURE_PAYMENT ? undefined : bad.date
+      const ahead = settlement === 'cardBill' && !dateProblem && d.date > dayKey(new Date(deps.now())) ? NO_FUTURE_PAYMENT : undefined
+      const first = bad.amount ?? dateProblem ?? ahead ?? bad.category ?? bad.paidWith
       if (first) return first
       // A refund is spending turned round, so it only exists for ordinary spending.
       const refund = !settlement && d.refund === true
@@ -551,9 +596,20 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
     /**
      * Puts a bill's task card and reminder in place for `dueAt`, restoring or making the card as needed.
      * `anchorDay` is the day of the month it keeps aiming for (a bill on the 31st stays on the 31st). Returns the card's id, or null.
+     * The heads-up time is `lead` when given, else the one the person had (on the reminder it replaces, or kept while paused; 1 day for a
+     * bill paused by an older build), else the default: 3 days for a new card bill (B1), 1 day for a recurring bill (gap 9).
+     * Re-arming never resets a person's choice.
      */
-    const armBill = (item: RecurringItem, dueAt: number, anchorDay: number): string | null => {
-      const rem = { dueAt, repeat: item.repeat, leadDays: 1 }
+    const armBill = (item: RecurringItem, dueAt: number, anchorDay: number, lead?: number): string | null => {
+      const old = item.cardId ? get().reminders.find((r) => r.cardId === item.cardId) : undefined
+      const leads =
+        lead !== undefined ? { leadDays: lead }
+        : old ? leadFields(leadsOf(old))
+        : item.pausedLeads && item.pausedLeads.length > 0 ? leadFields(item.pausedLeads)
+        // Paused by an older build, which kept no lead: every older build armed bills at 1 day, so it comes back at 1 (B1).
+        : item.paused ? { leadDays: BILL_LEAD_DAYS }
+        : { leadDays: item.kind === 'cardBill' ? CARD_BILL_LEAD_DAYS : BILL_LEAD_DAYS }
+      const rem = { dueAt, repeat: item.repeat, ...leads }
       const existing = item.cardId ? get().cards.find((c) => c.id === item.cardId) : undefined
       let cardId: string | null
       if (existing) {
@@ -585,12 +641,12 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
     }
 
     /** Makes the record together with its Due card and reminder. Returns the record's id, or null (and says why). */
-    const makeBill = (d: Omit<RecurringItem, 'id' | 'cardId' | 'deletedAt'> & { dueAt: number; anchorDay: number }): string | null => {
+    const makeBill = (d: Omit<RecurringItem, 'id' | 'cardId' | 'deletedAt'> & { dueAt: number; anchorDay: number; lead?: number }): string | null => {
       if (liveBills(get().budget).length >= MAX_RECURRING) return (fail(`You can keep up to ${MAX_RECURRING} bills.`), null)
-      const { dueAt, anchorDay, ...fields } = d
+      const { dueAt, anchorDay, lead, ...fields } = d
       const id = deps.newId()
       const item: RecurringItem = { id, ...fields, cardId: null, deletedAt: null }
-      const cardId = armBill(item, dueAt, anchorDay)
+      const cardId = armBill(item, dueAt, anchorDay, lead)
       if (cardId === null) return null
       const { budget } = get()
       set({ budget: { ...budget, recurring: [{ ...item, cardId }, ...(budget.recurring ?? [])] } })
@@ -613,6 +669,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       const fits = paymentError(budget, item.mode, item.instrumentId) === null
       const entry = { id, date, amount: item.amount, categoryId: item.categoryId !== null && categoryUsable(budget, item.categoryId) ? item.categoryId : null, mode: item.mode, instrumentId: fits ? item.instrumentId : null, note: item.title, deletedAt: null, recurringId: item.id }
       set({ budget: { ...budget, expenses: [entry, ...budget.expenses] } })
+      // A bill paid by credit card is a charge on it, and can change that card's bill.
+      syncCardsMoved(budget, [entry])
       return id
     }
 
@@ -623,7 +681,19 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       set({ history: capHistory(restored, MAX_HISTORY) })
     }
 
-    const dropExpense = (id: string) => set({ budget: { ...get().budget, expenses: get().budget.expenses.filter((e) => e.id !== id) } })
+    /** The entry without `paidFrom` when it names `accountId`. */
+    const dropPaidFrom = (x: BudgetExpense, accountId: string): BudgetExpense => {
+      if (x.paidFrom !== accountId) return x
+      const { paidFrom: _p, ...rest } = x
+      return rest
+    }
+
+    /** Takes back an entry the app just added (an Undo), and re-checks the card bill it moved. */
+    const dropExpense = (id: string) => {
+      const before = get().budget
+      set({ budget: { ...before, expenses: before.expenses.filter((e) => e.id !== id) } })
+      syncCardsMoved(before, [before.expenses.find((e) => e.id === id)])
+    }
 
     /** After a card is edited: keeps its bill reminder's name and day in step, or ends it when the due day is gone. */
     const syncCardBill = (instrumentId: string) => {
@@ -638,6 +708,58 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       const rem = reminders.find((r) => r.cardId === item.cardId)
       // Only a changed due day moves the date: editing something else on the card must not undo a snooze.
       if (!item.paused && (!rem || rem.anchorDay !== card.dueDay)) armBill({ ...item, title }, cardBillDue(card.dueDay, deps.now(), settings.reminderTime), card.dueDay)
+    }
+
+    /** "₹5,000" or "₹5,000.50", grouped the way the person chose. */
+    const rupees = (v: Dec) => `₹${formatDecimal(v, { system: get().settings.numberSystem, decimals: v.isInteger() ? 0 : 2 })}`
+
+    /**
+     * Where a card's bill reminder goes after one change to the card's entries (design section 4.5), worked out on `budget` (after the
+     * change) against `before` (just before it), without saving. Null when nothing moves: no running reminder, no due day, a snooze
+     * inside the current period, or already in place. `amount` is the payment the change recorded or edited: only then does a forward
+     * move add a history line. The helper card's summary follows the new date; the reminder keeps its clock time and lead.
+     */
+    const cardBillReminderPatch = (before: BudgetData, budget: BudgetData, instrumentId: string, amount: string | null) => {
+      const { reminders, cards } = get()
+      const item = cardBillFor(budget, instrumentId)
+      if (!item || item.paused || !item.cardId) return null
+      const oldRem = reminders.find((r) => r.cardId === item.cardId && !r.done)
+      if (!oldRem) return null
+      const now = deps.now()
+      const today = dayKey(new Date(now))
+      const b = cardBill(budget, instrumentId, today)
+      if (!b) return null
+      const remDay = dayKey(new Date(oldRem.dueAt))
+      const day = movedCardBillReminder(cardBill(before, instrumentId, today), b, remDay, today)
+      if (day === null) return null
+      const clock = new Date(oldRem.dueAt)
+      const dueAt = new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)), clock.getHours(), clock.getMinutes()).getTime()
+      const newRem: Reminder = { ...oldRem, dueAt, ...(day > remDay && amount !== null ? { history: [...oldRem.history, { paidAt: now, amount }].slice(-200) } : {}) }
+      const oldCard = cards.find((c) => c.id === item.cardId)
+      const newCard = oldCard ? { ...oldCard, summary: taskSummary(dueAt, 'monthly'), updatedAt: now } : undefined
+      return {
+        oldRem, newRem, oldCard, newCard,
+        reminders: reminders.map((r) => (r === oldRem ? newRem : r)),
+        cards: newCard ? cards.map((c) => (c === oldCard ? newCard : c)) : cards,
+      }
+    }
+
+    /** Applies section 4.5 for one card after its entries changed from `before` to the current budget. */
+    const syncCardBillReminder = (instrumentId: string, before: BudgetData, amount: string | null = null) => {
+      const p = cardBillReminderPatch(before, get().budget, instrumentId, amount)
+      if (p) set({ reminders: p.reminders, cards: p.cards })
+    }
+
+    /**
+     * After entries were added, edited, removed or put back (app-level: every route, one rule): each card whose balance one of
+     * `entries` moves (a charge, a refund or a bill payment, as the entry was before or after the change) has its bill reminder
+     * re-checked against `before`. A charge or refund changes the closed bill as much as a payment does. `payment` names the bill
+     * payment the change recorded, the only kind of change that writes a history line.
+     */
+    const syncCardsMoved = (before: BudgetData, entries: readonly (BudgetExpense | null | undefined)[], payment?: { instrumentId: string | null; amount: string }) => {
+      const ids = new Set<string>()
+      for (const e of entries) if (e?.instrumentId && cardMove(e, e.instrumentId) !== null) ids.add(e.instrumentId)
+      for (const id of ids) syncCardBillReminder(id, before, payment && payment.instrumentId === id ? payment.amount : null)
     }
 
     /** "Number of payments" typed on an entry that starts a bill: this entry is the first, so the bill has one fewer left. undefined = none given; false = not 2 to 600 (a bill of 1 payment is just an entry). */
@@ -884,7 +1006,10 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const recurringId = makesBill ? startBill(e, repeat, left) : undefined
         if (recurringId === null) return false
         const { budget } = get()
-        set({ budget: { ...budget, expenses: [{ id: deps.newId(), ...rest, deletedAt: null, ...(settlement ? { settlement } : {}), ...(refund ? { refund: true } : {}), ...(income ? { income: true as const } : {}), ...(recurringId ? { recurringId } : {}) }, ...budget.expenses] }, notice: null })
+        const entry: BudgetExpense = { id: deps.newId(), ...rest, deletedAt: null, ...(settlement ? { settlement } : {}), ...(refund ? { refund: true } : {}), ...(income ? { income: true as const } : {}), ...(recurringId ? { recurringId } : {}) }
+        set({ budget: { ...budget, expenses: [entry, ...budget.expenses] }, notice: null })
+        // Any route (the "Card bill" kind, a bank message through the sheet, a charge typed late): the card's bill reminder follows.
+        syncCardsMoved(budget, [entry], settlement === 'cardBill' ? { instrumentId: rest.instrumentId, amount: rest.amount } : undefined)
         return true
       },
 
@@ -902,11 +1027,14 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const at = deps.now()
         set({ budget: { ...budget, expenses: budget.expenses.map((x) => {
           if (x.id !== id) return x
-          const { settlement: _s, refund: _r, income: _i, edits: _e, ...keep } = x
+          const { settlement: _s, refund: _r, income: _i, edits: _e, paidFrom, ...keep } = x
           // A trail of what changed (amount, date, category). It is only a note: it can never stop the save.
           const edits = withEdits(x.edits, expenseChanges(x, rest, at))
-          return { ...keep, ...rest, ...(settlement ? { settlement } : {}), ...(refund ? { refund: true } : {}), ...(income ? { income: true as const } : {}), ...(recurringId ? { recurringId } : {}), ...(edits ? { edits } : {}) }
+          // Paid from belongs to a card bill payment only: kept while the entry still is one (the sheet has no Paid from), dropped otherwise.
+          return { ...keep, ...rest, ...(settlement ? { settlement } : {}), ...(refund ? { refund: true } : {}), ...(income ? { income: true as const } : {}), ...(recurringId ? { recurringId } : {}), ...(edits ? { edits } : {}), ...(settlement === 'cardBill' && paidFrom ? { paidFrom } : {}) }
         }) } })
+        // A charge, refund or bill payment changed (or moved to another card): every card it touched, before or after, follows the new figures.
+        syncCardsMoved(budget, [old, get().budget.expenses.find((x) => x.id === id)], settlement === 'cardBill' ? { instrumentId: rest.instrumentId, amount: rest.amount } : undefined)
         // Changing what the app added by itself (not just adding a note) counts against Auto mode.
         if (old?.auto && (!new D(old.amount).eq(new D(rest.amount)) || old.date !== rest.date || old.categoryId !== rest.categoryId || old.mode !== rest.mode || old.instrumentId !== rest.instrumentId || settlement || refund || income)) {
           set({ budget: noteCorrection(get().budget, id) })
@@ -945,7 +1073,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         if (!item || item.paused) return
         const rem = get().reminders.find((r) => r.cardId === item.cardId)
         set({ reminders: get().reminders.filter((r) => r.cardId !== item.cardId) })
-        patchBill(id, (i) => ({ ...i, paused: true, ...(rem ? { pausedDue: rem.dueAt } : {}) }))
+        // The heads-up time the person chose is kept while paused, so Resume brings it back (the reminder itself goes).
+        patchBill(id, (i) => ({ ...i, paused: true, ...(rem ? { pausedDue: rem.dueAt, pausedLeads: leadsOf(rem) } : {}) }))
         if (item.cardId) get().updateCard(item.cardId, { summary: 'Paused' })
         get().toast(`Paused "${item.title}". Resume it in Bills`)
       },
@@ -962,7 +1091,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const dueAt = card?.dueDay != null ? cardBillDue(card.dueDay, now, settings.reminderTime) : rollForward(base, item.repeat, anchor, now)
         const cardId = armBill(item, dueAt, anchor)
         if (cardId === null) return
-        patchBill(id, ({ paused: _p, pausedDue: _d, ...i }) => ({ ...i, cardId }))
+        patchBill(id, ({ paused: _p, pausedDue: _d, pausedLeads: _l, ...i }) => ({ ...i, cardId }))
       },
 
       stopBill: (id) => {
@@ -972,7 +1101,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         undoable(`Stopped "${item.title}"`, endBill(item))
       },
 
-      setCardBillReminder: (instrumentId, on) => {
+      setCardBillReminder: (instrumentId, on, lead = CARD_BILL_LEAD_DAYS) => {
         const { budget, settings } = get()
         const existing = cardBillFor(budget, instrumentId)
         if (!on) {
@@ -980,12 +1109,90 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           return true
         }
         if (existing) return true
+        if (!isCardBillLead(lead)) return fail('Pick one of the reminder choices')
         const card = budget.instruments.find((i) => i.id === instrumentId && i.deletedAt === null && i.kind === 'credit')
         if (!card) return fail('Pick a credit card first')
         if (card.dueDay == null) return fail("Add this card's due day first")
-        const id = makeBill({ kind: 'cardBill', title: `${instrumentLabel(card)} bill`, amount: null, repeat: 'monthly', categoryId: null, mode: null, instrumentId, dueAt: cardBillDue(card.dueDay, deps.now(), settings.reminderTime), anchorDay: card.dueDay })
+        const id = makeBill({ kind: 'cardBill', title: `${instrumentLabel(card)} bill`, amount: null, repeat: 'monthly', categoryId: null, mode: null, instrumentId, dueAt: cardBillDue(card.dueDay, deps.now(), settings.reminderTime), anchorDay: card.dueDay, lead })
         if (id) get().toast(`Reminder on for day ${card.dueDay} of every month`)
         return id !== null
+      },
+
+      setCardBillLead: (instrumentId, lead) => {
+        if (!isCardBillLead(lead)) return fail('Pick one of the reminder choices')
+        const item = cardBillFor(get().budget, instrumentId)
+        const rem = item && !item.paused && item.cardId ? get().reminders.find((r) => r.cardId === item.cardId) : undefined
+        if (!rem) return fail('Turn the bill reminder on first')
+        // One lead per card bill (F6-5). No snackbar: tapping the old choice puts it back.
+        const { leads: _l, ...rest } = rem
+        set({ reminders: get().reminders.map((r) => (r === rem ? { ...rest, leadDays: lead } : r)) })
+        return true
+      },
+
+      payCardBill: (d) => {
+        const { budget } = get()
+        const now = deps.now()
+        const today = new Date(now)
+        const paidFrom = d.paidFrom ?? null
+        const refuse = (error: string): PayCardBillResult => (fail(error), { ok: false, error })
+        // 1. Card live and a credit card, amount, date (not ahead), Paid from.
+        const bad = validateCardBillPayment({ instrumentId: d.instrumentId, amount: d.amount, date: d.date, paidFrom }, budget, today)
+        const first = bad.card ?? bad.amount ?? bad.date ?? bad.paidFrom
+        if (first) return refuse(first)
+        // 2. Room for one more entry.
+        if (budget.expenses.length >= MAX_EXPENSES) return refuse(`You can keep up to ${MAX_EXPENSES} entries.`)
+        // 3. The same final guard and amount cleaning as every other entry.
+        const e = checkedExpense({ amount: d.amount, date: d.date, categoryId: null, mode: null, instrumentId: d.instrumentId, note: d.note ?? '', settlement: 'cardBill' })
+        if (typeof e === 'string') return refuse(e)
+        const instrumentId = e.instrumentId!
+        // 4. Already recorded (a double tap, a bank message added through the sheet, the "Card bill" kind): ask, never add twice.
+        if (!d.allowTwin) {
+          const twin = findCardBillTwin(budget, { instrumentId, amount: e.amount, date: e.date })
+          if (twin) return { ok: false, twinId: twin.id, error: `Already recorded: ${rupees(new D(twin.amount))} on ${billDayWords(twin.date)}` }
+        }
+        const entry: BudgetExpense = { id: deps.newId(), date: e.date, amount: e.amount, categoryId: null, mode: null, instrumentId, note: e.note, deletedAt: null, settlement: 'cardBill', ...(paidFrom ? { paidFrom } : {}) }
+        // The bank message about this same payment is resolved by it, so approving it later cannot add a second entry.
+        const msg = findCardBillMessage(budget, { instrumentId, amount: e.amount, date: e.date, paidFrom })
+        const linked = msg ? { ...msg, status: 'approved' as const, entryId: entry.id, resolvedAt: now } : null
+        const next: BudgetData = { ...budget, expenses: [entry, ...budget.expenses], ...(msg && linked ? { inbox: (budget.inbox ?? []).map((i) => (i === msg ? linked : i)) } : {}) }
+        const moved = cardBillReminderPatch(budget, next, instrumentId, e.amount)
+        const after = cardBill(next, instrumentId, dayKey(today))
+        const text =
+          after?.state === 'paid' ? (after.extra.gt(0) ? `Bill paid. ${rupees(after.extra)} taken off the next bill` : after.nextDueOn ? `Bill paid. Next due ${billDayWords(after.nextDueOn)}` : 'Bill paid')
+          : after?.state === 'partPaid' ? `Part paid. ${rupees(after.stillOwed)} still owed`
+          : 'Payment added'
+        const snackId = nextId()
+        taskUndo = {
+          snackId,
+          run: () => {
+            const b = get().budget
+            const inbox = msg && b.inbox ? b.inbox.map((i) => (i.id === msg.id && i.entryId === entry.id ? msg : i)) : b.inbox
+            const { reminders, cards } = get()
+            // The reminder and its card go back exactly as they were, unless something changed them since (a snooze): then the rule decides.
+            const untouched = moved && reminders.includes(moved.newRem) && (!moved.newCard || cards.includes(moved.newCard))
+            set({
+              budget: { ...b, expenses: b.expenses.filter((x) => x.id !== entry.id), ...(inbox ? { inbox } : {}) },
+              ...(moved && untouched ? { reminders: reminders.map((r) => (r === moved.newRem ? moved.oldRem : r)), cards: moved.oldCard ? cards.map((c) => (c === moved.newCard ? moved.oldCard! : c)) : cards } : {}),
+            })
+            if (!untouched) syncCardBillReminder(instrumentId, b)
+          },
+        }
+        // One state change: one save, one Undo.
+        set({ budget: next, ...(moved ? { reminders: moved.reminders, cards: moved.cards } : {}), notice: null, snack: { id: snackId, text, canUndo: true } })
+        return { ok: true, entryId: entry.id }
+      },
+
+      linkInboxToEntry: (itemId, entryId) => {
+        const b = get().budget
+        const item = (b.inbox ?? []).find((i) => i.id === itemId && i.status === 'pending')
+        if (!item || !b.expenses.some((e) => e.id === entryId && e.deletedAt === null)) return false
+        const linked = { ...item, status: 'approved' as const, entryId, resolvedAt: deps.now() }
+        set({ budget: { ...b, inbox: (b.inbox ?? []).map((i) => (i === item ? linked : i)) } })
+        undoable('Marked as already recorded', () => {
+          const cur = get().budget
+          set({ budget: { ...cur, inbox: (cur.inbox ?? []).map((i) => (i.id === itemId && i.entryId === entryId ? item : i)) } })
+        })
+        return true
       },
 
       markSmsSeen: (ids) => {
@@ -1039,6 +1246,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         undoable(`${made.size} ${made.size === 1 ? 'payment' : 'payments'} added`, () => {
           const b = get().budget
           set({ budget: resuggest({ ...b, expenses: b.expenses.filter((e) => !made.has(e.id)), learned: before.learned, inbox: (b.inbox ?? []).map((i): InboxItem => { if (!i.entryId || !made.has(i.entryId)) return i; const { entryId: _e, resolvedAt: _r, ...rest } = i; return { ...rest, status: 'pending' } }) }) })
+          syncCardsMoved(b, b.expenses.filter((e) => made.has(e.id)))
         })
         return made.size
       },
@@ -1064,6 +1272,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         undoable(`${made.size} ${made.size === 1 ? 'payment' : 'payments'} added`, () => {
           const b = get().budget
           set({ budget: resuggest({ ...b, expenses: b.expenses.filter((e) => !made.has(e.id)), learned: before.learned, inbox: (b.inbox ?? []).map((i): InboxItem => { if (!i.entryId || !made.has(i.entryId)) return i; const { entryId: _e, resolvedAt: _r, ...rest } = i; return { ...rest, status: 'pending' } }) }) })
+          syncCardsMoved(b, b.expenses.filter((e) => made.has(e.id)))
         })
         return made.size
       },
@@ -1106,6 +1315,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
             inbox: (budget.inbox ?? []).map((i): InboxItem => { if (i.id !== itemId) return i; const { auto: _a, entryId: _e, resolvedAt: _r, ...rest } = i; return { ...rest, status: 'pending' } }),
           }),
         })
+        syncCardsMoved(budget, [budget.expenses.find((e) => e.id === item.entryId)])
         const why = tripIfDrifting()
         get().toast(`Undone. It is back in the list to review.${why ? ` ${why}` : ''}`)
       },
@@ -1184,9 +1394,14 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         set({ budget: { ...budget, expenses: budget.expenses.map((x) => (x.id === id ? { ...x, deletedAt: deps.now() } : x)) } })
         let why = ''
         if (target.auto) { set({ budget: noteCorrection(get().budget, id) }); why = tripIfDrifting() }
-        undoable(why ? `Removed from your budget. ${why}` : 'Removed from your budget', () => {
+        // Removing a payment ("Undo this payment" after the snackbar) can make the bill unpaid again: the reminder comes back while its
+        // due date is ahead. Removing a charge or refund changes the bill too.
+        const payment = target.settlement === 'cardBill'
+        syncCardsMoved(budget, [target])
+        undoable(payment ? 'Payment removed' : why ? `Removed from your budget. ${why}` : 'Removed from your budget', () => {
           const b = get().budget
           set({ budget: { ...b, expenses: b.expenses.map((x) => (x.id === id ? { ...x, deletedAt: null } : x)) } })
+          syncCardsMoved(b, [target], payment ? { instrumentId: target.instrumentId, amount: target.amount } : undefined)
         })
       },
 
@@ -1472,13 +1687,19 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
             // A kind or network change can make an old pairing invalid (a Visa credit card used for UPI): the entry keeps its mode, loses the instrument.
             // A settlement (card bill, transfer) has no mode at all by design, so `mode === null` must
             // never detach one -- that check is only for an ordinary spend whose mode no longer fits.
-            expenses: budget.expenses.map((x) =>
-              x.instrumentId === id && countsAsSpend(x) && (x.mode === null || !instrumentFitsMode(x.mode, next)) ? { ...x, instrumentId: null } : x,
-            ),
+            expenses: budget.expenses.map((x) => {
+              const y = x.instrumentId === id && countsAsSpend(x) && (x.mode === null || !instrumentFitsMode(x.mode, next)) ? { ...x, instrumentId: null } : x
+              // An account that became a credit card cannot be what a card bill was paid from.
+              return next.kind === 'credit' && y.paidFrom === id ? dropPaidFrom(y, id) : y
+            }),
           },
           notice: null,
         })
         syncCardBill(id)
+        // A new statement day re-cuts the bill, and detached entries leave it: the card's bill reminder follows (same rule as an entry
+        // change). A due day change alone still re-arms at the next due day, as before (design section 4.6).
+        const detached = get().budget.expenses.some((x, i) => x.instrumentId !== budget.expenses[i]?.instrumentId)
+        if (cur.statementDay !== next.statementDay || detached) syncCardBillReminder(id, budget)
         return true
       },
 
@@ -1495,7 +1716,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           budget: {
             ...budget,
             instruments: budget.instruments.map((i) => (i.id === id && i.deletedAt === null ? { ...i, deletedAt: at, ...(i.kind === 'credit' && closedOwed ? { closedOwed } : {}) } : i)),
-            expenses: budget.expenses.map((x) => (x.instrumentId === id ? { ...x, instrumentId: null } : x)),
+            // Entries detach from the card; a card bill paid from this account no longer names it (Paid from is a label only).
+            expenses: budget.expenses.map((x) => (x.instrumentId === id || x.paidFrom === id ? dropPaidFrom(x.instrumentId === id ? { ...x, instrumentId: null } : x, id) : x)),
           },
         })
       },

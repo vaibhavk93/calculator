@@ -13,6 +13,7 @@ import { createMemoryStorage } from '../lib/storage'
 import { buildBackup, parseBackup } from './backup'
 import { bootStore } from './boot'
 import { CURRENT_SCHEMA, loadPersisted } from './persistence'
+import { cardBill, cardBillPayments } from '../lib/cardBill'
 import type { PersistedData } from './types'
 import typesSrc from './types.ts?raw'
 import memorySrc from '../lib/memory.ts?raw'
@@ -134,14 +135,14 @@ const FULL: PersistedData = {
       { id: 'e2', date: '2025-11-21', amount: '120', categoryId: 'cat-food', mode: 'upi', instrumentId: bank, note: 'Refund', deletedAt: null, refund: true },
       // The app stores income with no mode or account, and a card bill with no mode (store/app.ts addExpense).
       { id: 'e3', date: '2025-11-01', amount: '90000', categoryId: null, mode: null, instrumentId: null, note: 'Salary', deletedAt: null, income: true },
-      { id: 'e4', date: '2025-11-02', amount: '20000', categoryId: null, mode: null, instrumentId: card, note: 'Card bill', deletedAt: null, settlement: 'cardBill' },
+      { id: 'e4', date: '2025-11-02', amount: '20000', categoryId: null, mode: null, instrumentId: card, note: 'Card bill', deletedAt: null, settlement: 'cardBill', paidFrom: bank },
       { id: 'e5', date: '2025-11-05', amount: '15000', categoryId: 'cat-food', mode: 'upi', instrumentId: bank, note: 'Rent', deletedAt: null, recurringId: 'rec1' },
     ],
     smsSeen: ['fp9a1b2c', 'fp7d8e9f'],
     recurring: [
       {
         id: 'rec1', kind: 'bill', title: 'Rent', amount: '15000', repeat: 'monthly', categoryId: 'cat-food', mode: 'upi', instrumentId: bank,
-        cardId: 'c-task', paused: true, pausedDue: NOW + 2 * 86_400_000, remaining: 11, deletedAt: null,
+        cardId: 'c-task', paused: true, pausedDue: NOW + 2 * 86_400_000, pausedLeads: [5, 1], remaining: 11, deletedAt: null,
       },
     ],
     rules: [{ id: 'rule1', match: 'swiggy', categoryId: 'cat-food' }],
@@ -199,6 +200,29 @@ describe('a backup carries every persisted field (P2 item 6)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('R1-3 card bill payments in backups', () => {
+  it('a payment with Paid from survives build, parse and migrate, and counts in the bill', () => {
+    const p = parseBackup(buildBackup(FULL))
+    if (!p.ok) throw new Error(p.message)
+    expect(p.data.budget.expenses.find((e) => e.id === 'e4')).toMatchObject({ settlement: 'cardBill', paidFrom: bank })
+    expect(cardBillPayments(p.data.budget, card).map((x) => [x.id, x.paidFrom])).toEqual([['e4', bank]])
+  })
+  it('an old backup (schema 3, no Paid from) restores; its card bill payments count in the bill and read as not said', () => {
+    const { paidFrom: _p, ...e4 } = FULL.budget.expenses.find((e) => e.id === 'e4')!
+    const old = { ...FULL, schemaVersion: 3, budget: { ...FULL.budget, expenses: FULL.budget.expenses.map((e) => (e.id === 'e4' ? e4 : e)) } }
+    const p = parseBackup(JSON.stringify({ kind: 'vkcalc-backup', schemaVersion: 3, exportedAt: '2025-11-23T10:00:00.000Z', app: 'Calc', data: old }))
+    if (!p.ok) throw new Error(p.message)
+    expect(p.newer).toBe(false)
+    expect(p.data.schemaVersion).toBe(CURRENT_SCHEMA)
+    expect(p.data.budget.expenses.find((e) => e.id === 'e4')).not.toHaveProperty('paidFrom')
+    // Opening 15,000.50 + 450 coffee on the card, minus the 20,000 payment of 2 Nov (statement day 12: in the cycle closing 12 Nov).
+    const b = cardBill(p.data.budget, card, '2025-11-23')!
+    expect(b.cyclePaid.toFixed()).toBe('20000')
+    expect(b.owed.toFixed(2)).toBe('-4549.50')
+    expect(cardBillPayments(p.data.budget, card)[0]!.paidFrom).toBeNull()
   })
 })
 

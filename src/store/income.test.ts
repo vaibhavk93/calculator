@@ -34,7 +34,7 @@ describe('saving money in (the store)', () => {
   it('a settlement or a refund wins over income in the same draft (one kind only)', () => {
     const { get } = make()
     const cc = get().addInstrument({ name: 'Neo', kind: 'credit', network: 'rupay' })!
-    get().addExpense(draft({ settlement: 'cardBill', instrumentId: cc }))
+    get().addExpense(draft({ settlement: 'cardBill', instrumentId: cc, date: '2023-11-01' })) // not after the store's today (A8)
     expect(get().budget.expenses[0]).toMatchObject({ settlement: 'cardBill' })
     expect(get().budget.expenses[0]).not.toHaveProperty('income')
     get().addExpense(draft({ refund: true }))

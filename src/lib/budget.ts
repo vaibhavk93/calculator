@@ -240,6 +240,9 @@ export function validateDate(date: string, today: Date = new Date()): string | n
   return null
 }
 
+/** The words for a card bill payment dated after today (validateExpense and validateCardBillPayment share them). */
+export const NO_FUTURE_PAYMENT = "A payment can't be dated in the future"
+
 export interface ExpenseErrors {
   amount?: string
   date?: string
@@ -272,6 +275,8 @@ export function validateExpense(
   if (d.income && !d.settlement) return out // money that came in has no category and no way it was paid
   if (d.settlement) {
     if (d.settlement === 'cardBill') {
+      // A bill payment has happened or it has not: one dated ahead would count as paid and move the reminder on (A8, every route).
+      if (!date && d.date > dayKey(today)) out.date = NO_FUTURE_PAYMENT
       const card = d.instrumentId === null ? undefined : budget.instruments.find((i) => i.id === d.instrumentId && i.deletedAt === null)
       if (!card || card.kind !== 'credit') out.paidWith = 'Pick the credit card this bill is for'
     }
@@ -523,7 +528,15 @@ export interface BudgetExpense {
   edits?: ExpenseEdit[]
   /** Added by the app from a bank message, without a tap (Auto mode). Shown as "Auto-added" until the person changes the entry. */
   auto?: true
+  /**
+   * Card bill payments only (`settlement: 'cardBill'`): what the bill was paid from. 'cash' (PAID_FROM_CASH), or the id of a
+   * live bank account, debit card or wallet. Absent = not said. A label only: no account balance reads it. Field id `paidFrom`.
+   */
+  paidFrom?: string
 }
+
+/** The value of `paidFrom` for a card bill paid in cash. */
+export const PAID_FROM_CASH = 'cash'
 
 /** One change to an entry. `from` and `to` are the old and new amount ("900"), date ("2026-11-02") or category id (null for Uncategorised). */
 export interface ExpenseEdit {
@@ -631,6 +644,8 @@ export interface RecurringItem {
   paused?: boolean
   /** Only while paused: when it was next due (ms), so Resume carries on from there. */
   pausedDue?: number
+  /** Only while paused: the reminder's heads-up times (days before, biggest first), so Resume keeps the person's choice. */
+  pausedLeads?: number[]
   /**
    * Payments left INCLUDING the next one ("EMI for 24 months" stores 24). Absent = it never ends. Counts down each time the bill is
    * marked paid; the payment that finds it at 1 is the last, and the bill ends. Lives here, not on the reminder, so editing the
@@ -967,12 +982,23 @@ export function cardOutstanding(budget: Pick<BudgetData, 'expenses'> & { instrum
     if (o !== undefined) owed = owed.plus(o)
   }
   for (const e of budget.expenses) {
-    if (e.deletedAt !== null || e.instrumentId !== instrumentId) continue
-    const amount = signedAmount(e)
-    if (e.settlement === 'cardBill') owed = owed.minus(amount)
-    else if (countsAsSpend(e) && (e.mode === 'credit' || e.mode === 'upi')) owed = owed.plus(amount) // a refund is negative, so it lowers what is owed
+    const move = cardMove(e, instrumentId)
+    if (move) owed = owed.plus(move)
   }
   return owed
+}
+
+/**
+ * How one entry moves what a credit card owes: a charge is positive (mode credit, or UPI from that card), a refund on the card
+ * or a bill payment is negative, null when the entry does not touch this card (deleted, another card, a transfer, money in,
+ * cash...). The ONE rule that cardOutstanding and the card bill maths (lib/cardBill.ts) share.
+ */
+export function cardMove(e: BudgetExpense, instrumentId: string): Dec | null {
+  if (e.deletedAt !== null || e.instrumentId !== instrumentId) return null
+  const amount = signedAmount(e)
+  if (e.settlement === 'cardBill') return amount.neg()
+  if (countsAsSpend(e) && (e.mode === 'credit' || e.mode === 'upi')) return amount // a refund is negative, so it lowers what is owed
+  return null
 }
 
 /** One credit card's bill as Net worth shows it. Derived from `cardOutstanding`, never stored. */
