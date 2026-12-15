@@ -71,6 +71,74 @@
   text-underline-offset: 3px;
 }
 
+/* --------------------------------------------------------------- form page */
+/* A task or form as a full page (FormPage.tsx): Back and title on top, a scrolling body, and the one main action pinned
+   under it. --kb-room is how far the on-screen keyboard covers the page (set from visualViewport), so the footer rides
+   above the keyboard instead of under it. */
+
+.formpage {
+  padding-bottom: var(--kb-room, 0px);
+}
+
+/* The hairline under the title appears only once the body has scrolled under it (FORMS-AND-SHEETS.md, L1). Transparent,
+   not absent, so the bar never changes height. */
+.formpage .screen__bar {
+  border-bottom: 1px solid transparent;
+}
+
+.formpage[data-scrolled] .screen__bar {
+  border-bottom-color: var(--line);
+}
+
+/* The title takes focus when the page opens, for screen readers; it is not a control, so no focus ring. */
+.formpage .screen__title:focus {
+  outline: none;
+}
+
+.formpage__main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.formpage__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s-2) var(--s-4) var(--s-5);
+}
+
+.formpage__foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+/* The main action's fieldset: only there so `busy` can disable it; no box of its own. */
+.formpage__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.formpage__foot .btn {
+  width: 100%;
+  /* A long label wraps at large text sizes: the button grows instead of the text spilling out of a fixed height. */
+  height: auto;
+  min-height: 48px;
+  padding-block: var(--s-2);
+  text-align: center;
+}
+
 /* ------------------------------------------------------------------- field */
 
 .ffield {

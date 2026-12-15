@@ -2,13 +2,13 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { FormField } from '../../components/FormField'
 import { Icon } from '../../components/Icon'
 import { ScreenHeader } from '../../components/ScreenHeader'
-import { Sheet } from '../../components/Sheet'
+import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
 import { D } from '../../engine'
 import { MAX_NOTE, SETTLEMENT_LABEL, categoryName, dayKey, type BudgetExpense } from '../../lib/budget'
 import { dayTitle, dayView, draftWithNote, entryKind, neighbourDays, routeLabel } from '../../lib/dayView'
-import { GuardedFooter, focusField, useDiscardGuard } from './formKit'
+import { focusField } from './formKit'
 import { ExpenseSheet } from './sheets'
 import { FitHero, useMoney } from './SpendSummary'
 
@@ -18,33 +18,35 @@ const nameOf = (budget: Parameters<typeof categoryName>[0], e: BudgetExpense) =>
   return kind === 'settlement' ? SETTLEMENT_LABEL[e.settlement!] : kind === 'income' ? 'Money in' : categoryName(budget, e.categoryId)
 }
 
-/** A tiny sheet with one field: the reason for an entry that has no note. Same rules as every form sheet (docs/FORMS-AND-SHEETS.md). */
-function NoteSheet({ entry, summary, onClose }: { entry: BudgetExpense; summary: string; onClose: () => void }) {
+/**
+ * A tiny form with one field: the reason for an entry that has no note. A full page (owner's rule: tasks and forms are
+ * full pages), the pilot for FormPage (R2-1). Typing is the whole job, so the field takes focus, not the title.
+ */
+function NotePage({ entry, summary, onClose, returnFocus }: { entry: BudgetExpense; summary: string; onClose: () => void; returnFocus: () => HTMLElement | null }) {
   const update = useApp((s) => s.updateExpense)
   const store = useAppStore()
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLInputElement>(null)
-  const guard = useDiscardGuard(note.trim() !== '', onClose)
   useEffect(() => ref.current?.focus(), [])
   const save = () => {
     const text = note.trim()
     if (text === '') {
-      setError('Type a note, or close this')
+      setError('Type a note, or go back')
       return focusField('day-note')
     }
     if (update(entry.id, draftWithNote(entry, text))) return onClose()
     setError(store.getState().notice?.text ?? 'Could not save this note. Tap the entry to fix it')
   }
   return (
-    <Sheet
+    <FormPage
       title="Add a note"
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question="Discard this note?">
-          <button type="button" className="btn btn--primary" onClick={save}>Save note</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={note.trim() !== ''}
+      discardQuestion="Discard this note?"
+      onSubmit={save}
+      returnFocus={returnFocus}
+      footer={<button type="submit" className="btn btn--primary">Save note</button>}
     >
       <div className="save">
         <p className="budget__note">{summary}</p>
@@ -56,14 +58,14 @@ function NoteSheet({ entry, summary, onClose }: { entry: BudgetExpense; summary:
             value={note}
             maxLength={MAX_NOTE}
             autoComplete="off"
+            enterKeyHint="done"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'day-note-msg' : undefined}
             onChange={(e) => { setNote(e.target.value); setError(null) }}
-            onKeyDown={(e) => { if (e.key === 'Enter') save() }}
           />
         </FormField>
       </div>
-    </Sheet>
+    </FormPage>
   )
 }
 
@@ -81,6 +83,9 @@ export function DayView({ date: opened, onBack }: { date: string; onBack: () => 
   const [date, setDate] = useState(opened)
   const [sheet, setSheet] = useState<SheetState>(null)
   const [noteFor, setNoteFor] = useState<string | null>(null)
+  // Each entry's row, so focus can land on it after "Save note" removes the "Add a note" link that opened the page.
+  const rows = useRef(new Map<string, HTMLButtonElement>())
+  const titleRef = useRef<HTMLHeadingElement>(null)
   useBackHandler(true, onBack)
 
   const v = useMemo(() => dayView(budget, date), [budget, date])
@@ -102,7 +107,13 @@ export function DayView({ date: opened, onBack }: { date: string; onBack: () => 
     const spoken = `${e.refund ? 'refund of ' : ''}${money(amount)} ${name}${route ? `, ${route}` : ''}`
     return (
       <div key={e.id} className="day__item">
-        <button type="button" className="budget__recent tap-row" aria-label={`Edit ${spoken}`} onClick={() => setSheet({ edit: e.id })}>
+        <button
+          ref={(el) => { if (el) rows.current.set(e.id, el); else rows.current.delete(e.id) }}
+          type="button"
+          className="budget__recent tap-row"
+          aria-label={`Edit ${spoken}`}
+          onClick={() => setSheet({ edit: e.id })}
+        >
           <span className="row__text">
             <span className="row__label">{e.note || name}</span>
             {(parts.length > 0 || route) && (
@@ -127,6 +138,7 @@ export function DayView({ date: opened, onBack }: { date: string; onBack: () => 
       <ScreenHeader
         title={title}
         onBack={onBack}
+        titleRef={titleRef}
         icons={
           <>
             <button type="button" className="icon-btn" aria-label="Previous day" title="Previous day" disabled={near.prev === null} onClick={() => near.prev && setDate(near.prev)}>
@@ -173,7 +185,7 @@ export function DayView({ date: opened, onBack }: { date: string; onBack: () => 
       {sheet !== null && (sheet.edit === null || editing) && (
         <ExpenseSheet expense={editing} prefill={editing ? undefined : { amount: '', note: '', date }} onClose={() => setSheet(null)} />
       )}
-      {noting && <NoteSheet entry={noting} summary={`${money(new D(noting.amount))} · ${nameOf(budget, noting)}${entryKind(noting) === 'spend' ? ` · ${routeLabel(budget, noting)}` : ''}`} onClose={() => setNoteFor(null)} />}
+      {noting && <NotePage entry={noting} summary={`${money(new D(noting.amount))} · ${nameOf(budget, noting)}${entryKind(noting) === 'spend' ? ` · ${routeLabel(budget, noting)}` : ''}`} onClose={() => setNoteFor(null)} returnFocus={() => rows.current.get(noting.id) ?? titleRef.current} />}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type Ref } from 'react'
 import { pushModalLayer } from '../lib/modalLayer'
 import { Icon } from './Icon'
 
@@ -20,6 +20,8 @@ export function ScreenHeader({
   titleSlot,
   icons,
   action,
+  titleRef,
+  titleId,
 }: {
   title: string
   onBack: () => void
@@ -28,6 +30,9 @@ export function ScreenHeader({
   titleSlot?: ReactNode
   icons?: ReactNode
   action?: ReactNode
+  /** Makes the title focusable from code (not by Tab), so a page can move focus to it when it opens (FormPage). */
+  titleRef?: Ref<HTMLHeadingElement>
+  titleId?: string
 }) {
   // A full screen is drawn over its tab's list. The header is where every one of them has its root, so the
   // "only the top one is live" rule is applied here, once, for all of them.
@@ -41,7 +46,11 @@ export function ScreenHeader({
       <button type="button" className="icon-btn" aria-label="Back" title="Back" onClick={onBack}>
         <Icon name="back" size={20} />
       </button>
-      {titleSlot ?? <h1 className={tint ? 'screen__title screen__title--tint' : 'screen__title'}>{title}</h1>}
+      {titleSlot ?? (
+        <h1 ref={titleRef} id={titleId} tabIndex={titleRef ? -1 : undefined} className={tint ? 'screen__title screen__title--tint' : 'screen__title'}>
+          {title}
+        </h1>
+      )}
       <span className="screen__spacer" />
       {icons}
       {action}

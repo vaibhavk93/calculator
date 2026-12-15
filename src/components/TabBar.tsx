@@ -1,5 +1,6 @@
 import { Icon, type IconName } from './Icon'
 import { useApp } from './StoreProvider'
+import { requestLeave } from '../lib/leaveGuard'
 import { tabOn } from '../lib/modules'
 import type { Tab } from '../store/types'
 
@@ -24,7 +25,8 @@ export function TabBar() {
           type="button"
           className="tab"
           aria-current={tab === t.id ? 'page' : undefined}
-          onClick={() => setTab(t.id)}
+          // A form page with typed changes asks before a tab tap drops them (lib/leaveGuard).
+          onClick={() => requestLeave(() => setTab(t.id))}
         >
           <Icon name={t.icon} size={21} />
           <span>{t.label}</span>

@@ -39,7 +39,7 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 
 | Item | Size |
 |---|---|
-| R2-1 Full-page form shell with Back and pinned button (P1-2) | L |
+| R2-1 Full-page form shell with Back and pinned button (P1-2) **Done 2026-12-15; pilot: Day view "Add a note"** | L |
 | R2-2 Boxed input fields, every form moved once together with R2-1 (P1-3) | L |
 | R2-3 Toast with 3-second bar and collapse; bottom Undo bar with countdown (P1-5) **Built 2026-12-15; the Undo-bar lift waits for the floating buttons (R3-2)** | M |
 | R2-4 Section and row components (P1-4) **Done 2026-12-15** | M |

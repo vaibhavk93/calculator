@@ -92,19 +92,26 @@ T('DV04', 'entries are in the order they were entered, and each says how it was 
   await close()
 })
 
-T('DV05', '"Add a note" shows only on rows with no note and saves the note', async () => {
+T('DV05', '"Add a note" shows only on rows with no note and saves the note (a full page, FormPage)', async () => {
   const { page, close } = await open()
   await openDay(page)
   eq(await DV(page).getByRole('button', { name: /^Add a note to/ }).count(), 2, 'only the two rows with no note (Food 400, Uncategorised 150)')
   await DV(page).getByRole('button', { name: /^Add a note to ₹400/ }).click()
-  await page.locator('.sheet').waitFor()
-  // empty save says what to do and keeps the sheet
-  await page.locator('.sheet__foot').getByRole('button', { name: 'Save note' }).click()
-  ok((await page.locator('.sheet .ffield__error').innerText()).includes('Type a note'), 'no message for an empty note')
+  const form = page.locator('.formpage')
+  await form.waitFor()
+  eq(await page.locator('.sheet').count(), 0, 'a form is a page, not a sheet')
+  eq(await page.evaluate(() => document.activeElement?.id), 'day-note', 'typing is the whole job: the field has focus')
+  ok(await page.locator('.tabbar').isVisible(), 'the tab bar stays under a form page')
+  // empty save says what to do and keeps the page
+  await page.locator('.formpage__foot').getByRole('button', { name: 'Save note' }).click()
+  ok((await form.locator('.ffield__error').innerText()).includes('Type a note'), 'no message for an empty note')
   await page.locator('#day-note').fill('Team lunch')
-  await page.locator('.sheet__foot').getByRole('button', { name: 'Save note' }).click()
-  await page.locator('.sheet').waitFor({ state: 'detached' })
+  await page.locator('#day-note').press('Enter')
+  await form.waitFor({ state: 'detached' })
   ok((await titles(page)).includes('Team lunch'), 'title did not become the note')
+  // the "Add a note" link that opened the page is gone now: focus lands on that entry's row, not on <body>
+  await page.waitForFunction(() => document.activeElement !== document.body)
+  ok((await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).startsWith('Edit ₹400'), 'focus fell to <body> after Save note')
   eq(await DV(page).getByRole('button', { name: /^Add a note to/ }).count(), 1, 'one fewer control')
   let saved
   for (let i = 0; i < 30; i++) { saved = (await stored(page)).budget.expenses.find((e) => e.amount === '400'); if (saved.note) break; await page.waitForTimeout(100) } // saving is delayed a moment
@@ -113,16 +120,63 @@ T('DV05', '"Add a note" shows only on rows with no note and saves the note', asy
   await close()
 })
 
-T('DV06', 'closing the note sheet with typed text asks first', async () => {
+T('DV06', 'Back on the note page with typed text asks first; Back again keeps editing; a clean page just goes', async () => {
+  const { page, close } = await open()
+  await openDay(page)
+  const form = page.locator('.formpage')
+  // clean: Back leaves at once and the Day view is still there
+  await DV(page).getByRole('button', { name: /^Add a note to ₹150/ }).click()
+  await form.waitFor()
+  await form.getByRole('button', { name: 'Back' }).click()
+  await form.waitFor({ state: 'detached' })
+  ok(await DV(page).isVisible(), 'Back on a clean form left the Day view too')
+  // dirty: Back asks, Escape (= Back) means Keep editing, Discard drops it
+  await DV(page).getByRole('button', { name: /^Add a note to ₹150/ }).click()
+  await page.locator('#day-note').fill('Chai')
+  await form.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Keep editing' }).waitFor()
+  eq(await page.evaluate(() => document.activeElement?.textContent), 'Keep editing', 'Keep editing is the focused answer')
+  await page.keyboard.press('Escape')
+  await page.locator('.formpage__foot').getByRole('button', { name: 'Save note' }).waitFor()
+  eq(await page.locator('#day-note').inputValue(), 'Chai', 'typed text kept')
+  await form.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Discard' }).click()
+  await form.waitFor({ state: 'detached' })
+  ok(await DV(page).isVisible(), 'Discard left the Day view too')
+  eq((await stored(page)).budget.expenses.find((e) => e.amount === '150').note, '', 'nothing saved')
+  await close()
+})
+
+T('DV06B', 'tapping the Budget tab while a clean note page is open resets the tab to its home (tabTap)', async () => {
   const { page, close } = await open()
   await openDay(page)
   await DV(page).getByRole('button', { name: /^Add a note to ₹150/ }).click()
+  await page.locator('.formpage').waitFor()
+  await page.locator('.tabbar').getByRole('button', { name: 'Budget' }).click()
+  await page.locator('.formpage').waitFor({ state: 'detached' })
+  eq(await DV(page).count(), 0, 'the Day view should close with the tab reset')
+  await close()
+})
+
+T('DV06C', 'a tab tap on the note page with typed text asks first; Discard finishes the tab reset, Keep editing keeps the text', async () => {
+  const { page, close } = await open()
+  await openDay(page)
+  const form = page.locator('.formpage')
+  await DV(page).getByRole('button', { name: /^Add a note to ₹150/ }).click()
   await page.locator('#day-note').fill('Chai')
-  await page.locator('.sheet__close').click()
+  eq(await form.getAttribute('aria-modal'), null, 'a page, not a modal dialog: the live tab bar stays reachable')
+  await page.locator('.tabbar').getByRole('button', { name: 'Budget' }).click()
   await page.getByRole('button', { name: 'Keep editing' }).waitFor()
+  ok(await DV(page).isVisible(), 'the tab reset ran before asking')
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  eq(await page.locator('#day-note').inputValue(), 'Chai', 'typed text kept')
+  eq(await page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent), 'Save note', 'Keep editing left focus on <body>')
+  await page.locator('.tabbar').getByRole('button', { name: 'Budget' }).click()
   await page.getByRole('button', { name: 'Discard' }).click()
-  await page.locator('.sheet').waitFor({ state: 'detached' })
-  eq((await stored(page)).budget.expenses.find((e) => e.amount === '150').note, '', 'nothing saved')
+  await form.waitFor({ state: 'detached' })
+  // the reset is the Budget screen's own effect, a moment after the page goes
+  await DV(page).waitFor({ state: 'detached', timeout: 2000 }).catch(() => {})
+  eq(await DV(page).count(), 0, 'Discard should finish the tab reset')
   await close()
 })
 

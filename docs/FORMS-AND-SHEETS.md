@@ -2,6 +2,8 @@
 
 > **Update 2026-12-13:** inputs are boxed (decision D5, see `DESIGN-SYSTEM.md` amendment). Forms are full pages, never bottom sheets (owner's rule); the sheet rules below become page rules in build items P1-2 and P1-3 (`docs/budget/26-build-plan.md`).
 
+> **Update 2026-12-15 (R2-1):** the page shell is built: `src/components/FormPage.tsx` (tests in `FormPage.test.tsx`). Visible Back top-left (no X), title takes focus on open, scrolling body, the one main action pinned in a footer that rides above the on-screen keyboard (`visualViewport`), Back / Android back / Escape all go through the back stack, and `dirty` + `discardQuestion` give the section 5 guard (Keep editing focused, Back again = Keep editing). The tab bar stays live under a form page (so the page is a region, not an `aria-modal` dialog that would hide the tab bar from TalkBack), and a tab tap is one more way of dismissing: a clean form goes with the tab change or the current tab's reset (`tabTap`) at once; a dirty one asks the same question first, and Discard finishes the tab change (`src/lib/leaveGuard.ts`). While `busy`, nothing closes the page and the question is never disabled. Keep editing returns focus to the field, else the main action; when a save removes the opener, `returnFocus` names where focus lands instead. Pilot: Day view's "Add a note". Every other form moves in R2-2; the migration note is in the component's doc comment.
+
 **Status:** proposal, researched 2026-11-02. Nothing here is built yet.
 **Reads with:** `DESIGN-SYSTEM.md` (9, 11, 12, 14) and `UX-GUIDELINES.md` (5.3, 12, 16).
 **If a rule here changes a rule there, change both together** (CLAUDE.md says so).
