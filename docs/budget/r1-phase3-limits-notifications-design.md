@@ -637,3 +637,12 @@ Undo time:
 3. **Bell count** excludes the bill on Home, so the badge can go from 0 to 1 when the person dismisses the row; that is D6's "the bell count goes up", but say so in the R3-3 screen copy.
 4. **Card names**: until R0-2 stamps names, the card picker shows only "My card isn't listed". That is the safe default, not a bug; the build plan should not mark P6-13 done for users until at least one bank is checked.
 5. **Header colour** is stored and tested but not visible until R2-5 wires `headerVars`; a person cannot set it from the app before then.
+
+## Owner's decisions on the open conflicts (2026-12-15)
+
+| Conflict | Decision |
+|---|---|
+| C4 Trash time | Stays at 7 days. |
+| C9 Card names | Option 1: names are checked against each bank's own page under R0-2 and reviewed by the owner. Until then the picker offers only "My card isn't listed". |
+| C11 Lead chips | Option A: four chips on the add-card form (On the day, 1, 3, 5 days); 7 days stays on the edit-reminder screen. Default 3 days. |
+| C14 Round-number chips | Option A: a fixed list (₹30,000, ₹50,000, ₹60,000). A rule from the person's own data can come later. |
