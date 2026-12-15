@@ -45,6 +45,29 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 | R2-4 Section and row components (P1-4) | M |
 | R2-5 Coloured header block on Home and Summary with the calmer colours, then the colour choice in Appearance (P1-1, P1-1b) | M |
 
+#### Phase 2 plan (written 2026-12-15)
+
+**Facts from the code:** `Sheet` is used by 32 files (22 in Budget), `FormField` is 56 lines, `SnackBar` is 34 lines. Phase 1 is finished and committed, so nothing here waits on data work.
+
+**Order (each step ends with `npm run check`, `npm run build` and the browser pass, and is committed alone):**
+
+| Step | Item | Why this order | Model |
+|---|---|---|---|
+| 1 | R2-4 Section and row components | Smallest, no behaviour change, the other steps use them | sonnet / medium |
+| 2 | R2-3 Toast and Undo bar | Self-contained; the 6-second time is already in `SnackBar.tsx` | sonnet / medium |
+| 3 | R2-1 Full-page form shell with Back and pinned button | Must exist before any form moves; one new component, the back stack from `backStack.ts` | opus / high |
+| 4 | R2-2 Boxed inputs, every Budget form moved onto the shell | Moves the 22 Budget sheet files in batches of about 5, one commit per batch, smoke test after each batch | sonnet / medium per batch, opus / high for the final review |
+| 5 | R2-5 Header block and colour choice | The data (`headerColor`, contrast test) is done in R1-11; this is only the screen | sonnet / medium |
+
+**Risk controls**
+- Steps 3 and 4 are the risky ones. A form must never lose typed text when Back is pressed (guard rule from `FORMS-AND-SHEETS.md`), and Android back must still work as a stack.
+- Non-Budget sheets (Calculator, Notes, Settings, onboarding) stay as they are: the owner's rule is "tasks and forms are full pages", and a history list or tour is not a task. Decide per file; list the ones left as sheets in the commit.
+- A UI step is not done until `node e2e/smoke.mjs` passes and the screenshots from `e2e/shots-matrix.mjs` have been looked at (CLAUDE.md).
+- Run one writer at a time. Reviews can run in parallel.
+- Token plan: one opus review per step, not per file; builders read `docs/FORMS-AND-SHEETS.md` and `docs/DESIGN-SYSTEM.md` once.
+
+**Decision needed from the owner before step 4:** which of the 10 non-Budget sheet files, if any, should also become full pages. Default: none.
+
 ### Phase 3: everyday screens
 
 | Item | Size |

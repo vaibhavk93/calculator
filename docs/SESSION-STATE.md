@@ -4,6 +4,14 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## R1 Phase 1 (data and logic) finished (2026-12-15)
+
+**Last prompts (owner):** build R1 in dependency order; use the default answer for all 20 spec gaps; start R1-8 to R1-11, then R1-4 and R1-5; limit token use; update the roadmap and plan Phase 2.
+**Done (branch `r1/phase1-data`, all committed, no screens changed):** R1-1, R1-6, R1-7 (`0c8e0b8`), R1-2 and R1-3 (`603c069`), R1-8 to R1-11 (`2793911`), R1-4 and R1-5 (`86830ac`), owner's decisions on C4, C9, C11, C14 (`40ea204`). Design notes: `docs/budget/r1-phase1-design.md`, `r1-phase2-card-bills-design.md`, `r1-phase3-limits-notifications-design.md`, `r1-phase4-recurring-design.md`. Review of Flow 11: `docs/budget/reviews/2026-12-14-F11-net-worth.md`.
+**Verified:** `npm run check` 192 files, 4824 tests, 2 expected fail; `npm run build` passes. Schema stays 4 (identity migration; new optional fields only). e2e not run; the T03 and T10 tests in `e2e/shell.test.mjs` were edited for the 6-second Undo and have not been run.
+**Owner decisions:** Trash stays 7 days (C4); card names checked against each bank's page under R0-2, picker offers none until then (C9); four lead chips when adding a card (C11); fixed round-number chips (C14).
+**Open:** if a schema 4 build is already on a phone (including Calc QA), bump to 5 with `MIGRATIONS[4] = (d) => d`; the owner's pick of review findings for Prompt B; Phase 2 plan is in `docs/budget/26-build-plan.md` (before Phase 3); Due and To-do lines still say "monthly" for a weekly bill until their screens are built.
+
 ## Canvas reopened in the owner's second account (2026-12-14)
 
 **Last prompt (owner):** do you have access to the canvas from the other session; open those designs here.
