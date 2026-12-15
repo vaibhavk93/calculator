@@ -333,3 +333,5 @@ Settings final (owner, 2026-12-14): the owner reviewed the Settings section (gea
 **Built in the app so far (2026-12-14, uncommitted):** D1: `CLOSE_AT` is 0.75 in `src/lib/budget.ts`, the test and the needs-attention test updated; `npx vitest run src/lib/budget.test.ts` passes (119). The Limits page quarter marks and the Home/Limits copy are still P4. Everything else in this plan is not started. Note: `npm run check` shows 2 failures in `savingsDurationUnits.test.ts` (golden "Runs out around" month names depend on today's date); they are not related to this work.
 
 **Owner's decision (2026-12-15) on non-Budget sheets:** the Calculator, Notes, Settings and onboarding sheets stay as sheets for now. Revisit them when their own theme and design are updated.
+
+**How each step is checked (owner, 2026-12-15, from R2-2 on):** money maths, stored data, reminders and new shared UI pieces get build, review and fix. Moving screens onto finished pieces gets a build and browser check per batch, plus one review at the end. Small contained UI gets a build and browser check only. Docs and constants are done directly.
