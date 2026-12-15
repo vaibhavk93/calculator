@@ -8,6 +8,7 @@ import './styles/lists.css'
 import './styles/history.css'
 import './styles/budget.css'
 import './styles/forms.css'
+import './styles/blocks.css'
 import './styles/onboarding.css'
 
 import { App, preloadFirstScreen } from './App'

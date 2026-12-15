@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { entriesWord } from '../../lib/format'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
+import { Section } from '../../components/Section'
 import { Sheet } from '../../components/Sheet'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
@@ -230,8 +231,7 @@ export function BudgetScreen() {
         </div>
       )}
 
-      <h2 className="group__title">Recent entries</h2>
-      <div className="group" aria-label="Recent entries">
+      <Section title="Recent entries">
         {recent.length === 0 && <p className="budget__none">Nothing spent in {monthLabel(month)}. Tap Add expense to add the first.</p>}
         {recent.map((e, i) => (
           <Fragment key={e.id}>
@@ -239,7 +239,7 @@ export function BudgetScreen() {
             <EntryRow e={e} plain onEdit={(id) => setSheet({ id })} />
           </Fragment>
         ))}
-      </div>
+      </Section>
       {s.entries.length > 0 && (
         <button type="button" className="link-btn spend__link" onClick={() => goSummary('entries')}>
           All entries ({s.entries.length})

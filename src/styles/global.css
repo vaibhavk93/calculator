@@ -790,7 +790,8 @@ button:disabled {
 
 /* ---------------------------------------------------------------- snackbar */
 
-.snack {
+.snack,
+.snack-out {
   position: absolute;
   left: 0;
   right: 0;
@@ -806,7 +807,27 @@ button:disabled {
   border-top: 1px solid var(--line);
   font-size: 0.8125rem;
   color: var(--ink-2);
-  animation: rise 160ms var(--ease-out);
+  animation: snack-in 280ms var(--ease-out);
+}
+
+/* After it is dismissed the bar slides down and fades; it is no longer `.snack`, so nothing treats it as live. */
+.snack-out {
+  pointer-events: none;
+  animation: snack-away 280ms var(--ease-out) forwards;
+}
+
+@keyframes snack-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes snack-away {
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
 /* Storage went wrong (components/StorageBanner): in the page flow at the top, so it never covers anything. */
@@ -1366,7 +1387,8 @@ button:disabled {
   }
 
   /* Undo is offered after a history action, so the bar lines up under the history panel. */
-  .snack {
+  .snack,
+  .snack-out {
     left: auto;
     right: 0;
     bottom: var(--safe-bottom);

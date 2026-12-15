@@ -1,0 +1,98 @@
+/* Shared building blocks (R2-3, R2-4): Section count, SlimRow, Collapse, Toast, the Undo bar's countdown and lift. */
+
+.group__count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+/* A slim row between a header block and a list: 12px above and below, 18px at the sides, never flush against a band. */
+.slim {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 44px;
+  margin: var(--s-3) 18px;
+  padding: 0 var(--s-2) 0 var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  overflow: hidden;
+}
+
+/* The wrapper animates height only (grid rows); the margins live on the child inside it, so they collapse as well. */
+.collapse {
+  --collapse-ms: 280ms;
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows var(--collapse-ms) var(--ease-out), opacity var(--collapse-ms) var(--ease-out);
+  animation: collapse-in 160ms var(--ease-out);
+}
+
+.collapse--closing {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  animation: none;
+}
+
+.collapse__in {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@keyframes collapse-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.toast__text {
+  flex: 1;
+  min-width: 0;
+  padding: var(--s-2) 0;
+}
+
+/* The countdown: fills left to right over the toast's time, on its lower border. transform only. */
+.toast__bar,
+.snack__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: countdown linear forwards;
+}
+
+@keyframes countdown {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Reduced motion: nothing moves, the bar rests half way. */
+.toast--still .toast__bar {
+  animation: none;
+  transform: scaleX(0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast__bar,
+  .snack__bar {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+}
+
+/* Floating buttons ride up with the bottom Undo bar (set in SnackBar) and drop back with it. transform only, never bottom. */
+.lifts-with-snack {
+  transform: translateY(calc(var(--snack-lift, 0px) * -1));
+  transition: transform 280ms var(--ease-out);
+}
