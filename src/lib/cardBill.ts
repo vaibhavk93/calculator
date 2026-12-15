@@ -6,6 +6,7 @@ import {
   cardOutstanding,
   dayKey,
   daysInMonth,
+  owedCountsAfter,
   sanitizeOpeningOwed,
   shiftMonth,
   validateAmount,
@@ -132,6 +133,8 @@ export function cardBill(budget: Pick<BudgetData, 'expenses' | 'instruments'>, i
   // The day after the previous close, clamped the same way (statement day 30: 30 Jan's cycle starts on 31 Dec; day 31: 28 Feb's starts on 1 Feb).
   const cycleFrom = nextDay(lastCloseOn(S, closedOn))
   const opening = sanitizeOpeningOwed(card.kind, card.openingOwed)
+  // Gap 1: entries dated on or before the day the opening amount was saved are inside it already.
+  const after = owedCountsAfter(card)
   let carried = opening === undefined ? ZERO() : new D(opening)
   let cycleCharges = ZERO()
   let cyclePaid = ZERO()
@@ -139,7 +142,7 @@ export function cardBill(budget: Pick<BudgetData, 'expenses' | 'instruments'>, i
   let soFar = ZERO()
   const payments: CardBillPayment[] = []
   for (const e of budget.expenses) {
-    const move = cardMove(e, instrumentId)
+    const move = cardMove(e, instrumentId, after)
     if (!move) continue
     const isPayment = e.settlement === 'cardBill'
     if (e.date < cycleFrom) carried = carried.plus(move)

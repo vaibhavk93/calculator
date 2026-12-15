@@ -14,7 +14,7 @@ Where this note and an older doc disagree: D2 (section 8 of `17`) wins over the 
 
 | Thing | Where |
 |---|---|
-| Card fields `statementDay`, `dueDay` (both 1 to 28, validated by `dayProblem`, sanitised by `day28`) | `src/lib/budget.ts` `PayInstrument`; `src/store/persistence.ts:383` |
+| Card fields `statementDay`, `dueDay` (both 1 to 28 at the time; 1 to 31 since 2026-12-15, validated by `dayProblem`, sanitised by `day31`, clamped to the month's length) | `src/lib/budget.ts` `PayInstrument`; `src/store/persistence.ts:383` |
 | Owed, all time: `openingOwed` (or `closedOwed` once deleted) + charges (mode `credit` or `upi`, `countsAsSpend`, refunds negative) − `settlement: 'cardBill'` entries | `cardOutstanding`, `src/lib/budget.ts:961` |
 | Statement cycle that ends on day S of a month | `cycleRange(S, month)`, `src/lib/budget.ts:814` |
 | Card bill reminder: `RecurringItem` `kind: 'cardBill'`, monthly, on `dueDay`, no amount, never adds an entry | `src/lib/recurring.ts` `cardBillFor`, `cardBillDue`; `src/store/app.ts` `setCardBillReminder`, `syncCardBill` |

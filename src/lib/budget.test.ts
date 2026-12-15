@@ -7,7 +7,7 @@ import {
 } from './budget'
 import { dailyTotals, dayLongLabel, limitLabel, monthShortLabel, monthWeeks, monthWindow, owesWords, recentCategoryIds } from './budget'
 import type { BudgetData, BudgetExpense, PayInstrument } from './budget'
-import { cardCostIn, isCostCategory, utilisationWords, sanitizeOpeningOwed, sanitizeClosedOwed, netWorthCardBills, cardBillsTotal } from './budget'
+import { cardCostIn, isCostCategory, utilisationWords, sanitizeOpeningOwed, sanitizeOpeningOwedOn, sanitizeClosedOwed, netWorthCardBills, cardBillsTotal, cardMove, owedCountsAfter } from './budget'
 
 const cat = (id: string, limit: string | null = null, deletedAt: number | null = null, parentId: string | null = null) => ({ id, name: id, limit, parentId, deletedAt })
 const exp = (id: string, date: string, amount: string, categoryId: string | null, deletedAt: number | null = null) => ({ id, date, amount, categoryId, mode: null, instrumentId: null, note: '', deletedAt })
@@ -580,7 +580,10 @@ describe('card details and UPI default', () => {
   it('checks the new fields', () => {
     const ok = { name: 'x', kind: 'credit' as const, statementDay: 5, dueDay: '28', creditLimit: '2,50,000', annualFee: '0' }
     expect(validateInstrumentFields(ok)).toEqual({})
-    expect(validateInstrumentFields({ ...ok, statementDay: 29 }).statementDay).toBe('Enter a day from 1 to 28')
+    // Days 29 to 31 are accepted (review 2026-12-15): a short month uses its last day.
+    for (const d of [29, 30, 31, '31']) expect(validateInstrumentFields({ ...ok, statementDay: d, dueDay: d })).toEqual({})
+    expect(validateInstrumentFields({ ...ok, statementDay: 32 }).statementDay).toBe('Enter a day from 1 to 31')
+    expect(validateInstrumentFields({ ...ok, dueDay: '99' }).dueDay).toBe('Enter a day from 1 to 31')
     expect(validateInstrumentFields({ ...ok, dueDay: 0 }).dueDay).toBeDefined()
     expect(validateInstrumentFields({ ...ok, dueDay: 2.5 }).dueDay).toBeDefined()
     expect(validateInstrumentFields({ ...ok, statementDay: null, dueDay: '' })).toEqual({})
@@ -893,6 +896,18 @@ describe('statement cycle', () => {
     expect(cycleRange(28, '2026-03')).toEqual({ from: '2026-03-01', to: '2026-03-28' })
     expect(cycleRange(28, '2026-02')).toEqual({ from: '2026-01-29', to: '2026-02-28' })
   })
+  it('days 29 to 31 close on the last day of a shorter month (review 2026-12-15)', () => {
+    expect(cycleRange(31, '2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' })
+    expect(cycleRange(31, '2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' }) // leap year
+    expect(cycleRange(31, '2026-03')).toEqual({ from: '2026-03-01', to: '2026-03-31' })
+    expect(cycleRange(30, '2026-03')).toEqual({ from: '2026-03-01', to: '2026-03-30' })
+    expect(cycleRange(29, '2028-03')).toEqual({ from: '2028-03-01', to: '2028-03-29' }) // after 29 Feb 2028
+    expect(cycleRange(29, '2026-02')).toEqual({ from: '2026-01-30', to: '2026-02-28' })
+    expect(cycleRange(31, '2026-11')).toEqual({ from: '2026-11-01', to: '2026-11-30' }) // a 30-day month
+    expect(cycleRange(31, '2026-12')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    expect(cycleRange(30, '2026-12')).toEqual({ from: '2026-12-01', to: '2026-12-30' }) // November closed on its 30th
+    expect(cycleRange(30, '2027-01')).toEqual({ from: '2026-12-31', to: '2027-01-30' })
+  })
   const b: BudgetData = {
     overall: null, instruments: insts, categories: cats,
     expenses: [
@@ -1035,18 +1050,17 @@ describe('netWorthCardBills (R1-7)', () => {
   const ch = (id: string, cardId: string, amount: string, over: Partial<BudgetExpense> = {}): BudgetExpense => ({ ...exp(id, '2026-11-05', amount, 'food'), mode: 'credit', instrumentId: cardId, ...over })
   const bill = (id: string, cardId: string, amount: string): BudgetExpense => ({ ...ch(id, cardId, amount), mode: null, categoryId: null, settlement: 'cardBill' })
 
-  it('lists credit cards owing above zero: live first, then biggest first; skips zero, paid ahead and non-credit', () => {
+  it('lists live credit cards owing above zero, biggest first; skips zero, paid ahead, non-credit and deleted cards', () => {
     const instruments = [
       card('a'), card('b', { openingOwed: '9000' }), card('c'), card('d'), card('deb', { kind: 'debit' }),
       card('old', { deletedAt: 5 }),
     ]
     const expenses = [ch('1', 'a', '1000'), ch('2', 'c', '500'), bill('3', 'c', '500'), ch('4', 'd', '100'), bill('5', 'd', '300'), ch('6', 'deb', '700'), ch('7', 'old', '50000')]
     const lines = netWorthCardBills({ instruments, expenses })
-    expect(lines.map((l) => l.instrumentId)).toEqual(['b', 'a', 'old'])
-    expect(lines.map((l) => l.closed)).toEqual([false, false, true])
-    expect(lines.map((l) => l.owed.toFixed())).toEqual(['9000', '1000', '50000'])
+    expect(lines.map((l) => l.instrumentId)).toEqual(['b', 'a'])
+    expect(lines.map((l) => l.owed.toFixed())).toEqual(['9000', '1000'])
     expect(lines[0]!.last4).toBe('1234')
-    expect(cardBillsTotal(lines).toFixed()).toBe('60000')
+    expect(cardBillsTotal(lines).toFixed()).toBe('10000')
     expect(cardBillsTotal([]).toFixed()).toBe('0')
   })
   it('opening amount counts, and paid-ahead cards are left out', () => {
@@ -1060,12 +1074,28 @@ describe('netWorthCardBills (R1-7)', () => {
     const lines = netWorthCardBills({ instruments, expenses })
     expect(cardBillsTotal(lines).toFixed()).toBe('0.3')
   })
-  it('a deleted card reads its closing figure, not its opening amount (which is already inside it)', () => {
-    expect(netWorthCardBills({ instruments: [card('a', { deletedAt: 1, openingOwed: '40000', closedOwed: '50000' })], expenses: [] }).map((l) => [l.closed, l.owed.toFixed()])).toEqual([[true, '50000']])
-    // paid off before the delete: no closing figure, and the kept opening amount must not come back
-    expect(netWorthCardBills({ instruments: [card('a', { deletedAt: 1, openingOwed: '40000' })], expenses: [] })).toEqual([])
-    // a closing figure on a live card is ignored (only a delete writes it)
+  it('a deleted card leaves Net worth; a stored closing figure (older builds) is ignored everywhere (gap 14, review 2026-12-15)', () => {
+    expect(netWorthCardBills({ instruments: [card('a', { deletedAt: 1, openingOwed: '40000', closedOwed: '50000' })], expenses: [] })).toEqual([])
+    expect(cardOutstanding({ instruments: [card('a', { deletedAt: 1, openingOwed: '40000', closedOwed: '50000' })], expenses: [] }, 'a').toFixed()).toBe('40000')
     expect(cardOutstanding({ instruments: [card('a', { closedOwed: '50000' })], expenses: [] }, 'a').toFixed()).toBe('0')
+  })
+  it('gap 1: entries dated on or before the day the amount owed was saved do not change what is owed', () => {
+    const a = card('a', { openingOwed: '5000', openingOwedOn: '2026-11-05' })
+    // ch() entries are dated 5 Nov: the same day, so inside the typed amount.
+    const expenses = [ch('1', 'a', '1000'), ch('2', 'a', '700', { date: '2026-11-01' }), ch('3', 'a', '300', { date: '2026-11-06' }), bill('4', 'a', '200')]
+    expect(cardOutstanding({ instruments: [a], expenses }, 'a').toFixed()).toBe('5300')
+    expect(netWorthCardBills({ instruments: [a], expenses })[0]!.owed.toFixed()).toBe('5300')
+    // No date (older data): every entry counts, as before.
+    expect(cardOutstanding({ instruments: [card('a', { openingOwed: '5000' })], expenses }, 'a').toFixed()).toBe('6800')
+    // A date with no amount means nothing.
+    expect(owedCountsAfter(card('a', { openingOwedOn: '2026-11-05' }))).toBeNull()
+    expect(owedCountsAfter(a)).toBe('2026-11-05')
+    expect(cardMove(expenses[0]!, 'a', '2026-11-05')).toBeNull()
+    expect(cardMove(expenses[2]!, 'a', '2026-11-05')!.toFixed()).toBe('300')
+  })
+  it('sanitizeOpeningOwedOn keeps only a real day', () => {
+    expect(sanitizeOpeningOwedOn('2026-11-05')).toBe('2026-11-05')
+    for (const bad of ['2026-02-30', '2026-13-01', '1999-12-31', '5 Nov', 20261105, null, undefined]) expect(sanitizeOpeningOwedOn(bad)).toBeUndefined()
   })
   it('sanitizeClosedOwed keeps only a positive plain amount on a deleted credit card', () => {
     expect(sanitizeClosedOwed('credit', 5, '50000.25')).toBe('50000.25')

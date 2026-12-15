@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createAppStore } from './app'
-import { netWorthCardBills } from '../lib/budget'
+import { dayKey, netWorthCardBills } from '../lib/budget'
 import { defaultPersisted, sanitizeBudget } from './persistence'
 import { DEFAULT_SETTINGS, MAX_HISTORY, type PersistedData } from './types'
 import type { Key } from '../engine'
@@ -504,7 +504,10 @@ describe('budget', () => {
     const { get } = make()
     const id = get().addInstrument({ name: 'HDFC', kind: 'credit', network: 'visa', variant: 'Regalia', statementDay: 5, dueDay: '25', creditLimit: '2,00,000', annualFee: '2500' })!
     expect(get().budget.instruments[0]).toMatchObject({ variant: 'Regalia', statementDay: 5, dueDay: 25, creditLimit: '200000', annualFee: '2500' })
-    expect(get().addInstrument({ name: 'Bad', kind: 'credit', statementDay: 31 })).toBeNull()
+    // Days 29 to 31 are accepted since 2026-12-15 (a short month uses its last day); 32 is not.
+    expect(get().addInstrument({ name: 'Bad', kind: 'credit', statementDay: 32 })).toBeNull()
+    expect(get().addInstrument({ name: 'Late', kind: 'credit', statementDay: 31, dueDay: 30 })).toBeTruthy()
+    expect(sanitizeBudget(JSON.parse(JSON.stringify(get().budget))).instruments.find((i) => i.name === 'Late')).toMatchObject({ statementDay: 31, dueDay: 30 })
     expect(get().updateInstrument(id, { kind: 'debit' })).toBe(true)
     expect(get().budget.instruments[0]!.creditLimit).toBeUndefined()
     expect(get().updateInstrument(id, { variant: '' })).toBe(true)
@@ -724,39 +727,90 @@ describe('R1-1 already owed when added (store)', () => {
   })
 })
 
-describe('R1-7 a deleted credit card keeps its debt in Net worth card bills (gap 14, store)', () => {
+describe('gap 14 (review 2026-12-15): deleting a card leaves Net worth and can be undone', () => {
   const entry = (over = {}) => ({ amount: '10000', categoryId: null, date: '2026-11-02', note: 'x', ...over })
-  it('opening amount plus charges survives deleteInstrument, as a closed line', () => {
+  it('a deleted card that owes leaves Net worth; nothing is frozen in closedOwed; Undo brings back the card, its entries and its debt', () => {
     const { get } = make()
-    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', last4: '1111', openingOwed: '40000' })!
+    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', last4: '1111' })!
     expect(get().addExpense(entry({ mode: 'credit', instrumentId: cc }))).toBe(true)
-    expect(netWorthCardBills(get().budget).map((l) => l.owed.toFixed())).toEqual(['50000'])
+    const pay = get().addInstrument({ name: 'HDFC', kind: 'bank' })!
+    get().payCardBill({ instrumentId: cc, amount: '2000', paidFrom: pay, date: '2023-11-10' })
+    expect(netWorthCardBills(get().budget).map((l) => l.owed.toFixed())).toEqual(['8000'])
     get().deleteInstrument(cc)
-    const lines = netWorthCardBills(get().budget)
-    expect(lines.map((l) => [l.instrumentId, l.closed, l.owed.toFixed()])).toEqual([[cc, true, '50000']])
-    expect(get().budget.instruments[0]).toMatchObject({ openingOwed: '40000', closedOwed: '50000' })
-    // and it survives a save and load
-    expect(netWorthCardBills(sanitizeBudget(JSON.parse(JSON.stringify(get().budget))))[0]!.owed.toFixed()).toBe('50000')
+    expect(netWorthCardBills(get().budget)).toEqual([])
+    expect(get().budget.instruments[0]!.closedOwed).toBeUndefined()
+    expect(get().budget.expenses.every((e) => e.instrumentId !== cc)).toBe(true)
+    expect(get().snack).toMatchObject({ text: 'Deleted Neo', canUndo: true })
+    get().undoRemoval()
+    expect(get().budget.instruments[0]!.deletedAt).toBeNull()
+    expect(get().budget.expenses.filter((e) => e.instrumentId === cc)).toHaveLength(2)
+    expect(netWorthCardBills(get().budget).map((l) => l.owed.toFixed())).toEqual(['8000'])
   })
-  it('opening amount alone survives deleteInstrument', () => {
+  it('deleting an account that paid a card bill drops Paid from, and Undo puts it back', () => {
     const { get } = make()
-    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '50000' })!
-    get().deleteInstrument(cc)
-    expect(netWorthCardBills(get().budget).map((l) => l.owed.toFixed())).toEqual(['50000'])
+    const cc = get().addInstrument({ name: 'Neo', kind: 'credit' })!
+    const bank = get().addInstrument({ name: 'HDFC', kind: 'bank' })!
+    get().payCardBill({ instrumentId: cc, amount: '2000', paidFrom: bank, date: '2023-11-10' })
+    expect(get().budget.expenses[0]!.paidFrom).toBe(bank)
+    get().deleteInstrument(bank)
+    expect(get().budget.expenses[0]!.paidFrom).toBeUndefined()
+    get().undoRemoval()
+    expect(get().budget.expenses[0]!.paidFrom).toBe(bank)
+    expect(get().budget.instruments.find((i) => i.id === bank)!.deletedAt).toBeNull()
   })
-  it('a card paid off (or paid ahead) before it is deleted drops out, and its opening amount is not counted again', () => {
+  it('the card bill reminder ends with the card, and the same Undo brings it back', () => {
+    const { get } = make()
+    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', statementDay: 5, dueDay: 25 })!
+    expect(get().setCardBillReminder(cc, true)).toBe(true)
+    expect(get().reminders).toHaveLength(1)
+    get().deleteInstrument(cc)
+    expect(get().reminders).toHaveLength(0)
+    expect(get().budget.recurring!.every((r) => r.deletedAt !== null)).toBe(true)
+    get().undoRemoval()
+    expect(get().reminders).toHaveLength(1)
+    expect(get().budget.recurring!.filter((r) => r.deletedAt === null)).toHaveLength(1)
+  })
+  it('an old backup with closedOwed still loads, and the figure is ignored', () => {
     const { get } = make()
     const cc = get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '40000' })!
-    get().addExpense(entry({ mode: 'credit', instrumentId: cc }))
-    get().addExpense(entry({ settlement: 'cardBill', instrumentId: cc, amount: '60000', date: '2023-11-01' }))
-    get().deleteInstrument(cc)
-    expect(get().budget.instruments[0]!.closedOwed).toBeUndefined()
-    expect(netWorthCardBills(get().budget)).toEqual([])
+    const old = { ...get().budget, instruments: get().budget.instruments.map((i) => (i.id === cc ? { ...i, deletedAt: 5, closedOwed: '50000' } : i)) }
+    const loaded = sanitizeBudget(JSON.parse(JSON.stringify(old)))
+    expect(loaded.instruments[0]).toMatchObject({ closedOwed: '50000', deletedAt: 5 })
+    expect(netWorthCardBills(loaded)).toEqual([])
   })
-  it('non-credit instruments never get a closing figure', () => {
+})
+
+describe('gap 1 (review 2026-12-15): the day the amount owed was saved', () => {
+  const today = dayKey(new Date(deps().now()))
+  it('is stamped when the amount is typed, kept when it is not changed, re-stamped when it changes, dropped when cleared', () => {
+    const { get, store } = make()
+    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '40000' })!
+    expect(get().budget.instruments[0]).toMatchObject({ openingOwed: '40000', openingOwedOn: today })
+    // An unchanged amount keeps its day, even when the old day is different.
+    store.setState({ budget: { ...get().budget, instruments: get().budget.instruments.map((i) => ({ ...i, openingOwedOn: '2023-10-01' })) } })
+    expect(get().updateInstrument(cc, { variant: 'Neo Plus' })).toBe(true)
+    expect(get().budget.instruments[0]!.openingOwedOn).toBe('2023-10-01')
+    expect(get().updateInstrument(cc, { openingOwed: '45000' })).toBe(true)
+    expect(get().budget.instruments[0]!.openingOwedOn).toBe(today)
+    expect(get().updateInstrument(cc, { openingOwed: '' })).toBe(true)
+    expect(get().budget.instruments[0]).not.toHaveProperty('openingOwedOn')
+    // No amount, no day; an older card (amount but no day) gets none from an unrelated edit.
+    expect(get().addInstrument({ name: 'Bare', kind: 'credit' })).toBeTruthy()
+    expect(get().budget.instruments[1]).not.toHaveProperty('openingOwedOn')
+  })
+  it('a bank message for a charge before that day does not count twice', () => {
     const { get } = make()
-    const bank = get().addInstrument({ name: 'HDFC', kind: 'bank' })!
-    get().deleteInstrument(bank)
-    expect(get().budget.instruments[0]!.closedOwed).toBeUndefined()
+    const cc = get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '40000' })!
+    get().addExpense({ amount: '3000', categoryId: null, date: '2023-11-02', note: 'old', mode: 'credit', instrumentId: cc })
+    get().addExpense({ amount: '500', categoryId: null, date: '2023-11-20', note: 'new', mode: 'credit', instrumentId: cc })
+    expect(netWorthCardBills(get().budget)[0]!.owed.toFixed()).toBe('40500')
+  })
+  it('survives a save and load; a damaged day is dropped', () => {
+    const { get } = make()
+    get().addInstrument({ name: 'Neo', kind: 'credit', openingOwed: '40000' })
+    const raw = JSON.parse(JSON.stringify(get().budget))
+    expect(sanitizeBudget(raw).instruments[0]!.openingOwedOn).toBe(today)
+    raw.instruments[0].openingOwedOn = '2023-02-30'
+    expect(sanitizeBudget(raw).instruments[0]).not.toHaveProperty('openingOwedOn')
   })
 })

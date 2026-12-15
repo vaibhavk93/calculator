@@ -83,7 +83,7 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 | Item | Size |
 |---|---|
 | R4-1 Paid with page with the Card bills section (B6) | M |
-| R4-2 Add a card page with bank then card lists, reminder lead, "Already owed when added" (P6-13, B7) | M |
+| R4-2 Add a card page with bank then card lists, reminder lead, "Owed on this card now" (gap 1, renamed 2026-12-15; the save day is stored automatically) (P6-13, B7) | M |
 | R4-3 Card page: owed, bill due, credit used, key points (P6-4 part) | M |
 | R4-4 Card bill page and Mark paid: full, part, more than the bill, two payments, Undo (P3-3, B4, B5) | L |
 | R4-5 Delete a card with what you lose and 6-second Undo | M |
@@ -140,7 +140,7 @@ Close and Reopen a card (P6-4, decision D4); scan "pick dates" (P5-2, needs the 
 |---|---|---|
 | D1 | **Decided 2026-12-13: 75%.** Bars are four equal quarters (25, 50, 75, 100); "close to limit" starts at the 75 mark. The app's alert changes from 80% to 75% (`CLOSE_AT` in `lib/budget.ts`, with its tests). Still open inside D1: does "Set ₹X" save at once with Undo | P4 |
 | D2 | **Decided 2026-12-13: A.** Entry dated the day paid; part payment keeps the rest owed; one reminder 3 days before. All cases (one go, part, two payments, more than the bill, early) are in `17-card-bill-flow.md` section 8 and boards `F6-6b`, `F6-6c`, `F6-7b`, `F6-7c` | P3 |
-| D3 | **Decided 2026-12-13: A, follow the app.** The form has no "Every week" and no "Ends on a date"; it asks for the next due date and ends "After N payments" or never. Board `F7-2` updated | P3 |
+| D3 | **Decided 2026-12-13: A, follow the app.** The form has no "Every week" and no "Ends on a date"; it asks for the next due date and ends "After N payments" or never. Board `F7-2` updated. **Note 2026-12-15:** spec gap 7 (`25-design-vs-app.md` section 5) replaces "no Every week": rhythms are every N days, weeks or months (R1-4 built weekly); "Ends on a date" is still out | P3 |
 | D4 | **Decided 2026-12-13: B, build it later (P6, not the first release).** Close, Closed and Reopen are drawn: `F10-8`, `F10-8b`, `F10-8c`, and the Closed section of `F6-2` | P6 |
 | D5 | **Decided 2026-12-13: A, boxed fields.** Design boards already use them; the app moves from the underline. Written into `DESIGN-SYSTEM.md` and `FORMS-AND-SHEETS.md` | P1-3 |
 | D6 | **Decided 2026-12-13, in a lighter form:** no standing "Coming up" row. A bill shows on Home only 3 days before it is due, once, dismissible; otherwise it is in notifications. Mark paid and part paid stay in the bill page. Rules and cases: `17-card-bill-flow.md` section 9; boards `F3-15`, `F3-16`, `F3-7`. The door to Every month stays Paid with | P3 |
@@ -254,7 +254,7 @@ Top to bottom, each zone under a coloured banner: **Start here** (guide), **1 Yo
 
 | Challenge | Why | What we do |
 |---|---|---|
-| No weekly repeating bill | D3: the app has monthly, every 3 months, yearly only | Use a Due reminder set to repeat every N days after you tick it (the app's `afterDays`, 1 to 365). Weekly bills do not appear in Every month totals. Revisit if users ask |
+| No weekly repeating bill | D3: the app has monthly, every 3 months, yearly only | Use a Due reminder set to repeat every N days after you tick it (the app's `afterDays`, 1 to 365). Weekly bills do not appear in Every month totals. Revisit if users ask **Replaced 2026-12-15 by spec gap 7:** a bill can repeat weekly or every N days, weeks or months (R1-4), so this limit no longer holds |
 | A bill cannot end on a date | The app counts payments left (`remaining`) | Ends is "After N payments". The user works out N; the screen shows "N payments left" and the last date |
 | Bill on the 29th, 30th or 31st | Short months | The app keeps an anchor day (`anchorDay`) and `addMonths` clamps to the month's end. Add a test for each month length (P3-2) |
 | Card bill: still owed is derived | It must always equal cycle charges minus bill payments | Never stored; recomputed. Test per row of the case table (`17-card-bill-flow.md` section 8) |

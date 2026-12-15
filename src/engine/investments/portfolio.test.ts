@@ -340,7 +340,7 @@ describe('changeSinceLastUpdate (gap 13)', () => {
     expect(changeSinceLastUpdate([h('a', 'bank', [['2026-12-01', '5']])])).toBeNull()
     expect(changeSinceLastUpdate([h('a', 'bank', [['2026-12-01', '5']]), h('b', 'loan', [['2026-12-01', '3']])])).toBeNull()
   })
-  it('a holding first added on the update day counts 0 before; deleted holdings are ignored', () => {
+  it('a holding first added on the update day is in neither side (review 2026-12-15); deleted holdings are ignored', () => {
     const c = changeSinceLastUpdate([
       h('a', 'bank', [['2026-11-01', '1000']]),
       h('new', 'gold', [['2026-12-12', '400']]),
@@ -348,13 +348,21 @@ describe('changeSinceLastUpdate (gap 13)', () => {
     ])!
     expect(c.lastUpdate).toBe('2026-12-12')
     expect(c.before.toFixed()).toBe('1000')
-    expect(c.change.toFixed()).toBe('400')
+    expect(c.now.toFixed()).toBe('1000')
+    expect(c.change.toFixed()).toBe('0')
+  })
+  it('a new ₹5 lakh FD added on the update day is not a gain; the old holdings\' move still shows', () => {
+    const c = changeSinceLastUpdate([
+      h('bank', 'bank', [['2026-11-01', '100000'], ['2026-12-12', '90000']]),
+      h('fd', 'fd_rd', [['2026-12-12', '500000']]),
+    ])!
+    expect([c.before.toFixed(), c.now.toFixed(), c.change.toFixed()]).toEqual(['100000', '90000', '-10000'])
   })
   it('a fall gives a negative change; no movement gives 0, not null', () => {
     expect(changeSinceLastUpdate([h('a', 'bank', [['2026-11-01', '1000'], ['2026-12-01', '700']])])!.change.toFixed()).toBe('-300')
     expect(changeSinceLastUpdate([h('a', 'bank', [['2026-11-01', '1000'], ['2026-12-01', '1000']])])!.change.toFixed()).toBe('0')
-    // A new loan taken on the update day makes the change fall by its amount.
-    expect(changeSinceLastUpdate([h('a', 'bank', [['2026-11-01', '1000']]), h('l', 'car_loan', [['2026-12-01', '400']])])!.change.toFixed()).toBe('-400')
+    // A new loan taken on the update day is new: it is in neither side, so the change says nothing about it.
+    expect(changeSinceLastUpdate([h('a', 'bank', [['2026-11-01', '1000']]), h('l', 'car_loan', [['2026-12-01', '400']])])!.change.toFixed()).toBe('0')
   })
 })
 

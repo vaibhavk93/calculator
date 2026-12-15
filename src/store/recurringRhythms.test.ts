@@ -63,21 +63,65 @@ describe('R1-4 a weekly or custom bill', () => {
 })
 
 describe('R1-5 automatic entries on the due day (gap 5)', () => {
-  it('not on autopay: the entry is added, the reminder stays, Mark paid adds no second entry', () => {
+  it('not on autopay (review 2026-12-15): nothing is added on the due day; the reminder stays until Mark paid, dated the day paid', () => {
     const s = setup()
     s.get().addExpense(draft(), 'weekly')
     s.setNow(at(2026, 12, 17, 10))
-    expect(s.get().addDueBills()).toHaveLength(1)
-    expect(live(s)[0]).toMatchObject({ date: '2026-12-17', amount: '500', recurringId: bill(s).id })
+    expect(s.get().addDueBills()).toEqual([])
+    expect(live(s)).toHaveLength(1)
+    expect(bill(s).addedThrough).toBe('2026-12-17')
     expect(rem(s).dueAt).toBe(at(2026, 12, 17))
-    expect(s.get().addDueBills()).toEqual([]) // once
+    s.setNow(at(2026, 12, 19, 10)) // paid two days late
     s.get().markPaid(rem(s).id)
+    expect(live(s)[0]).toMatchObject({ date: '2026-12-19', amount: '500', recurringId: bill(s).id })
     expect(live(s)).toHaveLength(2)
     expect(rem(s).dueAt).toBe(at(2026, 12, 24))
   })
-  it('a deleted automatic entry never comes back', () => {
+  it('an entry added by the old rule stays (it can be deleted)', () => {
     const s = setup()
     s.get().addExpense(draft(), 'weekly')
+    const old = { ...live(s)[0]!, id: 'old-auto', date: '2026-12-17' }
+    s.store.setState({ budget: { ...s.get().budget, expenses: [old, ...s.get().budget.expenses] } })
+    s.setNow(at(2026, 12, 18, 10))
+    expect(s.get().addDueBills()).toEqual([])
+    expect(live(s).map((e) => e.id)).toContain('old-auto')
+  })
+  it('not on autopay: two overdue periods paid on the same day give two entries and count down twice', () => {
+    const s = setup()
+    s.get().addExpense(draft(), 'weekly', 10)
+    s.setNow(at(2026, 12, 26, 10)) // 17 and 24 Dec both overdue
+    expect(s.get().markPaid(rem(s).id)).toBe(true)
+    expect(rem(s).dueAt).toBe(at(2026, 12, 24))
+    expect(s.get().markPaid(rem(s).id)).toBe(true)
+    expect(rem(s).dueAt).toBe(at(2026, 12, 31))
+    expect(live(s).filter((e) => e.date === '2026-12-26')).toHaveLength(2)
+    expect(bill(s).remaining).toBe(7)
+  })
+  it('not on autopay: two overdue periods paid on the later due day still give two entries', () => {
+    const s = setup()
+    s.get().addExpense(draft(), 'weekly')
+    s.setNow(at(2026, 12, 24, 10)) // 17 Dec overdue, 24 Dec due today
+    s.get().markPaid(rem(s).id)
+    s.get().markPaid(rem(s).id)
+    expect(live(s).filter((e) => e.date === '2026-12-24')).toHaveLength(2)
+  })
+  it('an entry the old rule added on the due day counts as that period: Mark paid later adds no second one', () => {
+    const s = setup()
+    s.get().addExpense(draft(), 'weekly')
+    const old = { ...live(s)[0]!, id: 'old-auto', date: '2026-12-17' }
+    s.store.setState({ budget: { ...s.get().budget, expenses: [old, ...s.get().budget.expenses] } })
+    s.setNow(at(2026, 12, 19, 10))
+    expect(s.get().markPaid(rem(s).id)).toBe(true)
+    expect(live(s).filter((e) => e.recurringId === bill(s).id)).toHaveLength(2) // the first entry and the old automatic one
+    expect(rem(s).dueAt).toBe(at(2026, 12, 24))
+    s.get().undoRemoval()
+    expect(live(s).map((e) => e.id)).toContain('old-auto') // Undo never takes the old entry
+    expect(rem(s).dueAt).toBe(at(2026, 12, 17))
+  })
+  it('a deleted automatic entry never comes back (autopay)', () => {
+    const s = setup()
+    s.get().addExpense(draft(), 'weekly')
+    s.get().updateBill(bill(s).id, { autopay: true })
     s.setNow(at(2026, 12, 17, 10))
     const [id] = s.get().addDueBills()
     s.get().deleteExpense(id!)
@@ -111,25 +155,43 @@ describe('R1-5 automatic entries on the due day (gap 5)', () => {
     expect(s.get().addDueBills()).toEqual([])
     s.get().resumeBill(bill(s).id)
     expect(bill(s).addedThrough).toBe('2026-12-30')
-    expect(s.get().addDueBills()).toHaveLength(1) // resumed on its due day, 31 Dec
+    expect(s.get().addDueBills()).toEqual([]) // not on autopay: waits for Mark paid
+    s.get().updateBill(bill(s).id, { autopay: true })
+    expect(s.get().addDueBills()).toHaveLength(1) // on autopay: its due day, 31 Dec, and only that
   })
 })
 
 describe('R1-5 a bill whose amount varies (gap 6)', () => {
-  it('gets no automatic entry; Mark paid uses the amount given, else the estimate', () => {
+  it('gets no automatic entry; Mark paid needs the amount: without one nothing changes (review 2026-12-15: never an estimate)', () => {
     const s = setup()
     s.get().addExpense(draft({ amount: '1900', note: 'Electricity' }), 'monthly')
     s.get().updateBill(bill(s).id, { varies: true })
     expect(bill(s).varies).toBe(true)
     s.setNow(at(2027, 1, 10, 10))
     expect(s.get().addDueBills()).toEqual([])
-    s.get().markPaid(rem(s).id, '4200')
+    expect(s.get().markPaid(rem(s).id, '4200')).toBe(true)
     expect(live(s)[0]).toMatchObject({ amount: '4200', date: '2027-01-10' })
     s.setNow(at(2027, 2, 10, 10))
-    s.get().markPaid(rem(s).id)
-    expect(live(s)[0]).toMatchObject({ amount: '3050', date: '2027-02-10' })
+    const due = rem(s).dueAt
+    expect(s.get().markPaid(rem(s).id)).toBe(false)
+    expect(s.get().markPaid(rem(s).id, 'abc')).toBe(false)
+    expect(s.get().notice?.text).toBe('Enter the amount you paid')
+    expect(live(s)).toHaveLength(2)
+    expect(rem(s).dueAt).toBe(due)
     s.get().updateBill(bill(s).id, { varies: false })
     expect(bill(s)).not.toHaveProperty('varies')
+    expect(s.get().markPaid(rem(s).id)).toBe(true) // a fixed amount needs nothing typed
+  })
+  it('a tick in To-do on a varying bill opens the amount page on Due instead of paying', () => {
+    const s = setup()
+    s.get().addExpense(draft({ amount: '1900', note: 'Electricity' }), 'monthly')
+    s.get().updateBill(bill(s).id, { varies: true })
+    expect(s.get().setTaskDone(bill(s).cardId!, true)).toBe(false)
+    expect(s.get().payAsk).toBe(rem(s).id)
+    expect(s.get().tab).toBe('due')
+    expect(live(s)).toHaveLength(1)
+    s.get().askPaidAmount(null)
+    expect(s.get().payAsk).toBeNull()
   })
 })
 
@@ -167,31 +229,29 @@ describe('R1-4 and R1-5 in storage and backups', () => {
 
 
 describe('R1-5 review fixes', () => {
-  it('Skip on the due day takes back the entry added automatically, and Undo puts it back', () => {
+  it('Skip moves the reminder on and touches no entry (a payment recorded that day stays); Undo puts the date back', () => {
     const s = setup()
     s.get().addExpense(draft(), 'weekly')
     s.setNow(at(2026, 12, 17, 10))
-    expect(s.get().addDueBills()).toHaveLength(1)
+    s.get().markPaid(rem(s).id) // pays the 17 Dec period today
+    s.setNow(at(2026, 12, 24, 10))
     expect(s.get().skipOccurrence(rem(s).id)).toBe(true)
-    expect(live(s)).toHaveLength(1)
-    expect(rem(s).dueAt).toBe(at(2026, 12, 24))
-    expect(s.get().addDueBills()).toEqual([])
-    s.get().undoRemoval()
     expect(live(s).map((e) => e.date)).toEqual(['2026-12-17', '2026-12-10'])
-    expect(rem(s).dueAt).toBe(at(2026, 12, 17))
+    expect(rem(s).dueAt).toBe(at(2026, 12, 31))
+    s.get().undoRemoval()
+    expect(rem(s).dueAt).toBe(at(2026, 12, 24))
+    expect(live(s)).toHaveLength(2)
   })
-  it('Mark paid on a varying bill records the amount actually stored, and marks an estimate', () => {
+  it('Mark paid on a varying bill records the amount given; no estimate is ever recorded, and an old marker still loads', () => {
     const s = setup()
     s.get().addExpense(draft({ amount: '1900', note: 'Electricity' }), 'monthly')
     s.get().updateBill(bill(s).id, { varies: true })
     s.setNow(at(2027, 1, 10, 10))
     s.get().markPaid(rem(s).id, '4200')
     expect(rem(s).history.at(-1)).toEqual({ paidAt: at(2027, 1, 10, 10), amount: '4200' })
-    s.setNow(at(2027, 2, 10, 10))
-    s.get().markPaid(rem(s).id)
-    expect(rem(s).history.at(-1)).toEqual({ paidAt: at(2027, 2, 10, 10), amount: '3050', estimate: true })
-    // The marker survives storage.
-    expect(sanitizeReminders(JSON.parse(JSON.stringify(s.get().reminders)), s.get().cards).find((r) => r.id === rem(s).id)!.history.at(-1)).toMatchObject({ estimate: true })
+    // A history row marked as an estimate by an older build survives storage.
+    const old = s.get().reminders.map((r) => (r.id === rem(s).id ? { ...r, history: [...r.history, { paidAt: 1, amount: '3050', estimate: true }] } : r))
+    expect(sanitizeReminders(JSON.parse(JSON.stringify(old)), s.get().cards).find((r) => r.id === rem(s).id)!.history.at(-1)).toMatchObject({ estimate: true })
   })
   it('switching varies off does not back-fill the days it was off', () => {
     const s = setup()

@@ -398,6 +398,11 @@ describe('budget data', () => {
     expect(sanitizeBudget(JSON.parse(JSON.stringify(budget)))).toEqual(budget)
     expect(sanitizeBudget(sanitizeBudget(budget))).toEqual(budget)
   })
+  it('statement and due days 29 to 31 load (review 2026-12-15); 0 and 32 do not', () => {
+    const inst = (d: unknown) => ({ id: `c${String(d)}`, name: `C${String(d)}`, kind: 'credit', statementDay: d, dueDay: d })
+    const out = sanitizeBudget({ overall: null, categories: [], expenses: [], instruments: [inst(29), inst(30), inst(31), inst(0), inst(32)] })
+    expect(out.instruments.map((i) => [i.statementDay ?? null, i.dueDay ?? null])).toEqual([[29, 29], [30, 30], [31, 31], [null, null], [null, null]])
+  })
   it('keeps month limits, category months, card details and settlements; drops damaged ones', () => {
     const out = sanitizeBudget({
       overall: '500',
@@ -408,7 +413,7 @@ describe('budget data', () => {
         { id: 'k2', name: 'Lamps', limit: null, parentId: 'p', deletedAt: null, months: ['2026-11'] },
       ],
       instruments: [
-        { id: 'cc', name: 'HDFC', kind: 'credit', variant: 'Regalia', holder: 'A', statementDay: 5, dueDay: 29, creditLimit: '200000', annualFee: '-1', upiHandle: 'a@b', accountType: 'savings' },
+        { id: 'cc', name: 'HDFC', kind: 'credit', variant: 'Regalia', holder: 'A', statementDay: 5, dueDay: 32, creditLimit: '200000', annualFee: '-1', upiHandle: 'a@b', accountType: 'savings' },
         { id: 'bk', name: 'Savings', kind: 'bank', upiHandle: 'me@okhdfc', accountType: 'salary', creditLimit: '5' },
       ],
       expenses: [
@@ -421,7 +426,7 @@ describe('budget data', () => {
     expect('months' in out.categories[1]!).toBe(false)
     expect(out.categories[2]!.months).toEqual(['2026-11'])
     expect(out.instruments[0]).toMatchObject({ variant: 'Regalia', holder: 'A', statementDay: 5, creditLimit: '200000' })
-    expect(out.instruments[0]).not.toHaveProperty('dueDay')
+    expect(out.instruments[0]).not.toHaveProperty('dueDay') // 32: no such day (29 to 31 load since 2026-12-15)
     expect(out.instruments[0]).not.toHaveProperty('annualFee')
     expect(out.instruments[0]).not.toHaveProperty('upiHandle')
     expect(out.instruments[0]).not.toHaveProperty('accountType')

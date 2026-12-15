@@ -69,11 +69,13 @@ export const lastPaymentAt = (nextDue: number, cadence: Cadence, anchorDay: numb
 /** "1 payment left", "5 payments left". */
 export const paymentsLeftText = (n: number): string => `${n} ${n === 1 ? 'payment' : 'payments'} left`
 
-/** The next time a card bill is due, on `dueDay` (1 to 28) at `time`: this month's if it is today or later, else next month's. */
+/** The next time a card bill is due, on `dueDay` (1 to 31; a short month uses its last day) at `time`: this month's if it is today or later, else next month's. */
 export function cardBillDue(dueDay: number, now: number, time: string): number {
   const n = new Date(now)
-  const thisMonth = atTime(new Date(n.getFullYear(), n.getMonth(), dueDay).getTime(), time)
-  return thisMonth >= startOfDay(now) ? thisMonth : atTime(new Date(n.getFullYear(), n.getMonth() + 1, dueDay).getTime(), time)
+  // Day 0 of the next month is this month's last day: day 31 in a 30-day month (or February) falls on the last day, never the 1st after.
+  const on = (y: number, m: number) => atTime(new Date(y, m, Math.min(dueDay, new Date(y, m + 1, 0).getDate())).getTime(), time)
+  const thisMonth = on(n.getFullYear(), n.getMonth())
+  return thisMonth >= startOfDay(now) ? thisMonth : on(n.getFullYear(), n.getMonth() + 1)
 }
 
 /** Payments in a year: 12 / n for months, 52 / n for weeks, 365 / n for days. */
@@ -198,32 +200,52 @@ const entriesOf = (expenses: BudgetExpense[], id: string): BudgetExpense[] =>
 
 /**
  * Gap 6: what a bill whose amount varies is expected to cost: the average of its last three entries (2 decimals), with the low
- * and high of those three. With no entries yet: its typed amount. `count` is how many entries the figure rests on.
+ * and high of those three. `count` is how many entries the figure rests on. Null with no entries yet: an estimate needs history
+ * (the typed amount of a varying bill is not a figure to count on, review 2026-12-15). Totals only: it is never saved as an entry.
  */
-export function billEstimate(budget: Pick<BudgetData, 'expenses'>, item: Pick<RecurringItem, 'id' | 'amount'>): { amount: Dec; low: Dec; high: Dec; count: number } {
+export function billEstimate(budget: Pick<BudgetData, 'expenses'>, item: Pick<RecurringItem, 'id'>): { amount: Dec; low: Dec; high: Dec; count: number } | null {
   const last = entriesOf(budget.expenses, item.id).slice(0, 3).map((e) => new D(e.amount))
-  if (last.length === 0) {
-    const a = new D(item.amount ?? 0)
-    return { amount: a, low: a, high: a, count: 0 }
-  }
+  if (last.length === 0) return null
   const sum = last.reduce((s, v) => s.plus(v), new D(0))
   const low = last.reduce((m, v) => (v.lt(m) ? v : m), last[0]!)
   const high = last.reduce((m, v) => (v.gt(m) ? v : m), last[0]!)
   return { amount: sum.div(last.length).toDecimalPlaces(2), low, high, count: last.length }
 }
 
-/** What one payment of a bill is expected to be: its amount, or the estimate when it varies. */
-export const expectedAmount = (budget: Pick<BudgetData, 'expenses'>, item: RecurringItem): Dec => (item.varies ? billEstimate(budget, item).amount : new D(item.amount ?? 0))
+/** What one payment of a bill is expected to be: its amount, or the estimate when it varies (null: it varies and has no history). */
+export const expectedAmount = (budget: Pick<BudgetData, 'expenses'>, item: RecurringItem): Dec | null => (item.varies ? (billEstimate(budget, item)?.amount ?? null) : new D(item.amount ?? 0))
+
+/**
+ * Gap 6: what the "Paid" amount page starts with for a bill whose amount varies: the last amount actually paid. That is the newest
+ * paid amount in the reminder's history that is not an estimate; when the history holds no estimate at all, the bill's newest entry
+ * also counts (old entries could be estimates only if one was ever recorded). Null: nothing known, so the field starts empty.
+ */
+export function lastPaidAmount(budget: Pick<BudgetData, 'expenses'>, item: Pick<RecurringItem, 'id'>, history: readonly { amount: string | null; estimate?: true }[]): string | null {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i]!
+    if (h.amount !== null && !h.estimate && new D(h.amount).gt(0)) return h.amount
+  }
+  if (history.some((h) => h.estimate)) return null
+  return entriesOf(budget.expenses, item.id)[0]?.amount ?? null
+}
+
+/** Gap 6: paying this reminder needs an amount typed (a running bill whose amount varies), so callers open the amount page. */
+export function needsPaidAmount(s: { budget: Pick<BudgetData, 'recurring'>; reminders: readonly Pick<Reminder, 'id' | 'cardId'>[] }, reminderId: string): boolean {
+  const r = s.reminders.find((x) => x.id === reminderId)
+  const item = r ? billForCard(s.budget, r.cardId) : undefined
+  return !!item && item.kind === 'bill' && !item.paused && item.deletedAt === null && !!item.varies
+}
 
 /** The most occurrences one automatic-entry run adds for one bill (a weekly bill left for a year is 52). */
 export const MAX_AUTO_STEPS = 60
 const DAY = 86_400_000
 
 /**
- * Gap 5: what the automatic-entry run does for one bill. `add` are the due times that get an entry (dated that day). For an
- * autopay bill the reminder moves on past every due day up to today (`steps` of them, `next` is its new date, `ends` when that
- * used the last payment); any other bill's reminder stays, and only the day it stands on is added. Days up to `addedThrough`
- * were looked at before and are never added again. Null: nothing to do (paused, stopped, a card bill, or the amount varies).
+ * Gap 5 (review 2026-12-15): what the automatic-entry run does for one bill. Only an autopay bill adds itself: `add` are the due
+ * times that get an entry (dated that day), the reminder moves on past every due day up to today (`steps` of them, `next` is its
+ * new date, `ends` when that used the last payment). A bill not on autopay adds nothing: it stays in "Still to come" until Mark
+ * paid, which dates the entry the day it is paid; only `through` moves on. Days up to `addedThrough` were looked at before and are
+ * never added again. Null: nothing to do (paused, stopped, a card bill, or the amount varies).
  */
 export function autoAddDates(
   item: RecurringItem,
@@ -236,10 +258,7 @@ export function autoAddDates(
   const seenUpTo = item.addedThrough ?? dayKey(new Date(startOfDay(now) - DAY / 2))
   const has = new Set(entriesOf(expenses, item.id).map((e) => e.date))
   const fresh = (t: number) => { const k = dayKey(new Date(t)); return k > seenUpTo && !has.has(k) }
-  if (!item.autopay) {
-    const k = dayKey(new Date(rem.dueAt))
-    return { add: k <= today && fresh(rem.dueAt) ? [rem.dueAt] : [], steps: 0, next: null, ends: false, through: today }
-  }
+  if (!item.autopay) return { add: [], steps: 0, next: null, ends: false, through: today }
   const e = rhythmOf(item)
   const cap = Math.min(MAX_AUTO_STEPS, item.remaining ?? Infinity)
   const add: number[] = []
@@ -262,8 +281,9 @@ export interface PlanRow {
   itemId: string
   title: string
   dueAt: number
-  amount: Dec
-  /** True when the amount is the estimate of a bill whose amount varies. */
+  /** Null: the amount varies and there is no history yet ("Amount varies", no figure, not in the totals; gap 6). */
+  amount: Dec | null
+  /** True when the amount is the estimate of a bill whose amount varies (or has no figure at all). */
   estimate: boolean
 }
 
@@ -314,6 +334,6 @@ export function monthPlan(
     }
   }
   coming.sort((a, b) => a.dueAt - b.dueAt)
-  const toCome = coming.reduce((s, r) => s.plus(r.amount), new D(0))
+  const toCome = coming.reduce((s, r) => (r.amount === null ? s : s.plus(r.amount)), new D(0))
   return { planned: added.plus(toCome), added, toCome, estimated: coming.some((r) => r.estimate), coming, addedEntries }
 }

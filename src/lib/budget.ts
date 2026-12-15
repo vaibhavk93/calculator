@@ -70,18 +70,23 @@ export interface PayInstrument {
   /** The product name, e.g. "Neo". */
   variant?: string
   holder?: string
-  /** Day of the month the statement is made (credit cards), 1 to 28. */
+  /** Day of the month the statement is made (credit cards), 1 to 31; a short month uses its last day. */
   statementDay?: number | null
   dueDay?: number | null
   /** Plain decimal string. Credit cards only. */
   creditLimit?: string | null
   annualFee?: string | null
-  /** Plain decimal string above 0. Credit cards only: what was already owed when the card was added. Not spending. */
+  /** Plain decimal string above 0. Credit cards only: what was owed on the card when it was typed ("Owed on this card now"). Not spending. */
   openingOwed?: string | null
   /**
-   * Deleted credit cards only: what the card still owed at the moment it was deleted (its `cardOutstanding` then,
-   * opening amount included), a plain decimal string above 0. A delete detaches the card's entries, so this keeps the
-   * unpaid debt in Net worth card bills (gap 14). Set by the delete, never typed; not spending.
+   * "YYYY-MM-DD": the day `openingOwed` was saved (gap 1, review 2026-12-15). Set by the store, never typed. Card entries dated on
+   * or before it are already inside `openingOwed`, so they do not change what the card owes (bank messages imported later are not
+   * counted twice). Missing (older data): every entry counts, as before.
+   */
+  openingOwedOn?: string
+  /**
+   * Old data only, IGNORED (gap 14, review 2026-12-15). Deleting a card used to freeze what it owed here; a deleted card now
+   * leaves Net worth and its delete is undoable. Kept and sanitized so old backups load unchanged.
    */
   closedOwed?: string | null
   /** "name@handle". Bank accounts and wallets only. */
@@ -394,7 +399,7 @@ const blank = (v: unknown): boolean => v === undefined || v === null || String(v
 const dayProblem = (v: unknown): string | null => {
   if (blank(v)) return null
   const t = String(v).trim()
-  return /^\d{1,2}$/.test(t) && Number(t) >= 1 && Number(t) <= 28 ? null : 'Enter a day from 1 to 28'
+  return /^\d{1,2}$/.test(t) && Number(t) >= 1 && Number(t) <= 31 ? null : 'Enter a day from 1 to 31'
 }
 /** Optional plain decimal. `allowZero` is for a fee, which may be free. */
 const optionalMoney = (v: unknown, what: string, allowZero: boolean): string | null => {
@@ -802,7 +807,7 @@ export interface Filter {
   /** A top-level id matches it and all its subcategories; a subcategory id matches only itself. */
   categoryId?: string
   /**
-   * A credit card's statement day (1 to 28). When set, "the month" means the statement cycle that ENDS on that day of the month:
+   * A credit card's statement day (1 to 31; a short month uses its last day). When set, "the month" means the statement cycle that ENDS on that day of the month:
    * the day after the previous statement day, through this month's statement day. Entries are placed by their own date.
    */
   cycleDay?: number
@@ -849,14 +854,15 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
 
 /**
  * The statement cycle that ends on `statementDay` of `month`: from the day after the previous month's statement day, to this
- * month's statement day, both included. For day 15 and 2026-11 that is 2026-10-16 to 2026-11-15. Days 1 to 28 exist in every month.
+ * month's statement day, both included. For day 15 and 2026-11 that is 2026-10-16 to 2026-11-15. A day past the month's end is
+ * the month's last day (day 31 in February closes on the 28th or 29th), the same clamping as the card bill maths.
  */
 export function cycleRange(statementDay: number, month: string): { from: string; to: string } {
   const prev = shiftMonth(month, -1)
-  const startDay = statementDay + 1
-  // Day 28 ends on the 28th, so the next cycle starts on the 29th, which may not exist: it starts on the 1st of the month instead.
-  const from = startDay > daysInMonth(prev) ? `${month}-01` : `${prev}-${pad2(startDay)}`
-  return { from, to: `${month}-${pad2(statementDay)}` }
+  const prevClose = Math.min(statementDay, daysInMonth(prev))
+  // A close on the previous month's last day starts the cycle on the 1st of this month.
+  const from = prevClose + 1 > daysInMonth(prev) ? `${month}-01` : `${prev}-${pad2(prevClose + 1)}`
+  return { from, to: `${month}-${pad2(Math.min(statementDay, daysInMonth(month)))}` }
 }
 
 /** Live entries in a month (or, with `cycleDay`, in that card's statement cycle), newest first. */
@@ -994,20 +1000,39 @@ export function sanitizeClosedOwed(kind: unknown, deletedAt: unknown, v: unknown
 }
 
 /**
+ * Gap 1: the day the card's "Owed on this card now" amount was saved, when there is one: entries dated on or before it are already
+ * inside that amount. Null when the card has no valid amount or no date (older data), so every entry counts.
+ */
+export function owedCountsAfter(inst: Pick<PayInstrument, 'kind' | 'openingOwed' | 'openingOwedOn'> | undefined): string | null {
+  if (!inst || sanitizeOpeningOwed(inst.kind, inst.openingOwed) === undefined) return null
+  return sanitizeOpeningOwedOn(inst.openingOwedOn) ?? null
+}
+
+/** A saved `openingOwedOn` when it is a real "YYYY-MM-DD" day; otherwise undefined. */
+export function sanitizeOpeningOwedOn(v: unknown): string | undefined {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v < MIN_DATE) return undefined
+  const [y, m, d] = [Number(v.slice(0, 4)), Number(v.slice(5, 7)), Number(v.slice(8, 10))]
+  const real = new Date(y, m - 1, d)
+  return real.getFullYear() === y && real.getMonth() === m - 1 && real.getDate() === d ? v : undefined
+}
+
+/**
  * What a credit card still owes: its opening amount, plus its charges (mode credit, or UPI from that card; not deleted,
  * not a settlement), minus the bill payments recorded for it. Exact. Negative means paid in advance. All time, not one month.
- * A deleted card starts from its closing figure instead (the opening amount is already inside it), since its entries were detached.
+ * Entries dated on or before the day the opening amount was saved are inside it already (gap 1). A deleted card's old closing
+ * figure (`closedOwed`) is ignored (gap 14).
  */
 export function cardOutstanding(budget: Pick<BudgetData, 'expenses'> & { instruments?: readonly PayInstrument[] }, instrumentId: string): Dec {
   let owed = ZERO()
-  // "Already owed when added" (or, once deleted, owed at deletion): a credit card only. Never an expense, so no month total or limit reads it.
+  // "Owed on this card now": a credit card only. Never an expense, so no month total or limit reads it.
   const inst = budget.instruments?.find((i) => i.id === instrumentId)
   if (inst && inst.kind === 'credit') {
-    const o = inst.deletedAt !== null ? sanitizeClosedOwed(inst.kind, inst.deletedAt, inst.closedOwed) : sanitizeOpeningOwed(inst.kind, inst.openingOwed)
+    const o = sanitizeOpeningOwed(inst.kind, inst.openingOwed)
     if (o !== undefined) owed = owed.plus(o)
   }
+  const after = owedCountsAfter(inst)
   for (const e of budget.expenses) {
-    const move = cardMove(e, instrumentId)
+    const move = cardMove(e, instrumentId, after)
     if (move) owed = owed.plus(move)
   }
   return owed
@@ -1016,10 +1041,12 @@ export function cardOutstanding(budget: Pick<BudgetData, 'expenses'> & { instrum
 /**
  * How one entry moves what a credit card owes: a charge is positive (mode credit, or UPI from that card), a refund on the card
  * or a bill payment is negative, null when the entry does not touch this card (deleted, another card, a transfer, money in,
- * cash...). The ONE rule that cardOutstanding and the card bill maths (lib/cardBill.ts) share.
+ * cash, or dated on or before `countsAfter`, the day the card's opening amount was saved). The ONE rule that cardOutstanding
+ * and the card bill maths (lib/cardBill.ts) share.
  */
-export function cardMove(e: BudgetExpense, instrumentId: string): Dec | null {
+export function cardMove(e: BudgetExpense, instrumentId: string, countsAfter: string | null = null): Dec | null {
   if (e.deletedAt !== null || e.instrumentId !== instrumentId) return null
+  if (countsAfter !== null && e.date <= countsAfter) return null
   const amount = signedAmount(e)
   if (e.settlement === 'cardBill') return amount.neg()
   if (countsAsSpend(e) && (e.mode === 'credit' || e.mode === 'upi')) return amount // a refund is negative, so it lowers what is owed
@@ -1031,24 +1058,23 @@ export interface CardBillLine {
   instrumentId: string
   name: string
   last4: string
-  closed: boolean
   owed: Dec
 }
 
 /**
- * Net worth card bills (R1-7, gap 14): every credit card, live or deleted, that owes more than 0 right now.
- * Live cards first, then the biggest amount first. Paid-ahead and zero cards are left out. A deleted card
- * reads its closing figure (`closedOwed`, written by the delete), so its unpaid debt stays in Net worth.
+ * Net worth card bills (R1-7, gap 14 as reviewed 2026-12-15): every live credit card that owes more than 0 right now, the
+ * biggest amount first. Paid-ahead and zero cards are left out. A deleted card leaves Net worth (its stored `closedOwed`, from
+ * older builds, is ignored); really closing a card while its entries stay payable waits for D4.
  */
 export function netWorthCardBills(budget: Pick<BudgetData, 'expenses' | 'instruments'>): CardBillLine[] {
   const lines: CardBillLine[] = []
   for (const i of budget.instruments) {
-    if (i.kind !== 'credit') continue
+    if (i.kind !== 'credit' || i.deletedAt !== null) continue
     const owed = cardOutstanding(budget, i.id)
     if (owed.lte(0)) continue
-    lines.push({ instrumentId: i.id, name: i.name, last4: i.last4, closed: i.deletedAt !== null, owed })
+    lines.push({ instrumentId: i.id, name: i.name, last4: i.last4, owed })
   }
-  return lines.sort((a, b) => (a.closed === b.closed ? b.owed.comparedTo(a.owed) : a.closed ? 1 : -1))
+  return lines.sort((a, b) => b.owed.comparedTo(a.owed))
 }
 
 /** The total of the card bills, exact. */

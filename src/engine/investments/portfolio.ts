@@ -263,16 +263,17 @@ export interface ChangeSince {
   change: Dec
   /** The newest value date across live holdings: "since the last update, 12 Dec". */
   lastUpdate: string
-  /** Net worth (holdings only) just before `lastUpdate`: each holding's last value dated strictly earlier, 0 if it had none. */
+  /** Holdings that had a value before `lastUpdate`, at their last value dated strictly earlier. */
   before: Dec
-  /** Net worth (holdings only) now. */
+  /** The same holdings now. A holding first valued on or after `lastUpdate` is in neither side. */
   now: Dec
 }
 
 /**
- * "+₹62,000 since the last update" (docs/budget/25-design-vs-app.md gap 13): the total now against the total just before the most
- * recent day any value was saved. Holdings only: card bills have no history. Null when there are no values, or when no holding
- * had a value before that day (so there is nothing to compare with).
+ * "+₹62,000 since the last update" (docs/budget/25-design-vs-app.md gap 13, review 2026-12-15): the holdings that had a value
+ * before the most recent day any value was saved, then against now. Only those holdings, on both sides: a new FD added that day
+ * is not a gain. Holdings only: card bills have no history. Null when there are no values, or when no holding had a value before
+ * that day (so there is nothing to compare with).
  */
 export function changeSinceLastUpdate(holdings: readonly Holding[]): ChangeSince | null {
   const list = live(holdings)
@@ -283,17 +284,18 @@ export function changeSinceLastUpdate(holdings: readonly Holding[]): ChangeSince
   }
   if (lastUpdate === null) return null
   let before = new D(0)
+  let now = new D(0)
   let any = false
   for (const h of list) {
     let prev: HoldingValue | null = null
     for (const v of h.values) if (v.date < lastUpdate && (prev === null || v.date >= prev.date)) prev = v
-    if (prev) {
-      before = before.plus(signed(h.kind, prev.amount))
-      any = true
-    }
+    const latest = latestValue(h)
+    if (!prev || !latest) continue
+    before = before.plus(signed(h.kind, prev.amount))
+    now = now.plus(signed(h.kind, latest.amount))
+    any = true
   }
   if (!any) return null
-  const now = netWorth(list)
   return { change: now.minus(before), lastUpdate, before, now }
 }
 

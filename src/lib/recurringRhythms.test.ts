@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { D } from '../engine'
 import type { BudgetExpense, RecurringItem } from './budget'
 import { advance } from './reminders'
-import { autoAddDates, billEstimate, billPerMonth, billPerYear, billWords, cadenceFields, firstDue, lastPaymentAt, monthPlan, paymentWords, reminderRhythm, repeatWord, rhythmOf, rollForward } from './recurring'
+import { autoAddDates, billEstimate, billPerMonth, lastPaidAmount, needsPaidAmount, billPerYear, billWords, cadenceFields, firstDue, lastPaymentAt, monthPlan, paymentWords, reminderRhythm, repeatWord, rhythmOf, rollForward } from './recurring'
 import { taskSummary } from './tasks'
 
 const money = (v: InstanceType<typeof D>) => `₹${v.toFixed(2).replace(/\.00$/, '')}`
@@ -76,22 +76,45 @@ describe('R1-4 rhythms: names, storage, reminders', () => {
 describe('R1-5 the estimate of a bill whose amount varies (gap 6)', () => {
   it('averages the last three entries, with their low and high', () => {
     const expenses = [entry('2026-09-05', '1000'), entry('2026-12-05', '4200'), entry('2026-10-05', '1900'), entry('2026-11-05', '3000'), entry('2026-08-05', '9', { recurringId: 'other' })]
-    const e = billEstimate({ expenses }, item())
+    const e = billEstimate({ expenses }, item())!
     expect(e.amount.toFixed(2)).toBe('3033.33')
     expect([e.low.toFixed(0), e.high.toFixed(0), e.count]).toEqual(['1900', '4200', 3])
   })
-  it('with fewer entries uses what there is; with none, the typed amount', () => {
-    expect(billEstimate({ expenses: [entry('2026-12-05', '1500')] }, item()).amount.toFixed(2)).toBe('1500.00')
-    expect(billEstimate({ expenses: [entry('2026-12-05', '1500', { deletedAt: 1 })] }, item({ amount: '800' }))).toMatchObject({ count: 0 })
+  it('with fewer entries uses what there is; with none, no figure at all (review 2026-12-15: not the typed amount)', () => {
+    expect(billEstimate({ expenses: [entry('2026-12-05', '1500')] }, item())!.amount.toFixed(2)).toBe('1500.00')
+    expect(billEstimate({ expenses: [entry('2026-12-05', '1500', { deletedAt: 1 })] }, item({ amount: '800' }))).toBeNull()
+  })
+  it('the amount page starts with the last amount actually paid: never an estimate', () => {
+    const expenses = [entry('2026-11-05', '1900'), entry('2026-12-05', '3050')]
+    // History holds real amounts: the newest real one wins over the entries.
+    expect(lastPaidAmount({ expenses }, item(), [{ amount: '4200' }, { amount: '3050', estimate: true }])).toBe('4200')
+    // An estimate was recorded once and no real amount since: entries could be estimates, so nothing is offered.
+    expect(lastPaidAmount({ expenses }, item(), [{ amount: '3050', estimate: true }])).toBeNull()
+    // No estimate ever: the newest entry is a real payment.
+    expect(lastPaidAmount({ expenses }, item(), [])).toBe('3050')
+    expect(lastPaidAmount({ expenses: [] }, item(), [])).toBeNull()
+  })
+  it('only a running bill whose amount varies needs an amount typed', () => {
+    const s = (o: Partial<RecurringItem>) => ({ budget: { recurring: [item(o)] }, reminders: [{ id: 'm1', cardId: 'c1' }] })
+    expect(needsPaidAmount(s({ varies: true }), 'm1')).toBe(true)
+    expect(needsPaidAmount(s({}), 'm1')).toBe(false)
+    expect(needsPaidAmount(s({ varies: true, paused: true }), 'm1')).toBe(false)
+    expect(needsPaidAmount(s({ varies: true }), 'nope')).toBe(false)
   })
 })
 
 describe('R1-5 automatic entries (gap 5)', () => {
   const rem = (dueAt: number, anchorDay = new Date(dueAt).getDate()) => ({ dueAt, anchorDay })
-  it('a bill due today gets one entry; its reminder stays when not on autopay', () => {
+  it('a bill not on autopay adds nothing, even on its due day; only the looked-at day moves on (review 2026-12-15)', () => {
     const r = autoAddDates(item({ addedThrough: '2026-12-14' }), rem(at(2026, 12, 15)), [], at(2026, 12, 15, 10))!
-    expect(r.add).toEqual([at(2026, 12, 15)])
+    expect(r.add).toEqual([])
     expect([r.steps, r.next, r.through]).toEqual([0, null, '2026-12-15'])
+    expect(autoAddDates(item({ addedThrough: '2026-11-30' }), rem(at(2026, 12, 1)), [], at(2026, 12, 15))!.add).toEqual([])
+  })
+  it('an autopay bill due today gets one entry, and its reminder moves on', () => {
+    const r = autoAddDates(item({ autopay: true, addedThrough: '2026-12-14' }), rem(at(2026, 12, 15)), [], at(2026, 12, 15, 10))!
+    expect(r.add).toEqual([at(2026, 12, 15)])
+    expect([r.steps, r.next]).toEqual([1, at(2027, 1, 15)])
   })
   it('not due yet, already looked at, already added, paused, varying or a card bill: nothing', () => {
     expect(autoAddDates(item({ addedThrough: '2026-12-14' }), rem(at(2026, 12, 16)), [], at(2026, 12, 15))!.add).toEqual([])
@@ -101,9 +124,9 @@ describe('R1-5 automatic entries (gap 5)', () => {
     expect(autoAddDates(item({ varies: true }), rem(at(2026, 12, 15)), [], at(2026, 12, 15))).toBeNull()
     expect(autoAddDates(item({ kind: 'cardBill', amount: null }), rem(at(2026, 12, 15)), [], at(2026, 12, 15))).toBeNull()
   })
-  it('an old bill (no marker) is not back-filled: only today counts', () => {
-    expect(autoAddDates(item(), rem(at(2026, 12, 1)), [], at(2026, 12, 15))!.add).toEqual([])
-    expect(autoAddDates(item(), rem(at(2026, 12, 15)), [], at(2026, 12, 15))!.add).toEqual([at(2026, 12, 15)])
+  it('an old autopay bill (no marker) is not back-filled: only today counts', () => {
+    expect(autoAddDates(item({ autopay: true }), rem(at(2026, 12, 1)), [], at(2026, 12, 15))!.add).toEqual([])
+    expect(autoAddDates(item({ autopay: true }), rem(at(2026, 12, 15)), [], at(2026, 12, 15))!.add).toEqual([at(2026, 12, 15)])
   })
   it('autopay after a missed run adds every missed week and moves the reminder past today', () => {
     const r = autoAddDates(item({ repeat: 'weekly', autopay: true, addedThrough: '2026-11-30' }), rem(at(2026, 12, 1)), [], at(2026, 12, 15, 10))!
@@ -151,6 +174,14 @@ describe('R1-5 the month: planned, added, still to come', () => {
     const v = monthPlan(budget([item({ varies: true })], [entry('2026-10-17', '1900'), entry('2026-11-17', '4200')]), rems, '2026-12', NOW)
     expect(v.coming[0]).toMatchObject({ estimate: true })
     expect(v.toCome.toFixed(0)).toBe('3050')
+  })
+  it('a varying bill with no history shows with no figure and is not in Planned (gap 6, review 2026-12-15)', () => {
+    const rems = [{ cardId: 'c1', dueAt: at(2026, 12, 17), anchorDay: 17 }, { cardId: 'c2', dueAt: at(2026, 12, 20), anchorDay: 20 }]
+    const p = monthPlan(budget([item({ varies: true, amount: '800' }), item({ id: 'r2', cardId: 'c2', title: 'Gym', amount: '200' })]), rems, '2026-12', NOW)
+    expect(p.coming.map((r) => [r.title, r.amount?.toFixed() ?? null, r.estimate])).toEqual([['Rent', null, true], ['Gym', '200', false]])
+    expect(p.toCome.toFixed(0)).toBe('200')
+    expect(p.planned.toFixed(0)).toBe('200')
+    expect(p.estimated).toBe(true)
   })
 })
 

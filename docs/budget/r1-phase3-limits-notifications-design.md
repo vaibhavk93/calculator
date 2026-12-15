@@ -34,7 +34,7 @@ needed even if a schema 4 build has reached the QA phone.
 
 ### Defaults used
 
-- **Gap 16:** "what you usually spend" = the average of the last three full months, rounded up to the next ₹500 for the "Set ₹X" amount.
+- **Gap 16 (changed 2026-12-15, review `reviews/2026-12-15-spec-gap-defaults.md`):** "what you usually spend" = the median of the counted months among the last three full months (the mean when exactly two count); months with no Budget entries at all are skipped. "Set ₹X" rounds it up by `suggestStep`: ₹100 under ₹2,000, ₹500 up to ₹20,000, ₹1,000 above. One rule for overall and categories: `lastMonthSuggestion` takes its amount from `usualSpendOverall`. The code below is the first version (average, `SUGGEST_STEP` 500); `src/lib/limits.ts` is the current one.
 - **D1 (decided):** close to the limit at 75% (`CLOSE_AT`, already 0.75); bars are four equal quarters.
 - **Build plan section 11:** "Set ₹2,000" saves at once with Undo, as an every-month limit (`limitByMonth` stays the override).
 - **Gap 12:** the limit form is a full page (screen item R7-1; no data effect).

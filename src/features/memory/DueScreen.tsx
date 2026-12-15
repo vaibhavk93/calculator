@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { setMissed, missedText, setRestored, restoredText } from '../../lib/delivery'
 import { checkReminderPermissions, ensurePermission, notificationsSupported } from '../../lib/notifications'
 import { useRestoredReminders } from '../../components/useRestoredReminders'
@@ -17,6 +17,7 @@ import { advanceTaxPack, afterDaysLabel, canSkip, dueLabel, dueSoonTotal, groupR
 import type { Reminder } from '../../store/types'
 import type { CardReturn } from '../../store/app'
 import { CardView } from './CardView'
+import { PaidAmountPage } from './PaidAmountPage'
 import { Segmented } from '../settings/controls'
 import { useTour } from '../onboarding/useTour'
 import { DATE_LOCALE } from '../../lib/dateLocale'
@@ -79,6 +80,24 @@ export function DueScreen() {
     showDueCard(null)
   }, [dueCard, showDueCard])
   const closeCard = () => { setOpenId(null); setReturned(null) }
+  // Gap 6: a bill whose amount varies is paid on its amount page, never with an estimate. A notification's "Mark paid" or a tick
+  // in To-do asks for it through the store (payAsk); Due's own button opens it directly.
+  const payAsk = useApp((s) => s.payAsk)
+  const askPaidAmount = useApp((s) => s.askPaidAmount)
+  const paying = payAsk !== null && all.some((r) => r.id === payAsk) ? payAsk : null
+  const pay = (r: Reminder) => {
+    const b = billForCard(budget, r.cardId)
+    if (b?.kind === 'bill' && b.varies && !b.paused) askPaidAmount(r.id)
+    else markPaid(r.id)
+  }
+  // Tapping the Due tab while on it closes the amount page too (not on mount: a notification opens Due with it).
+  const lastTap = useRef(tabTap)
+  useEffect(() => {
+    if (lastTap.current === tabTap) return
+    lastTap.current = tabTap
+    askPaidAmount(null)
+  }, [tabTap, askPaidAmount])
+  const payPage = paying && <PaidAmountPage key={paying} reminderId={paying} onClose={() => askPaidAmount(null)} />
 
   const now = Date.now()
   // A reminder whose card is in Trash stays quiet until the card is restored.
@@ -105,6 +124,7 @@ export function DueScreen() {
       </EmptyState>
       {tour.sheet}
       {fixing && <ReliableRemindersSheet onClose={() => setFixing(false)} />}
+      {payPage}
       </>
     )
   }
@@ -130,7 +150,7 @@ export function DueScreen() {
             const pays = doneWord === 'Mark paid'
             // A bill (or a saved amount) is paid with a worded button; a plain task keeps the round check.
             const doneBtn = pays ? (
-              <button type="button" className="btn due__pay" aria-label={`Mark paid ${card.title}`} title={`Mark paid ${card.title}`} onClick={() => markPaid(r.id)}>
+              <button type="button" className="btn due__pay" aria-label={`Mark paid ${card.title}`} title={`Mark paid ${card.title}`} onClick={() => pay(r)}>
                 Mark paid
               </button>
             ) : (
@@ -292,6 +312,7 @@ export function DueScreen() {
       )}
       {fixing && <ReliableRemindersSheet onClose={() => setFixing(false)} />}
       {tour.sheet}
+      {payPage}
     </div>
   )
 }

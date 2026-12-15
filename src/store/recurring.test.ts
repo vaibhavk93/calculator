@@ -72,14 +72,14 @@ describe('marking a bill paid in Due', () => {
     s.get().addExpense(draft({ mode: 'upi' }), 'monthly')
     return { ...s, rem: () => s.get().reminders[0]! }
   }
-  it('adds the entry for that period, dated the due day, and moves the reminder on', () => {
+  it('adds the entry for that period, dated the day it was paid (not on autopay, gap 5), and moves the reminder on', () => {
     const { get, rem, tick } = withBill()
     tick(at(2026, 12, 5) - NOW) // paid 2 days after it was due on 3 Dec
     const before = get().budget.expenses.length
     get().markPaid(rem().id)
     const added = get().budget.expenses[0]!
     expect(get().budget.expenses).toHaveLength(before + 1)
-    expect(added).toMatchObject({ date: '2026-12-03', amount: '199', categoryId: 'starter-bills', mode: 'upi', note: 'Netflix', recurringId: get().budget.recurring![0]!.id })
+    expect(added).toMatchObject({ date: '2026-12-05', amount: '199', categoryId: 'starter-bills', mode: 'upi', note: 'Netflix', recurringId: get().budget.recurring![0]!.id })
     expect(rem().dueAt).toBe(at(2027, 1, 3))
     expect(get().snack?.text).toBe('Paid. Added to your budget')
   })
@@ -88,11 +88,21 @@ describe('marking a bill paid in Due', () => {
     get().markPaid(rem().id) // due 3 Dec, today is 10 Nov
     expect(get().budget.expenses[0]!.date).toBe('2026-11-10')
   })
-  it('tapping it twice in a day does not add the same day twice', () => {
+  it('each tap pays the period the reminder stands on: two taps in a day pay two periods, one entry each (review 2026-12-15)', () => {
     const { get, rem } = withBill()
+    get().markPaid(rem().id) // the 3 Dec period, early
+    expect(rem().dueAt).toBe(at(2027, 1, 3))
+    get().markPaid(rem().id) // the reminder moved on: this is the 3 Jan period
+    expect(rem().dueAt).toBe(at(2027, 2, 3))
+    expect(get().budget.expenses.filter((e) => e.date === '2026-11-10')).toHaveLength(2)
+    expect(rem().history).toHaveLength(2)
+  })
+  it('an autopay bill paid by hand is dated its due day, and one already added that day is not added twice', () => {
+    const { get, rem, tick } = withBill()
+    get().updateBill(get().budget.recurring![0]!.id, { autopay: true })
+    tick(at(2026, 12, 5) - NOW)
     get().markPaid(rem().id)
-    get().markPaid(rem().id)
-    expect(get().budget.expenses.filter((e) => e.date === '2026-11-10')).toHaveLength(1)
+    expect(get().budget.expenses[0]!.date).toBe('2026-12-03')
   })
   it('Undo takes the entry and the date move back', () => {
     const { get, rem } = withBill()

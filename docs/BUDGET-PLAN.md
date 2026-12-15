@@ -413,7 +413,7 @@ Built in code with unit tests and a 360px / 200% font browser pass. **Not yet ru
 - Known limit: the helper card shows in Notes and To-do as a task with the bill's name. A paused bill keeps it, with no date.
 
 **Statement cycle** (`cycleRange`, `Filter.cycleDay`, `entriesIn(budget, month, cycleDay)`)
-- Cycle = day after the previous month's statement day through this month's statement day. Statement day is 1 to 28, so every month has it.
+- Cycle = day after the previous month's statement day through this month's statement day. Statement day is 1 to 31 (since 2026-12-15); in a shorter month it is the month's last day.
 - The entry's own date decides the cycle. A bank posts a charge a day or two after it happens, so Calc's cycle can differ from the bill. Stated on screen.
 - "Remind me about this card's bill" is a `cardBill` recurring record: monthly, due day, no amount, never adds an entry.
 

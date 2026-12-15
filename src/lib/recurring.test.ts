@@ -56,6 +56,17 @@ describe('next due date', () => {
     expect(cardBillDue(5, at(2026, 11, 10), '09:00')).toBe(at(2026, 12, 5))
     expect(cardBillDue(5, at(2026, 12, 20), '09:00')).toBe(at(2027, 1, 5))
   })
+  it('a due day of 29 to 31 falls on the last day of a shorter month, never the 1st after it', () => {
+    expect(cardBillDue(31, at(2027, 2, 10), '09:00')).toBe(at(2027, 2, 28))
+    expect(cardBillDue(30, at(2028, 2, 10), '09:00')).toBe(at(2028, 2, 29)) // leap year
+    expect(cardBillDue(29, at(2027, 2, 10), '09:00')).toBe(at(2027, 2, 28))
+    expect(cardBillDue(31, at(2026, 11, 10), '09:00')).toBe(at(2026, 11, 30)) // a 30-day month
+    expect(cardBillDue(31, at(2026, 11, 30, 15), '09:00')).toBe(at(2026, 11, 30))
+    // Past this month's (clamped) day: next month's, clamped too; December rolls into January.
+    expect(cardBillDue(31, at(2027, 1, 31, 15), '09:00')).toBe(at(2027, 1, 31))
+    expect(cardBillDue(30, at(2027, 1, 31), '09:00')).toBe(at(2027, 2, 28))
+    expect(cardBillDue(31, at(2026, 12, 31, 15), '09:00')).toBe(at(2026, 12, 31))
+  })
 })
 
 describe('lookups', () => {

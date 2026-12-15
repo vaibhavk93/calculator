@@ -117,13 +117,13 @@ const FULL: PersistedData = {
     instruments: [
       {
         id: card, name: 'Regalia', kind: 'credit', network: 'visa', bank: 'HDFC Bank', last4: '1234', rewardNote: '4 points per 150',
-        deletedAt: null, variant: 'Gold', holder: 'Self', statementDay: 12, dueDay: 2, creditLimit: '300000', annualFee: '2500', openingOwed: '15000.50',
+        deletedAt: null, variant: 'Gold', holder: 'Self', statementDay: 12, dueDay: 2, creditLimit: '300000', annualFee: '2500', openingOwed: '15000.50', openingOwedOn: '2025-11-01',
       },
       {
         id: bank, name: 'Salary', kind: 'bank', network: null, bank: 'ICICI Bank', last4: '9876', rewardNote: '', deletedAt: null,
         upiHandle: 'me@icici', accountType: 'salary',
       },
-      // A deleted credit card keeps its opening amount and the debt frozen at deletion (gap 14).
+      // An old deleted credit card with the debt older builds froze at deletion: still loaded, now ignored (gap 14, review 2026-12-15).
       {
         id: 'inst-old', name: 'Old card', kind: 'credit', network: 'rupay', bank: 'SBI', last4: '5555', rewardNote: '',
         deletedAt: NOW - 500, openingOwed: '40000', closedOwed: '50000.7',

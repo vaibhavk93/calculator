@@ -27,6 +27,7 @@ import { LockScreen, useRelock } from './features/lock/LockScreen'
 import { setBlankInRecents } from './lib/appLock'
 import { onShortcut } from './lib/shortcuts'
 import { buildBackup } from './store/backup'
+import { needsPaidAmount } from './lib/recurring'
 
 /*
  * Everything but the calculator loads after it (docs/rounds/R43-speed.md): the first download holds only what the
@@ -124,6 +125,7 @@ function useReminderNotifications() {
   const time = useApp((s) => s.settings.reminderTime)
   const quiet = useApp((s) => s.settings.quietHours)
   const markPaid = useApp((s) => s.markPaid)
+  const askPaidAmount = useApp((s) => s.askPaidAmount)
   const snooze = useApp((s) => s.snooze)
   const setTab = useApp((s) => s.setTab)
 
@@ -175,12 +177,16 @@ function useReminderNotifications() {
   useEffect(() => {
     const stop = onNotificationAction((id, action) => {
       ackReminder(id)
-      if (action === 'paid') markPaid(id)
+      // A bill whose amount varies is never paid with an estimate (gap 6): Due opens its amount page instead.
+      if (action === 'paid') {
+        if (!needsPaidAmount(store.getState(), id)) markPaid(id)
+        else askPaidAmount(id)
+      }
       else if (action === 'snooze') snooze(id, 1)
       else setTab('due') // setTab sends it to Calculate when Notes and reminders is switched off; the reminder itself still rang
     })
     return () => void stop.then((f) => f())
-  }, [markPaid, snooze, setTab])
+  }, [markPaid, snooze, setTab, askPaidAmount, store])
 }
 
 /**

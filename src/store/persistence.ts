@@ -11,7 +11,7 @@ import { MAX_COUNT, MAX_INBOX, MAX_LEARNED, DRIFT_WINDOW, payeeKey, type AutoLog
 import { MAX_COUNTED_TOOLS, MAX_PINNED_TOOLS, MAX_USE_COUNT } from '../lib/toolUse'
 import { sanitizePaidFrom } from '../lib/cardBill'
 import { sanitizeBillNudged } from '../lib/bell'
-import { sanitizeOpeningOwed, sanitizeClosedOwed, MAX_RECURRING, MAX_RULES, RULE_MAX, cleanRuleMatch, sanitizeEdits, isAccountType, isBillRepeat, isPaymentCount, isMonthKey, isSettlement, type MerchantRule, type RecurringItem } from '../lib/budget'
+import { sanitizeOpeningOwed, sanitizeOpeningOwedOn, sanitizeClosedOwed, MAX_RECURRING, MAX_RULES, RULE_MAX, cleanRuleMatch, sanitizeEdits, isAccountType, isBillRepeat, isPaymentCount, isMonthKey, isSettlement, type MerchantRule, type RecurringItem } from '../lib/budget'
 import {
   DEFAULT_SETTINGS,
   MAX_HISTORY,
@@ -388,7 +388,8 @@ const monthList = (v: unknown): string[] | undefined => {
   const out = [...new Set(v.filter(isMonthKey))].sort().slice(0, 240)
   return out.length > 0 ? out : undefined
 }
-const day28 = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 28 ? v : undefined)
+/** A statement or due day, 1 to 31 (a short month uses its last day). Older builds allowed only 1 to 28, so every saved day loads. */
+const day31 = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 31 ? v : undefined)
 const ifSet = <T extends object>(o: T): Partial<T> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>
 
 const DAY_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
@@ -447,11 +448,14 @@ export function sanitizeBudget(raw: unknown): BudgetData {
       ...ifSet({
         variant: str(i.variant, 40).trim() || undefined,
         holder: str(i.holder, 40).trim() || undefined,
-        statementDay: day28(i.statementDay),
-        dueDay: day28(i.dueDay),
+        statementDay: day31(i.statementDay),
+        dueDay: day31(i.dueDay),
         creditLimit: i.kind === 'credit' && isPlainNumber(i.creditLimit) && !i.creditLimit.startsWith('-') ? i.creditLimit : undefined,
         annualFee: isPlainNumber(i.annualFee) && !i.annualFee.startsWith('-') ? i.annualFee : undefined,
         openingOwed: sanitizeOpeningOwed(i.kind, i.openingOwed),
+        // Only beside a valid amount (gap 1): a date with nothing to date means nothing.
+        openingOwedOn: sanitizeOpeningOwed(i.kind, i.openingOwed) !== undefined ? sanitizeOpeningOwedOn(i.openingOwedOn) : undefined,
+        // Ignored since gap 14 (review 2026-12-15); still loaded so an old backup round-trips unchanged.
         closedOwed: sanitizeClosedOwed(i.kind, num(i.deletedAt), i.closedOwed),
         upiHandle: (i.kind === 'bank' || i.kind === 'wallet') && /^[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,}$/.test(str(i.upiHandle, 40).trim()) ? str(i.upiHandle, 40).trim() : undefined,
         accountType: i.kind === 'bank' && isAccountType(i.accountType) ? i.accountType : undefined,

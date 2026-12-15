@@ -22,8 +22,14 @@ import { parseNum } from './tool'
 
 /** Gap 16: three full months before the month being viewed. */
 export const USUAL_MONTHS = 3
-/** Gap 16: "Set ₹X" is the average rounded up to the next ₹500. */
-export const SUGGEST_STEP = 500
+/**
+ * Gap 16 (review 2026-12-15): "Set ₹X" is the usual spend rounded up by a step that grows with it: ₹100 under ₹2,000, ₹500 up to
+ * ₹20,000, ₹1,000 above. A ₹180 category gets "Set ₹200", not "Set ₹500".
+ */
+export function suggestStep(v: Dec): number {
+  if (v.lt(2000)) return 100
+  return v.lte(20000) ? 500 : 1000
+}
 /** The "usually ₹1,900 a month" words round up to ₹100 (boards F5-1, F5-2, F1-2b: 1,833.33 shows as 1,900, sets 2,000). */
 export const USUAL_SHOWN_STEP = 100
 /** Bar marks (D1): four equal quarters. The 0.75 mark is CLOSE_AT. */
@@ -44,40 +50,56 @@ export interface UsualSpend {
   months: { month: string; spent: Dec; counted: boolean }[]
   /** How many of them count (see rules). 1 to 3. */
   counted: number
-  /** Exact average over the counted months. */
-  average: Dec
-  /** roundUpTo(average, USUAL_SHOWN_STEP): the figure in "usually ₹X a month". */
+  /** Exact usual spend over the counted months: the median (the mean when exactly 2 count; the one value when 1 counts). */
+  usual: Dec
+  /** roundUpTo(usual, USUAL_SHOWN_STEP): the figure in "usually ₹X a month". */
   shown: Dec
-  /** roundUpTo(average, SUGGEST_STEP): the "Set ₹X" amount. Null when it would be over MAX_AMOUNT. */
+  /** roundUpTo(usual, suggestStep(usual)): the "Set ₹X" amount. Null when it would be over MAX_AMOUNT. */
   suggested: Dec | null
 }
 
 /** The USUAL_MONTHS months before `month`, oldest first. */
 const windowBefore = (month: string): string[] => Array.from({ length: USUAL_MONTHS }, (_, i) => shiftMonth(month, i - USUAL_MONTHS))
 
+/** The median of the values (the mean of the middle two for an even count, so exactly 2 gives their mean). Exact Dec maths. */
+function median(values: readonly Dec[]): Dec {
+  const sorted = [...values].sort((a, b) => a.comparedTo(b))
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 === 1 ? sorted[mid]! : sorted[mid - 1]!.plus(sorted[mid]!).div(2)
+}
+
+/** The months (YYYY-MM) that hold at least one live Budget entry of any kind: a month with none was not tracked, so it never counts as ₹0. */
+function trackedMonths(budget: Pick<BudgetData, 'expenses'>, window: readonly string[]): Set<string> {
+  const want = new Set(window)
+  const out = new Set<string>()
+  for (const e of budget.expenses) {
+    const m = e.date.slice(0, 7)
+    if (e.deletedAt === null && want.has(m)) out.add(m)
+  }
+  return out
+}
+
 /**
- * One target's usual spend from its spend per window month, the first month it ever had spending (before `month`), and, for a
- * category limited to some months, those months. Null when no month counts or the average is 0 (never "Set ₹0").
+ * One target's usual spend from its spend per window month, the first month it ever had spending (before `month`), the months
+ * with any Budget entry at all, and, for a category limited to some months, those months. The usual figure is the median of the
+ * counted months (gap 16, review 2026-12-15): one festival month does not move it. Null when no month counts or it is 0 (never
+ * "Set ₹0").
  */
-function usualFrom(window: readonly string[], spend: readonly Dec[], first: string | undefined, activeMonths: readonly string[] | null): UsualSpend | null {
+function usualFrom(window: readonly string[], spend: readonly Dec[], first: string | undefined, tracked: ReadonlySet<string>, activeMonths: readonly string[] | null): UsualSpend | null {
   if (first === undefined) return null
-  let counted = 0
-  let total = ZERO()
+  const counts: Dec[] = []
   const months = window.map((m, i) => {
     const spent = atLeastZero(spend[i] ?? ZERO())
     const inactive = activeMonths !== null && !activeMonths.includes(m) && spent.isZero()
-    const counts = m >= first && !inactive
-    if (counts) {
-      counted++
-      total = total.plus(spent)
-    }
-    return { month: m, spent, counted: counts }
+    const included = m >= first && tracked.has(m) && !inactive
+    if (included) counts.push(spent)
+    return { month: m, spent, counted: included }
   })
-  if (counted === 0) return null
-  const average = total.div(counted)
-  if (!average.gt(0)) return null
-  const suggestion = roundUpTo(average, SUGGEST_STEP)
-  return { months, counted, average, shown: roundUpTo(average, USUAL_SHOWN_STEP), suggested: suggestion.gt(MAX_AMOUNT) ? null : suggestion }
+  if (counts.length === 0) return null
+  const usual = median(counts)
+  if (!usual.gt(0)) return null
+  const suggestion = roundUpTo(usual, suggestStep(usual))
+  return { months, counted: counts.length, usual, shown: roundUpTo(usual, USUAL_SHOWN_STEP), suggested: suggestion.gt(MAX_AMOUNT) ? null : suggestion }
 }
 
 /** Usual spend for every live category and subcategory, keyed by id, for `month`. Three summarise() calls and one pass over entries. */
@@ -108,10 +130,11 @@ export function usualSpendByCategory(budget: BudgetData, month: string): Map<str
     }
     return by
   })
+  const tracked = trackedMonths(budget, window)
   const out = new Map<string, UsualSpend>()
   for (const c of budget.categories) {
     if (c.deletedAt !== null || !categoryUsable(budget, c.id)) continue
-    const u = usualFrom(window, spentBy.map((by) => by.get(c.id) ?? ZERO()), first.get(c.id), categoryMonths(budget, c))
+    const u = usualFrom(window, spentBy.map((by) => by.get(c.id) ?? ZERO()), first.get(c.id), tracked, categoryMonths(budget, c))
     if (u) out.set(c.id, u)
   }
   return out
@@ -127,16 +150,19 @@ export function usualSpendOverall(budget: BudgetData, month: string): UsualSpend
     const m = e.date.slice(0, 7)
     if (first === undefined || m < first) first = m
   }
-  return usualFrom(window, window.map((m) => spentIn(budget, m)), first, null)
+  return usualFrom(window, window.map((m) => spentIn(budget, m)), first, trackedMonths(budget, window), null)
 }
 
-/** F5-2 "Set ₹55,000 for the month · Based on last month: you spent ₹52,400". Null when last month had no spending. */
+/**
+ * F5-2 "Set ₹X for the month". One rule for overall and categories (gap 16, review 2026-12-15): `suggested` is the overall usual
+ * spend's "Set" amount (usualSpendOverall), no longer last month rounded to ₹500. `spent` is last month's spend, for context.
+ * Null when there is no usual spend to suggest from. The F5-2 copy ("Based on last month") waits for the owner.
+ */
 export function lastMonthSuggestion(budget: BudgetData, month: string): { lastMonth: string; spent: Dec; suggested: Dec } | null {
+  const u = usualSpendOverall(budget, month)
+  if (!u || !u.suggested) return null
   const lastMonth = shiftMonth(month, -1)
-  const spent = atLeastZero(spentIn(budget, lastMonth))
-  if (!spent.gt(0)) return null
-  const suggested = roundUpTo(spent, SUGGEST_STEP)
-  return suggested.gt(MAX_AMOUNT) ? null : { lastMonth, spent, suggested }
+  return { lastMonth, spent: atLeastZero(spentIn(budget, lastMonth)), suggested: u.suggested }
 }
 
 /** F1-2b "Or start from what it costs you": min, usual (shown) and max of the three months, each rounded up to ₹100, distinct, ascending, zeros left out. */

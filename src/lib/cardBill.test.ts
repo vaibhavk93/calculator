@@ -182,12 +182,42 @@ describe('cycle maths and edges (B2)', () => {
     expect(f(x.carried)).toBe('8')
     expect(bill(budget(ex, cc), '2027-03-29').cycleFrom).toBe('2027-03-01')
   })
-  it('15 statement days 30 and 31 (if ever allowed): the cycle starts the day after the previous clamped close', () => {
+  it('15 statement days 30 and 31 (allowed since 2026-12-15): the cycle starts the day after the previous clamped close', () => {
     const ex = [charge('2026-12-30', '1'), charge('2026-12-31', '2'), charge('2027-01-30', '4')]
     const x = bill(budget(ex, [card({ statementDay: 30 })]), '2027-01-31')
     expect([x.closedOn, x.cycleFrom, f(x.carried), f(x.cycleCharges)]).toEqual(['2027-01-30', '2026-12-31', '1', '6'])
     const y = bill(budget([charge('2027-01-31', '8'), charge('2027-02-01', '16')], [card({ statementDay: 31 })]), '2027-03-01')
     expect([y.closedOn, y.cycleFrom, f(y.carried), f(y.cycleCharges)]).toEqual(['2027-02-28', '2027-02-01', '8', '16'])
+  })
+  it('15b days 29 to 31 in February and in 30-day months: close and due fall on the last day (review 2026-12-15)', () => {
+    // Statement 31, due 31: January's bill closes 31 Jan, due 28 Feb; February's closes 28 Feb, due 31 Mar.
+    const cc = [card({ statementDay: 31, dueDay: 31 })]
+    const ex = [charge('2027-01-20', '100'), charge('2027-02-28', '40'), charge('2027-03-01', '7')]
+    const feb = bill(budget(ex, cc), '2027-02-15')
+    expect([feb.closedOn, feb.cycleFrom, feb.dueOn, feb.nextCloseOn, feb.nextDueOn, f(feb.bill)]).toEqual(['2027-01-31', '2027-01-01', '2027-02-28', '2027-02-28', '2027-03-31', '100'])
+    expect(feb.pastDue).toBe(false)
+    // On 28 Feb (statement day, still open) January's bill is due that day, not yet past due.
+    expect([bill(budget(ex, cc), '2027-02-28').closedOn, bill(budget(ex, cc), '2027-02-28').pastDue]).toEqual(['2027-01-31', false])
+    const mar = bill(budget(ex, cc), '2027-03-02')
+    expect([mar.closedOn, mar.cycleFrom, f(mar.cycleCharges), mar.dueOn]).toEqual(['2027-02-28', '2027-02-01', '40', '2027-03-31'])
+    // Leap year: day 29 and 30 close on 29 Feb.
+    expect(bill(budget([], [card({ statementDay: 30, dueDay: 29 })]), '2028-03-01').closedOn).toBe('2028-02-29')
+    expect(bill(budget([], [card({ statementDay: 29, dueDay: 29 })]), '2028-03-01').dueOn).toBe('2028-03-29')
+    // A 30-day month: day 31 closes on 30 Nov, and the next cycle starts on 1 Dec.
+    const nov = bill(budget([charge('2026-11-30', '9'), charge('2026-12-01', '3')], [card({ statementDay: 31, dueDay: 31 })]), '2026-12-05')
+    expect([nov.closedOn, f(nov.cycleCharges), nov.openFrom, f(nov.soFar), nov.dueOn]).toEqual(['2026-11-30', '9', '2026-12-01', '3', '2026-12-31'])
+    expect(dueOnOrAfter(31, '2026-11-10')).toBe('2026-11-30')
+    expect(dueOnOrAfter(29, '2027-02-10')).toBe('2027-02-28')
+  })
+  it('15c gap 1: entries on or before the day the amount owed was saved are inside it, so the bill does not count them again', () => {
+    const cc = [card({ openingOwed: '5000', openingOwedOn: '2026-12-10' })]
+    // A bank message imported later for 2 Dec (inside the 5,000) and a charge after the typed day.
+    const ex = [charge('2026-12-02', '6000'), charge('2026-12-15', '3000'), pay('2026-12-10', '500')]
+    const x = bill(budget(ex, cc))
+    expect([f(x.bill), f(x.owed), f(x.cycleCharges), f(x.cyclePaid)]).toEqual(['8000', '8000', '3000', '0'])
+    expect(f(cardOutstanding(budget(ex, cc), 'cc'))).toBe('8000')
+    // No date (older data): today's behaviour, every entry counts.
+    expect(f(bill(budget(ex, [card({ openingOwed: '5000' })])).owed)).toBe('13500')
   })
   it('16 refunds lower the bill; refunds above charges give credit, or noBill when charges since make owed positive', () => {
     const x = bill(budget([...base(), charge('2026-12-16', '1000', { refund: true })]))

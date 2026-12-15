@@ -29,7 +29,6 @@ import {
   categoryUsable,
   NO_FUTURE_PAYMENT,
   cardMove,
-  cardOutstanding,
   cleanInstrument,
   countsAsSpend,
   expenseChanges,
@@ -101,7 +100,7 @@ import {
   type BudgetData,
 } from './types'
 import { addDaysAt, advance, advanceTaxPack, atTime, canSkip, leadFields, leadsOf, startOfDay } from '../lib/reminders'
-import { autoAddDates, billForCard, cadenceFields, cardBillDue, cardBillFor, expectedAmount, firstDue, liveBills, reminderRhythm, rollForward, validateBill } from '../lib/recurring'
+import { autoAddDates, billForCard, cadenceFields, cardBillDue, cardBillFor, firstDue, needsPaidAmount, liveBills, reminderRhythm, rollForward, validateBill } from '../lib/recurring'
 import type { Every } from '../lib/memory'
 import { isTaskDone, nextOccurrence, parseDay, shortDate, taskSummary } from '../lib/tasks'
 import { lineState, listSummary, nextLineState, repeatLines, tapeTotal, withLineState } from '../lib/tape'
@@ -210,6 +209,8 @@ export interface AppState {
   openCardFrom: CardFrom | null
   /** A saved calculator the Due tab should open as soon as it shows (Back from a list its "Add to a list" made). Due clears it. */
   dueCard: CardReturn | null
+  /** The reminder whose "Paid" amount page Due should show (a varying bill paid from a notification or the To-do list), or null. Not stored. */
+  payAsk: string | null
   /** Goes up by one each time the user taps the tab they are already on, so that tab's screens can return to their start. */
   tabTap: number
   overlay: Overlay
@@ -250,9 +251,10 @@ export interface AppState {
    */
   updateBill: (id: string, patch: { title?: string; amount?: string; repeat?: PresetRepeat | Every; date?: string; remaining?: number | null; varies?: boolean; autopay?: boolean }) => boolean
   /**
-   * Gap 5: every running fixed-amount bill due today or earlier gets its entry, dated the due day (once: a deleted one never comes back).
-   * An autopay bill's reminder then moves on (counting payments left, ending the bill on its last); any other bill's reminder stays
-   * until Mark paid. Bills whose amount varies are left to Mark paid. Quiet. Returns the ids of the entries added.
+   * Gap 5 (review 2026-12-15): every running fixed-amount AUTOPAY bill due today or earlier gets its entry, dated the due day (once:
+   * a deleted one never comes back), and its reminder moves on (counting payments left, ending the bill on its last). A bill not on
+   * autopay adds nothing: it stays in "Still to come" until Mark paid. Bills whose amount varies are left to Mark paid. Quiet.
+   * Returns the ids of the entries added.
    */
   addDueBills: () => string[]
   /** No reminder and no new entries until resumed. Past entries stay. */
@@ -431,8 +433,13 @@ export interface AppState {
   emptyTrash: () => void
   /** Removes what has been in Trash TRASH_DAYS or more (see purgeTrash). Changes nothing, and so saves nothing, when nothing is that old. */
   purgeTrash: () => void
-  /** `amount` (plain decimal) is what was paid this time: a bill whose amount varies asks for it (gap 6); without one it uses the estimate. */
-  markPaid: (reminderId: string, amount?: string) => void
+  /**
+   * `amount` (plain decimal) is what was paid this time. A bill whose amount varies needs it (gap 6: an estimate is never saved):
+   * without a good amount nothing changes and it returns false, so the caller opens the amount page. True when marked paid.
+   */
+  markPaid: (reminderId: string, amount?: string) => boolean
+  /** Opens (or, with null, closes) the amount page for a varying bill on Due. */
+  askPaidAmount: (reminderId: string | null) => void
   snooze: (reminderId: string, days: number) => void
   /** Skips the coming occurrence of a repeating reminder or bill once: no payment is recorded, the repeat carries on, Undo puts it back. False when it cannot be skipped. */
   skipOccurrence: (reminderId: string) => boolean
@@ -691,28 +698,43 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
     }
 
     /**
-     * A bill's Due reminder was paid: adds the entry for that period (once; dated the due day, or today if it is not due yet).
-     * Returns the new entry's id, or null when nothing was added (not a bill, paused, or already recorded).
+     * A bill's Due reminder was paid: adds the entry for that period (once). A bill not on autopay is dated the day it is paid
+     * (gap 5, review 2026-12-15); an autopay bill the due day, or today if it is not due yet. Returns the new entry's id, or null
+     * when nothing was added (not a bill, paused, a varying bill with no amount given, or already recorded).
      */
     const settleBill = (r: Reminder, paid?: string): string | null => {
       const { budget } = get()
       const item = billForCard(budget, r.cardId)
       if (!item || item.kind !== 'bill' || item.paused || !item.amount || budget.expenses.length >= MAX_EXPENSES) return null
+      if (r.done) return null
       const due = dayKey(new Date(r.dueAt))
       const today = dayKey(new Date(deps.now()))
-      return addBillEntry(item, due <= today ? due : today, paid)
+      if (item.autopay) return addBillEntry(item, due > today ? today : due, paid)
+      // Not on autopay: an entry the old automatic run added on this period's due day counts as its payment (entries already
+      // added stay), so nothing is added and the reminder still moves on. Unless this reminder already recorded a payment that
+      // day: then that entry is one Mark paid just added for an earlier overdue period.
+      const paidThatDay = r.history.some((h) => dayKey(new Date(h.paidAt)) === due)
+      if (due <= today && !paidThatDay && budget.expenses.some((e) => e.deletedAt === null && e.recurringId === item.id && e.date === due)) return null
+      // Dated the day paid. Several overdue periods paid on one day each get their entry: the reminder moving on after each tap
+      // is the double-tap guard, not the one-entry-per-day rule.
+      return addBillEntry(item, today, paid, true)
     }
 
+    /** Gap 6: a bill whose amount varies is paid only with an amount: an estimate is never saved as an entry. */
+    const needsAmount = (r: Reminder, paid?: string): boolean => needsPaidAmount(get(), r.id) && (paid === undefined || !!validateAmount(paid))
+
     /**
-     * One entry for a bill on `date` ("YYYY-MM-DD"), unless it already has one that day. The amount is `paid` when it is a good
-     * amount, else the bill's amount (or its estimate when it varies, gap 6). Returns the entry's id, or null.
+     * One entry for a bill on `date` ("YYYY-MM-DD"), unless it already has one that day (`allowSameDay` lifts that, for Mark paid
+     * on a bill not on autopay, which several overdue periods can share). The amount is `paid` when it is a good
+     * amount, else the bill's amount; a bill whose amount varies needs `paid` (gap 6: an estimate is never saved). Returns the
+     * entry's id, or null.
      */
-    const addBillEntry = (item: RecurringItem, date: string, paid?: string): string | null => {
+    const addBillEntry = (item: RecurringItem, date: string, paid?: string, allowSameDay = false): string | null => {
       const { budget } = get()
       if (budget.expenses.length >= MAX_EXPENSES) return null
-      if (budget.expenses.some((e) => e.deletedAt === null && e.recurringId === item.id && e.date === date)) return null
+      if (!allowSameDay && budget.expenses.some((e) => e.deletedAt === null && e.recurringId === item.id && e.date === date)) return null
       const given = paid !== undefined && !validateAmount(paid) ? toPlain(parseNum(paid)!) : null
-      const amount = given ?? (item.varies ? toPlain(expectedAmount(budget, item)) : item.amount)
+      const amount = given ?? (item.varies ? null : item.amount)
       if (!amount) return null
       const id = deps.newId()
       const fits = paymentError(budget, item.mode, item.instrumentId) === null
@@ -873,6 +895,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       openCard: null,
       openCardFrom: null,
       dueCard: null,
+      payAsk: null,
       overlay: 'none',
       panel: 'none',
       notice: null,
@@ -1804,7 +1827,9 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           return null
         }
         const id = deps.newId()
-        set({ budget: { ...budget, instruments: [...budget.instruments, { id, ...r.value, deletedAt: null }] }, notice: null })
+        // Gap 1: the day the "Owed on this card now" amount was typed, so entries up to it are not counted again.
+        const dated = r.value.openingOwed !== undefined ? { openingOwedOn: dayKey(new Date(deps.now())) } : {}
+        set({ budget: { ...budget, instruments: [...budget.instruments, { id, ...r.value, ...dated, deletedAt: null }] }, notice: null })
         return id
       },
 
@@ -1818,7 +1843,10 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         if (budget.instruments.some((i) => i.id !== id && i.deletedAt === null && i.kind === r.value.kind && i.name.toLowerCase() === r.value.name.toLowerCase())) {
           return fail('You already have one with that name')
         }
-        const next: PayInstrument = { ...cur, ...r.value }
+        // Gap 1: a new or changed amount owed is dated today; an unchanged one keeps its day (none on older data: every entry counts).
+        const owedOn = r.value.openingOwed === undefined ? undefined : r.value.openingOwed === cur.openingOwed ? cur.openingOwedOn : dayKey(new Date(deps.now()))
+        const next: PayInstrument = { ...cur, ...r.value, openingOwedOn: owedOn }
+        if (owedOn === undefined) delete next.openingOwedOn
         set({
           budget: {
             ...budget,
@@ -1843,25 +1871,45 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       },
 
       deleteInstrument: (id) => {
+        const cur = get().budget.instruments.find((i) => i.id === id && i.deletedAt === null)
+        if (!cur) return
+        // Its bill reminder ends with it; ONE Undo brings back both (there is only one undo slot).
         const bill = cardBillFor(get().budget, id)
-        if (bill) get().stopBill(bill.id)
-        const { budget } = get() // read after stopBill, which changed it
+        const restoreBill = bill ? endBill(bill) : null
+        const { budget } = get() // read after endBill, which changed it
         const at = deps.now()
-        // The delete detaches the card's entries, so freeze what a credit card still owes now (gap 14: Net worth keeps
-        // counting a deleted card's unpaid bill). Every other stored field, the opening amount included, is kept.
-        const owed = cardOutstanding(budget, id)
-        const closedOwed = owed.gt(0) ? owed.toFixed() : undefined
+        // Gap 14 (review 2026-12-15): a deleted card leaves Net worth. Nothing is frozen (no `closedOwed`), and the delete is undoable.
+        const detached = new Set(budget.expenses.filter((x) => x.instrumentId === id).map((x) => x.id))
+        const unnamed = new Set(budget.expenses.filter((x) => x.paidFrom === id).map((x) => x.id))
         const { billNudged: nudged, ...budgetRest } = budget
+        const nudgedGone = (nudged ?? []).filter((x) => x.instrumentId === id)
         const nudgedLeft = nudged?.filter((x) => x.instrumentId !== id)
         set({
           budget: {
             ...budgetRest,
-            instruments: budget.instruments.map((i) => (i.id === id && i.deletedAt === null ? { ...i, deletedAt: at, ...(i.kind === 'credit' && closedOwed ? { closedOwed } : {}) } : i)),
+            instruments: budget.instruments.map((i) => (i.id === id && i.deletedAt === null ? { ...i, deletedAt: at } : i)),
             // Entries detach from the card; a card bill paid from this account no longer names it (Paid from is a label only).
             expenses: budget.expenses.map((x) => (x.instrumentId === id || x.paidFrom === id ? dropPaidFrom(x.instrumentId === id ? { ...x, instrumentId: null } : x, id) : x)),
             // The Home bill row's shown-once flags (R1-9) go with the card: no stale ids are kept.
             ...(nudgedLeft && nudgedLeft.length > 0 ? { billNudged: nudgedLeft } : {}),
           },
+        })
+        undoable(`Deleted ${cur.name}`, () => {
+          const b = get().budget
+          // Only what the delete changed comes back: an entry edited since keeps the edit unless it still lost this card.
+          const flags = [...(b.billNudged ?? []), ...nudgedGone.filter((g) => !(b.billNudged ?? []).some((x) => x.instrumentId === g.instrumentId && x.dueOn === g.dueOn))]
+          set({
+            budget: {
+              ...b,
+              instruments: b.instruments.map((i) => (i.id === id && i.deletedAt === at ? { ...i, deletedAt: null } : i)),
+              expenses: b.expenses.map((x) => {
+                const y = detached.has(x.id) && x.instrumentId === null ? { ...x, instrumentId: id } : x
+                return unnamed.has(y.id) && y.paidFrom === undefined ? { ...y, paidFrom: id } : y
+              }),
+              ...(flags.length > 0 ? { billNudged: flags } : {}),
+            },
+          })
+          restoreBill?.()
         })
       },
 
@@ -2002,7 +2050,8 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
 
       markPaid: (reminderId, paidAmount) => {
         const r = get().reminders.find((x) => x.id === reminderId)
-        if (!r) return
+        if (!r) return false
+        if (needsAmount(r, paidAmount)) return fail('Enter the amount you paid')
         const card = get().cards.find((c) => c.id === r.cardId)
         // A plain task caught up late jumps to its next FUTURE date, as ticking it in To-do does (QA N-125). A bill pays each period in turn.
         const next = card?.kind === 'task' && !billForCard(get().budget, r.cardId) ? nextOccurrence(r, deps.now()) : advance(r, deps.now())
@@ -2010,20 +2059,20 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const added = settleBill(r, paidAmount)
         // A bill with a set number of payments counts this one.
         const bill = billForCard(get().budget, r.cardId)
-        // The history keeps the amount actually stored: the amount given, else the entry's (an estimate is marked as one).
+        // The history keeps the amount actually stored: the amount given, else the entry's. No estimate is recorded any more (gap 6).
         const given = paidAmount !== undefined && !validateAmount(paidAmount)
         const stored = added ? get().budget.expenses.find((e) => e.id === added)?.amount : undefined
         const amount = stored ?? (given ? toPlain(parseNum(paidAmount)!) : (card?.amount ?? null))
-        const estimate = !!stored && !given && bill?.kind === 'bill' && !!bill.varies
-        const paid = { ...r, history: [...r.history, { paidAt: deps.now(), amount, ...(estimate ? { estimate: true as const } : {}) }].slice(-200) }
+        const paid = { ...r, history: [...r.history, { paidAt: deps.now(), amount }].slice(-200) }
         const left = bill?.kind === 'bill' && !bill.paused ? bill.remaining : undefined
         if (bill && left !== undefined && left <= 1) {
           // The last payment: the entry is recorded, then the bill ends. ONE Undo takes back both (there is only one undo slot).
           const restoreBill = endBill(bill)
-          return undoable('Last payment recorded. This bill has ended.', () => {
+          undoable('Last payment recorded. This bill has ended.', () => {
             if (added) dropExpense(added)
             restoreBill()
           })
+          return true
         }
         if (bill && left !== undefined) patchBill(bill.id, (i) => ({ ...i, remaining: left - 1 }))
         set({ reminders: get().reminders.map((x) => (x.id === reminderId ? (next === null ? { ...paid, done: true } : { ...paid, dueAt: next }) : x)) })
@@ -2033,7 +2082,11 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           if (bill && left !== undefined) patchBill(bill.id, (i) => ({ ...i, remaining: left }))
           set({ reminders: get().reminders.map((x) => (x.id === reminderId ? r : x)) })
         })
+        return true
       },
+
+      askPaidAmount: (reminderId) =>
+        set(reminderId === null ? { payAsk: null } : tabOn(get().settings, 'due') ? { payAsk: reminderId, tab: 'due', overlay: 'none' } : { payAsk: null }),
 
       // Calendar days, so a daylight-saving change cannot move the time of day (QA N-112).
       snooze: (reminderId, days) =>
@@ -2045,23 +2098,12 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         // The same "next date still ahead" rule a ticked repeating task uses. No history entry, no budget entry, and a bill keeps its payments left.
         const next = nextOccurrence(r, deps.now())
         if (next === null) return false
-        // An entry the automatic run added on the day this reminder stands on (a bill not on autopay) goes too: a skipped period
-        // is not paid. While the reminder still stands there, any entry of the bill on that day came from that run, not Mark paid.
-        const bill = billForCard(get().budget, r.cardId)
-        const day = dayKey(new Date(r.dueAt))
-        const index = bill?.kind === 'bill' && day <= dayKey(new Date(deps.now())) ? get().budget.expenses.findIndex((e) => e.deletedAt === null && e.recurringId === bill.id && e.date === day) : -1
-        const dropped = index >= 0 ? get().budget.expenses[index]! : null
-        if (dropped) dropExpense(dropped.id)
+        // No entry is touched: since gap 5 (review 2026-12-15) a bill not on autopay adds nothing on its own, so any entry of the
+        // bill is a payment the person recorded (an old automatic one stays and can be deleted).
         set({ reminders: get().reminders.map((x) => (x.id === reminderId ? { ...x, dueAt: next } : x)) })
         const title = get().cards.find((c) => c.id === r.cardId)?.title
         undoable(`Skipped${title ? ` "${title}"` : ''} this time. Next: ${shortDate(next)}`, () => {
           set({ reminders: get().reminders.map((x) => (x.id === reminderId ? r : x)) })
-          if (!dropped || get().budget.expenses.some((e) => e.id === dropped.id)) return
-          const before = get().budget
-          const expenses = [...before.expenses]
-          expenses.splice(Math.min(index, expenses.length), 0, dropped)
-          set({ budget: { ...before, expenses } })
-          syncCardsMoved(before, [dropped])
         })
         return true
       },
@@ -2087,6 +2129,11 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           setCard({ ...rest, updatedAt: now })
           if (rem?.done) setRem({ ...rem, done: false })
           return true
+        }
+        // A bill whose amount varies is paid only with an amount (gap 6): Due opens its amount page instead.
+        if (rem && !rem.done && needsAmount(rem)) {
+          get().askPaidAmount(rem.id)
+          return false
         }
         // A bill with a set number of payments is paid the way Due pays it, so the count and the last-payment end work from here too.
         if (rem && !rem.done && billForCard(get().budget, id)?.remaining !== undefined) {
@@ -2153,7 +2200,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       // If the tab you are on was just switched off (Settings > Show in the app), go to Calculate. Nothing is deleted.
       updateSettings: (patch) => {
         const settings = sanitizeSettings({ ...get().settings, ...patch })
-        set(tabOn(settings, get().tab) ? { settings } : { settings, tab: 'calculate', openCard: null, openCardFrom: null, dueCard: null })
+        set(tabOn(settings, get().tab) ? { settings } : { settings, tab: 'calculate', openCard: null, openCardFrom: null, dueCard: null, payAsk: null })
       },
       setAppearance: (patch) => {
         const { colorTheme, theme } = get().settings
@@ -2222,7 +2269,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
 
       restore: (data) =>
         set({
-          ...(tabOn(data.settings, get().tab) ? {} : { tab: 'calculate' as const, openCard: null, openCardFrom: null, dueCard: null }),
+          ...(tabOn(data.settings, get().tab) ? {} : { tab: 'calculate' as const, openCard: null, openCardFrom: null, dueCard: null, payAsk: null }),
           input: data.input,
           selection: null,
           undoStack: [],

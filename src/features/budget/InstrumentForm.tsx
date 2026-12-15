@@ -211,10 +211,10 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
                 )}
                 {kind === 'credit' && (
                   <>
-                    <FormField label="Statement day (optional)" htmlFor="inst-statementDay" error={shown('statementDay')} hint="Day of the month, 1 to 28">
+                    <FormField label="Statement day (optional)" htmlFor="inst-statementDay" error={shown('statementDay')} hint="Day of the month, 1 to 31">
                       <input id="inst-statementDay" className="field field--mono" inputMode="numeric" value={f.statementDay} autoComplete="off" onChange={(e) => set('statementDay', e.target.value.replace(/\D/g, '').slice(0, 2))} onBlur={touch('statementDay')} {...aria('statementDay', true)} />
                     </FormField>
-                    <FormField label="Due day (optional)" htmlFor="inst-dueDay" error={shown('dueDay')} hint="Day of the month, 1 to 28">
+                    <FormField label="Due day (optional)" htmlFor="inst-dueDay" error={shown('dueDay')} hint="Day of the month, 1 to 31">
                       <input id="inst-dueDay" className="field field--mono" inputMode="numeric" value={f.dueDay} autoComplete="off" onChange={(e) => set('dueDay', e.target.value.replace(/\D/g, '').slice(0, 2))} onBlur={touch('dueDay')} {...aria('dueDay', true)} />
                     </FormField>
                     <Row label="Remind me about this card's bill" hint="A reminder in Due on the due day, every month">
@@ -268,7 +268,7 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
           (asking ? (
             <Confirm
               question={`Delete ${cur.name}?`}
-              detail="Entries paid with it keep how they were paid, but lose this card. This can't be undone."
+              detail={`Entries paid with it keep how they were paid, but lose this card.${cur.kind === 'credit' && cardOutstanding(budget, cur.id).gt(0) ? ` It still owes ${money(cardOutstanding(budget, cur.id))}, which leaves Net worth.` : ''}`}
               doText="Delete"
               onKeep={() => setAsking(false)}
               onDo={() => {
