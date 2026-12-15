@@ -199,6 +199,8 @@ The biggest pieces of work: the bank messages screens (Flow 7), card bills (Flow
 
 The PRD (`docs/PRD.md`) covers Budget only in passing (G5 "mark paid", D14 net worth). These questions have no answer in the design or the docs. Each has a suggested default; if the owner says nothing, build the default.
 
+**Answered 2026-12-15:** the owner chose the suggested default for all 20 questions. These are now the spec, and R1-1 to R1-11 were built on them. A later change to any answer goes into this table, with its date.
+
 | # | Question | Suggested default |
 |---|---|---|
 | 1 | A card is added with money already owed on it. Where is that typed, and how does it count? | Add an optional "Already owed when added" amount on Add card and Edit card (credit cards only). It is added to what is owed (charges minus Card bill payments). Not spending, not in any month total |
