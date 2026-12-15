@@ -15,7 +15,7 @@ import {
   type Key,
 } from '../engine'
 import { formatDecimal, plural } from '../lib/format'
-import { THEMES, type ThemePreference } from '../lib/theme'
+import { HEADER_COLORS, THEMES, isHeaderColor, type HeaderColor, type ThemePreference } from '../lib/theme'
 import { parseNum } from '../lib/tool'
 import {
   MAX_PAYMENTS,
@@ -61,6 +61,7 @@ import {
   movedCardBillReminder,
   validateCardBillPayment,
 } from '../lib/cardBill'
+import { isNudged, isRealDay, withNudged } from '../lib/bell'
 import { capHistory, isPlainNumber, isRawExpression, sanitizeSettings } from './persistence'
 import { MAX_IGNORED, isIgnored, withRule, type IgnoreRule } from '../lib/smsIgnore'
 import { withPayeeKind } from '../lib/payeeKey'
@@ -321,6 +322,15 @@ export interface AppState {
   setOverallLimit: (limit: string | null, scope?: LimitScope) => boolean
   /** Goes back to the every-month limit for one month. `target` is a category id or 'overall'. */
   clearMonthLimit: (target: string, month: string) => void
+  /**
+   * "Set ₹2,000" (F5-1, F5-2): sets the every-month limit of `target` ('overall' or a category id) and, when `month` has its own override
+   * (including "no limit this month only"), removes that override so the new limit applies now. One state change; Undo puts back both.
+   */
+  applyLimitSuggestion: (target: string, amount: string, month: string) => boolean
+  /** D6: the Home bill row was dismissed. Saves the shown-once flag for this card and due date. No snackbar: the in-screen toast (R2-3) offers Undo. */
+  dismissBillNudge: (instrumentId: string, dueOn: string) => boolean
+  /** The toast's Undo: removes that flag, so the row is back on Home if the rules still put it there. */
+  restoreBillNudge: (instrumentId: string, dueOn: string) => boolean
   /** Which months a category exists in ('YYYY-MM'), or null for every month. Returns false (and says why) when refused. */
   setCategoryMonths: (id: string, months: string[] | null) => boolean
   /**
@@ -431,6 +441,8 @@ export interface AppState {
    * both choices as they were. Choosing here also means the one-time note about the old accent is no longer needed.
    */
   setAppearance: (patch: Partial<Pick<Settings, 'colorTheme' | 'theme'>>) => void
+  /** Settings > Appearance > Header colour (F9-8). Applies at once; the snackbar offers Undo. Same value: nothing happens. */
+  setHeaderColor: (choice: HeaderColor) => void
   setTab: (tab: Tab) => void
   /** A launcher shortcut (lib/shortcuts.ts). One whose area is hidden in Settings opens Calculate and says why. */
   runShortcut: (s: 'add-expense' | 'new-note' | 'due') => void
@@ -578,6 +590,12 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       const snackId = nextId()
       taskUndo = { snackId, run }
       set({ snack: { id: snackId, text, canUndo: true } })
+    }
+    /** `patch` and a snackbar whose Undo runs `run`, in ONE state change (one save). */
+    const setUndoable = (patch: Partial<AppState>, text: string, run: () => void) => {
+      const snackId = nextId()
+      taskUndo = { snackId, run }
+      set({ ...patch, snack: { id: snackId, text, canUndo: true } })
     }
 
     /** Auto-add switches itself off when 2 or more of the last 10 entries it added were undone or changed (docs/SMS-INBOX-PLAN.md). Says why. */
@@ -1485,6 +1503,63 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         })
       },
 
+      applyLimitSuggestion: (target, amount, month) => {
+        const { budget } = get()
+        const overall = target === 'overall'
+        const cur = overall ? undefined : budget.categories.find((c) => c.id === target)
+        if (!overall && (!cur || cur.deletedAt !== null || !categoryUsable(budget, target))) return fail('This category was removed')
+        const v = cleanLimit(amount)
+        if (v === undefined) return false
+        if (v === null) return fail('Enter a limit above zero')
+        if (!isMonthKey(month)) return fail('Pick a real month')
+        const without = (m: Record<string, string | null> | undefined) => {
+          if (!m || !Object.hasOwn(m, month)) return m
+          const { [month]: _gone, ...left } = m
+          return Object.keys(left).length > 0 ? left : undefined
+        }
+        if (overall) {
+          const { overallByMonth: oldMap, overall: oldLimit, ...rest } = budget
+          const newMap = without(oldMap)
+          setUndoable({ budget: { ...rest, overall: v, ...(newMap ? { overallByMonth: newMap } : {}) }, notice: null }, `Monthly limit set: ${rupees(new D(v))}`, () => {
+            const b = get().budget
+            // Only while the overall limit still holds exactly what this action wrote.
+            if (b.overall !== v || b.overallByMonth !== newMap) return
+            const { overallByMonth: _o, ...r } = b
+            set({ budget: { ...r, overall: oldLimit, ...(oldMap ? { overallByMonth: oldMap } : {}) } })
+          })
+          return true
+        }
+        const old = cur!
+        const { limitByMonth: _l, ...rest } = old
+        const newMap = without(old.limitByMonth)
+        const written = { ...rest, limit: v, ...(newMap ? { limitByMonth: newMap } : {}) }
+        setUndoable({ budget: { ...budget, categories: budget.categories.map((c) => (c === old ? written : c)) }, notice: null }, `Limit set: ${categoryName(budget, target)} ${rupees(new D(v))}`, () => {
+          const b = get().budget
+          // Only while the category is still exactly what this action wrote (a later limit change wins).
+          if (!b.categories.includes(written)) return
+          set({ budget: { ...b, categories: b.categories.map((c) => (c === written ? old : c)) } })
+        })
+        return true
+      },
+
+      dismissBillNudge: (instrumentId, dueOn) => {
+        const { budget } = get()
+        const card = budget.instruments.find((i) => i.id === instrumentId && i.deletedAt === null)
+        if (!card || card.kind !== 'credit' || !isRealDay(dueOn)) return false
+        if (isNudged(budget, instrumentId, dueOn)) return true
+        set({ budget: { ...budget, billNudged: withNudged(budget.billNudged, { instrumentId, dueOn }, dayKey(new Date(deps.now()))) } })
+        return true
+      },
+
+      restoreBillNudge: (instrumentId, dueOn) => {
+        const { budget } = get()
+        if (!isNudged(budget, instrumentId, dueOn)) return false
+        const left = (budget.billNudged ?? []).filter((x) => !(x.instrumentId === instrumentId && x.dueOn === dueOn))
+        const { billNudged: _b, ...rest } = budget
+        set({ budget: { ...rest, ...(left.length > 0 ? { billNudged: left } : {}) } })
+        return true
+      },
+
       setCategoryMonths: (id, months) => {
         const { budget } = get()
         const cur = budget.categories.find((c) => c.id === id && c.deletedAt === null)
@@ -1712,12 +1787,16 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         // counting a deleted card's unpaid bill). Every other stored field, the opening amount included, is kept.
         const owed = cardOutstanding(budget, id)
         const closedOwed = owed.gt(0) ? owed.toFixed() : undefined
+        const { billNudged: nudged, ...budgetRest } = budget
+        const nudgedLeft = nudged?.filter((x) => x.instrumentId !== id)
         set({
           budget: {
-            ...budget,
+            ...budgetRest,
             instruments: budget.instruments.map((i) => (i.id === id && i.deletedAt === null ? { ...i, deletedAt: at, ...(i.kind === 'credit' && closedOwed ? { closedOwed } : {}) } : i)),
             // Entries detach from the card; a card bill paid from this account no longer names it (Paid from is a label only).
             expenses: budget.expenses.map((x) => (x.instrumentId === id || x.paidFrom === id ? dropPaidFrom(x.instrumentId === id ? { ...x, instrumentId: null } : x, id) : x)),
+            // The Home bill row's shown-once flags (R1-9) go with the card: no stale ids are kept.
+            ...(nudgedLeft && nudgedLeft.length > 0 ? { billNudged: nudgedLeft } : {}),
           },
         })
       },
@@ -1999,6 +2078,12 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         if (next.colorTheme === colorTheme && next.theme === theme) return
         get().updateSettings({ ...next, themeNote: null })
         undoable(`Theme: ${THEMES[next.colorTheme].label}, ${MODE_WORD[next.theme]}`, () => get().updateSettings({ colorTheme, theme }))
+      },
+      setHeaderColor: (choice) => {
+        const prev = get().settings.headerColor
+        if (!isHeaderColor(choice) || choice === prev) return
+        get().updateSettings({ headerColor: choice })
+        undoable(`Header colour: ${choice === 'theme' ? 'theme default' : HEADER_COLORS[choice].label}`, () => get().updateSettings({ headerColor: prev }))
       },
 
       setTab: (tab) => {

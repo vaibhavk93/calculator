@@ -50,3 +50,34 @@ describe('Settings > Appearance (setAppearance)', () => {
     expect(store.getState().settings).toMatchObject({ colorTheme: 'marigold', themeNote: null })
   })
 })
+
+describe('Settings > Appearance > Header colour (setHeaderColor, R1-11)', () => {
+  it('saves, says so with Undo, and Undo restores the previous choice; the same value does nothing (test 9)', () => {
+    const store = make()
+    expect(store.getState().settings.headerColor).toBe('theme')
+    store.getState().setHeaderColor('inkBlue')
+    expect(store.getState().settings.headerColor).toBe('inkBlue')
+    expect(store.getState().snack).toMatchObject({ canUndo: true, text: 'Header colour: Ink blue' })
+    store.getState().setHeaderColor('theme')
+    expect(store.getState().snack?.text).toBe('Header colour: theme default')
+    store.getState().undoRemoval()
+    expect(store.getState().settings.headerColor).toBe('inkBlue')
+    const snackBefore = store.getState().snack
+    store.getState().setHeaderColor('inkBlue')
+    expect(store.getState().snack).toBe(snackBefore)
+    store.getState().setHeaderColor('plum' as never)
+    expect(store.getState().settings.headerColor).toBe('inkBlue')
+  })
+
+  it('changing the colour theme keeps the header choice (test 10)', () => {
+    const store = make()
+    store.getState().setHeaderColor('emerald')
+    store.getState().setAppearance({ colorTheme: 'marigold' })
+    expect(store.getState().settings.headerColor).toBe('emerald')
+  })
+
+  it('old settings load as theme default; a saved choice is kept (test 7, 8)', () => {
+    expect(make({ theme: 'light' }).getState().settings.headerColor).toBe('theme')
+    expect(make({ headerColor: 'emerald' }).getState().settings.headerColor).toBe('emerald')
+  })
+})

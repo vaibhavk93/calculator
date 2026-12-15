@@ -84,6 +84,8 @@ const onDay = (month: string, day: number): string => `${month}-${pad2(Math.min(
 const dayNum = (key: string): number => Math.round(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10))) / 86_400_000)
 const fromDayNum = (n: number): string => new Date(n * 86_400_000).toISOString().slice(0, 10)
 const nextDay = (key: string): string => fromDayNum(dayNum(key) + 1)
+/** Whole days from `from` to `to` (both YYYY-MM-DD); negative when `to` is earlier. String maths, so time zones play no part. */
+export const daysBetween = (from: string, to: string): number => dayNum(to) - dayNum(from)
 const goodDay = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 31
 
 /** The last statement day strictly before `today`, clamped to the month's length. On the statement day itself the cycle is still open. */

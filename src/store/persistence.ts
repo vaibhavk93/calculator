@@ -1,5 +1,5 @@
 import { INITIAL_INPUT, type InputState } from '../engine'
-import { LEGACY_ACCENTS, LEGACY_ACCENT_NAMES, THEME_NAMES, type LegacyAccent, type ThemeName, type ThemePreference } from '../lib/theme'
+import { LEGACY_ACCENTS, LEGACY_ACCENT_NAMES, THEME_NAMES, isHeaderColor, type LegacyAccent, type ThemeName, type ThemePreference } from '../lib/theme'
 import type { KeyValueStorage } from '../lib/storage'
 import { parseTime } from '../lib/reminders'
 import { sanitizePortfolio } from '../lib/portfolio'
@@ -10,6 +10,7 @@ import { MAX_PAYEE_KINDS, PAYEE_KINDS, type PayeeKind, type PayeeKindName } from
 import { MAX_COUNT, MAX_INBOX, MAX_LEARNED, DRIFT_WINDOW, payeeKey, type AutoLogEntry, type InboxItem, type LearnedPayee } from '../lib/inbox'
 import { MAX_COUNTED_TOOLS, MAX_PINNED_TOOLS, MAX_USE_COUNT } from '../lib/toolUse'
 import { sanitizePaidFrom } from '../lib/cardBill'
+import { sanitizeBillNudged } from '../lib/bell'
 import { sanitizeOpeningOwed, sanitizeClosedOwed, MAX_RECURRING, MAX_RULES, RULE_MAX, cleanRuleMatch, sanitizeEdits, isAccountType, isBillRepeat, isPaymentCount, isMonthKey, isSettlement, type MerchantRule, type RecurringItem } from '../lib/budget'
 import {
   DEFAULT_SETTINGS,
@@ -171,6 +172,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     smsMode: oneOf(r.smsMode, ['review', 'auto'] as const, d.smsMode),
     smsAutoPausedAt: stamp(r.smsAutoPausedAt),
     smsIgnored: sanitizeIgnored(r.smsIgnored),
+    headerColor: isHeaderColor(r.headerColor) ? r.headerColor : d.headerColor,
   }
 }
 
@@ -500,7 +502,7 @@ export function sanitizeBudget(raw: unknown): BudgetData {
   const learned = sanitizeLearned(raw.learned, catIds)
   const autoLog = sanitizeAutoLog(raw.autoLog)
   const payeeKinds = sanitizePayeeKinds(raw.payeeKinds)
-  return { overall: isPlainNumber(raw.overall) && !raw.overall.startsWith('-') ? raw.overall : null, ...ifSet({ overallByMonth: limitMap(raw.overallByMonth) }), categories: cats, instruments, expenses, ...ifSet({ smsSeen: seenList(raw.smsSeen) }), ...(recurring.length > 0 ? { recurring } : {}), ...(rules.length > 0 ? { rules } : {}), ...(inbox.length > 0 ? { inbox } : {}), ...(learned.length > 0 ? { learned } : {}), ...(payeeKinds.length > 0 ? { payeeKinds } : {}), ...(autoLog.length > 0 ? { autoLog } : {}) }
+  return { overall: isPlainNumber(raw.overall) && !raw.overall.startsWith('-') ? raw.overall : null, ...ifSet({ overallByMonth: limitMap(raw.overallByMonth) }), categories: cats, instruments, expenses, ...ifSet({ smsSeen: seenList(raw.smsSeen) }), ...(recurring.length > 0 ? { recurring } : {}), ...(rules.length > 0 ? { rules } : {}), ...(inbox.length > 0 ? { inbox } : {}), ...(learned.length > 0 ? { learned } : {}), ...(payeeKinds.length > 0 ? { payeeKinds } : {}), ...(autoLog.length > 0 ? { autoLog } : {}), ...ifSet({ billNudged: sanitizeBillNudged(raw.billNudged, new Set(instruments.map((i) => i.id))) }) }
 }
 
 const FINGERPRINT = /^[0-9a-z]{4,30}$/
@@ -673,6 +675,9 @@ const MIGRATIONS: Record<number, Migration> = {
   // Schema 4 also carries (R1-3, before any schema 4 build shipped): `paidFrom` on a card bill payment and `pausedLeads` on a paused
   // bill. Both optional; an older file has neither (its payments read as "Paid from not said"; a bill paused there resumes at 1 day, the
   // lead every older build armed bills with, so B1 holds: an existing reminder keeps its lead until the person changes it).
+  // Also (R1-9, R1-11): `billNudged` in the budget (the Home card bill rows dismissed, per card and due date) and `headerColor` in
+  // the settings. Both optional or defaulted and cosmetic: no money figure reads them, so an older build that drops them loses only a
+  // dismissed row (it can show once more) and the header colour (back to the theme default). No bump needed.
   3: (data) => data,
 }
 

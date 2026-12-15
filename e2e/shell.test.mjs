@@ -958,10 +958,10 @@ T('T02', 'POS', 'Undo puts the row back in the same place', async (app) => {
   const before = await page.locator('.hrow__expr').allInnerTexts(); await delRow(page, 0); await page.click('.snack >> text=Undo'); await settle(page, 200)
   ok((await page.locator('.hrow__expr').allInnerTexts()).join() === before.join(), 'order or content changed')
 })
-T('T03', 'RUNTIME', 'snackbar hides by itself after 8 seconds (not before)', async (app) => {
+T('T03', 'RUNTIME', 'snackbar hides by itself after 6 seconds (not before)', async (app) => {
   const { page } = await open(app, { data: seed() }); await openHistory(page); await delRow(page)
-  await sleep(6500); ok(await page.locator('.snack').count() === 1, 'gone before 7 s')
-  await sleep(2300); ok(await page.locator('.snack').count() === 0, 'still there after ~9 s')
+  await sleep(4500); ok(await page.locator('.snack').count() === 1, 'gone before 4.5 s')
+  await sleep(2500); ok(await page.locator('.snack').count() === 0, 'still there after ~7 s')
 })
 T('T04', 'POS', 'a newer snackbar replaces the older one, and Undo restores only the latest', async (app) => {
   const { page } = await open(app, { data: seed() }); await openHistory(page); await delRow(page, 0); const t1 = await page.locator('.snack').innerText(); await delRow(page, 0)
@@ -994,9 +994,12 @@ T('T09', 'UX', 'a screen reader hears the snackbar: role=status exists (it is ad
   ok(await page.locator('.snack[role=status]').count() === 1, 'no role=status')
   note('IMPROVE: .snack is mounted together with its text, so some screen readers skip the first message. Keep an empty role=status region mounted and fill it.')
 })
-T('T10', 'RUNTIME', 'snackbar timer restarts for a replacement message (second snack lives a full 8 s)', async (app) => {
-  const { page } = await open(app, { data: seed() }); await openHistory(page); await delRow(page, 0); await sleep(5500); await delRow(page, 0)
+T('T10', 'RUNTIME', 'snackbar timer restarts for a replacement message (second snack lives a full 6 s)', async (app) => {
+  // VISIBLE_MS is 6 s. The second snack comes 3.5 s in, so the first timer (if it were not restarted) would end it at 6 s,
+  // well inside the 4 s check below even on a slow run; 2.5 s later the second snack's own 6 s are up.
+  const { page } = await open(app, { data: seed() }); await openHistory(page); await delRow(page, 0); await sleep(3500); await delRow(page, 0)
   await sleep(4000); ok(await page.locator('.snack').count() === 1, 'second snack cut short by the first timer')
+  await sleep(2500); ok(await page.locator('.snack').count() === 0, 'second snack outlived its 6 s')
 })
 T('T11', 'UX', 'Settings > export shows a snack that is visible above the Settings screen', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page); await download(page, 'text=Export a backup'); await settle(page, 200)

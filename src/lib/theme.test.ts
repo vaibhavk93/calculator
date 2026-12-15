@@ -1,6 +1,16 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_HEADER_COLOR,
+  HEADER_CHOICES,
+  HEADER_COLORS,
+  HEADER_DEFAULT,
+  HEADER_INK,
+  headerFill,
+  headerLabel,
+  headerVars,
+  isHeaderColor,
+  type HeaderColorId,
   DEFAULT_COLOR_THEME,
   LEGACY_ACCENTS,
   LEGACY_ACCENT_NAMES,
@@ -233,5 +243,47 @@ describe('applyTheme', () => {
   it('is safe to call repeatedly', () => {
     for (let i = 0; i < 5; i++) applyTheme('dark', 'graphite', document, true)
     expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+})
+
+describe('header colour (P1-1b, F9-7, F9-8; R1-11)', () => {
+  const modes = ['dark', 'light'] as const
+  const all = () => THEME_NAMES.flatMap((t) => modes.flatMap((m) => HEADER_CHOICES.map((c) => ({ t, m, c, fill: headerFill(m, t, c) }))))
+
+  it('Theme default plus the seven colours in F9-8 order; no Plum, Burgundy, old teal or old olive (test 1)', () => {
+    expect([...HEADER_CHOICES]).toEqual(['theme', 'inkBlue', 'midnight', 'slateBlue', 'graphiteGrey', 'indigo', 'pineGreen', 'emerald'])
+    expect(HEADER_CHOICES.slice(1).map((c) => HEADER_COLORS[c as HeaderColorId].label)).toEqual(['Ink blue', 'Midnight', 'Slate blue', 'Graphite grey', 'Indigo', 'Pine green', 'Emerald'])
+    const fills = Object.values(HEADER_COLORS).map((c) => c.fill.toUpperCase())
+    for (const banned of ['#4A2C5E', '#6A1F32', '#515908']) expect(fills).not.toContain(banned)
+    expect(DEFAULT_HEADER_COLOR).toBe('theme')
+    expect(isHeaderColor('emerald')).toBe(true)
+    for (const junk of ['plum', 'burgundy', '', 3, null, {}]) expect(isHeaderColor(junk)).toBe(false)
+  })
+
+  it('white is 4.5:1 or better on all 48 fills (test 2)', () => {
+    const pairs = all()
+    expect(pairs).toHaveLength(48)
+    for (const p of pairs) expect(contrastRatio(HEADER_INK, p.fill), `${p.t} ${p.m} ${p.c}`).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('the derived label is 4.5:1 or better on its fill for all 48 (test 3)', () => {
+    for (const p of all()) expect(contrastRatio(headerLabel(p.fill), p.fill), `${p.t} ${p.m} ${p.c}`).toBeGreaterThanOrEqual(4.5)
+    expect(headerLabel('#0B6B5E')).toBe('#CEE1DF')
+    // Emerald's label is the lowest: F9-7 says "4.7:1 or better".
+    expect(contrastRatio(headerLabel('#0B6B5E'), '#0B6B5E')).toBeGreaterThanOrEqual(4.7)
+  })
+
+  it('Theme default follows the theme and mode; a chosen colour is the same in dark and light (test 4)', () => {
+    for (const t of THEME_NAMES) for (const m of modes) expect(headerFill(m, t, 'theme')).toBe(HEADER_DEFAULT[t][m])
+    for (const c of HEADER_CHOICES.slice(1)) for (const t of THEME_NAMES) expect(headerFill('dark', t, c)).toBe(headerFill('light', t, c))
+  })
+
+  it('headerVars gives exactly three variables; buildCssVars is unchanged (test 5)', () => {
+    expect(headerVars('dark', 'aurora', 'emerald')).toEqual({ '--header': '#0B6B5E', '--header-ink': '#FFFFFF', '--header-ink-2': '#CEE1DF' })
+    for (const t of THEME_NAMES) for (const m of modes) expect(Object.keys(buildCssVars(m, t)).some((k) => k.startsWith('--header'))).toBe(false)
+  })
+
+  it('every fill is #RRGGBB (test 6)', () => {
+    for (const p of all()) expect(p.fill).toMatch(/^#[0-9A-Fa-f]{6}$/)
   })
 })

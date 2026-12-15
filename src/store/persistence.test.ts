@@ -1,3 +1,4 @@
+import { HEADER_CHOICES } from '../lib/theme'
 import { describe, expect, it } from 'vitest'
 import { createMemoryStorage } from '../lib/storage'
 import { buildBackup, backupFilename, parseBackup } from './backup'
@@ -586,5 +587,13 @@ describe('several lead times and repeat-after-done on stored reminders', () => {
     const lines = [{ id: 'a', label: 'x', value: '1', skip: true }, { id: 'b', label: 'y', value: '1', done: true, skip: true }, { id: 'c', label: 'z', value: '1' }]
     const [c] = sanitizeCards([{ id: 'c9', title: 't', kind: 'tape', toolId: null, inputs: null, summary: '', amount: '3', checklist: true, lines, note: '', tags: [], pinned: false, createdAt: 1, updatedAt: 1, deletedAt: null }])
     expect(c!.lines).toEqual([{ id: 'a', label: 'x', value: '1', skip: true }, { id: 'b', label: 'y', value: '1', done: true }, { id: 'c', label: 'z', value: '1' }])
+  })
+})
+
+describe('sanitizeSettings: headerColor (R1-11, test 7)', () => {
+  it('keeps each of the 8 choices; junk, a removed id or missing gives theme default', () => {
+    for (const c of HEADER_CHOICES) expect(sanitizeSettings({ headerColor: c }).headerColor).toBe(c)
+    for (const junk of ['plum', 'burgundy', '', 3, null, {}]) expect(sanitizeSettings({ headerColor: junk }).headerColor).toBe('theme')
+    expect(sanitizeSettings({}).headerColor).toBe('theme')
   })
 })

@@ -77,6 +77,7 @@ const FULL: PersistedData = {
       { kind: 'card', key: 'card:HDFC Bank|1234', label: 'HDFC ••1234', last4: '1234', bank: 'HDFC Bank' },
       { kind: 'sender', key: 'sender:HDFCBK', label: 'Messages from HDFCBK', sender: 'HDFCBK' },
     ],
+    headerColor: 'emerald',
   },
   history: [{ id: 'h1', expression: '12*3', result: '36', at: NOW - 5000, memo: 'Rent split', locked: true }],
   cards: [
@@ -162,6 +163,7 @@ const FULL: PersistedData = {
     learned: [{ key: 'blue tokai', categoryId: 'cat-cafe', count: 3, lastAt: NOW - 300 }],
     payeeKinds: [{ key: 'ramesh', kind: 'person', at: NOW - 600 }],
     autoLog: [{ id: 'fp9a1b2c', bad: false }, { id: 'fp0000aa', bad: true }],
+    billNudged: [{ instrumentId: card, dueOn: '2025-12-05' }],
   },
   portfolio: [
     { id: 'p1', name: 'PPF', kind: 'ppf', deletedAt: null, values: [{ date: '2025-04-01', amount: '150000' }, { date: '2025-10-01', amount: '162000' }] },
@@ -306,6 +308,7 @@ describe('the fixture covers every declared field (fails when a field is added a
     ['lib/inbox.ts', 'LearnedPayee', b.learned ?? []],
     ['lib/inbox.ts', 'AutoLogEntry', b.autoLog ?? []],
     ['lib/payeeKey.ts', 'PayeeKind', b.payeeKinds ?? []],
+    ['lib/budget.ts', 'BillNudge', b.billNudged ?? []],
     ['engine/investments/portfolio.ts', 'Holding', FULL.portfolio ?? []],
     ['engine/investments/portfolio.ts', 'HoldingValue', (FULL.portfolio ?? []).flatMap((h) => h.values)],
   ]

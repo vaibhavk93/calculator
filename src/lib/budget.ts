@@ -677,6 +677,17 @@ export interface BudgetData {
   payeeKinds?: PayeeKind[]
   /** The last auto-added items and whether each was undone or changed. Drives the drift circuit breaker. */
   autoLog?: AutoLogEntry[]
+  /**
+   * D6 (R1-9): the Home card bill rows the person dismissed, one per card and due date ("shown once"). A new cycle has a new due date,
+   * so it is a new bill. Absent: none dismissed. See lib/bell.ts. Cosmetic only: no money figure reads it.
+   */
+  billNudged?: BillNudge[]
+}
+
+/** One dismissed Home bill row: the credit card and the due date (YYYY-MM-DD) of the bill it was about. */
+export interface BillNudge {
+  instrumentId: string
+  dueOn: string
 }
 
 /**

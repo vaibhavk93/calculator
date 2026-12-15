@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useApp } from './StoreProvider'
 
-const VISIBLE_MS = 8000
+const VISIBLE_MS = 6000
 
 /** A flat bar above the tab bar. Disappears on its own after six seconds. */
 export function SnackBar() {

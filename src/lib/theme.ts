@@ -393,3 +393,52 @@ export function contrastRatio(a: string, b: string): number {
   const [x, y] = [lum(a), lum(b)]
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
+
+// ---------------------------------------------------------------- header colour (P1-1b, boards F9-7 and F9-8; R1-11)
+
+/** The seven header colours offered on F9-8. Plum and Burgundy are not offered. Text on every one is white (HEADER_INK). */
+export const HEADER_COLORS = {
+  inkBlue: { label: 'Ink blue', fill: '#0F3D66' },
+  midnight: { label: 'Midnight', fill: '#0B2A4A' },
+  slateBlue: { label: 'Slate blue', fill: '#34495E' },
+  graphiteGrey: { label: 'Graphite grey', fill: '#1E2A3B' },
+  indigo: { label: 'Indigo', fill: '#2B3480' },
+  pineGreen: { label: 'Pine green', fill: '#14473F' },
+  emerald: { label: 'Emerald', fill: '#0B6B5E' },
+} as const
+export type HeaderColorId = keyof typeof HEADER_COLORS
+export type HeaderColor = 'theme' | HeaderColorId
+/** Order of the tiles on F9-8: Theme default first. */
+export const HEADER_CHOICES: readonly HeaderColor[] = ['theme', 'inkBlue', 'midnight', 'slateBlue', 'graphiteGrey', 'indigo', 'pineGreen', 'emerald']
+export const DEFAULT_HEADER_COLOR: HeaderColor = 'theme'
+export const isHeaderColor = (v: unknown): v is HeaderColor => typeof v === 'string' && (HEADER_CHOICES as readonly string[]).includes(v)
+
+/** "Theme default" per theme and mode. Graphite and Marigold: P1-1's calmer pair. Aurora: what the boards draw (F3-1 dark, F3-1 light; C10). */
+export const HEADER_DEFAULT: Record<ThemeName, Record<ResolvedTheme, string>> = {
+  graphite: { dark: '#0F3D66', light: '#14395F' },
+  marigold: { dark: '#4E2F12', light: '#4A2D12' },
+  aurora: { dark: '#10596A', light: '#056190' },
+}
+
+/** Text on the header is always white. */
+export const HEADER_INK = '#FFFFFF'
+
+/** The header block's fill for this mode, theme and choice. A chosen colour is the same in dark and light (F9-8 shows one swatch). */
+export function headerFill(mode: ResolvedTheme, theme: ThemeName, choice: HeaderColor): string {
+  return choice === 'theme' ? HEADER_DEFAULT[theme][mode] : HEADER_COLORS[choice].fill
+}
+
+/** The quieter label under the white figure: the fill mixed 80% toward white (the boards' rule). #RRGGBB in, #RRGGBB out. */
+export function headerLabel(fill: string): string {
+  const mix = (i: number) => {
+    const v = parseInt(fill.slice(i, i + 2), 16)
+    return Math.round(v + (255 - v) * 0.8).toString(16).padStart(2, '0').toUpperCase()
+  }
+  return `#${mix(1)}${mix(3)}${mix(5)}`
+}
+
+/** CSS variables for the header block. Not applied by applyTheme in this phase (R2-5 wires them); no stylesheet reads them yet. */
+export function headerVars(mode: ResolvedTheme, theme: ThemeName, choice: HeaderColor): { '--header': string; '--header-ink': string; '--header-ink-2': string } {
+  const fill = headerFill(mode, theme, choice)
+  return { '--header': fill, '--header-ink': HEADER_INK, '--header-ink-2': headerLabel(fill) }
+}

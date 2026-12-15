@@ -2,7 +2,7 @@ import type { AngleMode, InputState } from '../engine'
 import type { DecimalSetting, NumberSystem } from '../lib/format'
 import type { BudgetData } from '../lib/budget'
 import type { Reminder, SavedCard } from '../lib/memory'
-import { DEFAULT_COLOR_THEME, type LegacyAccent, type ThemeName, type ThemePreference } from '../lib/theme'
+import { DEFAULT_COLOR_THEME, DEFAULT_HEADER_COLOR, type HeaderColor, type LegacyAccent, type ThemeName, type ThemePreference } from '../lib/theme'
 import type { Modules } from '../lib/modules'
 import type { Holding } from '../lib/portfolio'
 import type { Values } from '../lib/tool'
@@ -82,6 +82,8 @@ export interface Settings {
   smsAutoPausedAt: number | null
   /** Cards and senders whose messages are dropped on arrival (lib/smsIgnore.ts). Newest first, at most MAX_IGNORED. */
   smsIgnored: IgnoreRule[]
+  /** Header colour on Home and Summary; 'theme' follows the colour theme. Colours only. (P1-1b; drawn from R2-5.) */
+  headerColor: HeaderColor
 }
 
 export type TourId = 'budget' | 'notes' | 'due'
@@ -123,6 +125,7 @@ export const DEFAULT_SETTINGS: Settings = {
   smsMode: 'review',
   smsAutoPausedAt: null,
   smsIgnored: [],
+  headerColor: DEFAULT_HEADER_COLOR,
 }
 
 export interface HistoryEntry {
