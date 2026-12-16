@@ -43,8 +43,8 @@ async function main() {
   initSmsRuntime({ store, port: smsQueueForThisRun(), persist })
 
   // Colours before the first paint, so there is no flash of the wrong theme.
-  const { theme, colorTheme } = store.getState().settings
-  applyTheme(theme, colorTheme)
+  const { theme, colorTheme, headerColor } = store.getState().settings
+  applyTheme(theme, colorTheme, document, undefined, headerColor)
   // Opening on a tab other than Calculate: its code first, so the first paint is that tab and not an empty page.
   await preloadFirstScreen(store.getState().tab)
 

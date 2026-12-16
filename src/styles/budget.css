@@ -1456,3 +1456,129 @@ button.heat__cell:active {
   list-style: decimal;
 }
 
+
+/* The coloured header block on Budget Home and Summary (R2-5, boards F3-1 and F4-1). The fill, the white ink and the quieter label
+   colour come from --header, --header-ink and --header-ink-2 (lib/theme.ts headerVars, set by applyTheme from Settings.headerColor).
+   White on every choice is 4.5:1 or better (theme.test.ts). */
+.hdrblock {
+  flex: none;
+  background: var(--header);
+  color: var(--header-ink);
+}
+
+.hdrblock .tabroot__bar,
+.hdrblock .screen__bar {
+  background: none;
+}
+
+.hdrblock .screen__title,
+.hdrblock .budget__month,
+.hdrblock .icon-btn,
+.hdrblock .budget__hero,
+.hdrblock .budget__hero--negative,
+.hdrblock .link-btn {
+  color: var(--header-ink);
+}
+
+.hdrblock .result__label,
+.hdrblock .budget__note {
+  color: var(--header-ink-2);
+}
+
+.hdrblock .icon-btn:active {
+  background: none;
+  opacity: 0.7;
+}
+
+.hdrblock :focus-visible {
+  outline: 2px solid var(--header-ink);
+  outline-offset: -2px;
+}
+
+.hdrblock__month {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 var(--s-3) var(--s-1) var(--s-3);
+}
+
+.hdrblock__bell {
+  position: relative;
+}
+
+/* A dot, not a number: the button's name says how many wait. */
+.hdrblock__dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-lg);
+  background: var(--header-ink);
+  border: 2px solid var(--header);
+  box-sizing: content-box;
+}
+
+/* Settings > Appearance, Header colour (F9-8): Theme default and seven colours, a tile each. */
+.hdrpick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: var(--s-2);
+  padding: 0 var(--s-4) var(--s-2);
+}
+
+.hdrpick__opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-2);
+  min-height: 84px;
+  padding: 7px;
+  box-sizing: border-box;
+  text-align: left;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-md);
+}
+
+.hdrpick__opt[aria-checked='true'] {
+  border: 2px solid var(--accent);
+  padding: 6px;
+}
+
+.hdrpick__swatch {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 34px;
+  padding: 0 var(--s-1);
+  border-radius: var(--r-sm);
+  background: var(--sw);
+  color: var(--sw-ink);
+}
+
+.hdrpick__name {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.hdrpick__opt[aria-checked='true'] .hdrpick__name {
+  font-weight: 600;
+}
+
+.hdrblock + .budget__seg {
+  margin-top: var(--s-3);
+}
+
+/* The coloured block and the switch above the list make the top tall at a large text size: the whole Budget home scrolls as one
+   page (the block scrolls away with the list), so nothing under it is out of reach. */
+.tools.budget {
+  overflow-y: auto;
+}
+
+.tools.budget > .tools__list {
+  flex: none;
+  min-height: auto;
+  overflow-y: visible;
+}

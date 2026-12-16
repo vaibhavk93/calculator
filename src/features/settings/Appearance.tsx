@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Icon } from '../../components/Icon'
 import { useApp } from '../../components/StoreProvider'
-import { THEMES, THEME_NAMES, previewVars, resolveTheme, systemPrefersDark, type ResolvedTheme, type ThemeName } from '../../lib/theme'
+import { HEADER_CHOICES, HEADER_COLORS, HEADER_INK, THEMES, THEME_NAMES, headerFill, previewVars, resolveTheme, systemPrefersDark, type HeaderColor, type ResolvedTheme, type ThemeName } from '../../lib/theme'
 import { Row, Segmented } from './controls'
 
 /**
@@ -12,7 +12,9 @@ import { Row, Segmented } from './controls'
 export function AppearanceRows() {
   const colorTheme = useApp((x) => x.settings.colorTheme)
   const mode = useApp((x) => x.settings.theme)
+  const headerColor = useApp((x) => x.settings.headerColor)
   const setAppearance = useApp((x) => x.setAppearance)
+  const setHeaderColor = useApp((x) => x.setHeaderColor)
   const shown = resolveTheme(mode, systemPrefersDark())
 
   return (
@@ -34,7 +36,25 @@ export function AppearanceRows() {
           ]}
         />
       </Row>
+      <Row label="Header colour" hint="Top of Budget Home and Summary" />
+      <div className="hdrpick" role="radiogroup" aria-label="Header colour">
+        {HEADER_CHOICES.map((id) => (
+          <HeaderOption key={id} id={id} fill={headerFill(shown, colorTheme, id)} checked={headerColor === id} onSelect={() => setHeaderColor(id)} />
+        ))}
+      </div>
     </>
+  )
+}
+
+/** One header colour tile: a swatch and its name. The chosen one has a tick on the swatch as well as the heavier border. */
+function HeaderOption({ id, fill, checked, onSelect }: { id: HeaderColor; fill: string; checked: boolean; onSelect: () => void }) {
+  return (
+    <button type="button" role="radio" aria-checked={checked} className="hdrpick__opt" onClick={onSelect}>
+      <span className="hdrpick__swatch" style={{ '--sw': fill, '--sw-ink': HEADER_INK } as CSSProperties} aria-hidden="true">
+        {checked && <Icon name="check" size={18} />}
+      </span>
+      <span className="hdrpick__name">{id === 'theme' ? 'Theme default' : HEADER_COLORS[id].label}</span>
+    </button>
   )
 }
 

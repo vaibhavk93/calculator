@@ -6,6 +6,7 @@ export type IconName =
   | 'history'
   | 'clock'
   | 'search'
+  | 'bell'
   | 'wrench'
   | 'noteDoc'
   | 'eye'
@@ -59,6 +60,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M3 12a9 9 0 1 0 2.6-6.4" />
       <path d="M3 4v5h5" />
       <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 9.5a6 6 0 0 1 12 0c0 5.5 2 6.5 2 6.5H4s2-1 2-6.5Z" />
+      <path d="M10 19.5a2 2 0 0 0 4 0" />
     </>
   ),
   search: (

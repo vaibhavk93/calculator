@@ -338,9 +338,6 @@ export function SpendSummary({
 
   const header = (
     <>
-      <div className="spend__nav">
-        <MonthNav month={month} onMonth={changeMonth} />
-      </div>
       <div className="spend__tools">
         <button type="button" className="chip spend__scope" aria-haspopup="dialog" aria-label={`Showing: ${scopeLabel(budget, scope)}. Change.`} title="Change which accounts are shown" onClick={() => setPicking(true)}>
           <span>{scopeLabel(budget, scope)}</span>
@@ -461,21 +458,24 @@ export function SpendSummary({
   const all = useMemo(() => (everything || !onSummary ? s : summarise(budget, month)), [everything, onSummary, s, budget, month])
   for (const p of all.lines) for (const c of [p, ...p.children]) if (c.limit) limitRows.push({ id: c.id, name: c.parentId ? `${p.name} › ${c.name}` : c.name, spent: c.spent, limit: c.limit, scope: c.limitScope })
 
+  // The total sits on the coloured header block (R2-5), under Back, the title and the month.
+  const totalBlock = (
+    <section className="sect" aria-label="Total">
+      <div className="budget__sum">
+        <span className="result__label">{!range && month === thisMonth ? 'Spent this month' : `Spent in ${monthWord}`}</span>
+        {s.spent.isNegative() && <span className="budget__note">Refunds are more than what you spent</span>}
+        <FitHero text={money(s.spent)} />
+        {cmpText && <span className="budget__note">{cmpText}</span>}
+        <span className="budget__note">
+          {avg ? `${money(avg.perDay)} a day (${avg.days} ${avg.days === 1 ? 'day' : 'days'}) · ` : ''}
+          {entriesWord(s.entries.length)}
+        </span>
+      </div>
+    </section>
+  )
+
   const summaryCards = (
     <>
-      <section className="sect" aria-label="Total">
-        <div className="budget__sum">
-          <span className="result__label">{!range && month === thisMonth ? 'Spent this month' : `Spent in ${monthWord}`}</span>
-          {s.spent.isNegative() && <span className="budget__note">Refunds are more than what you spent</span>}
-          <FitHero text={money(s.spent)} />
-          {cmpText && <span className="budget__note">{cmpText}</span>}
-          <span className="budget__note">
-            {avg ? `${money(avg.perDay)} a day (${avg.days} ${avg.days === 1 ? 'day' : 'days'}) · ` : ''}
-            {entriesWord(s.entries.length)}
-          </span>
-        </div>
-      </section>
-
       <Card title="By category">
         {ranked.map((c) => {
           const kids = c.children.filter((k) => !k.spent.isZero()).sort((a, b) => b.spent.comparedTo(a.spent))
@@ -623,7 +623,13 @@ export function SpendSummary({
 
   return (
     <div className="screen" role="dialog" aria-modal="true" aria-label="Spending summary">
-      <ScreenHeader title="Spending summary" onBack={onBack} />
+      <div className="hdrblock">
+        <ScreenHeader title="Spending summary" onBack={onBack} />
+        <div className="hdrblock__month">
+          <MonthNav month={month} onMonth={changeMonth} />
+        </div>
+        {tab === 'summary' && !found && !empty && totalBlock}
+      </div>
       <div className="screen__body">
         {header}
         <div className="sections">

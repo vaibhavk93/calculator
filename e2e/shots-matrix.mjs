@@ -95,6 +95,8 @@ const SCREENS = [
   ['due-empty', async (p) => tab(p, 'Due'), true],
   ['budget', async (p) => tab(p, 'Budget')],
   ['budget-empty', async (p) => tab(p, 'Budget'), true],
+  ['budget-summary', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /^Search entries/ }).click() }],
+  ['budget-summary-total', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: 'More in Budget' }).click(); await p.getByRole('button', { name: /^Spending summary/ }).click() }],
   ['budget-add', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /^Add/ }).first().click() }],
   ['budget-inbox', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /to review/ }).click() }],
   ['budget-more', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: 'More in Budget' }).click() }],
@@ -109,6 +111,8 @@ const SCREENS = [
     await group.locator('[role=radio]').filter({ hasNotText: label }).first().click(); await p.waitForTimeout(150)
     await group.locator('[role=radio]', { hasText: label }).click()
     await group.evaluate((el) => el.closest('.sect')?.scrollIntoView({ block: 'start' }))
+    await p.locator('[role=radiogroup][aria-label="Header colour"] [role=radio]').nth(2).click(); await p.waitForTimeout(150)
+    await p.locator('[role=radiogroup][aria-label="Header colour"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
   }],
   // A field error on a calculator: the warn colour, the icon and the words.
   ['tool-error', async (p) => { await openTool(p, 'Loan EMI'); await p.locator('#f-rate').fill('150'); await p.locator('#f-rate').press('Tab'); await p.locator('#f-rate').scrollIntoViewIfNeeded() }],

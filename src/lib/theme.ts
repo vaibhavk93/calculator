@@ -366,11 +366,14 @@ export function applyTheme(
   name: ThemeName,
   doc: Document = document,
   systemDark: boolean = systemPrefersDark(),
+  headerColor: HeaderColor = DEFAULT_HEADER_COLOR,
 ): ResolvedTheme {
   const resolved = resolveTheme(pref, systemDark)
   const root = doc.documentElement
   const p = palette(resolved, name)
   for (const [k, v] of Object.entries(buildCssVars(resolved, name))) root.style.setProperty(k, v)
+  // The coloured header block on Budget Home and Summary (R2-5): --header, --header-ink, --header-ink-2.
+  for (const [k, v] of Object.entries(headerVars(resolved, name, headerColor))) root.style.setProperty(k, v)
   root.dataset.theme = resolved
   root.dataset.palette = name
   root.style.colorScheme = resolved
@@ -437,7 +440,7 @@ export function headerLabel(fill: string): string {
   return `#${mix(1)}${mix(3)}${mix(5)}`
 }
 
-/** CSS variables for the header block. Not applied by applyTheme in this phase (R2-5 wires them); no stylesheet reads them yet. */
+/** CSS variables for the header block. applyTheme sets them on the root; the `.hdrblock` rules in global.css read them. */
 export function headerVars(mode: ResolvedTheme, theme: ThemeName, choice: HeaderColor): { '--header': string; '--header-ink': string; '--header-ink-2': string } {
   const fill = headerFill(mode, theme, choice)
   return { '--header': fill, '--header-ink': HEADER_INK, '--header-ink-2': headerLabel(fill) }

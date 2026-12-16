@@ -157,6 +157,19 @@ export function BudgetScreen() {
   const cameIn = new D(flow.cameIn)
   const kept = new D(flow.kept)
 
+  // The answer: the one bare figure on this screen. It sits on the coloured header block (R2-5), under the title bar.
+  const hero = (
+    <div className="budget__sum">
+      <span className="result__label">{over ? `Over budget ${isNow ? 'by' : `in ${monthLabel(month)}`}` : `Spent ${when}`}</span>
+      <FitHero text={money(over && s.overall ? s.overall.left.abs() : s.spent)} negative={over} />
+      {cameIn.gt(0) && (
+        <span className="budget__note">{kept.isNegative() ? `Spent ${money(kept.abs())} more than came in` : `Kept ${money(kept)} of ${money(cameIn)} that came in`}</span>
+      )}
+      {!s.overall && <button type="button" className="link-btn budget__link" onClick={() => setPage('manage')}>Set a monthly limit</button>}
+    </div>
+  )
+  const showHero = view === 'spending' && !(never && s.entries.length === 0)
+
   const spending = never && s.entries.length === 0 ? unreadable ? (
     <Unreadable damaged={storageProblem === 'damaged'} onTryAgain={() => window.location.reload()} onSettings={() => setOverlay('settings')} />
   ) : firstRun ? (
@@ -185,16 +198,6 @@ export function BudgetScreen() {
     </EmptyState>
   ) : (
     <>
-      {/* The answer: the one bare figure on this screen. */}
-      <div className="budget__sum">
-        <span className="result__label">{over ? `Over budget ${isNow ? 'by' : `in ${monthLabel(month)}`}` : `Spent ${when}`}</span>
-        <FitHero text={money(over && s.overall ? s.overall.left.abs() : s.spent)} negative={over} />
-        {cameIn.gt(0) && (
-          <span className="budget__note">{kept.isNegative() ? `Spent ${money(kept.abs())} more than came in` : `Kept ${money(kept)} of ${money(cameIn)} that came in`}</span>
-        )}
-        {!s.overall && <button type="button" className="link-btn budget__link" onClick={() => setPage('manage')}>Set a monthly limit</button>}
-      </div>
-
       {/* One flat panel: how worried should you be. The limit bar and what needs attention are one idea. */}
       {(s.overall || attention.length > 0) && (
         <div className="budget__panel">
@@ -277,16 +280,33 @@ export function BudgetScreen() {
       {/* Summary, Manage and the rest stack on top via {pages} below without unmounting this -- so their own
           h1 (from ScreenHeader) must be the only one while either is open, not two at once. */}
       {page === 'home' && (
-        <header className="tabroot__bar">
-          <h1 className="screen__title">Budget</h1>
-          <span className="screen__spacer" />
-          {view === 'spending' && <MonthNav month={month} onMonth={setMonth} />}
-          {view === 'networth' && hasHoldings && (
-            <button type="button" className="icon-btn" aria-label={hidden ? 'Show amounts' : 'Hide amounts'} title={hidden ? 'Show amounts' : 'Hide amounts'} onClick={() => setHidden((h) => !h)}>
-              <Icon name={hidden ? 'eyeOff' : 'eye'} />
+        <div className="hdrblock">
+          <header className="tabroot__bar">
+            <h1 className="screen__title">Budget</h1>
+            <span className="screen__spacer" />
+            {view === 'networth' && hasHoldings && (
+              <button type="button" className="icon-btn" aria-label={hidden ? 'Show amounts' : 'Hide amounts'} title={hidden ? 'Show amounts' : 'Hide amounts'} onClick={() => setHidden((h) => !h)}>
+                <Icon name={hidden ? 'eyeOff' : 'eye'} />
+              </button>
+            )}
+            <button type="button" className="icon-btn" aria-label="Net worth trend" title="Net worth trend" onClick={() => setView('networth')}>
+              <Icon name="trend" size={22} />
             </button>
+            <button type="button" className="icon-btn" aria-label="Search entries" title="Search entries" onClick={() => goSummary('entries')}>
+              <Icon name="search" size={22} />
+            </button>
+            <button type="button" className="icon-btn hdrblock__bell" aria-label={toReview > 0 ? `Bank messages, ${toReview} waiting` : 'Bank messages'} title="Bank messages" onClick={() => setPage('inbox')}>
+              <Icon name="bell" size={22} />
+              {toReview > 0 && <i className="hdrblock__dot" aria-hidden="true" />}
+            </button>
+          </header>
+          {view === 'spending' && (
+            <div className="hdrblock__month">
+              <MonthNav month={month} onMonth={setMonth} />
+            </div>
           )}
-        </header>
+          {showHero && hero}
+        </div>
       )}
       <div className="budget__seg">
         <Segmented<View>

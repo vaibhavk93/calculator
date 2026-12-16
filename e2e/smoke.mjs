@@ -277,7 +277,7 @@ async function backToCalculate(page) {
   // ---- Light theme
   await page.getByRole('button', { name: 'Settings' }).tap()
   await page.getByRole('radio', { name: 'Light' }).tap()
-  await page.getByRole('radio', { name: 'Graphite' }).tap()
+  await page.getByRole('radio', { name: /^Graphite (?!grey)/ }).tap()
   await page.locator('button[aria-label^="Decimal places"]').tap()
   await page.getByRole('option', { name: 'Auto', exact: true }).tap()
   await page.getByRole('radio', { name: 'Indian' }).tap()

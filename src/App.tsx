@@ -94,17 +94,18 @@ function usePreloadWhenIdle() {
 function useSettingsEffects() {
   const theme = useApp((s) => s.settings.theme)
   const colorTheme = useApp((s) => s.settings.colorTheme)
+  const headerColor = useApp((s) => s.settings.headerColor)
   const keepAwake = useApp((s) => s.settings.keepAwake)
 
   useEffect(() => {
-    void setStatusBar(applyTheme(theme, colorTheme) === 'dark')
+    void setStatusBar(applyTheme(theme, colorTheme, document, undefined, headerColor) === 'dark')
     if (theme !== 'system') return
     // Follow the phone when it switches between light and dark.
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => void setStatusBar(applyTheme(theme, colorTheme) === 'dark')
+    const onChange = () => void setStatusBar(applyTheme(theme, colorTheme, document, undefined, headerColor) === 'dark')
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
-  }, [theme, colorTheme])
+  }, [theme, colorTheme, headerColor])
 
   useEffect(() => {
     const lock = createWakeLock()
