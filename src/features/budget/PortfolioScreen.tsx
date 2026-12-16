@@ -1,9 +1,9 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { FormField, RequiredNote } from '../../components/FormField'
 import { Icon } from '../../components/Icon'
 import { PickerSelect, type PickOption } from '../../components/PickerSelect'
-import { Sheet } from '../../components/Sheet'
+import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { tintStyle } from '../../components/tint'
 import { D, type Dec } from '../../engine'
@@ -24,7 +24,7 @@ import { KIND_LABEL, KIND_ONE, STALE_DAYS, cleanHoldingName, isOld, updatedWords
 import { dayText, shortDate } from '../../lib/tasks'
 import { monthShortLabel } from '../../lib/budget'
 import { DATE_LOCALE } from '../../lib/dateLocale'
-import { GuardedFooter, MoneyInput, focusField, useDiscardGuard } from './formKit'
+import { MoneyInput, focusField } from './formKit'
 import { FitHero, useMoney } from './SpendSummary'
 
 const HIDDEN = '••••'
@@ -55,6 +55,7 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
   const portfolio = useApp((s) => s.portfolio)
   const money = useMoney()
   const [sheet, setSheet] = useState<SheetState>(null)
+  const regionRef = useRef<HTMLDivElement>(null)
 
   const today = dayText(Date.now())
   const live = portfolio.filter((h) => h.deletedAt === null)
@@ -63,13 +64,13 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
   const sheets = (
     <>
       {sheet?.kind === 'add' && <AddSheet onClose={() => setSheet(null)} />}
-      {sheet?.kind === 'edit' && <UpdateSheet id={sheet.id} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'edit' && <UpdateSheet id={sheet.id} onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
     </>
   )
 
   if (live.length === 0) {
     return (
-      <div className="networth" role="region" aria-label="Net worth">
+      <div className="networth" role="region" aria-label="Net worth" ref={regionRef} tabIndex={-1}>
         <EmptyState title="Nothing listed yet" level="h2" action={<button type="button" className="btn btn--primary" onClick={() => setSheet({ kind: 'add' })}>Add</button>}>
           List what you own and what you owe, and this page works out your net worth. It is in rupees and stays on this phone.
         </EmptyState>
@@ -117,7 +118,7 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
   }
 
   return (
-    <div className="networth" role="region" aria-label="Net worth">
+    <div className="networth" role="region" aria-label="Net worth" ref={regionRef} tabIndex={-1}>
       <div className="budget__sum">
         <span className="result__label">Net worth</span>
         <FitHero text={negative ? `−${money(total.abs())}` : shown(total)} negative={negative} />
@@ -219,7 +220,7 @@ function AddSheet({ onClose }: { onClose: () => void }) {
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [submitted, setSubmitted] = useState(false)
   const [storeError, setStoreError] = useState<string | null>(null)
-  const guard = useDiscardGuard(name !== '' || kind !== '' || amount !== '' || date !== today, onClose)
+  const dirty = name !== '' || kind !== '' || amount !== '' || date !== today
 
   const errors = validateHolding({ name, kind, amount, date }, today)
   const shownErr = (f: keyof typeof errors) => (submitted || touched[f] ? errors[f] : undefined)
@@ -235,14 +236,13 @@ function AddSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Sheet
+    <FormPage
       title="Add to portfolio"
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question="Discard what you typed?">
-          <button type="button" className="btn btn--primary" onClick={save}>Add</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={dirty}
+      discardQuestion="Discard what you typed?"
+      onSubmit={save}
+      footer={<button type="submit" className="btn btn--primary">Add</button>}
     >
       <div className="save">
         <RequiredNote />
@@ -262,12 +262,12 @@ function AddSheet({ onClose }: { onClose: () => void }) {
           </FormField>
         </div>
       </div>
-    </Sheet>
+    </FormPage>
   )
 }
 
 /** A new value for one holding: the number is the last one, the day is today. A value on a day that already has one replaces it. */
-function UpdateSheet({ id, onClose }: { id: string; onClose: () => void }) {
+function UpdateSheet({ id, onClose, returnFocus }: { id: string; onClose: () => void; returnFocus: () => HTMLElement | null }) {
   const holding = useApp((s) => s.portfolio.find((h) => h.id === id && h.deletedAt === null))
   const store = useAppStore()
   const today = dayText(Date.now())
@@ -280,7 +280,7 @@ function UpdateSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [submitted, setSubmitted] = useState(false)
   const [storeError, setStoreError] = useState<string | null>(null)
-  const guard = useDiscardGuard(amount !== start.amount || date !== today || name !== start.name || kind !== holding?.kind, onClose)
+  const dirty = amount !== start.amount || date !== today || name !== start.name || kind !== holding?.kind
   if (!holding || !last) return null
 
   const errors = validateHolding({ name, kind: holding.kind, amount, date }, today)
@@ -303,14 +303,14 @@ function UpdateSheet({ id, onClose }: { id: string; onClose: () => void }) {
   }
 
   return (
-    <Sheet
+    <FormPage
       title="Update value"
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question="Discard your changes?">
-          <button type="button" className="btn btn--primary" onClick={save}>Save</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={dirty}
+      discardQuestion="Discard your changes?"
+      onSubmit={save}
+      returnFocus={returnFocus}
+      footer={<button type="submit" className="btn btn--primary">Save</button>}
     >
       <div className="save">
         <RequiredNote />
@@ -333,6 +333,6 @@ function UpdateSheet({ id, onClose }: { id: string; onClose: () => void }) {
           <button type="button" className="link-btn link-btn--danger" onClick={() => { store.getState().deleteHolding(id); onClose() }}>Remove this from the list</button>
         </div>
       </div>
-    </Sheet>
+    </FormPage>
   )
 }

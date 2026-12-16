@@ -3,7 +3,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { FormField } from '../../components/FormField'
 import { PickerSelect } from '../../components/PickerSelect'
 import { ScreenHeader } from '../../components/ScreenHeader'
-import { Sheet } from '../../components/Sheet'
+import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
 import { D } from '../../engine'
@@ -17,7 +17,7 @@ import { categoryFor, reviewSections } from '../../lib/inboxView'
 import { drainNow, smsPort } from '../../store/smsRuntime'
 import { CaptureExplainer } from './CaptureExplainer'
 import { IgnoreSheet, canIgnore, type IgnoreTarget } from './IgnoreSheet'
-import { GuardedFooter, categoryPickOptions, useDiscardGuard } from './formKit'
+import { categoryPickOptions } from './formKit'
 import { ExpenseSheet } from './sheets'
 import { ActRow, CatHead, MoreSheet, PayeeKindChoice, RvMain, groupIsOpen, isOwnMoney, isOwnMoneyRow, mergedOf, ownWhyOf, plural } from './ReviewKit'
 import { shortDate, useMoney } from './SpendSummary'
@@ -37,7 +37,7 @@ const routeCard = (budget: BudgetData, id: string): string | undefined => {
 }
 
 /** Pick another category and/or add a note, then approve. Same sheet rules as every form (docs/FORMS-AND-SHEETS.md). */
-function ChangeSheet({ item, onClose }: { item: InboxItem; onClose: () => void }) {
+function ChangeSheet({ item, onClose, returnFocus }: { item: InboxItem; onClose: () => void; returnFocus: () => HTMLElement | null }) {
   const budget = useApp((s) => s.budget)
   const approve = useApp((s) => s.approveInbox)
   const toast = useApp((s) => s.toast)
@@ -46,7 +46,7 @@ function ChangeSheet({ item, onClose }: { item: InboxItem; onClose: () => void }
   const [cat, setCat] = useState(item.categoryId ?? '')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const guard = useDiscardGuard(note.trim() !== '' || cat !== (item.categoryId ?? ''), onClose)
+  const dirty = note.trim() !== '' || cat !== (item.categoryId ?? '')
   const save = () => {
     if (approve(item.id, { categoryId: cat || null, note })) {
       toast(`Added ${money(new D(item.amount))}${cat ? ` to ${categoryName(budget, cat)}` : ''}`)
@@ -55,14 +55,14 @@ function ChangeSheet({ item, onClose }: { item: InboxItem; onClose: () => void }
     setError(store.getState().notice?.text ?? 'Could not add this one')
   }
   return (
-    <Sheet
+    <FormPage
       title="Change, then approve"
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question="Discard your changes?">
-          <button type="button" className="btn btn--primary" onClick={save}>Approve</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={dirty}
+      discardQuestion="Discard your changes?"
+      onSubmit={save}
+      returnFocus={returnFocus}
+      footer={<button type="submit" className="btn btn--primary">Approve</button>}
     >
       <div className="save">
         <p className="budget__note">{[money(new D(item.amount)), nameOf(item), shortDate(item.date), routeOf(budget, item)].filter(Boolean).join(' · ')}</p>
@@ -70,21 +70,20 @@ function ChangeSheet({ item, onClose }: { item: InboxItem; onClose: () => void }
           <PickerSelect id="inbox-cat" label="Category" title="Category" value={cat} placeholder="Uncategorised" options={[{ value: '', label: 'Uncategorised' }, ...categoryPickOptions(budget)]} onChange={(v) => { setCat(v); setError(null) }} />
         </FormField>
         <FormField label="Note" htmlFor="inbox-note" hint="Optional. Added after the payee's name" error={error}>
-          <input id="inbox-note" className="field" value={note} maxLength={MAX_NOTE - 60} autoComplete="off" aria-invalid={error ? true : undefined} aria-describedby={error ? 'inbox-note-msg' : undefined} onChange={(e) => { setNote(e.target.value); setError(null) }} onKeyDown={(e) => { if (e.key === 'Enter') save() }} />
+          <input id="inbox-note" className="field" value={note} maxLength={MAX_NOTE - 60} autoComplete="off" aria-invalid={error ? true : undefined} aria-describedby={error ? 'inbox-note-msg' : undefined} onChange={(e) => { setNote(e.target.value); setError(null) }} />
         </FormField>
       </div>
-    </Sheet>
+    </FormPage>
   )
 }
 
 /** Pick the category for every payment of one payee, then approve them all (each still its own entry). Starts empty: this is an explicit choice. */
-function GroupSheet({ label, ids, total, onClose }: { label: string; ids: string[]; total: string; onClose: () => void }) {
+function GroupSheet({ label, ids, total, onClose, returnFocus }: { label: string; ids: string[]; total: string; onClose: () => void; returnFocus: () => HTMLElement | null }) {
   const budget = useApp((s) => s.budget)
   const approveGroup = useApp((s) => s.approveGroup)
   const toast = useApp((s) => s.toast)
   const [cat, setCat] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const guard = useDiscardGuard(cat !== '', onClose)
   const save = () => {
     if (cat === '') return setError('Pick a category first')
     const n = approveGroup(ids, cat)
@@ -95,14 +94,14 @@ function GroupSheet({ label, ids, total, onClose }: { label: string; ids: string
     setError('Could not add these. Try Change on one of them')
   }
   return (
-    <Sheet
+    <FormPage
       title={`Category for all ${ids.length}`}
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question="Discard your choice?">
-          <button type="button" className="btn btn--primary" onClick={save}>Approve all {ids.length}</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={cat !== ''}
+      discardQuestion="Discard your choice?"
+      onSubmit={save}
+      returnFocus={returnFocus}
+      footer={<button type="submit" className="btn btn--primary">Approve all {ids.length}</button>}
     >
       <div className="save">
         <p className="budget__note">{label} · {plural(ids.length, 'payment', 'payments')} · {total}. Each one is added as its own entry.</p>
@@ -110,7 +109,7 @@ function GroupSheet({ label, ids, total, onClose }: { label: string; ids: string
           <PickerSelect id="inbox-group-cat" label="Category" title="Category" value={cat} placeholder="Pick a category" options={categoryPickOptions(budget)} onChange={(v) => { setCat(v); setError(null) }} />
         </FormField>
       </div>
-    </Sheet>
+    </FormPage>
   )
 }
 
@@ -146,6 +145,7 @@ export function InboxScreen({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
   // What Android allows, so an empty list can say why it may stay empty.
   const [perm, setPerm] = useState<SmsPermission | null>(null)
   useEffect(() => {
@@ -308,6 +308,7 @@ export function InboxScreen({ onBack }: { onBack: () => void }) {
       <ScreenHeader
         title="To review"
         onBack={onBack}
+        titleRef={titleRef}
         action={<button type="button" className="link-btn" aria-label="Bank message settings" onClick={() => { jumpToSettingsSection('bank'); setOverlay('settings') }}>Settings</button>}
       />
       <div className="screen__body" ref={bodyRef}>
@@ -378,8 +379,8 @@ export function InboxScreen({ onBack }: { onBack: () => void }) {
         )}
         {status && <p className="manage__help" role="status">{status}</p>}
       </div>
-      {clubSheet && <GroupSheet {...clubSheet} onClose={() => setClubSheet(null)} />}
-      {changing && <ChangeSheet item={changing} onClose={() => setChanging(null)} />}
+      {clubSheet && <GroupSheet {...clubSheet} onClose={() => setClubSheet(null)} returnFocus={() => titleRef.current} />}
+      {changing && <ChangeSheet item={changing} onClose={() => setChanging(null)} returnFocus={() => titleRef.current} />}
       {full && (
         <ExpenseSheet
           prefill={{ amount: full.amount, categoryId: full.categoryId, mode: full.mode, instrumentId: full.kind === 'cardBill' ? null : full.instrumentId, date: full.date, note: nameOf(full), settlement: full.kind === 'cardBill' ? 'cardBill' : null }}
