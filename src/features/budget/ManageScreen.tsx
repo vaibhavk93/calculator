@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useApp } from '../../components/StoreProvider'
@@ -46,6 +46,7 @@ export function ManageScreen({ onBack, month = monthKey(new Date()) }: { onBack:
   const budget = useApp((s) => s.budget)
   const money = useMoney()
   const [target, setTarget] = useState<Target>(null)
+  const screenRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<'categories' | 'cards'>('categories')
 
   const live = budget.categories.filter((c) => c.deletedAt === null)
@@ -120,7 +121,7 @@ export function ManageScreen({ onBack, month = monthKey(new Date()) }: { onBack:
   }
 
   return (
-    <div className="screen" role="dialog" aria-modal="true" aria-label="Categories and cards">
+    <div className="screen" role="dialog" aria-modal="true" aria-label="Categories and cards" ref={screenRef} tabIndex={-1}>
       <ScreenHeader title="Categories and cards" onBack={onBack} />
       <div className="screen__body">
         <div className="budget__seg">
@@ -185,7 +186,7 @@ export function ManageScreen({ onBack, month = monthKey(new Date()) }: { onBack:
       {target?.kind === 'overall' && <OverallLimitSheet month={month} onClose={close} />}
       {target?.kind === 'category' && <CategoryEditSheet id={target.id} month={month} onClose={close} />}
       {target?.kind === 'newCategory' && <CategoryEditSheet id={null} month={month} onClose={close} />}
-      {target?.kind === 'instrument' && <InstrumentForm id={target.id} onClose={close} />}
+      {target?.kind === 'instrument' && <InstrumentForm id={target.id} onClose={close} returnFocus={() => screenRef.current} />}
       {target?.kind === 'rules' && <RulesScreen onBack={close} />}
     </div>
   )

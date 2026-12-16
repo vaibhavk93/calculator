@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FormField, RequiredNote } from '../../components/FormField'
-import { Sheet } from '../../components/Sheet'
+import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { tintStyle } from '../../components/tint'
 import type { Dec } from '../../engine'
@@ -23,7 +23,7 @@ import {
   type InstrumentKind,
   type NetworkId,
 } from '../../lib/budget'
-import { Confirm, GuardedFooter, MoneyInput, focusField, useDiscardGuard } from './formKit'
+import { Confirm, MoneyInput, focusField } from './formKit'
 import { PickTrigger, PickView } from './pick'
 
 const OTHER_BANK = '__other__'
@@ -34,15 +34,17 @@ const kindName = (k: InstrumentKind) => INSTRUMENT_KINDS.find((x) => x.id === k)
 
 /**
  * Add a card, account or wallet, or change one. Always shown: type, name, bank, last four, network. Everything else is under
- * "More details". Calc stores only the last four digits, never a full number. It is a sheet of its own, used from the
+ * "More details". Calc stores only the last four digits, never a full number. It is a full page (FormPage), used from the
  * Manage screen and, swapped in for the expense form, from Add expense (`onSaved` gets the new id).
  */
-export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSaved }: {
+export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSaved, returnFocus }: {
   id: string | null
   initialKind?: InstrumentKind
   initialNetwork?: NetworkId
   onClose: () => void
   onSaved?: (id: string) => void
+  /** Where focus lands when the opener is gone (a deleted card's row). */
+  returnFocus?: () => HTMLElement | null
 }) {
   const budget = useApp((s) => s.budget)
   // Same formatting as useMoney in SpendSummary; not imported from there because SpendSummary imports the sheets that import this form.
@@ -81,7 +83,6 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
   const [asking, setAsking] = useState(false)
 
   const dirty = (Object.keys(start) as (keyof typeof start)[]).some((k) => f[k] !== start[k])
-  const guard = useDiscardGuard(dirty, onClose)
   const { kind } = f
   const isCard = kind === 'credit' || kind === 'debit'
   const draft = dropInapplicable({ ...f, network: isCard ? f.network : null })
@@ -145,14 +146,13 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
   const title = cur ? 'Edit card or account' : kind ? `Add ${kindName(kind).toLowerCase()}` : 'Add a card or account'
 
   return (
-    <Sheet
+    <FormPage
       title={title}
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question="Discard your changes?">
-          <button type="button" className="btn btn--primary" onClick={save}>{cur ? 'Save' : 'Add'}</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={dirty}
+      discardQuestion="Discard your changes?"
+      returnFocus={returnFocus}
+      footer={<button type="button" className="btn btn--primary" onClick={save}>{cur ? 'Save' : 'Add'}</button>}
     >
       <div className="save">
         <RequiredNote />
@@ -280,6 +280,6 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
             <button type="button" className="link-btn link-btn--danger expense__delete" onClick={() => setAsking(true)}>Delete card or account</button>
           ))}
       </div>
-    </Sheet>
+    </FormPage>
   )
 }
