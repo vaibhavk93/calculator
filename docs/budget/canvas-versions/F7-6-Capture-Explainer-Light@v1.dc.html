@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Messages off, with the explainer · light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ph{width:390px;height:844px;box-sizing:border-box;background:#FAFCFE;color:#111B28;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.pad{padding-left:18px;padding-right:18px}
+.grow{flex:1;min-width:0}
+.meta{font-size:12px;color:#5B6777}
+.lbl{font-size:13px;color:#4A5666}
+.scroll{flex:1;min-height:0;overflow:hidden}
+h1.t{margin:0;font-size:19px;font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;padding:15px 18px 6px}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:#4A5666;font-size:18px;display:flex;align-items:center;justify-content:flex-end}
+.bk{min-width:44px;min-height:44px;border:0;background:none;color:#4A5666;font-size:17px;display:flex;align-items:center;text-decoration:none}
+.field{background:#056190;padding:15px 18px 13px;color:#FFFFFF}
+.flbl{font-size:12px;color:#CDE7F4}
+.fbig{font:500 40px/1.02 'IBM Plex Mono',monospace;letter-spacing:-0.01em;margin-top:3px;color:#FFFFFF}
+.fsub{font-size:13px;color:#CDE7F4;margin-top:6px}
+.days{display:flex;gap:2px;align-items:flex-end;height:28px;margin-top:12px}
+.days i{flex:1;background:rgba(255,255,255,0.22);border-radius:2px;display:block;height:100%}
+.days i[data-s="1"]{background:rgba(255,255,255,0.55)}
+.days i[data-s="2"]{background:#FFFFFF}
+.days i[data-f="1"]{background:rgba(255,255,255,0.10)}
+.dlbl{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:#CDE7F4}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;padding:11px 18px 0}
+.tile{flex:1 1 auto;min-width:96px;box-sizing:border-box;background:#F0F5FB;border:1px solid #DADEE5;border-radius:10px;padding:8px 9px}
+.tlbl{font-size:11px;color:#5B6777;line-height:1.25}
+.tnum{font:500 18px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.sec{display:flex;align-items:baseline;gap:9px;padding:28px 18px 8px}
+.sec h2{margin:0;font-size:16px;font-weight:600;color:#111B28;line-height:1.3}
+.rw{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:46px;padding:13px 18px;box-sizing:border-box;border:0;background:none;color:#111B28;font:inherit;text-align:left;text-decoration:none}
+.rw.col{flex-direction:column;align-items:stretch;gap:4px}
+.amt{flex:none;font:500 15px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.pct{flex:none;width:34px;text-align:right;font:400 12px 'IBM Plex Mono',monospace;color:#5B6777}
+.bar{height:5px;background:#E9EEF5;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:#045E8C}
+.bar>i.warn{background:#6B4200}
+.bar>i.over{background:#C52B30}
+.trk{position:relative;height:10px;background:#E9EEF5;border-radius:4px;overflow:hidden}
+.fil{position:absolute;left:0;top:0;bottom:0;background:#045E8C}
+.fil.over{background:#C52B30}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:#111B28}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #045E8C;border-radius:10px;background:#045E8C;color:#FFFFFF;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.btn.off{background:none;border:1px solid #5B6777;color:#5B6777}
+.btn2{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #5B6777;border-radius:10px;background:none;color:#111B28;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.btn2.bad{color:#C52B30;border-color:#C52B30}
+.fab{position:absolute;right:16px;bottom:68px;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 17px;box-sizing:border-box;border:1px solid #045E8C;border-radius:20px;background:#045E8C;color:#FFFFFF;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.pgrp{padding:11px 18px 0}
+.pglbl{display:flex;align-items:baseline;gap:8px;font-size:12px;color:#5B6777;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 13px;box-sizing:border-box;border:1px solid #5B6777;border-radius:20px;background:none;color:#4A5666;font:400 13px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.chip[aria-pressed="true"]{background:#F0F5FB;color:#111B28;border-color:#045E8C;border-width:2px;padding:0 12px;font-weight:500}
+.chip.new{color:#045E8C;border-color:#045E8C;border-style:dashed}
+.chip.off{color:#5B6777;border-color:#DADEE5}
+.chip .k{font-size:16px;font-weight:600;color:#111B28;padding:17px 18px 7px;margin-top:5px;border-top:1px solid #DADEE5;line-height:1.3}
+.chips.scr{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
+.chips.scr::-webkit-scrollbar{display:none}
+.chips.scr .chip{flex:none;white-space:nowrap}
+.chip.two{width:152px;min-height:56px;border-radius:10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 14px}
+.chip.two[aria-pressed="true"]{padding:0 13px}
+.chip.two .meta{font-size:12px}
+.chip.two.sm{width:128px}
+.chip.two.new .meta{color:inherit;opacity:.8}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:11px 18px 0}
+.key{min-height:44px;border:1px solid #5B6777;border-radius:10px;background:#F0F5FB;color:#111B28;font:500 17px 'IBM Plex Mono',monospace}
+.key.s{font:400 13px 'IBM Plex Sans',sans-serif;color:#4A5666}
+.inp{width:100%;min-height:46px;box-sizing:border-box;border:1px solid #5B6777;border-radius:10px;background:#F0F5FB;color:#111B28;font:400 15px 'IBM Plex Sans',sans-serif;padding:0 12px}
+.inp.big{min-height:56px;font:500 30px 'IBM Plex Mono',monospace}
+.inp.bad{border-color:#6B4200;border-width:2px}
+.err{display:flex;gap:7px;align-items:flex-start;font-size:13px;color:#6B4200;padding:6px 18px 0;margin:0}
+.alert{display:flex;gap:8px;align-items:flex-start;border:1px solid #6B4200;border-radius:10px;padding:9px 11px;margin:0 18px;background:#F0F5FB;color:#111B28;font-size:13px}
+.snack{display:flex;align-items:center;gap:12px;background:#F0F5FB;border:1px solid #DADEE5;border-radius:10px;padding:9px 11px;margin:0 18px;font-size:13px}
+.undo{flex:none;border:0;background:none;color:#045E8C;font:600 13px 'IBM Plex Sans',sans-serif;min-height:44px;padding:0 4px}
+.blk{background:#E9EEF5;border-radius:4px;display:block}
+.seg{display:flex;gap:0;margin:0 18px;border:1px solid #5B6777;border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;border-right:1px solid #5B6777;background:none;color:#4A5666;font:400 13px 'IBM Plex Sans',sans-serif}
+.seg button:last-child{border-right:0}
+.seg button[aria-selected="true"]{background:#F0F5FB;color:#111B28;font-weight:500}
+.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 18px}
+.hm span{height:28px;border-radius:4px;background:#F0F5FB;display:block}
+.hm span[data-b="1"]{background:none}
+.hm span[data-l="1"]{background:#E9EEF5}
+.hm span[data-l="2"]{background:#045E8C;opacity:0.45}
+.hm span[data-l="3"]{background:#045E8C;opacity:0.72}
+.hm span[data-l="4"]{background:#045E8C}
+.hm span[data-f="1"]{background:none;border:1px solid #DADEE5}
+.scrim{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(17,27,40,0.38)}
+.sht{position:absolute;left:0;right:0;bottom:0;background:#FAFCFE;border-top:1px solid #DADEE5;border-radius:20px 20px 0 0;padding-bottom:14px;max-height:92%;box-sizing:border-box;overflow:hidden}
+.tabs{display:flex;border-top:1px solid #DADEE5;background:#F0F5FB;margin-top:auto}
+.tab{flex:1;min-height:56px;border:0;background:none;color:#5B6777;font:400 11px 'IBM Plex Sans',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tab[aria-current="page"]{color:#045E8C}
+.tab svg{width:19px;height:19px}
+.req{color:#C52B30;font-weight:600}
+@keyframes msgin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.err,.alert{animation:msgin 260ms ease-out}
+@media (prefers-reduced-motion:reduce){.err,.alert{animation:none}}
+.chips.scr2{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:7px;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
+.chips.scr2::-webkit-scrollbar{display:none}
+.chips.scr2 .chip{white-space:nowrap;justify-content:center}
+.mono-t{flex:none;display:flex;align-items:center;justify-content:center;color:#111B28}
+</style>
+</helmet>
+
+
+<div class="ph"><div class="hd"><a class="bk" href="F3-1-Home-Settled-Light.dc.html" aria-label="Back">←</a><h1 class="t grow">Add from messages</h1></div><div style="flex:1;min-height:0;overflow:hidden"><div class="pad" style="display:flex;align-items:center;min-height:44px"><span style="font-size:13px;font-weight:500;line-height:1.3">Messages are off<span class="meta" style="display:block;font-weight:400">Nothing is being read</span></span></div><div class="pad" style="padding-top:4px"><h2 style="margin:0;font-size:22px;font-weight:600;line-height:1.25">Stop typing every payment</h2><p class="lbl" style="margin:6px 0 12px;font-size:15px;max-width:36ch">Calc turns your bank messages into entries. You only tap Add.</p></div><div style="margin:0 18px;padding:12px;border:1px solid #DADEE5;border-radius:10px;background:#F0F5FB"><div style="font-size:12px;color:#5B6777">Your bank sends</div><div style="font-size:13px;margin-top:2px;color:#4A5666">Rs.1,200 debited from a/c ••4412 to blinkit</div><div style="display:flex;justify-content:center;padding:6px 0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#045E8C;flex:none"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div><div style="display:flex;align-items:center;gap:10px"><span class="grow"><b style="font-weight:600">Blinkit</b><span class="meta" style="display:block">Groceries · UPI · HDFC 4412</span></span><span class="amt mn">₹1,200</span><span class="chip" style="min-height:36px;pointer-events:none;border-color:#045E8C;color:#045E8C">Add</span></div></div><div class="pad" style="padding-top:14px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div style="display:flex;flex-direction:column;align-items:flex-start;min-height:112px;padding:12px;box-sizing:border-box;border:1px solid #DADEE5;border-radius:10px;background:#F0F5FB"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg><span style="margin-top:auto;font-weight:600;font-size:15px;line-height:1.25">Stays on this phone</span><span style="margin-top:2px;font-size:12px;color:#5B6777">Encrypted, never sent</span></div><div style="display:flex;flex-direction:column;align-items:flex-start;min-height:112px;padding:12px;box-sizing:border-box;border:1px solid #DADEE5;border-radius:10px;background:#F0F5FB"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span style="margin-top:auto;font-weight:600;font-size:15px;line-height:1.25">Only bank senders</span><span style="margin-top:2px;font-size:12px;color:#5B6777">Chats and OTPs ignored</span></div><div style="display:flex;flex-direction:column;align-items:flex-start;min-height:112px;padding:12px;box-sizing:border-box;border:1px solid #DADEE5;border-radius:10px;background:#F0F5FB"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><span style="margin-top:auto;font-weight:600;font-size:15px;line-height:1.25">You decide</span><span style="margin-top:2px;font-size:12px;color:#5B6777">Each one needs a tap</span></div><div style="display:flex;flex-direction:column;align-items:flex-start;min-height:112px;padding:12px;box-sizing:border-box;border:1px solid #DADEE5;border-radius:10px;background:#F0F5FB"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span style="margin-top:auto;font-weight:600;font-size:15px;line-height:1.25">Turn off any time</span><span style="margin-top:2px;font-size:12px;color:#5B6777">And delete what it holds</span></div></div></div><p class="meta pad" style="margin:12px 0 0;text-align:center">Next, Android asks once. Choose Allow.</p></div><div class="pad" style="padding-top:12px;padding-bottom:16px;border-top:1px solid #DADEE5"><a class="btn" href="#">Turn on bank messages</a><a class="btn2" href="#" style="margin-top:8px">Not now, I will type them</a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
