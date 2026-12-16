@@ -274,7 +274,6 @@ export function SpendSummary({
   const recategorise = useApp((st) => st.recategorise)
   const addCategory = useApp((st) => st.addCategory)
   const stopSelecting = () => { setSelecting(false); setSel(new Set()); setSelNote(null) }
-  useBackHandler(editing !== null, () => setEditing(null))
   useBackHandler(selecting && !recat && editing === null, stopSelecting)
 
   const today = new Date()

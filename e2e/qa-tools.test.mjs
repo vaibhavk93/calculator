@@ -366,7 +366,7 @@ C('T-082', 'POS', 'Tip modes: percent 60/40, shares 2:1, exact amounts; shares a
 })
 C('T-083', 'POS', 'Tip: Save my share to Budget opens Add expense with your share and the note', async ({ page }) => {
   await open(page, 'tip'); await page.getByRole('button', { name: 'Save my share to Budget' }).click(); await settle(page)
-  eq((await page.locator('.sheet input').first().inputValue()).replace(/[^\d.]/g, ''), '660', 'amount')
+  eq((await page.locator('.formpage input').first().inputValue()).replace(/[^\d.]/g, ''), '660', 'amount')
 })
 C('T-084', 'CORNER', 'Tip rows: 6 people at most, uneven percent/negative/junk/blank names', async ({ page }) => {
   await open(page, 'tip'); await pick(page, 'mode', 'By percent')
@@ -625,8 +625,8 @@ const tap = async (page, s) => { for (const c of s) await page.locator(`.key[ari
 const disp = async (page) => ({ expr: await page.locator('.display__expr').inputValue(), res: (await page.locator('.display__result').innerText()).trim(), note: (await page.locator('.display__note').innerText()).trim() })
 C('T-300', 'POS', 'Add expense after "=": 12*3 gives a chip that opens Add expense with 36; not offered for 0, a negative or an error', async ({ page }) => {
   await tap(page, '12*3='); const chip = page.getByRole('button', { name: 'Add expense', exact: true }); eq(await chip.count(), 1, 'chip')
-  await chip.click(); await settle(page); eq((await page.locator('.sheet input').first().inputValue()).replace(/[^\d.]/g, ''), '36', 'amount')
-  await page.locator('.sheet__close').click(); await settle(page)
+  await chip.click(); await settle(page); eq((await page.locator('.formpage input').first().inputValue()).replace(/[^\d.]/g, ''), '36', 'amount')
+  await page.locator('.formpage').getByRole('button', { name: 'Back', exact: true }).click(); await settle(page)
   for (const e of ['C5-9=', 'C0=', 'C5/0=', 'C0.001=']) { await tap(page, e); eq(await chip.count(), 0, `chip after ${e}`) }
   await tap(page, 'C0.015='); eq(await chip.count(), 1, '0.015 rounds to 0.02'); await tap(page, 'C1/3='); eq(await chip.count(), 1, '1/3')
 })

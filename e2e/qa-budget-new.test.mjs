@@ -53,7 +53,7 @@ const makeCtx = () => {
 const S = (page) => page.locator('.sheet, .formpage')
 const settle = async (page) => { await page.evaluate(() => { const a = document.activeElement; if (a instanceof HTMLElement) a.blur() }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) }
 const addBtn = (page) => page.getByRole('button', { name: 'Add expense', exact: true }).first()
-const openAdd = async (page) => { await addBtn(page).click(); await page.locator('.sheet').waitFor() }
+const openAdd = async (page) => { await addBtn(page).click(); await page.locator('.sheet, .formpage').first().waitFor() }
 const footBtn = (page) => S(page).locator('.sheet__foot .btn--primary, .formpage__foot .btn--primary').first()
 const save = (page) => footBtn(page).click()
 const errs = (page) => S(page).locator('.ffield__error').allInnerTexts()
@@ -79,7 +79,7 @@ const openMoreIfNeeded = async (page) => {
     // wait that out rather than let Playwright's retry-click race its 8s auto-dismiss.
     await page.locator('.snack').waitFor({ state: 'detached', timeout: 9000 }).catch(() => {})
     await more.click()
-    await page.locator('.sheet').waitFor()
+    await page.locator('.sheet, .formpage').first().waitFor()
   }
 }
 const toSummary = async (page) => { await openMoreIfNeeded(page); await page.getByRole('button', { name: /Spending summary/ }).first().click(); await pageOf(page, 'Spending summary').waitFor() }
@@ -109,7 +109,7 @@ const fill = async (page, f = {}) => {
   if (f.mode !== undefined) { await settle(page); await s.locator('#exp-mode .chip', { hasText: new RegExp('^' + f.mode + '$') }).click() }
   if (f.note !== undefined) await s.locator('#exp-note').fill(f.note)
 }
-const addExpense = async (page, f) => { await openAdd(page); await fill(page, f); await save(page); await page.locator('.sheet').waitFor({ state: 'detached' }) }
+const addExpense = async (page, f) => { await openAdd(page); await fill(page, f); await save(page); await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' }) }
 
 const smallTargets = (page, root) => page.evaluate((r) => {
   const scope = document.querySelector(r) ?? document
@@ -178,7 +178,7 @@ T('B-004', 'RUNTIME', 'reload keeps the data and the same screen total', async (
 T('B-005', 'NEG', 'note longer than 200 characters is capped, not refused or lost', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fill(page, { amount: '5', note: 'n'.repeat(300) }); await save(page)
-  await page.locator('.sheet').waitFor({ state: 'detached' })
+  await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
   eq(liveE(await budgetNow(page))[0].note.length, 200)
 })
 T('B-006', 'NEG', 'date cleared: plain message and the sheet stays', async (c) => {
@@ -212,10 +212,10 @@ T('B-009', 'RUNTIME', 'rapid double tap on Add expense saves exactly one entry (
 T('B-010', 'UX', 'closing a half-filled sheet asks before discarding; Keep editing returns; an empty sheet closes at once', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page)
-  await S(page).getByRole('button', { name: /close/i }).first().click()
+  await S(page).getByRole('button', { name: /close|^back$/i }).first().click()
   await S(page).waitFor({ state: 'detached' })
   await openAdd(page); await fill(page, { amount: '55' })
-  await S(page).getByRole('button', { name: /close/i }).first().click()
+  await S(page).getByRole('button', { name: /close|^back$/i }).first().click()
   has(await S(page).innerText(), 'Discard this expense?')
 })
 T('B-011', 'UX', 'delete from the edit sheet is undoable', async (c) => {
@@ -356,12 +356,12 @@ T('B-111', 'UX', 'Review opens the sheet with the row filled in; closing without
   await findRows(page).first().getByRole('button', { name: /^Review/ }).click()
   eq(await S(page).locator('#exp-amount').inputValue(), '300.00')
   eq(await S(page).locator('#exp-note').inputValue(), 'Book Shop')
-  await S(page).getByRole('button', { name: /close/i }).first().click()
+  await S(page).getByRole('button', { name: /close|^back$/i }).first().click()
   if (await S(page).count()) await S(page).getByRole('button', { name: /Discard/ }).first().click()
   eq(await findRows(page).count(), 1)
   await findRows(page).first().getByRole('button', { name: /^Review/ }).click()
   await save(page)
-  await page.locator('.sheet').waitFor({ state: 'detached' })
+  await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
   eq(await findRows(page).count(), 0)
 })
 T('B-112', 'POS', 'choosing "Statement is for" a card attaches it to every row it adds', async (c) => {
@@ -403,9 +403,9 @@ T('B-115', 'UX', 'Reader log opens with a close X; says nothing logged yet; Copy
   const { page } = await c.open({ budget: BASE() }); await toImport(page)
   await page.getByText('Reader log').first().click()
   has(await S(page).innerText(), 'Nothing logged yet')
-  ok(await S(page).getByRole('button', { name: /close/i }).count() >= 1, 'no X')
+  ok(await S(page).getByRole('button', { name: /close|^back$/i }).count() >= 1, 'no X')
   await S(page).getByRole('button', { name: 'Copy log' }).click()
-  await S(page).getByRole('button', { name: /close/i }).first().click()
+  await S(page).getByRole('button', { name: /close|^back$/i }).first().click()
 })
 T('B-116', 'UI', 'import results at 200% font and light theme: nothing clipped, controls 44px+', async (c) => {
   for (const o of [{ font: 200 }, { theme: 'light' }]) {
@@ -800,7 +800,7 @@ T('B-702', 'RUNTIME', 'switching months 24 times quickly and opening/closing the
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '100')] }) })
   for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Previous month' }).click()
   for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Next month' }).click()
-  for (let i = 0; i < 10; i++) { await openAdd(page); await S(page).getByRole('button', { name: /close/i }).first().click(); await S(page).waitFor({ state: 'detached' }) }
+  for (let i = 0; i < 10; i++) { await openAdd(page); await S(page).getByRole('button', { name: /close|^back$/i }).first().click(); await S(page).waitFor({ state: 'detached' }) }
   noBad(await bodyText(page))
 })
 T('B-703', 'UX', 'every delete is undoable: entry, bill stop, bulk move all show an Undo', async (c) => {

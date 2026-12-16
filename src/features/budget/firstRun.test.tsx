@@ -80,7 +80,7 @@ describe('F1-S01: the first-run screen', () => {
     mount(store)
     expect(text()).not.toContain('New here?')
     press('Just add an expense')
-    press('Close Add expense')
+    press('Back')
     remount(store)
     expect(text()).toContain('New here?')
   })
@@ -116,7 +116,7 @@ describe('F1-B01: skip the limit', () => {
     expect(store.getState().settings.budgetStart).toBe('skipped')
     expect(document.getElementById('exp-amount')).not.toBeNull() // the add sheet is open
     // Close it without saving, then come back to Budget later: the ordinary home, not the first-run screen.
-    press('Close Add expense')
+    press('Back')
     remount(store)
     expect(document.querySelector('section.firstrun')).toBeNull()
     expect(text()).toContain('No spending yet')
@@ -172,7 +172,7 @@ describe('F1-S02: the monthly limit', () => {
     press('Set a monthly limit')
     type('overall-limit', '60000')
     press('Save')
-    press('Close Add expense')
+    press('Back')
     expect(store.getState().budget.overall).toBe('60000')
     expect(document.querySelector('section.firstrun')).toBeNull()
     // The ordinary empty home now says what the limit is, rather than asking for one.

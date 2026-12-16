@@ -71,7 +71,6 @@ export function BudgetScreen() {
   }, [tabTap])
 
   useBackHandler(page !== 'home', () => setPage('home'))
-  useBackHandler(sheet !== null, () => setSheet(null))
 
   // Worked out again only when the entries or the month change: opening a sheet or the More menu no longer re-adds the month.
   const s = useMemo(() => summarise(budget, month), [budget, month])

@@ -131,7 +131,7 @@ try {
     await page.getByRole('button', { name: 'Save my share to Budget' }).click()
     await settle(page)
     await shot(page, '5-split-budget')
-    check('Split: Add expense opens with your share', (await page.locator('.sheet input').first().inputValue()).replace(/[^\d.]/g, '') === '1584', await page.locator('.sheet input').first().inputValue())
+    check('Split: Add expense opens with your share', (await page.locator('.formpage input').first().inputValue()).replace(/[^\d.]/g, '') === '1584', await page.locator('.formpage input').first().inputValue())
     check('5: no console errors', errors.length === 0, errors.join('|'))
     await close()
   }

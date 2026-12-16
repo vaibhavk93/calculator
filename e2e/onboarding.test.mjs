@@ -95,7 +95,7 @@ await T('budget: Try it closes the tour and opens Add expense', async (page) => 
   await row(page).locator('.tourrow__open').click()
   await sheetOf(page).getByRole('button', { name: /Try it: Add an expense/ }).click()
   await wait(200)
-  const titles = await page.locator('.sheet .sheet__title').allInnerTexts()
+  const titles = await page.locator('.formpage .screen__title').allInnerTexts()
   ok(titles.length === 1 && /Add expense/.test(titles[0]), `Add expense opened, got ${titles.join(' | ')}`)
 })
 

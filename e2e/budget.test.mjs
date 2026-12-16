@@ -71,7 +71,7 @@ const makeCtx = () => {
 const S = (page) => page.locator('.sheet, .formpage')
 const addBtn = (page) => page.getByRole('button', { name: 'Add expense', exact: true }).first()
 const ensureMore = async (page) => { const d = S(page).locator('details.more'); if (await d.count() && !(await d.evaluate((e) => e.open))) await d.locator('summary').click() }
-const openAdd = async (page) => { await addBtn(page).click(); await page.locator('.sheet').waitFor() }
+const openAdd = async (page) => { await addBtn(page).click(); await page.locator('.sheet, .formpage').first().waitFor() }
 /**
  * Blurs whatever has focus and waits two frames. The Add expense form USED TO show "Enter an amount above zero" the moment the
  * empty Amount box lost focus (fixed 2026-11-26: only a changed box is checked on leaving), and that line pushed everything below it down. A click lands on mouse-down, so if it is the click that
@@ -96,7 +96,7 @@ const openMore = async (page) => {
   if (await more.count()) {
     await page.locator('.snack').waitFor({ state: 'detached', timeout: 9000 }).catch(() => {})
     await more.click()
-    await page.locator('.sheet').waitFor()
+    await page.locator('.sheet, .formpage').first().waitFor()
   }
 }
 const toSummary = async (page) => { await openMore(page); await page.locator('button.tap-row', { hasText: 'Spending summary' }).first().click(); await page.locator('.screen[aria-label="Spending summary"]').waitFor() }
@@ -147,7 +147,7 @@ async function chooseInst(page, label) {
 }
 const save = async (page) => { await footBtn(page).click() }
 /** Adds an expense through the form and waits for the sheet to close. */
-async function addExpense(page, f) { await openAdd(page); await fillExpense(page, f); await save(page); await page.locator('.sheet').waitFor({ state: 'detached' }) }
+async function addExpense(page, f) { await openAdd(page); await fillExpense(page, f); await save(page); await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' }) }
 const lastDisk = async (page, n) => { const b = await waitStored(page, (d) => d.budget.expenses.length >= n); return b.budget }
 
 // layout probes
@@ -195,7 +195,7 @@ T('FR02', 'POS', 'F1-S02 to F1-S04 a limit, then the first expense: stored once,
   await page.locator('#exp-amount').waitFor() // straight on to the first expense
   await page.locator('#exp-amount').fill('1200')
   await save(page)
-  await page.locator('.sheet').waitFor({ state: 'detached' })
+  await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
   const t = await bodyText(page)
   has(t, '58,800 left'); has(t, 'All entries (1)'); lacks(t, 'Getting started')
   const d = await waitStored(page, (x) => x.budget.expenses.length === 1)
@@ -206,7 +206,7 @@ T('FR03', 'POS', 'F1-B01 skipping the limit opens the add sheet, is remembered, 
   await page.getByRole('button', { name: 'Just add an expense', exact: true }).click()
   await page.locator('#exp-amount').waitFor()
   eq(await startOf(page), 'skipped')
-  await page.getByRole('button', { name: 'Close Add expense' }).click()
+  await S(page).getByRole('button', { name: 'Back', exact: true }).click()
   await page.reload(); await page.waitForSelector('.app')
   await page.getByText('No spending yet').waitFor()
   lacks(await bodyText(page), 'Getting started')
@@ -376,7 +376,7 @@ const amountCase = (id, type, title, input, expectErr, expectSaved) =>
       has((await errs(page)).join('|'), expectErr, 'error text')
       eq(await page.evaluate(() => document.activeElement?.id), 'exp-amount', 'focus after failed save')
     } else {
-      await page.locator('.sheet').waitFor({ state: 'detached' })
+      await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
       const b = await lastDisk(page, 1)
       eq(b.expenses[0].amount, expectSaved, 'saved amount')
     }
@@ -494,7 +494,7 @@ const dateCase = (id, type, title, input, expectErr, expectDate) =>
       ok(await S(page).count() === 1, `sheet closed although date "${input}" (typed=${typed}) should be refused`)
       has((await errs(page)).join('|'), expectErr)
     } else {
-      await page.locator('.sheet').waitFor({ state: 'detached' })
+      await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
       eq((await lastDisk(page, 1)).expenses[0].date, expectDate)
     }
   })
@@ -551,7 +551,7 @@ T('NT01', 'CORNER', 'note of 300 characters is cut at 200 in the box and in stor
   await S(page).locator('#exp-amount').fill('10')
   await S(page).locator('#exp-note').focus(); await page.keyboard.insertText('x'.repeat(300))
   eq((await S(page).locator('#exp-note').inputValue()).length, 200, 'note box length')
-  await save(page); await page.locator('.sheet').waitFor({ state: 'detached' })
+  await save(page); await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
   eq((await lastDisk(page, 1)).expenses[0].note.length, 200)
 })
 T('NT02', 'POS', 'Hindi text and an emoji in the note are kept', async (c) => {
@@ -645,7 +645,7 @@ T('CG06', 'CORNER', 'editing an old entry whose category is not active that mont
   const { page } = await c.open({ budget: b })
   await page.getByRole('button', { name: /^Edit/ }).first().click()
   has(await S(page).innerText(), 'Travel is only for Dec 2026. This entry keeps it.')
-  await S(page).locator('#exp-amount').fill('100'); await save(page); await page.locator('.sheet').waitFor({ state: 'detached' })
+  await S(page).locator('#exp-amount').fill('100'); await save(page); await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
   const d = await waitStored(page, (x) => x.budget.expenses[0].amount === '100'); eq(d.budget.expenses[0].categoryId, 'c-trav')
 })
 T('CG07', 'UX', 'More list gets a search box when there are many categories', async (c) => {
@@ -691,7 +691,7 @@ T('CG12', 'ERR', 'editing an entry whose category was deleted: starts as none an
   const { page } = await c.open({ budget: b })
   await page.getByRole('button', { name: /^Edit/ }).first().click()
   eq(await S(page).locator('#exp-cat .pill[aria-pressed="true"]').count(), 0)
-  await save(page); await page.locator('.sheet').waitFor({ state: 'detached' })
+  await save(page); await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
 })
 
 // ================================================================== F. paid with
@@ -779,7 +779,7 @@ T('PM22', 'POS', 'add a RuPay credit card from inside UPI: network RuPay is pre-
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fillExpense(page, { mode: 'UPI' }); await S(page).locator('button#exp-inst').click()
   await page.getByRole('button', { name: '+ Add credit card (RuPay)' }).click()
-  eq(await page.locator('.formpage .chip[aria-pressed="true"]').allInnerTexts(), ['Credit card', 'RuPay'])
+  eq(await page.locator('.formpage').last().locator('.chip[aria-pressed="true"]').allInnerTexts(), ['Credit card', 'RuPay'])
   await page.locator('#inst-name').fill('Kotak RuPay'); await page.getByRole('button', { name: 'Add', exact: true }).click()
   await S(page).waitFor(); has(await S(page).locator('button#exp-inst').innerText(), 'Kotak RuPay')
 })
@@ -788,7 +788,7 @@ T('PM23', 'NEG', 'adding an account with a name you already have (same type) is 
   await openAdd(page); await fillExpense(page, { mode: 'Net banking' })
   await S(page).locator('#exp-inst .pill--add').click()
   await page.locator('#inst-name').fill('hdfc salary'); await page.getByRole('button', { name: 'Add', exact: true }).click()
-  has(await page.locator('.formpage').innerText(), 'You already have one with that name')
+  has(await page.locator('.formpage').last().innerText(), 'You already have one with that name')
 })
 T('PM24', 'POS', 'same name for a different type is allowed (HDFC as debit card and as bank account)', async (c) => {
   const { page } = await c.open({ budget: BASE() })
@@ -808,7 +808,7 @@ T('PM26', 'UX', 'closing the add form after adding a card inline keeps that card
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fillExpense(page, { mode: 'Net banking' }); await S(page).locator('#exp-inst .pill--add').click()
   await page.locator('#inst-name').fill('Temp Bank'); await page.getByRole('button', { name: 'Add', exact: true }).click()
-  await S(page).waitFor(); await page.getByRole('button', { name: /^Close/ }).click(); await page.getByRole('button', { name: 'Discard' }).click()
+  await S(page).waitFor(); await S(page).getByRole('button', { name: 'Back', exact: true }).click(); await page.getByRole('button', { name: 'Discard' }).click()
   const b = await waitStored(page, (d) => d.budget.instruments.some((i) => i.name === 'Temp Bank')); eq(b.budget.instruments.some((i) => i.name === 'Temp Bank'), true, 'card stays')
   eq(b.budget.expenses.length, 0)
 })

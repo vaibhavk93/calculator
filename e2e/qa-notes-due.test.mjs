@@ -167,7 +167,7 @@ T('N-010', 'UX', 'Budget tour row shows on a fresh install and a Try it link ope
   const { page: p } = await openNothing(); await tab(p, 'Budget')
   eq(await p.locator('.tourrow').count(), 1, 'row')
   await p.locator('.tourrow__open').click(); await p.getByRole('button', { name: /Try it: Add an expense/ }).click(); await wait(200)
-  has(await text(p, '.sheet'), 'Add expense')
+  has(await text(p, '.formpage'), 'Add expense')
 })
 
 // ================================================================== TO-DO

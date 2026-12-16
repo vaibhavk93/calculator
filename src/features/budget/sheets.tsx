@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { FormField, RequiredNote } from '../../components/FormField'
 import type { PickOption } from '../../components/PickerSelect'
 import { Icon } from '../../components/Icon'
-import { Sheet } from '../../components/Sheet'
+import { FormPage } from '../../components/FormPage'
 import { tintStyle } from '../../components/tint'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import {
@@ -40,7 +40,7 @@ import { firstDue, lastPaymentAt, looksMonthly, repeatWord } from '../../lib/rec
 import { formatCell } from '../../lib/toolFormat'
 import { shortDate } from '../../lib/tasks'
 import { Row, Segmented, Toggle } from '../settings/controls'
-import { GuardedFooter, MoneyInput, focusField, useDiscardGuard } from './formKit'
+import { MoneyInput, focusField } from './formKit'
 import { InstrumentForm } from './InstrumentForm'
 import { PickTrigger, PickView } from './pick'
 
@@ -72,6 +72,12 @@ const hintOf = (i: PayInstrument) => [i.network ? networkLabel(i.network) : '', 
 
 /** Notes the person said "Not now" to for the monthly-bill guess, for as long as the app stays open. */
 const dismissedHints = new Set<string>()
+/** Where focus lands when the opener is gone (a deleted entry's row): the heading of the screen underneath. */
+function screenHeading(): HTMLElement | null {
+  const h = Array.from(document.querySelectorAll<HTMLElement>('.app__body .screen:not(.formpage) .screen__title')).pop() ?? document.querySelector<HTMLElement>('.app__body h1')
+  h?.setAttribute('tabindex', '-1')
+  return h ?? null
+}
 /** How many past changes the edit sheet lists (newest first); the rest are summed up in one line. */
 const TRAIL_SHOWN = 3
 
@@ -80,7 +86,7 @@ type View = { v: 'form' } | { v: 'category' } | { v: 'inst' } | { v: 'newInst'; 
 /**
  * Add or edit one entry. Checked when a field is left changed, and when Add or Save is pressed;
  * the button is never disabled. The store checks again before it saves. A list of choices or the card form takes the
- * place of this form inside the same sheet (docs/FORMS-AND-SHEETS.md: never stack a sheet on a sheet), then returns here.
+ * place of this form (R2-2: a full page, the picker a sheet over it), then returns here.
  */
 export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs, onSaved, onClose }: { expense?: BudgetExpense; /** A new entry that starts with these values (a calculator result, or a bank message being reviewed). */ prefill?: Partial<ExpenseDraft> & { amount: string; note: string }; /** Replaces "Add expense" as the sheet's title. */ title?: string; /** "Repeats" starts on this (the Bills page opens the sheet on Monthly). */ startRepeat?: PresetRepeat; /** Bank-message review only: the short merchant word a rule can be made from. When the person changes the suggested category, a "Remember this merchant" switch appears. */ rememberAs?: string; /** Called after a NEW entry is saved. */ onSaved?: () => void; onClose: () => void }) {
   const budget = useApp((s) => s.budget)
@@ -143,7 +149,6 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   }, [expense])
 
   const dirty = amount !== start.amount || date !== start.date || categoryId !== start.categoryId || mode !== start.mode || instrumentId !== start.instrumentId || note !== start.note || settlement !== start.settlement || refund !== start.refund || income !== start.income || repeat !== start.repeat || payments !== ''
-  const guard = useDiscardGuard(dirty, onClose)
 
   const month = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : monthKey(new Date())
   const errors = validateExpense({ amount, date, categoryId, mode, instrumentId, settlement, income }, budget, new Date(), expense?.categoryId ?? null)
@@ -276,9 +281,10 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
     setTouched((t) => ({ ...t, paidWith: true }))
   }
 
-  // ---- swapped-in views
-  if (view.v === 'category') {
-    return (
+  // ---- pickers and the card form lie over this page; it stays mounted underneath, so nothing typed is lost and focus
+  // returns to the control that opened them (pickers stay sheets; the card form is a page of its own).
+  const overlay =
+    view.v === 'category' ? (
       <PickView
         title="Category"
         options={categoryOptions}
@@ -289,10 +295,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
         validateAdd={checkNewCategory}
         addLabel="Add category"
       />
-    )
-  }
-  if (view.v === 'inst') {
-    return (
+    ) : view.v === 'inst' ? (
       <PickView
         title={payLabel}
         options={instrumentOptions}
@@ -301,10 +304,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
         onPick={(v) => { chooseInstrument(v); setView({ v: 'form' }) }}
         extra={adds.map((a) => ({ key: a.key, label: a.label, onClick: () => setView({ v: 'newInst', add: a }) }))}
       />
-    )
-  }
-  if (view.v === 'newInst') {
-    return (
+    ) : view.v === 'newInst' ? (
       <InstrumentForm
         id={null}
         initialKind={view.add.kind}
@@ -312,8 +312,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
         onClose={() => setView({ v: 'form' })}
         onSaved={(id) => chooseInstrument(id)}
       />
-    )
-  }
+    ) : null
 
   const catError = shown('category')
   const instError = shown('paidWith')
@@ -331,14 +330,14 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   const trailMoney = (plain: string) => formatCell(new D(plain), 'money', { system, decimals })
 
   return (
-    <Sheet
+    <>
+    <FormPage
       title={expense ? (expense.refund ? 'Edit refund' : expense.income ? 'Edit money in' : 'Edit expense') : (title ?? (refund ? 'Add refund' : income ? 'Add money in' : 'Add expense'))}
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question={income ? 'Discard this entry?' : 'Discard this expense?'}>
-          <button type="button" className="btn btn--primary" onClick={submit}>{expense ? 'Save changes' : refund ? 'Add refund' : income ? 'Add money in' : 'Add expense'}</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={dirty}
+      discardQuestion={income ? 'Discard this entry?' : 'Discard this expense?'}
+      returnFocus={screenHeading}
+      footer={<button type="button" className="btn btn--primary" onClick={submit}>{expense ? 'Save changes' : refund ? 'Add refund' : income ? 'Add money in' : 'Add expense'}</button>}
     >
       <div className="save">
         <RequiredNote />
@@ -535,6 +534,8 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
           </button>
         )}
       </div>
-    </Sheet>
+    </FormPage>
+    {overlay}
+    </>
   )
 }

@@ -521,15 +521,14 @@ T('N18', 'POS', 'nested: History > row menu (More): Escape closes only the row m
 })
 T('N19', 'POS', 'nested: Budget Add expense > category picker: Escape keeps the form open', async (app) => {
   const { page } = await open(app, { data: seed() }); await SCREENS.addExpense(page)
-  // The picker swaps in for the form inside the one sheet (FORMS-AND-SHEETS: never a sheet on a sheet). Escape leaves the
-  // picker; the form must come back with what was typed. Before 2026-11-26 the tap on the picker missed: leaving the
+  // R2-2: the form is a page and the picker a sheet over it. Escape leaves the picker; the page stays with what was typed. Before 2026-11-26 the tap on the picker missed: leaving the
   // focused, untouched amount box showed an error that moved the form under the finger.
   await page.locator('#exp-amount').fill('42')
-  const pick = page.locator('.sheet button.pick, .sheet [aria-haspopup=dialog]').first()
+  const pick = page.locator('.formpage button.pick, .formpage [aria-haspopup=dialog]').first()
   ok(await pick.count() > 0, 'no picker on the form'); await pick.click(); await settle(page, 250)
   ok(await page.locator('.sheet h2', { hasText: /^Category$/ }).count() === 1, 'the picker did not open')
   await page.keyboard.press('Escape'); await settle(page, 200)
-  ok(await page.locator('.sheet').count() === 1, `Escape closed the sheet; only the picker should go`)
+  ok(await page.locator('.sheet').count() === 0 && await page.locator('.formpage').count() === 1, `Escape closed the page; only the picker should go`)
   ok((await page.locator('#exp-amount').inputValue()) === '42', 'the form came back without the typed amount')
 })
 T('N20', 'POS', 'confirm inside a sheet: Clear all > Cancel keeps History open; CLEAR clears and offers Undo', async (app) => {
@@ -1089,8 +1088,8 @@ T('Y07', 'UI', 'after a TAP opens and closes a sheet, focus goes back to where i
   await page.keyboard.press('Enter'); await settle(page, 150)
   ok((await display(page)).trim() === '4', 'Enter after closing History did not mean "=": ' + await display(page))
   await tab(page, 'Budget'); const add = page.getByRole('button', { name: 'Add expense', exact: true }).first()
-  await add.tap().catch(async () => add.click()); await page.locator('.sheet').waitFor(); await settle(page, 250)
-  await page.click('[aria-label="Close Add expense"]'); await settle(page, 250)
+  await add.tap().catch(async () => add.click()); await page.locator('.sheet, .formpage').first().waitFor(); await settle(page, 250)
+  await page.click('.formpage [aria-label="Back"]'); await settle(page, 250)
   ok(await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Add expense'), 'Budget, after Add expense: focus on ' + await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 60)))
 })
 T('Y08b', 'UI', 'a full screen over a tab: the list behind is inert and hidden from screen readers while open, live again after Back (TalkBack cannot swipe into it)', async (app) => {
@@ -1116,13 +1115,13 @@ T('Y08', 'UI', 'focus is trapped in an open sheet: 25 Tab presses never reach th
 })
 T('Y09', 'UI', 'a form error is announced: field has aria-invalid and aria-describedby pointing at a role=alert message', async (app) => {
   const { page } = await open(app, { data: seed() }); await SCREENS.addExpense(page)
-  await page.click('.sheet .btn--primary'); await settle(page, 250)
-  const r = await page.evaluate(() => { const f = document.querySelector('.sheet [aria-invalid=true]'); if (!f) return { none: true }; const ids = (f.getAttribute('aria-describedby') || '').split(' '); const m = ids.map((i) => document.getElementById(i)).filter(Boolean); return { ok: m.length > 0, role: m[0]?.getAttribute('role'), text: m[0]?.textContent } })
+  await page.click('.formpage .btn--primary'); await settle(page, 250)
+  const r = await page.evaluate(() => { const f = document.querySelector('.formpage [aria-invalid=true]'); if (!f) return { none: true }; const ids = (f.getAttribute('aria-describedby') || '').split(' '); const m = ids.map((i) => document.getElementById(i)).filter(Boolean); return { ok: m.length > 0, role: m[0]?.getAttribute('role'), text: m[0]?.textContent } })
   ok(!r.none, 'no field marked aria-invalid after saving an empty form'); ok(r.ok && r.role === 'alert', JSON.stringify(r))
 })
 T('Y10', 'UI', 'required fields are marked for screen readers "(required)" and visually with *', async (app) => {
   const { page } = await open(app, { data: seed() }); await SCREENS.addExpense(page)
-  ok(await page.locator('.sheet .req').count() >= 1, 'no * marker'); ok(/\(required\)/.test(await page.locator('.sheet').evaluate((e) => e.innerHTML)), 'no sr-only (required)')
+  ok(await page.locator('.formpage .req').count() >= 1, 'no * marker'); ok(/\(required\)/.test(await page.locator('.formpage').evaluate((e) => e.innerHTML)), 'no sr-only (required)')
 })
 T('Y11', 'UI', 'reduced motion: animations and transitions are cut to ~1 ms', async (app) => {
   const { page } = await open(app, { data: seed(), reducedMotion: 'reduce' }); await openHistory(page)

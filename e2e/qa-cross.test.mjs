@@ -462,13 +462,13 @@ T('PF03', 'RUNTIME', 'rapid double taps: Save an expense twice, Delete twice, Un
   const entries = async () => (await readData(page)).budget.expenses
   const dbl = async (locator) => { const b = await locator.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2) }
   const n0 = (await entries()).length
-  await tab(page, 'Budget'); await page.getByRole('button', { name: 'Add expense', exact: true }).first().click(); await page.locator('.sheet').waitFor()
+  await tab(page, 'Budget'); await page.getByRole('button', { name: 'Add expense', exact: true }).first().click(); await page.locator('.sheet, .formpage').first().waitFor()
   await page.locator('#exp-amount').fill('77.25'); await page.evaluate(() => document.activeElement?.blur()); await settle(page, 100)
-  await dbl(page.locator('.sheet__foot .btn--primary').first()); await settle(page, 500)
+  await dbl(page.locator('.formpage__foot .btn--primary').first()); await settle(page, 500)
   let list = await entries()
   ok(list.filter((e) => e.amount === '77.25').length === 1, `Save pressed twice made ${list.filter((e) => e.amount === '77.25').length} entries`)
   ok(list.length === n0 + 1, `entry count ${n0} -> ${list.length}`)
-  ok(await page.locator('.sheet').count() <= 1, 'a second sheet opened from the second tap')
+  ok(await page.locator('.sheet, .formpage').count() <= 1, 'a second sheet opened from the second tap')
   await page.keyboard.press('Escape'); await settle(page, 200)
   const del = page.getByRole('button', { name: /^Delete.*77/ }).first()
   if (await del.count()) { await dbl(del); await settle(page, 400)
@@ -506,20 +506,20 @@ T('A02', 'A11Y', 'list lines say paid / skipped / not paid in words (aria-label)
 })
 T('A03', 'A11Y', 'Escape closes only the top sheet; the one below stays (Budget add expense > category picker)', async (app) => {
   const { page } = await open(app, { data: fullData() })
-  await tab(page, 'Budget'); await page.getByRole('button', { name: 'Add expense', exact: true }).first().click(); await page.locator('.sheet').waitFor(); await settle(page, 200)
+  await tab(page, 'Budget'); await page.getByRole('button', { name: 'Add expense', exact: true }).first().click(); await page.locator('.sheet, .formpage').first().waitFor(); await settle(page, 200)
   const more = page.locator('#exp-cat .pill--more'); if (!(await more.count())) return note('no "more" category picker to nest; skipped')
   // First tap straight after opening, the amount box still focused and empty: leaving it untouched shows no error, so the
   // form does not move and the tap opens the list (it used to miss).
   await more.click(); await settle(page, 200)
   ok(await page.locator('.sheet h2', { hasText: /^Category$/ }).count() === 1, 'first tap on More, amount untouched: the list did not open')
   await page.keyboard.press('Escape'); await settle(page, 250)
-  ok(!(await page.locator('.sheet').innerText()).includes('Enter an amount'), 'an untouched amount box shows an error')
+  ok(!(await page.locator('.formpage').innerText()).includes('Enter an amount'), 'an untouched amount box shows an error')
   await page.locator('#exp-amount').fill('42'); await more.click(); await settle(page, 200)
-  // The picker takes the form's place inside the same sheet (FORMS-AND-SHEETS: never a sheet on a sheet), so "only the
-  // top one" means: Escape leaves the picker and the form comes back with what was typed; the sheet stays.
+  // R2-2: the form is a page and the picker a sheet over it, so "only the top one" means: Escape closes the picker
+  // and the page stays underneath with what was typed.
   ok(await page.locator('.sheet h2', { hasText: /^Category$/ }).count() === 1, 'More did not open the category list')
   await page.keyboard.press('Escape'); await settle(page, 250)
-  ok(await page.locator('.sheet').count() === 1 && (await page.locator('#exp-amount').inputValue()) === '42', `sheets ${await page.locator('.sheet').count()}; form: ${await page.locator('#exp-amount').count()} ${await page.locator('#exp-amount').inputValue().catch(() => '')}`)
+  ok(await page.locator('.sheet').count() === 0 && await page.locator('.formpage').count() === 1 && (await page.locator('#exp-amount').inputValue()) === '42', `sheets ${await page.locator('.sheet').count()}; form: ${await page.locator('#exp-amount').count()} ${await page.locator('#exp-amount').inputValue().catch(() => '')}`)
 })
 T('A04', 'A11Y', 'focus: opening a sheet by keyboard moves focus inside; Tab never reaches the page behind in 30 presses; Escape returns focus to the opener', async (app) => {
   const { page } = await open(app, { data: fullData() })
@@ -545,7 +545,7 @@ T('P01', 'PRIVACY', 'production build: typing amounts and note text writes nothi
   const secrets = ['7391.55', 'TOPSECRETNOTE', '8642.10']
   for (const k of '7391.55'.split('')) await page.locator(`.key[aria-label="${k === '.' ? 'Decimal point' : k}"]`).click().catch(() => {})
   await tab(page, 'Budget'); await page.getByRole('button', { name: 'Add expense', exact: true }).first().click(); await page.locator('#exp-amount').fill('8642.10'); await page.locator('#exp-note').fill('TOPSECRETNOTE')
-  await page.locator('.sheet__foot .btn--primary').first().click(); await settle(page, 400)
+  await page.locator('.formpage__foot .btn--primary').first().click(); await settle(page, 400)
   const leaked = consoleAll.filter((l) => secrets.some((s) => l.includes(s)))
   note(`console lines during the session: ${consoleAll.length}`)
   ok(leaked.length === 0, 'console shows typed data: ' + leaked.join(' | ').slice(0, 300))
