@@ -4,6 +4,14 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## R2-1, R2-2 and the spec-gap fixes (2026-12-15 to 16)
+
+**Last prompts (owner):** start R2-1, then R2-2; review whether the 20 default answers are right (UX and scalability); fix all 8 "change now" items; scale review steps by risk from R2-2 on.
+**Done (branch `r1/phase1-data`, committed):** R2-4/R2-3 (`dda702f`), R2-1 FormPage with a pilot on the Day view note (`d90275b`), the spec-gap review (`docs/budget/reviews/2026-12-15-spec-gap-defaults.md`, `6fcc247`) and its 8 fixes (`e9f3ab4`), four e2e regressions (`f78854c`, tests only), R2-2 boxed inputs and every Budget form on FormPage in 4 batches plus review fixes (`504c75f` to `4f33b74`).
+**Verified:** `npm run check` 4889+ tests; build; smoke 82/82; budget 134/134; portfolio, paidwith, dayview, qa-tools pass. Screenshots looked at for each batch (360 dark, 412 light, 200% font).
+**Known broken before today (not regressions):** about 13 e2e suites (qa-budget-new 40 of 111, onboarding, calculator, notes-todo, import, rules, layout-contract, qa-notes-due, phase2, tools1/2, smsinbox IN19, shell SH-A09/A15/R07/Y-EDGE). They look for old buttons and copy.
+**Open:** salary month (does a month ever start on payday?) is the owner's call; the F5-2 "Based on last month" copy no longer fits the median rule; canvas boards F8-2 and F1-4 still say 30 days; Add expense still has filled group panels around boxed inputs (R3-1 redesigns it); launcher shortcuts and notifications change tabs without the discard question; about 15 older screens are `role=dialog aria-modal` with the tab bar live.
+
 ## R1 Phase 1 (data and logic) finished (2026-12-15)
 
 **Last prompts (owner):** build R1 in dependency order; use the default answer for all 20 spec gaps; start R1-8 to R1-11, then R1-4 and R1-5; limit token use; update the roadmap and plan Phase 2.
