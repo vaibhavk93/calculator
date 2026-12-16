@@ -36,7 +36,7 @@ export function AppearanceRows() {
           ]}
         />
       </Row>
-      <Row label="Header colour" hint="Top of Budget Home and Summary" />
+      <Row label="Header colour" />
       <div className="hdrpick" role="radiogroup" aria-label="Header colour">
         {HEADER_CHOICES.map((id) => (
           <HeaderOption key={id} id={id} fill={headerFill(shown, colorTheme, id)} checked={headerColor === id} onSelect={() => setHeaderColor(id)} />
