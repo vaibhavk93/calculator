@@ -190,8 +190,11 @@
 
 .ffield[data-invalid] .field,
 .ffield[data-invalid] .pick {
-  border-bottom-color: var(--warn);
+  border-color: var(--warn);
+  border-width: 2px;
 }
+.ffield[data-invalid] .field { padding: 9px calc(var(--s-3) - 1px); }
+.ffield[data-invalid] .pick { padding-left: calc(var(--s-3) - 1px); padding-right: calc(var(--s-1) + var(--s-2) - 1px); }
 
 .ffield__legend {
   margin: 0 0 var(--s-1);
@@ -207,15 +210,17 @@
   justify-content: space-between;
   gap: var(--s-2);
   width: 100%;
-  min-height: 44px;
-  padding: 0 var(--s-1) 0 0;
-  border-bottom: 1px solid var(--ink-3);
+  min-height: 46px;
+  padding: 0 var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-md);
   color: var(--ink);
   text-align: left;
 }
 
 .pick:focus-visible {
-  border-bottom-color: var(--accent);
+  border-color: var(--accent);
 }
 
 .pick__value {
@@ -243,6 +248,11 @@
   margin-left: auto;
   justify-content: flex-end;
   padding-left: var(--s-2);
+  /* In a settings row the value reads as text beside its label, not as a box. */
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding-right: var(--s-1);
 }
 
 /* A word (Ask each time, Budget) is set in sans. Mono is for numbers only. Breaks between words, never inside one. */

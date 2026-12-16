@@ -698,20 +698,40 @@ button:disabled {
 
 /* ------------------------------------------------------------------ fields */
 
+/* Boxed (owner's rule D5, 2026-12-13): 1px ink-3 border, r-md corners, surface fill, 46px or taller. Text areas use it too. */
 .field {
   width: 100%;
-  padding: 10px 0;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--ink-3);
-  border-radius: 0;
+  min-height: 46px;
+  padding: 10px var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-md);
   font-size: 1.0625rem;
   color: var(--ink);
 }
 
 .field:focus {
-  outline: none;
-  border-bottom-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+/* The box an error is about: 2px warn border (the words and the icon stay the main signal). */
+.field[aria-invalid='true'] {
+  border-color: var(--warn);
+  border-width: 2px;
+  padding: 9px calc(var(--s-3) - 1px);
+}
+
+/* A time box is narrow (the value, the AM/PM and the clock icon): less side padding so nothing is clipped. */
+.field[type='time'] {
+  min-width: 9.5rem; /* beats an inline width that was sized for the old borderless box */
+  padding-inline: var(--s-2);
+}
+
+textarea.field {
+  min-height: 96px;
+  resize: vertical;
 }
 
 .btn {
