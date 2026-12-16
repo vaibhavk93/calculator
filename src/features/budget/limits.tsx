@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { FormField, RequiredNote } from '../../components/FormField'
-import { Sheet } from '../../components/Sheet'
+import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { tintStyle } from '../../components/tint'
 import { hasMonthLimit, monthShortLabel, validateLimit } from '../../lib/budget'
 import type { LimitScope } from '../../store/app'
 import { Segmented } from '../settings/controls'
-import { GuardedFooter, MoneyInput, focusField, useDiscardGuard } from './formKit'
+import { MoneyInput, focusField } from './formKit'
 
 type Scope = 'always' | 'month'
 
@@ -98,7 +98,6 @@ export function OverallLimitSheet({ month, onClose, onSaved }: { month: string; 
   const { setOverallLimit, clearMonthLimit } = store.getState()
   const d = useLimitDraft(overall, byMonth, month)
   const [storeError, setStoreError] = useState<string | null>(null)
-  const guard = useDiscardGuard(d.dirty, onClose)
 
   const save = () => {
     d.submit()
@@ -111,14 +110,13 @@ export function OverallLimitSheet({ month, onClose, onSaved }: { month: string; 
   }
 
   return (
-    <Sheet
+    <FormPage
       title="Overall limit"
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question="Discard your changes?">
-          <button type="button" className="btn btn--primary" onClick={save}>Save</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={d.dirty}
+      discardQuestion="Discard your changes?"
+      onSubmit={save}
+      footer={<button type="submit" className="btn btn--primary">Save</button>}
     >
       <div className="save">
         <RequiredNote />
@@ -133,7 +131,7 @@ export function OverallLimitSheet({ month, onClose, onSaved }: { month: string; 
           />
         </div>
       </div>
-    </Sheet>
+    </FormPage>
   )
 }
 

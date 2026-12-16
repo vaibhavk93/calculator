@@ -68,7 +68,7 @@ const makeCtx = () => {
 }
 
 // ------------------------------------------------------------------ page helpers
-const S = (page) => page.locator('.sheet')
+const S = (page) => page.locator('.sheet, .formpage')
 const addBtn = (page) => page.getByRole('button', { name: 'Add expense', exact: true }).first()
 const ensureMore = async (page) => { const d = S(page).locator('details.more'); if (await d.count() && !(await d.evaluate((e) => e.open))) await d.locator('summary').click() }
 const openAdd = async (page) => { await addBtn(page).click(); await page.locator('.sheet').waitFor() }
@@ -80,7 +80,7 @@ const openAdd = async (page) => { await addBtn(page).click(); await page.locator
  * shift: see docs/TESTING.md, "Add expense: first tap below an empty Amount".)
  */
 const settle = async (page) => { await page.evaluate(() => { const a = document.activeElement; if (a instanceof HTMLElement) a.blur() }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) }
-const footBtn = (page) => S(page).locator('.sheet__foot .btn--primary').first()
+const footBtn = (page) => S(page).locator('.sheet__foot .btn--primary, .formpage__foot .btn--primary').first()
 const errs = (page) => S(page).locator('.ffield__error').allInnerTexts()
 const waitStored = async (page, pred, ms = 3000) => {
   const t0 = Date.now(); let last
@@ -230,7 +230,7 @@ T('FR05', 'NEG', 'F1-S02 a limit of zero is refused and saves nothing; closing t
   await page.locator('#overall-limit').fill('0')
   await S(page).getByRole('button', { name: 'Save', exact: true }).click()
   ok((await S(page).locator('.ffield__error').count()) >= 1, 'no error shown for a limit of zero')
-  await page.getByRole('button', { name: 'Close Overall limit' }).click()
+  await S(page).getByRole('button', { name: 'Back', exact: true }).click()
   await page.locator('section.firstrun').waitFor()
   eq(await startOf(page), undefined)
 })

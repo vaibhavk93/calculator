@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { FormField, RequiredNote } from '../../components/FormField'
-import { Sheet } from '../../components/Sheet'
+import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { tintStyle } from '../../components/tint'
 import { monthWindow, validateCategoryMonths, validateCategoryName, validateNewCategoryMonths } from '../../lib/budget'
-import { Confirm, GuardedFooter, focusField, useDiscardGuard } from './formKit'
+import { Confirm, focusField } from './formKit'
 import { AvailableIn, LimitField, useLimitDraft } from './limits'
 
 /**
@@ -30,7 +30,7 @@ export function CategoryEditSheet({ id, month, onClose }: { id: string | null; m
   const [asking, setAsking] = useState(false)
 
   const monthsChanged = JSON.stringify(months) !== JSON.stringify(start.months)
-  const guard = useDiscardGuard(name !== start.name || d.dirty || monthsChanged, onClose)
+  const dirty = name !== start.name || d.dirty || monthsChanged
   const parentId = cat?.parentId ?? null
   const isTop = id === null || parentId === null
   const subs = cat && isTop ? budget.categories.filter((c) => c.deletedAt === null && c.parentId === cat.id) : []
@@ -76,14 +76,12 @@ export function CategoryEditSheet({ id, month, onClose }: { id: string | null; m
       : `Delete ${cat.name}?`
 
   return (
-    <Sheet
+    <FormPage
       title={cat ? (isTop ? 'Edit category' : 'Edit subcategory') : 'Add category'}
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question={cat ? 'Discard your changes?' : 'Discard this category?'}>
-          <button type="button" className="btn btn--primary" onClick={save}>{cat ? 'Save' : 'Add category'}</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={dirty}
+      discardQuestion={cat ? 'Discard your changes?' : 'Discard this category?'}
+      footer={<button type="button" className="btn btn--primary" onClick={save}>{cat ? 'Save' : 'Add category'}</button>}
     >
       <div className="save">
         <RequiredNote />
@@ -178,6 +176,6 @@ export function CategoryEditSheet({ id, month, onClose }: { id: string | null; m
             </div>
           ))}
       </div>
-    </Sheet>
+    </FormPage>
   )
 }

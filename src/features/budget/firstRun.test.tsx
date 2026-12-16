@@ -197,7 +197,7 @@ describe('F1-S02: the monthly limit', () => {
     const store = makeStore()
     mount(store)
     press('Set a monthly limit')
-    press('Close Overall limit')
+    press('Back')
     expect(store.getState().budget.overall).toBeNull()
     expect(store.getState().settings.budgetStart).toBeUndefined()
     expect(document.querySelector('section.firstrun')).not.toBeNull()

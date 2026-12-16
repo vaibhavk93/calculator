@@ -50,11 +50,11 @@ const makeCtx = () => {
 }
 
 // ---------------------------------------------------------------- helpers
-const S = (page) => page.locator('.sheet')
+const S = (page) => page.locator('.sheet, .formpage')
 const settle = async (page) => { await page.evaluate(() => { const a = document.activeElement; if (a instanceof HTMLElement) a.blur() }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) }
 const addBtn = (page) => page.getByRole('button', { name: 'Add expense', exact: true }).first()
 const openAdd = async (page) => { await addBtn(page).click(); await page.locator('.sheet').waitFor() }
-const footBtn = (page) => S(page).locator('.sheet__foot .btn--primary').first()
+const footBtn = (page) => S(page).locator('.sheet__foot .btn--primary, .formpage__foot .btn--primary').first()
 const save = (page) => footBtn(page).click()
 const errs = (page) => S(page).locator('.ffield__error').allInnerTexts()
 const bodyText = (page) => page.locator('.app').innerText()

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FormField, RequiredNote } from '../../components/FormField'
 import { Icon } from '../../components/Icon'
 import { ScreenHeader } from '../../components/ScreenHeader'
-import { Sheet } from '../../components/Sheet'
+import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { dotStyle, tintStyle } from '../../components/tint'
 import { BILL_REPEATS, cleanPaymentCount, type BillRepeat, type RecurringItem } from '../../lib/budget'
@@ -11,7 +11,7 @@ import { dueLabel, groupReminders } from '../../lib/reminders'
 import { dayText, parseDay, shortDate } from '../../lib/tasks'
 import { DATE_LOCALE } from '../../lib/dateLocale'
 import { Segmented } from '../settings/controls'
-import { GuardedFooter, MoneyInput, focusField, useDiscardGuard } from './formKit'
+import { MoneyInput, focusField } from './formKit'
 import { ExpenseSheet } from './sheets'
 import { FitHero, useMoney } from './SpendSummary'
 
@@ -32,6 +32,7 @@ export function BillsScreen({ onBack }: { onBack: () => void }) {
   const stop = useApp((s) => s.stopBill)
   const money = useMoney()
   const [sheet, setSheet] = useState<SheetState>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
 
   const items = liveBills(budget)
   const bills = items.filter((i) => i.kind === 'bill')
@@ -94,7 +95,7 @@ export function BillsScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="screen" role="dialog" aria-modal="true" aria-label="Bills and subscriptions">
-      <ScreenHeader title="Bills and subscriptions" onBack={onBack} />
+      <ScreenHeader title="Bills and subscriptions" onBack={onBack} titleRef={titleRef} />
       <div className="screen__body">
         <div className="sections">
           {totals.count > 0 && (
@@ -158,13 +159,13 @@ export function BillsScreen({ onBack }: { onBack: () => void }) {
         </div>
       </div>
       {sheet?.kind === 'add' && <ExpenseSheet title="Add a bill" startRepeat="monthly" onClose={() => setSheet(null)} />}
-      {sheet?.kind === 'edit' && <BillSheet id={sheet.id} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'edit' && <BillSheet id={sheet.id} onClose={() => setSheet(null)} returnFocus={() => titleRef.current} />}
     </div>
   )
 }
 
 /** Change a bill's name, amount, how often it repeats and (while it is running) when it is next due. */
-function BillSheet({ id, onClose }: { id: string; onClose: () => void }) {
+function BillSheet({ id, onClose, returnFocus }: { id: string; onClose: () => void; returnFocus: () => HTMLElement | null }) {
   const budget = useApp((s) => s.budget)
   const reminders = useApp((s) => s.reminders)
   const pause = useApp((s) => s.pauseBill)
@@ -186,7 +187,7 @@ function BillSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [submitted, setSubmitted] = useState(false)
   const [storeError, setStoreError] = useState<string | null>(null)
-  const guard = useDiscardGuard(title !== start.title || amount !== start.amount || repeat !== start.repeat || date !== start.date || left !== start.left, onClose)
+  const dirty = title !== start.title || amount !== start.amount || repeat !== start.repeat || date !== start.date || left !== start.left
   if (!item) return null
 
   const errors = validateBill({ title, amount, date: showDate ? date : null })
@@ -210,14 +211,13 @@ function BillSheet({ id, onClose }: { id: string; onClose: () => void }) {
   }
 
   return (
-    <Sheet
+    <FormPage
       title="Edit bill"
-      onClose={guard.requestClose}
-      footer={
-        <GuardedFooter guard={guard} question="Discard your changes?">
-          <button type="button" className="btn btn--primary" onClick={save}>Save changes</button>
-        </GuardedFooter>
-      }
+      onClose={onClose}
+      dirty={dirty}
+      discardQuestion="Discard your changes?"
+      returnFocus={returnFocus}
+      footer={<button type="button" className="btn btn--primary" onClick={save}>Save changes</button>}
     >
       <div className="save">
         <RequiredNote />
@@ -258,6 +258,6 @@ function BillSheet({ id, onClose }: { id: string; onClose: () => void }) {
           <button type="button" className="link-btn link-btn--danger" onClick={() => { stop(id); onClose() }}>Stop this bill</button>
         </div>
       </div>
-    </Sheet>
+    </FormPage>
   )
 }
