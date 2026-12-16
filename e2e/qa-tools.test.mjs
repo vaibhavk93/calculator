@@ -687,6 +687,13 @@ C('T-309', 'POS', 'Scientific: sin 30 = 0.5 in degrees, sqrt 2, 5! = 120, and no
   await page.locator('.display__expr').focus()
   for (const e of ['0^0', 'sqrt(-1)', 'ln(0)', 'log(-5)', '1/0', 'tan(90)', '1000!']) { await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(e); await settle(page); const d = await disp(page); ok(!BAD.test(d.res + d.note), `${e}: ${d.res} / ${d.note}`) }
 })
+C('T-310', 'UI', 'Tools search: the input inside the boxed search draws no box or ring of its own (the wrapper is the edge and the focus)', async ({ page }) => {
+  await tab(page, 'Tools'); const input = page.locator('.tools__search input').first(); await input.focus(); await settle(page)
+  const st = await input.evaluate((el) => { const c = getComputedStyle(el); return { top: c.borderTopWidth, left: c.borderLeftWidth, right: c.borderRightWidth, bottom: c.borderBottomWidth, radius: c.borderTopLeftRadius, outline: c.outlineStyle } })
+  eq(JSON.stringify(st), JSON.stringify({ top: '0px', left: '0px', right: '0px', bottom: '0px', radius: '0px', outline: 'none' }), 'search input edge')
+  const wrap = await page.locator('.tools__search').first().evaluate((el) => getComputedStyle(el).borderTopWidth)
+  eq(wrap, '1px', 'the wrapper keeps its 1px edge')
+})
 
 // ==================================================================================================================
 async function main() {

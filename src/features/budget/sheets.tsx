@@ -311,6 +311,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
         initialNetwork={view.add.network}
         onClose={() => setView({ v: 'form' })}
         onSaved={(id) => chooseInstrument(id)}
+        returnFocus={() => document.getElementById('exp-inst')}
       />
     ) : null
 

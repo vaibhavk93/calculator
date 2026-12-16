@@ -246,7 +246,7 @@ for (const [vid, go] of VIEWS)
     T(`B-02-${vid}-${label.replace(/\W/g, '')}`, 'UI', `${vid} layout at ${label}: no sideways scroll, no clipped text, controls 44px+`, async (c) => {
       const { page } = await c.open({ budget: LAYOUT_DATA(), ...o })
       await go(page)
-      await layoutOk(page, vid, vid === 'add-sheet' || vid === 'export-sheet' ? '.sheet' : '.app')
+      await layoutOk(page, vid, vid === 'add-sheet' ? '.formpage' : vid === 'export-sheet' ? '.sheet' : '.app')
     })
 T('B-025', 'UI', 'rotate to landscape and back with the Add expense sheet open keeps the form and the typed amount', async (c) => {
   const { page } = await c.open({ budget: BASE() })
@@ -491,9 +491,11 @@ T('B-205', 'NEG', 'Edit bill: empty name and zero amount are refused in plain wo
   has(await bodyText(page), '₹649'); has(await bodyText(page), '₹7,788 a year')
 })
 T('B-206', 'UX', '"Add a bill" on the Bills page opens the sheet already on Monthly', async (c) => {
-  const { page } = await c.open({ budget: BASE() }); await toBills(page)
+  // One entry this month, so home is the usual one (an empty month shows Getting started, which has no route to Bills).
+  const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '100', { categoryId: 'c-food' })] }) }); await toBills(page)
   await page.getByRole('button', { name: 'Add a bill' }).click()
-  has(await S(page).locator('.sheet__title, h2').first().innerText(), 'Add a bill')
+  has(await S(page).locator('.screen__title, .sheet__title').first().innerText(), 'Add a bill')
+  await openMore(page) // Repeats is under More options
   eq(await S(page).getByRole('radio', { name: 'Monthly', exact: true }).getAttribute('aria-checked'), 'true')
 })
 T('B-207', 'POS', 'a bill dated on the 31st lands on the last day of shorter months', async (c) => {
@@ -807,6 +809,39 @@ T('B-703', 'UX', 'every delete is undoable: entry, bill stop, bulk move all show
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '100', { categoryId: 'c-food' })] }) })
   await page.getByRole('button', { name: /^Edit/ }).first().click(); await S(page).getByRole('button', { name: 'Delete this expense' }).click()
   ok(await page.locator('.snack').getByRole('button', { name: 'Undo' }).count() === 1, 'no Undo after deleting an entry')
+})
+
+// ---------------------------------------------------------------- R2-2 review: focus never falls to <body> when a form page's opener is gone
+const focusAfterClose = async (page) => { await page.waitForTimeout(120); return page.evaluate(() => { const a = document.activeElement; return a === document.body || !a ? 'body' : (a.id || a.getAttribute('aria-label') || a.className || a.tagName) }) }
+const ONE = () => BASE({ expenses: [exp('2026-11-03', '100', { categoryId: 'c-food' })] }) // an empty month shows Getting started instead of home
+T('B-R22-1', 'UX', 'Add expense > Paid with > + Add bank account, then Back: focus returns to Paid with on the Add expense page', async (c) => {
+  const { page } = await c.open({ budget: ONE() })
+  await openAdd(page); await fill(page, { amount: '120' }); await openMore(page); await fill(page, { mode: 'UPI' }) // Paid with is under More options
+  await S(page).locator('#exp-inst').click(); await page.getByRole('button', { name: '+ Add bank account' }).click()
+  await page.locator('.formpage').filter({ hasText: /bank account/i }).last().waitFor()
+  await page.locator('.formpage').last().getByRole('button', { name: /^back$/i }).first().click()
+  const f = await focusAfterClose(page)
+  ok(f !== 'body', 'focus fell to <body>')
+  ok(await page.evaluate(() => { const t = document.getElementById('exp-inst'); return !!t && (t === document.activeElement || t.contains(document.activeElement)) }), `focus on ${f}, not Paid with`)
+})
+T('B-R22-2', 'UX', 'Delete category on its edit page: focus goes to Categories and cards, not <body>', async (c) => {
+  const { page } = await c.open({ budget: ONE() }); await toManage(page)
+  await pageOf(page, 'Categories and cards').locator('.manage__row', { hasText: /^Rent/ }).first().click()
+  await page.locator('.formpage').getByRole('button', { name: 'Delete category' }).click()
+  await page.locator('.formpage').getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.locator('.formpage').waitFor({ state: 'detached' })
+  eq(await focusAfterClose(page), 'Categories and cards', 'focus after delete')
+})
+T('B-R22-3', 'UX', 'Net worth empty state > Add > first holding saved: focus goes to the Net worth region, not <body>', async (c) => {
+  const { page } = await c.open({ budget: BASE() })
+  await page.getByRole('radio', { name: 'Net worth' }).click()
+  await page.locator('[role=region][aria-label="Net worth"] .btn--primary', { hasText: /^Add$/ }).click()
+  await page.fill('#pf-name', 'HDFC savings')
+  await page.locator('#pf-kind').click(); await page.locator('.sheet button', { hasText: /^Bank/ }).first().click()
+  await page.fill('#pf-amount', '25000')
+  await page.locator('.formpage .btn--primary', { hasText: /^Add$/ }).click()
+  await page.locator('.formpage').waitFor({ state: 'detached' })
+  eq(await focusAfterClose(page), 'Net worth', 'focus after the first holding')
 })
 
 // ---------------------------------------------------------------- runner

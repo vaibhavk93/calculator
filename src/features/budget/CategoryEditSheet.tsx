@@ -11,7 +11,7 @@ import { AvailableIn, LimitField, useLimitDraft } from './limits'
  * Add a category, or change one: name, limit (every month or one month only), the months it is available in, and its
  * subcategories. A subcategory has no subcategories of its own. `month` is the month the person is looking at.
  */
-export function CategoryEditSheet({ id, month, onClose }: { id: string | null; month: string; onClose: () => void }) {
+export function CategoryEditSheet({ id, month, onClose, returnFocus }: { id: string | null; month: string; onClose: () => void; returnFocus?: () => HTMLElement | null }) {
   const budget = useApp((s) => s.budget)
   const store = useAppStore()
   const { addCategory, renameCategory, setCategoryLimit, setCategoryMonths, clearMonthLimit, deleteCategory } = store.getState()
@@ -79,6 +79,7 @@ export function CategoryEditSheet({ id, month, onClose }: { id: string | null; m
     <FormPage
       title={cat ? (isTop ? 'Edit category' : 'Edit subcategory') : 'Add category'}
       onClose={onClose}
+      returnFocus={returnFocus}
       dirty={dirty}
       discardQuestion={cat ? 'Discard your changes?' : 'Discard this category?'}
       footer={<button type="button" className="btn btn--primary" onClick={save}>{cat ? 'Save' : 'Add category'}</button>}

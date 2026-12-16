@@ -63,7 +63,7 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
 
   const sheets = (
     <>
-      {sheet?.kind === 'add' && <AddSheet onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'add' && <AddSheet onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
       {sheet?.kind === 'edit' && <UpdateSheet id={sheet.id} onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
     </>
   )
@@ -210,7 +210,7 @@ function HoldingRow({ h, order, today, shown, onOpen }: { h: Holding; order: rea
 
 
 /** Name, kind, first value and its day. */
-function AddSheet({ onClose }: { onClose: () => void }) {
+function AddSheet({ onClose, returnFocus }: { onClose: () => void; returnFocus: () => HTMLElement | null }) {
   const store = useAppStore()
   const today = dayText(Date.now())
   const [name, setName] = useState('')
@@ -239,6 +239,7 @@ function AddSheet({ onClose }: { onClose: () => void }) {
     <FormPage
       title="Add to portfolio"
       onClose={onClose}
+      returnFocus={returnFocus}
       dirty={dirty}
       discardQuestion="Discard what you typed?"
       onSubmit={save}

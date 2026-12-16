@@ -34,13 +34,19 @@
   border-color: var(--accent);
 }
 
-/* The design's search is one filled box with a magnifier; the field inside drops its underline. */
+/* The design's search is one filled box with a magnifier; the field inside drops the boxed .field's own edge, corners
+   and focus ring: the wrapper already draws the edge and turns accent on focus (no box inside a box, no second ring). */
 .tools__search .field {
   min-height: 44px;
   padding: 0;
-  border-bottom: 0;
+  border: 0;
+  border-radius: 0;
   background: none;
   font-size: 0.9375rem;
+}
+
+.tools__search .field:focus {
+  outline: none;
 }
 
 /* One tappable line: a list row on Tools home, a group page or a search result. */
