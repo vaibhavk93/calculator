@@ -4,6 +4,7 @@ Newest first. Append-only. Rules: `docs/budget/REVIEW-PROMPT.md` (versioning). S
 
 Format: `date · run id · board vN→vN+1 · section · what changed · why · publish # · undo`
 
+- 2026-12-16 · B-2026-12-16-2 · all F-boards (titles only) · titles · Every F-board title now starts with its id (F1-2, F2-8 ...); the 169 boards changed by B-2026-12-16-1 also start with ● · Owner asked to find the changed screens easily · publish 36 · undo: remove the leading '● ' and id from the board titles in canvas.json; the legend note `legend_r2` can be deleted
 - 2026-12-16 · B-2026-12-16-1 · F7-6 v1→v2 (dark and light) · actions · "Not now, I will type them" -> "Not now" · AP2: F7-6#1 · publish 34 · undo: repo copy `docs/budget/canvas-versions/F7-6-Capture-Explainer-Light@v1.dc.html` (not on the canvas: file limit) and its twin, section actions; or canvas publish 33
 - 2026-12-16 · B-2026-12-16-1 · F7-6 v1→v2 (dark and light) · promises · "Only bank senders" -> "Bank-style senders only" · AP2: F7-6#2 · publish 34 · undo: repo copy `docs/budget/canvas-versions/F7-6-Capture-Explainer-Light@v1.dc.html` (not on the canvas: file limit) and its twin, section promises; or canvas publish 33
 - 2026-12-16 · B-2026-12-16-1 · F7-6 v1→v2 (dark and light) · promises · "You decide" -> "You choose" · AP2: F10#X3 · publish 34 · undo: repo copy `docs/budget/canvas-versions/F7-6-Capture-Explainer-Light@v1.dc.html` (not on the canvas: file limit) and its twin, section promises; or canvas publish 33
