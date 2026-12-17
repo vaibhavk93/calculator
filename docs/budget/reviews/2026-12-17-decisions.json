@@ -1,0 +1,3373 @@
+{
+ "generated": "2026-12-17",
+ "canvas": "https://claude.ai/artifact/GWvWg6RgAd6h8wxdhCWvUd",
+ "questions": [
+  {
+   "q": 1,
+   "id": "D-X1",
+   "flow": "Across all flows",
+   "screens": [
+    "F1-2",
+    "F1-2b",
+    "F2-2",
+    "F2-3",
+    "F2-9",
+    "F2-11",
+    "F2-13",
+    "F2-15",
+    "F2-8",
+    "F4-2",
+    "F4-4",
+    "F4-8",
+    "F5-3",
+    "F6-6",
+    "F8-2"
+   ],
+   "boardTitles": [
+    "F1-2 · A limit for the month (dark and light)",
+    "F1-2b · A limit for one category (dark and light)",
+    "F2-2 · 1 Add expense, everything on one page (dark and light)",
+    "F2-3 · 2 It repeats (dark and light)",
+    "F2-9 · 1 Caught on the way in (dark and light)",
+    "F2-11 · 2 The save failed (dark and light)",
+    "F2-13 · Add · suggestions, category (dark only)",
+    "F2-15 · Money in chosen: the same page with fewer fields (dark and light)",
+    "F2-8 · A new category · its own sheet (dark and light)",
+    "F4-2 · One day (dark and light)",
+    "F4-4 · One entry (dark and light)",
+    "F4-8 · Filter and sort (dark only)",
+    "F5-3 · Below what is spent (dark and light)",
+    "F6-6 · Mark bill as paid (dark and light)",
+    "F8-2 · Delete an entry (dark and light)"
+   ],
+   "context": "Forms for adding or changing something are drawn two ways. Some slide up over the old screen as a pop-up with a cross (sheet). Others fill the screen with a Back arrow (full page). On 16 Dec five of them became full pages (change AP1). You asked on 17 Dec to revert that.",
+   "question": "Put these forms back as pop-up sheets (instead of full pages)?",
+   "recommendation": "Yes: pop-up sheets again, as you asked on 17 Dec. Change your 13 Dec rule (\"tasks and forms are full pages\") in the docs at the same time. Keep full pages only for long forms such as Add card.",
+   "why": "If the rule and the boards disagree, the canvas, the docs and the app each say something different and developers guess.",
+   "costYes": "Put back 5 boards, 10 with light twins (F1-2, F1-2b, F2-2, F2-13, F5-3) from their v1 versions. Draw F4-2, F4-4, F4-8, F6-6 and F8-2 as sheets too, or leave them. Rewrite the sheet rule in FORMS-AND-SHEETS.md. A sheet must scroll and pin its main button so it does not clip at 200% font. 0 taps.",
+   "costNo": "Keep pages: redraw F4-2, F4-4, F4-8, F6-6, F8-2 (5 boards, 10 with light twins) as pages. 0 taps. But it goes against what you asked on 17 Dec.",
+   "locked": "Owner rule of 13 Dec: tasks and forms are full pages, not bottom sheets (and the form rules in docs/FORMS-AND-SHEETS.md)",
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "Add",
+     "L5-Add",
+     "L6-Add-Invalid",
+     "L7-Add-Duplicate",
+     "L15-Save-Failed",
+     "L21-Limit-Below-Spend"
+    ],
+    "zone": "Dropped",
+    "bringBack": "These Ledger boards already draw Add expense, its errors and the limit form as bottom sheets with a cross. Copy the sheet markup (scrim, cross at top right, pinned button) and re-theme it to the current colours. The five changed boards also have v1 copies in the Older versions lane."
+   },
+   "startHere": 1
+  },
+  {
+   "q": 2,
+   "id": "D-X2",
+   "flow": "Across all flows",
+   "screens": [
+    "F1-1b",
+    "F1-2",
+    "F1-4",
+    "F5-1",
+    "F5-2",
+    "F5-3",
+    "F4-1"
+   ],
+   "boardTitles": [
+    "F1-1b · Budget · first run (dark and light)",
+    "F1-2 · A limit for the month (dark and light)",
+    "F1-4 · One entry in (dark and light)",
+    "F5-1 · All of them (dark and light)",
+    "F5-2 · Limits · none set yet (dark and light)",
+    "F5-3 · Below what is spent (dark and light)",
+    "F4-1 · Summary (dark and light)"
+   ],
+   "context": "The overall monthly limit has five names today: \"Set a monthly limit\", \"A limit for this month\", \"Monthly overall\", \"Edit the monthly limit\" and \"Everything this month\". The Summary header also says \"Spent of limit\" on some boards.",
+   "question": "Use one name: \"Monthly limit\" for the job, and \"Everything\" for the scope chip?",
+   "recommendation": "Yes.",
+   "why": "Four names for one thing confuse a person who opens Limits after Home.",
+   "costYes": "0 net words on about 6 boards (a rename).",
+   "costNo": "The four names stay, and a user sees a different word on each screen.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S1b-Plan"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused Plan screen uses \"Monthly overall\" and \"Change the monthly limit\". It is the origin of two of the five names. Nothing there to bring back."
+   },
+   "startHere": null
+  },
+  {
+   "q": 3,
+   "id": "D-X3",
+   "flow": "Across all flows",
+   "screens": [
+    "F2-2",
+    "F2-14",
+    "F4-4",
+    "F4-7b",
+    "F4-8",
+    "F6-1"
+   ],
+   "boardTitles": [
+    "F2-2 · 1 Add expense, everything on one page (dark and light)",
+    "F2-14 · Add · suggestions, card or account (dark only)",
+    "F4-4 · One entry (dark and light)",
+    "F4-7b · Search, paid with UPI (dark and light)",
+    "F4-8 · Filter and sort (dark only)",
+    "F6-1 · What paid for the month (dark and light)"
+   ],
+   "context": "The way you paid is named six ways: \"How was it paid\", \"+ Way\", \"Paid how\", \"Paid with\", \"From which account or card\" and \"Paid from\".",
+   "question": "Use \"Paid with\" for the way (UPI, card, cash), \"Paid from\" for the account or card, and \"+ Method\" for adding a way?",
+   "recommendation": "Yes.",
+   "why": "It matches the \"Paid with\" screen and \"Manage methods\".",
+   "costYes": "0 net words on about 3 boards. F4-4 was already fixed (change AP19).",
+   "costNo": "A user sees five labels for one idea.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 4,
+   "id": "D-X4",
+   "flow": "Across all flows",
+   "screens": [
+    "F3-1",
+    "F3-7",
+    "F3-15",
+    "F4-2",
+    "F5-1",
+    "F1-2b",
+    "F6-5",
+    "F7-3c",
+    "F7-5e",
+    "F8-2",
+    "F8-4",
+    "F11-3"
+   ],
+   "boardTitles": [
+    "F3-1 · Home · settled month (dark only)",
+    "F3-7 · Notifications (dark only)",
+    "F3-15 · Home, a bill due in 3 days (dark and light)",
+    "F4-2 · One day (dark and light)",
+    "F5-1 · All of them (dark and light)",
+    "F1-2b · A limit for one category (dark and light)",
+    "F6-5 · A card's bill (dark and light)",
+    "F7-3c · Review: card bill (dark and light)",
+    "F7-5e · Not an expense filter (dark and light)",
+    "F8-2 · Delete an entry (dark and light)",
+    "F8-4 · The month turned over (dark and light)",
+    "F11-3 · Net worth (dark and light)"
+   ],
+   "context": "The sample data disagrees with itself. Card ending 4412 is the HDFC account, the Tata Neo card and HDFC Regalia on different boards. The Tata Neo bill is ₹9,000 on some boards, ₹12,400 on others and −₹38,000 on Net worth. Day 18 totals ₹10,200 on Home but its three entries add to ₹10,260 on the day page. One screen says 6 categories have no limit, another says 4.",
+   "question": "Fix one sample dataset for every board: each card and account gets its own last 4 digits, one Tata Neo bill figure, one day-18 total, one category list, one \"today\"?",
+   "recommendation": "Yes. Use ₹9,000 for the Tata Neo bill unless the opening balance explains ₹38,000.",
+   "why": "Most \"the numbers do not add up\" findings in the reviews come from this one cause.",
+   "costYes": "About 30 boards get relabelled. 0 new words, 0 taps.",
+   "costNo": "Testers keep finding false contradictions and each one costs a review.",
+   "locked": "Owner rule: pre-filled sample values are intended (this is about consistency, not changing the defaults)",
+   "dropped": null,
+   "startHere": 2
+  },
+  {
+   "q": 5,
+   "id": "D1-1",
+   "flow": "Flow 1: Start",
+   "screens": [
+    "F1-2",
+    "F1-4"
+   ],
+   "boardTitles": [
+    "F1-2 · A limit for the month (dark and light)",
+    "F1-4 · One entry in (dark and light)"
+   ],
+   "context": "F1-2 is the limit page. It always offers \"Set\" and \"Skip, no limit for now\". F1-4 (a day with one entry) has a Limit button that opens the same page even when a limit already exists.",
+   "question": "When a limit already exists, should the page offer Save, and \"Remove limit\" with Undo, instead of Skip?",
+   "recommendation": "Yes.",
+   "why": "\"Skip\" is unclear for someone who already has a limit, and removing a limit should be as easy as setting one.",
+   "costYes": "1 new board (edit state), 2 words.",
+   "costNo": "\"Skip\" stays ambiguous and a wrong tap can leave the limit as it was.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L21-Limit-Below-Spend",
+     "Limit"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger limit sheet shows a Save button and a note that the change can be undone. There is no \"Remove limit\" button on any older board, so that part is new."
+   },
+   "startHere": null
+  },
+  {
+   "q": 6,
+   "id": "D1-2",
+   "flow": "Flow 1: Start",
+   "screens": [
+    "F1-2",
+    "F1-4",
+    "F5-1",
+    "F2-2"
+   ],
+   "boardTitles": [
+    "F1-2 · A limit for the month (dark and light)",
+    "F1-4 · One entry in (dark and light)",
+    "F5-1 · All of them (dark and light)",
+    "F2-2 · 1 Add expense, everything on one page (dark and light)"
+   ],
+   "context": "After you press Set or Skip on the limit page, the boards always open Add expense. That suits first run but not someone changing a limit from Home or Limits.",
+   "question": "After Set or Skip, go back to where the person came from, and only go on to Add expense on first run?",
+   "recommendation": "Yes.",
+   "why": "Someone editing a limit on Home should not land in an expense form.",
+   "costYes": "1 line in the docs, 0 boards.",
+   "costNo": "Set always lands in Add expense, even when you only wanted to change a number.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 7,
+   "id": "D1-3",
+   "flow": "Flow 1: Start",
+   "screens": [
+    "F1-2b"
+   ],
+   "boardTitles": [
+    "F1-2b · A limit for one category (dark and light)"
+   ],
+   "context": "F1-2b sets a limit for one category (Transport). It shows a chart of the last months and a suggested amount. On the very first run there are no past months.",
+   "question": "Draw a first-run version with no chart and fixed round-number chips?",
+   "recommendation": "Yes.",
+   "why": "The current board draws a chart from data that does not exist yet.",
+   "costYes": "1 new board pair.",
+   "costNo": "A developer has to guess what first run looks like, or a chart is invented.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L10-No-Limit"
+    ],
+    "zone": "Dropped",
+    "bringBack": "This Ledger board shows a category screen with no limit set. It is the closest design, but it has three months of history."
+   },
+   "startHere": null
+  },
+  {
+   "q": 8,
+   "id": "D1-4",
+   "flow": "Flow 1: Start",
+   "screens": [
+    "F1-1b",
+    "F3-0"
+   ],
+   "boardTitles": [
+    "F1-1b · Budget · first run (dark and light)",
+    "F3-0 · Home · first run (dark only)"
+   ],
+   "context": "F1-1b and F3-0 are the same first-run Home drawn twice. Both show four boxed tiles (Set a limit, Add a card and others), which break the rule \"hairlines, not boxes\". F3-0 is the one linked from Flow 3.",
+   "question": "Keep F3-0 only, delete F1-1b, and turn the tiles into plain rows?",
+   "recommendation": "Yes.",
+   "why": "Two identical boards drift apart, and the tiles repeat the main button.",
+   "costYes": "1 board pair fewer, about 45 fewer words, 1 chip fewer. Flow 1 link changes.",
+   "costNo": "Two identical boards to keep in step, and boxed tiles remain.",
+   "locked": "Owner rule: grouping is by hairline, not boxes",
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "Home-Empty",
+     "L3-Nothing-Yet"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The older first-run Home already uses two plain rows (\"Catch bank payments automatically\", \"Set a monthly limit\") with a note that nothing leaves the phone. Reuse that layout."
+   },
+   "startHere": null
+  },
+  {
+   "q": 9,
+   "id": "D1-5",
+   "flow": "Flow 1: Start",
+   "screens": [
+    "F1-2"
+   ],
+   "boardTitles": [
+    "F1-2 · A limit for the month (dark and light)"
+   ],
+   "context": "The app can store a limit for one month only, but F1-2 has no way to choose it.",
+   "question": "Leave \"this month only\" to the Limits screen and the month menu, and keep F1-2 simple?",
+   "recommendation": "Yes.",
+   "why": "First run should stay short. Most people want the same limit every month.",
+   "costYes": "0 changes.",
+   "costNo": "A toggle on F1-2 (+3 words, +1 control) on the first screen a new user sees.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "Limit",
+     "L9-Over-Ceiling",
+     "L21-Limit-Below-Spend"
+    ],
+    "zone": "Dropped",
+    "bringBack": "These Ledger boards already draw a \"this month only\" choice that says exactly which one you are changing (this month, or every month from now on). Reuse it on the Limits edit page."
+   },
+   "startHere": null
+  },
+  {
+   "q": 10,
+   "id": "F1-2#5",
+   "flow": "Flow 1: Start",
+   "screens": [
+    "F1-2"
+   ],
+   "boardTitles": [
+    "F1-2 · A limit for the month (dark and light)"
+   ],
+   "context": "No error is drawn for an empty, zero or very large limit amount.",
+   "question": "Draw one error board with the warning icon and words under the field?",
+   "recommendation": "Yes.",
+   "why": "It is a reachable state and the rule for errors is already fixed (warning icon plus words).",
+   "costYes": "1 new board pair, about 6 words.",
+   "costNo": "A developer invents the wording.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L6-Add-Invalid",
+     "L24-Light-Components"
+    ],
+    "zone": "Dropped",
+    "bringBack": "Both show the same error pattern (warning colour, triangle, plain words) for the Add amount. Copy it under the limit field."
+   },
+   "startHere": null
+  },
+  {
+   "q": 11,
+   "id": "F1-2b#6",
+   "flow": "Flow 1: Start",
+   "screens": [
+    "F1-2b",
+    "F2-2"
+   ],
+   "boardTitles": [
+    "F1-2b · A limit for one category (dark and light)",
+    "F2-2 · 1 Add expense, everything on one page (dark and light)"
+   ],
+   "context": "The category chips on F1-2b show five. With nine or more categories they wrap and push the amount field off the screen.",
+   "question": "Show five chips plus \"More\" that opens the category picker?",
+   "recommendation": "Yes.",
+   "why": "It keeps the amount field in view on a short phone.",
+   "costYes": "+1 chip, +1 tap if the category is past the fifth.",
+   "costNo": "The page scrolls, and the amount may be out of sight.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 12,
+   "id": "F1#X4",
+   "flow": "Flow 1: Start",
+   "screens": [
+    "F2-2",
+    "F1-4"
+   ],
+   "boardTitles": [
+    "F2-2 · 1 Add expense, everything on one page (dark and light)",
+    "F1-4 · One entry in (dark and light)"
+   ],
+   "context": "On first run, the screen behind the add-expense form already shows ₹20,100 spent, as if you had used the app for weeks.",
+   "question": "On first run, make the background read \"₹0 spent of ₹60,000\"?",
+   "recommendation": "Yes.",
+   "why": "It is a first-run board, so it should look like first run.",
+   "costYes": "1 sample-data change, 0 words.",
+   "costNo": "A first-run user sees someone else's month.",
+   "locked": "Owner rule: pre-filled values are intended (this changes sample figures only)",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 13,
+   "id": "D2-1",
+   "flow": "Flow 2: Add an expense",
+   "screens": [
+    "F2-2"
+   ],
+   "boardTitles": [
+    "F2-2 · 1 Add expense, everything on one page (dark and light)"
+   ],
+   "context": "Add expense offers date chips: Today, Yesterday, Tomorrow and \"A date…\".",
+   "question": "Remove the Tomorrow chip?",
+   "recommendation": "Yes.",
+   "why": "\"A date…\" covers it and planned bills belong in Due.",
+   "costYes": "1 chip fewer.",
+   "costNo": "You need a rule for whether a future entry counts in \"spent so far\".",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "Add",
+     "L5-Add"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger Add boards show only Today, Yesterday and \"A date…\" (no Tomorrow). Copy that chip row."
+   },
+   "startHere": null
+  },
+  {
+   "q": 14,
+   "id": "D2-2",
+   "flow": "Flow 2: Add an expense",
+   "screens": [
+    "F2-2",
+    "F2-14"
+   ],
+   "boardTitles": [
+    "F2-2 · 1 Add expense, everything on one page (dark and light)",
+    "F2-14 · Add · suggestions, card or account (dark only)"
+   ],
+   "context": "On Add expense you choose how you paid (UPI, card, cash), then \"Paid from\" the account or card. Today cash can still show an account row, and a credit card account does not set the way to Card.",
+   "question": "Hide the account row for Cash, and let a credit card account set the way to Card?",
+   "recommendation": "Yes.",
+   "why": "It stops rows that contradict each other.",
+   "costYes": "1 more state to draw, 1 row fewer for cash users.",
+   "costNo": "A user can pick Cash and an account at the same time.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S2-Add-Expense",
+     "S2b-Add-Expense-Wallet"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused Add page shows \"Which card\" only under the way chips. Use it as the pattern for the reveal."
+   },
+   "startHere": null
+  },
+  {
+   "q": 15,
+   "id": "D2-3",
+   "flow": "Flow 2: Add an expense",
+   "screens": [
+    "F2-15"
+   ],
+   "boardTitles": [
+    "F2-15 · Money in chosen: the same page with fewer fields (dark and light)"
+   ],
+   "context": "F2-15 shows \"Money in chosen\" with fewer fields. The Refund type is not drawn.",
+   "question": "Draw Refund in the same cross-fade, with the category kept?",
+   "recommendation": "Yes.",
+   "why": "Without it a developer guesses the fields.",
+   "costYes": "1 more state, 0 screens.",
+   "costNo": "Refund fields are guessed.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 16,
+   "id": "D2-4",
+   "flow": "Flow 2: Add an expense",
+   "screens": [
+    "F2-3",
+    "F7-2"
+   ],
+   "boardTitles": [
+    "F2-3 · 2 It repeats (dark and light)",
+    "F7-2 · Add a recurring bill (dark and light)"
+   ],
+   "context": "Both Add expense (F2-3) and Add recurring bill (F7-2) can make something repeat. They ask different things.",
+   "question": "On Add expense ask only the rhythm and the end; keep autopay and due date on the recurring bill form?",
+   "recommendation": "Yes.",
+   "why": "Two forms for one idea drift apart.",
+   "costYes": "0 cost.",
+   "costNo": "Two forms ask different questions for the same thing.",
+   "locked": "Locked D3: recurring has no \"every week\" or end date; it ends after N payments or never (later extended to every N days, weeks or months)",
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S2-Add-Expense"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused Add page has a \"Repeats: once / every week / every month / every year\" row. Older design; the repeat end choices are not drawn there."
+   },
+   "startHere": null
+  },
+  {
+   "q": 17,
+   "id": "D2-5",
+   "flow": "Flow 2: Add an expense",
+   "screens": [
+    "F2-11"
+   ],
+   "boardTitles": [
+    "F2-11 · 2 The save failed (dark and light)"
+   ],
+   "context": "F2-11 shows \"Couldn't save. Try again.\" It is drawn as a message that goes away after 6 seconds.",
+   "question": "Keep the message until the next tap or edit?",
+   "recommendation": "Yes.",
+   "why": "A save failure is easy to miss after 6 seconds, and the typed data is still on screen.",
+   "costYes": "0 cost.",
+   "costNo": "Easy to miss, and the person may think it saved.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "L15-Save-Failed",
+     "W4-Add-Failed"
+    ],
+    "zone": "Dropped",
+    "bringBack": "These boards draw it as a message that stays (\"Everything you typed is still here\", Try again, Copy the details) and the sheet never closes. Reuse that."
+   },
+   "startHere": null
+  },
+  {
+   "q": 18,
+   "id": "D2-6",
+   "flow": "Flow 2: Add an expense",
+   "screens": [
+    "F2-1b",
+    "F2-9"
+   ],
+   "boardTitles": [
+    "F2-1b · 1 The amount is a sum (dark and light)",
+    "F2-9 · 1 Caught on the way in (dark and light)"
+   ],
+   "context": "F2-1b shows the amount as a sum (like 1,250 + 300). If you leave it unfinished (\"1,250 +\"), nothing says it is incomplete.",
+   "question": "Show the error \"Finish the sum. It ends with +.\"?",
+   "recommendation": "Yes.",
+   "why": "Otherwise \"1,250 +\" is silently ambiguous.",
+   "costYes": "1 more state, about 6 words.",
+   "costNo": "The unfinished sum may be saved as 1,250.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L6-Add-Invalid"
+    ],
+    "zone": "Dropped",
+    "bringBack": "It draws the error pattern for a missing amount, not for an unfinished sum. Reuse the pattern, write the new line."
+   },
+   "startHere": null
+  },
+  {
+   "q": 19,
+   "id": "D2-7",
+   "flow": "Flow 2: Add an expense",
+   "screens": [
+    "F2-13",
+    "F2-2"
+   ],
+   "boardTitles": [
+    "F2-13 · Add · suggestions, category (dark only)",
+    "F2-2 · 1 Add expense, everything on one page (dark and light)"
+   ],
+   "context": "The quick \"New category\" form asks \"Where it sits\" and a limit.",
+   "question": "Drop those two rows? Edit them later on the category page (F5-4).",
+   "recommendation": "Yes.",
+   "why": "Creating a category in the middle of adding an expense should be fast.",
+   "costYes": "2 rows fewer, 0 taps.",
+   "costNo": "A slower create, with fields the user did not need yet.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S4d-Categories"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused Categories page adds a category with a name only. The same short idea."
+   },
+   "startHere": null
+  },
+  {
+   "q": 20,
+   "id": "D2-8",
+   "flow": "Flow 2: Add an expense",
+   "screens": [
+    "F2-14",
+    "F6-3"
+   ],
+   "boardTitles": [
+    "F2-14 · Add · suggestions, card or account (dark only)",
+    "F6-3 · Add a card · credit card (dark and light)"
+   ],
+   "context": "Adding a card from inside Add expense (F2-14) opens a small form. The full Add card page is F6-3.",
+   "question": "A: open the full Add card page (Back returns with the card chosen). B: keep a small form with type chips and a name?",
+   "recommendation": "A.",
+   "why": "One form to build and keep right. The \"four lead chips\" already work.",
+   "costYes": "A: one screen fewer, but the \"You already have\" list is lost unless F6-3 gets it. B: one more form to keep in step.",
+   "costNo": "(B) a second form that can drift.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S4b-Add-Card"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused Add card page is a full page with the same type choices. It shows how the full page would read."
+   },
+   "startHere": null
+  },
+  {
+   "q": 21,
+   "id": "D3-1",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-1",
+    "F3-7",
+    "F3-15"
+   ],
+   "boardTitles": [
+    "F3-1 · Home · settled month (dark only)",
+    "F3-7 · Notifications (dark only)",
+    "F3-15 · Home, a bill due in 3 days (dark and light)"
+   ],
+   "context": "Decision D7 said Home keeps a panel for limits that need a look, and also the bell page. Today the panel is drawn on no board. Food is over its limit on F3-1, and only the bell shows it.",
+   "question": "Drop the Home panel and keep the bell only? This changes your decision D7.",
+   "recommendation": "Yes, bell only, and amend D7. Urgent card bills already show on Home (F3-15).",
+   "why": "One signal is easier to learn than two. But it reverses part of D7, so it is your call.",
+   "costYes": "A missed limit shows only as a dot on the bell. D7 text is changed.",
+   "costNo": "One more row to draw on Home (and it repeats the bell).",
+   "locked": "Locked D7: keep both the Home panel and the notification page",
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "A1-Ledger-Home"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The older Home draws exactly this panel: \"Needs a look, 2 of 6\" with Food over (₹100) and Shopping close (₹1,000 left), each with a bar. To keep D7, copy that block under the hero on F3-1."
+   },
+   "startHere": 3
+  },
+  {
+   "q": 22,
+   "id": "D3-2",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-7",
+    "F3-16",
+    "F3-1"
+   ],
+   "boardTitles": [
+    "F3-7 · Notifications (dark only)",
+    "F3-16 · Home, moved to notifications (dark and light)",
+    "F3-1 · Home · settled month (dark only)"
+   ],
+   "context": "The bell shows a dot on Home but a \"3\" badge on F3-16.",
+   "question": "Use a dot only, and let a screen reader say \"3 need a look\"?",
+   "recommendation": "Yes, a dot.",
+   "why": "One style, less to read.",
+   "costYes": "0 cost.",
+   "costNo": "Two styles for one bell.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 23,
+   "id": "D3-3",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-9"
+   ],
+   "boardTitles": [
+    "F3-9 · Home · could not be read (dark only)"
+   ],
+   "context": "F3-9 is Home when the data cannot be read. The Add expense button is still active.",
+   "question": "Disable Add expense while the data cannot be read?",
+   "recommendation": "Yes.",
+   "why": "Entries have nowhere safe to be saved, and nothing should be lost silently.",
+   "costYes": "0 cost.",
+   "costNo": "The app must hold entries somewhere and warn again.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "W5-First-Paint",
+     "L2-First-Paint"
+    ],
+    "zone": "Dropped",
+    "bringBack": "Both draw Home while the month is still loading, and keep Add expense live. That is for loading, not for a failed read, so it argues the other way for that state."
+   },
+   "startHere": null
+  },
+  {
+   "q": 24,
+   "id": "D3-4",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-9"
+   ],
+   "boardTitles": [
+    "F3-9 · Home · could not be read (dark only)"
+   ],
+   "context": "F3-9 offers only \"Try again\".",
+   "question": "Add a \"Restore from backup\" link?",
+   "recommendation": "Yes.",
+   "why": "It is the only other way out.",
+   "costYes": "+3 words.",
+   "costNo": "If retry keeps failing, the person is stuck.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 25,
+   "id": "D3-5",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-11"
+   ],
+   "boardTitles": [
+    "F3-11 · Home · refund and money in (dark only)"
+   ],
+   "context": "F3-11 (a refund and money in) shows these amounts in green.",
+   "question": "Drop the green and keep the \"+\" and the word?",
+   "recommendation": "Yes.",
+   "why": "Your rule: red and green only where good or bad is clear. Money in is a plain fact here.",
+   "costYes": "0 cost.",
+   "costNo": "Colour stays on a plain fact, against your rule.",
+   "locked": "Owner rule: positive/negative colours only where good and bad are unambiguous",
+   "dropped": null,
+   "startHere": 4
+  },
+  {
+   "q": 26,
+   "id": "D3-6",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-1",
+    "F3-6",
+    "F3-12",
+    "F3-13"
+   ],
+   "boardTitles": [
+    "F3-1 · Home · settled month (dark only)",
+    "F3-6 · Home · over the limit (dark only)",
+    "F3-12 · Home · long names and big amounts (dark only)",
+    "F3-13 · Select month (dark only)"
+   ],
+   "context": "There is no board for Home at 75% of the limit (Close to the limit), none for a past month, and none that checks the header at 200% font.",
+   "question": "Draw Home at 75% and Home for a past month now, and the 200% header as a check board?",
+   "recommendation": "Yes.",
+   "why": "Without them the 75% rule (D1) and the header icons (D9) are unproven.",
+   "costYes": "3 to 4 boards, dark and light.",
+   "costNo": "D1 and D9 stay unproven on Home.",
+   "locked": "Locked D1 (75% is close to the limit) and D9 (net worth icon in the header)",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 27,
+   "id": "D3-7",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-3",
+    "F4-9",
+    "F3-7"
+   ],
+   "boardTitles": [
+    "F3-3 · Home · nothing logged yet (dark only)",
+    "F4-9 · A month with nothing in it (dark and light)",
+    "F3-7 · Notifications (dark only)"
+   ],
+   "context": "Bank messages has four names (\"Read bank messages\", \"Add from messages\", \"Bank messages\"...), and limits are sometimes \"Category limits\".",
+   "question": "Use \"Bank messages\" and \"Category limits\"?",
+   "recommendation": "Yes.",
+   "why": "Four names for one feature.",
+   "costYes": "+1 word.",
+   "costNo": "The four names stay.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 28,
+   "id": "D3-8",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-13"
+   ],
+   "boardTitles": [
+    "F3-13 · Select month (dark only)"
+   ],
+   "context": "The month menu is the only hub on Home. Recurring and Bank messages have no way in from Home.",
+   "question": "Add Recurring and Bank messages rows to the month menu?",
+   "recommendation": "Yes.",
+   "why": "Otherwise they are only reachable from Settings.",
+   "costYes": "2 rows.",
+   "costNo": "No way in from Home.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "A1-Ledger-Home",
+     "Home-AfterGap",
+     "S5-Click-Paths"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger Home has a \"More in Budget\" row that holds the rest, and S5 maps where each feature went. Use them as the model for the menu rows."
+   },
+   "startHere": null
+  },
+  {
+   "q": 29,
+   "id": "D3-9",
+   "flow": "Flow 3: Home, every state",
+   "screens": [
+    "F3-5"
+   ],
+   "boardTitles": [
+    "F3-5 · Home · after a gap (dark only)"
+   ],
+   "context": "After a gap in logging, F3-5 now says \"Nothing added since 5 Dec\". It could also show how much you have logged.",
+   "question": "Add the line \"₹53,600 left · logged on 3 of 18 days\"?",
+   "recommendation": "Yes.",
+   "why": "It states a fact without scolding.",
+   "costYes": "0 new words (reuses the figures).",
+   "costNo": "A plainer line that can read as a scold.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "Home-AfterGap",
+     "L4-After-Gap",
+     "W8-After-Gap-Fixed",
+     "L18-Summary-Gap"
+    ],
+    "zone": "Dropped",
+    "bringBack": "These draw the gap state: \"Last entry 19 days ago\", the limit and pace switched off, and \"A gap, not a cheap month\". Copy the wording for the new line."
+   },
+   "startHere": null
+  },
+  {
+   "q": 30,
+   "id": "D4-1",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-5",
+    "F4-7",
+    "F4-1",
+    "F4-2"
+   ],
+   "boardTitles": [
+    "F4-5 · Search everything (dark and light)",
+    "F4-7 · Search (dark only)",
+    "F4-1 · Summary (dark and light)",
+    "F4-2 · One day (dark and light)"
+   ],
+   "context": "\"Every entry\" (F4-5) and \"Search\" (F4-7) show the same list in two layouts.",
+   "question": "Merge F4-5 into Search, and link Summary and the day page to Search?",
+   "recommendation": "Yes.",
+   "why": "One layout for one job.",
+   "costYes": "1 screen fewer. Redraw F4-7 with chips, count and average line.",
+   "costNo": "Two layouts to maintain.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 31,
+   "id": "D4-2",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-1",
+    "F4-3",
+    "F4-7b",
+    "F4-7c"
+   ],
+   "boardTitles": [
+    "F4-1 · Summary (dark and light)",
+    "F4-3 · One category (dark and light)",
+    "F4-7b · Search, paid with UPI (dark and light)",
+    "F4-7c · Search, paid with credit card (dark and light)"
+   ],
+   "context": "Four boards show a donut chart that repeats the rows beside it. In light, two slice colours measure 2.0:1 and 2.9:1, below the 3:1 minimum.",
+   "question": "Drop all four donuts?",
+   "recommendation": "Yes.",
+   "why": "They fail contrast and repeat the list.",
+   "costYes": "4 charts fewer, 0 new words.",
+   "costNo": "Light slices stay below the contrast rule.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 32,
+   "id": "D4-3",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-7",
+    "F4-10",
+    "F4-5"
+   ],
+   "boardTitles": [
+    "F4-7 · Search (dark only)",
+    "F4-10 · Search · nothing found (dark and light)",
+    "F4-5 · Search everything (dark and light)"
+   ],
+   "context": "Search uses three scopes: all months, December only, and the last 6 months.",
+   "question": "Search all time by default, and show chips only for filters you set?",
+   "recommendation": "Yes.",
+   "why": "One scope is simpler to understand.",
+   "costYes": "F4-10 loses one chip.",
+   "costNo": "Three different scopes remain.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 33,
+   "id": "D4-4",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-8",
+    "F4-5"
+   ],
+   "boardTitles": [
+    "F4-8 · Filter and sort (dark only)",
+    "F4-5 · Search everything (dark and light)"
+   ],
+   "context": "The filter page has Category, Paid with and more. F4-5's filters have no home on it.",
+   "question": "Add \"Card or account\" and a date range; drop \"Over ₹5,000\" and \"Last 6 months\"?",
+   "recommendation": "Yes.",
+   "why": "It covers what people ask, and drops two odd shortcuts.",
+   "costYes": "+2 groups on F4-8.",
+   "costNo": "F4-5's filters have nowhere to go.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 34,
+   "id": "D4-5",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-7b",
+    "F4-7c"
+   ],
+   "boardTitles": [
+    "F4-7b · Search, paid with UPI (dark and light)",
+    "F4-7c · Search, paid with credit card (dark and light)"
+   ],
+   "context": "Searching by UPI or by credit card shows a breakdown, but the rule for what it splits by is not written.",
+   "question": "Break both down by account or card?",
+   "recommendation": "Yes.",
+   "why": "It answers \"which card was it\" in both.",
+   "costYes": "Redraw F4-7b.",
+   "costNo": "The rule stays unstated.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L22-Cards"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger \"Paid with\" screen splits spending by card, bank, cash and UPI. Reuse its row layout for the breakdown."
+   },
+   "startHere": null
+  },
+  {
+   "q": 35,
+   "id": "D4-6",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-2",
+    "F4-1"
+   ],
+   "boardTitles": [
+    "F4-2 · One day (dark and light)",
+    "F4-1 · Summary (dark and light)"
+   ],
+   "context": "A \"See the week\" button appears, but no week screen exists in the design or the app.",
+   "question": "Remove the button?",
+   "recommendation": "Yes.",
+   "why": "It leads nowhere.",
+   "costYes": "1 button fewer, 3 words fewer.",
+   "costNo": "A dead link.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 36,
+   "id": "D4-7",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-3",
+    "F4-4"
+   ],
+   "boardTitles": [
+    "F4-3 · One category (dark and light)",
+    "F4-4 · One entry (dark and light)"
+   ],
+   "context": "Two screens are not drawn: a category with no limit and no sub-category (Shopping), and one money-in entry.",
+   "question": "Draw F4-3b (Shopping, no limit) and one money-in entry view?",
+   "recommendation": "Yes.",
+   "why": "Both can happen on day one.",
+   "costYes": "2 boards, dark and light.",
+   "costNo": "Developers guess two states.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L10-No-Limit"
+    ],
+    "zone": "Dropped",
+    "bringBack": "It draws a category with no limit (Bills): \"No limit is set\", three months of history, the four entries and \"Set a limit for Bills\". Copy it for Shopping. The money-in entry has no older design."
+   },
+   "startHere": null
+  },
+  {
+   "q": 37,
+   "id": "D4-8",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-1",
+    "F3-1"
+   ],
+   "boardTitles": [
+    "F4-1 · Summary (dark and light)",
+    "F3-1 · Home · settled month (dark only)"
+   ],
+   "context": "The Summary header (F4-1) is plain, while Home has the coloured block. Some links on Summary (Cash, Groceries) point to boards that do not exist.",
+   "question": "Give Summary the same coloured block as Home, and mark the Cash and Groceries links as shared samples?",
+   "recommendation": "Yes.",
+   "why": "One header style.",
+   "costYes": "0 words.",
+   "costNo": "Two hero styles.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "A1-Ledger-Home",
+     "A2-Ledger-Summary"
+    ],
+    "zone": "Dropped",
+    "bringBack": "A1 has the coloured hero; A2 has a plain header. The pair shows both options side by side."
+   },
+   "startHere": null
+  },
+  {
+   "q": 38,
+   "id": "D4-9",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-1",
+    "F4-3",
+    "F3-1"
+   ],
+   "boardTitles": [
+    "F4-1 · Summary (dark and light)",
+    "F4-3 · One category (dark and light)",
+    "F3-1 · Home · settled month (dark only)"
+   ],
+   "context": "\"₹3,069 a day\" on Home means the allowance left. \"₹1,117 a day\" on Summary means the average you spent.",
+   "question": "Write \"a day so far\" on Summary and F4-3?",
+   "recommendation": "Yes.",
+   "why": "One phrase should not mean two things.",
+   "costYes": "+2 words.",
+   "costNo": "\"A day\" means two things.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "L20-Just-Over"
+    ],
+    "zone": "Dropped",
+    "bringBack": "It already reads \"A day, so far ₹450\". Copy that wording."
+   },
+   "startHere": null
+  },
+  {
+   "q": 39,
+   "id": "D4-10",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-1"
+   ],
+   "boardTitles": [
+    "F4-1 · Summary (dark and light)"
+   ],
+   "context": "The row \"Transport and 2 more\" has no destination.",
+   "question": "Tapping it should open the three rows inline?",
+   "recommendation": "Yes.",
+   "why": "No new screen needed.",
+   "costYes": "0 cost.",
+   "costNo": "A tap that goes nowhere.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 40,
+   "id": "D4-11",
+   "flow": "Flow 4: Read the month",
+   "screens": [
+    "F4-1"
+   ],
+   "boardTitles": [
+    "F4-1 · Summary (dark and light)"
+   ],
+   "context": "The app has Summary features not drawn on the canvas: a statement-cycle view, the last 6 months, and compare with last month.",
+   "question": "Keep them in the app, add one line to the design-vs-app doc, and draw nothing now?",
+   "recommendation": "Yes.",
+   "why": "They are secondary and the app already has them.",
+   "costYes": "1 doc line.",
+   "costNo": "3 more boards to draw before release.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "Cards"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger Cards board draws the statement-cycle view (calendar month versus statement cycle). Use it if you want to draw that part."
+   },
+   "startHere": null
+  },
+  {
+   "q": 41,
+   "id": "D5-2",
+   "flow": "Flow 5: Limits",
+   "screens": [
+    "F5-3"
+   ],
+   "boardTitles": [
+    "F5-3 · Below what is spent (dark and light)"
+   ],
+   "context": "F5-3 blocks you with an error (\"Enter a limit above ₹20,100\") if you set a limit lower than what you already spent.",
+   "question": "Warn and allow (\"₹20,100 already spent, so this starts over the limit\") instead of blocking?",
+   "recommendation": "Yes, warn and allow.",
+   "why": "A limit set late in the month is still useful.",
+   "costYes": "0 cost.",
+   "costNo": "A person cannot set a strict limit late in the month.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "L21-Limit-Below-Spend",
+     "W7-Limit-Below-Spend"
+    ],
+    "zone": "Dropped",
+    "bringBack": "Both draw it: \"A warning, not a refusal\", with a choice to apply from this month or from next. Copy the wording and the two options."
+   },
+   "startHere": 10
+  },
+  {
+   "q": 42,
+   "id": "D5-1",
+   "flow": "Flow 5: Limits",
+   "screens": [
+    "F5-1",
+    "F5-2"
+   ],
+   "boardTitles": [
+    "F5-1 · All of them (dark and light)",
+    "F5-2 · Limits · none set yet (dark and light)"
+   ],
+   "context": "On Limits, the row \"Transport · usually ₹1,700 · Set ₹1,700\" is a button. Today the whole row is the button, and there is no saved state.",
+   "question": "Make only the chip save, at once, with a 6-second Undo? (Open inside decision D1.)",
+   "recommendation": "Yes.",
+   "why": "One tap, and Undo covers a mistake.",
+   "costYes": "1 new board.",
+   "costNo": "An extra form step.",
+   "locked": "Locked D1 (open point: does Set save at once with Undo?)",
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S1b-Plan"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused Plan row shows \"Transport · Set ₹2,000\" as a one-tap chip. No saved state is drawn."
+   },
+   "startHere": null
+  },
+  {
+   "q": 43,
+   "id": "D5-3",
+   "flow": "Flow 5: Limits",
+   "screens": [
+    "F5-2"
+   ],
+   "boardTitles": [
+    "F5-2 · Limits · none set yet (dark and light)"
+   ],
+   "context": "F5-2 suggests ₹55,000 \"last month\" for the overall limit. The usual-spend rule (median of the last three months, rounded to ₹1,000) gives ₹53,000.",
+   "question": "Use the rule (₹53,000) with the evidence above the button?",
+   "recommendation": "Yes.",
+   "why": "One rule, not two.",
+   "costYes": "Copy change on F5-2.",
+   "costNo": "Two rules for the same suggestion.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L21-Limit-Below-Spend"
+    ],
+    "zone": "Dropped",
+    "bringBack": "It offers \"Use ₹8,500, your three-month average\" with the three months shown, and says it is offered, never pre-filled."
+   },
+   "startHere": null
+  },
+  {
+   "q": 44,
+   "id": "D5-4",
+   "flow": "Flow 5: Limits",
+   "screens": [
+    "F5-1",
+    "F5-4",
+    "F4-3"
+   ],
+   "boardTitles": [
+    "F5-1 · All of them (dark and light)",
+    "F5-4 · Edit a category (dark and light)",
+    "F4-3 · One category (dark and light)"
+   ],
+   "context": "Tapping a limit row on Limits opens the create form (F1-2b). F5-4 (edit a category) is not linked, and there is no way to switch a limit off.",
+   "question": "Open F5-4 from the rows, with a \"No limit\" chip and a Delete category text button? F4-3's Edit limit goes there too.",
+   "recommendation": "Yes.",
+   "why": "Turning a limit off should be as easy as turning it on.",
+   "costYes": "+1 chip, +1 text button.",
+   "costNo": "Switching a limit off is harder than switching it on.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "Limit",
+     "L9-Over-Ceiling"
+    ],
+    "zone": "Dropped",
+    "bringBack": "They offer \"Raise the limit for this month only\" on the category page. The remove path is new."
+   },
+   "startHere": null
+  },
+  {
+   "q": 45,
+   "id": "D5-5",
+   "flow": "Flow 5: Limits",
+   "screens": [
+    "F5-1"
+   ],
+   "boardTitles": [
+    "F5-1 · All of them (dark and light)"
+   ],
+   "context": "F5-1 has seven filter chips, including \"With a limit\" and \"No limit\", which repeat the two sections.",
+   "question": "Drop those two chips?",
+   "recommendation": "Yes.",
+   "why": "The sections already split the list.",
+   "costYes": "2 chips fewer.",
+   "costNo": "They repeat the sections.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 46,
+   "id": "D5-6",
+   "flow": "Flow 5: Limits",
+   "screens": [
+    "F5-4",
+    "F1-2"
+   ],
+   "boardTitles": [
+    "F5-4 · Edit a category (dark and light)",
+    "F1-2 · A limit for the month (dark and light)"
+   ],
+   "context": "\"Every month / This month only\" is a choice on the edit form.",
+   "question": "Show it on edit only, and make create forms default to every month?",
+   "recommendation": "Yes.",
+   "why": "Create forms stay short.",
+   "costYes": "0 cost.",
+   "costNo": "Create forms grow.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "Limit",
+     "L21-Limit-Below-Spend"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger limit boards already say which of the two you are about to change. Reuse that on edit."
+   },
+   "startHere": null
+  },
+  {
+   "q": 47,
+   "id": "D5-7",
+   "flow": "Flow 5: Limits",
+   "screens": [
+    "F5-1"
+   ],
+   "boardTitles": [
+    "F5-1 · All of them (dark and light)"
+   ],
+   "context": "No board shows Limits with a filter that finds nothing, or Limits for a past month.",
+   "question": "Draw the empty filter, and have a past month hide the Set button?",
+   "recommendation": "Yes.",
+   "why": "An undefined state otherwise.",
+   "costYes": "1 board.",
+   "costNo": "Undefined state.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 48,
+   "id": "D6-3",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-3",
+    "F6-3i"
+   ],
+   "boardTitles": [
+    "F6-3 · Add a card · credit card (dark and light)",
+    "F6-3i · Add a credit card, the whole page (dark and light)"
+   ],
+   "context": "Add card asks for the bill date and limit but not what you owe on it right now.",
+   "question": "Add an optional \"Owed on this card now\" field plus the statement-day note?",
+   "recommendation": "Yes. This is the locked default for gaps 1 and 3.",
+   "why": "Without it the first bill is wrong until it is corrected.",
+   "costYes": "+1 optional field.",
+   "costNo": "The locked defaults are not drawn.",
+   "locked": "Locked defaults for spec gaps 1 and 3 (opening owed, statement day)",
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "Cards"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger card page shows \"owes ₹17,000\" on a row. The field on the form is not drawn."
+   },
+   "startHere": 8
+  },
+  {
+   "q": 49,
+   "id": "D6-1",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-1",
+    "F6-2"
+   ],
+   "boardTitles": [
+    "F6-1 · What paid for the month (dark and light)",
+    "F6-2 · Manage them (dark and light)"
+   ],
+   "context": "Debit cards and wallets have no home on the \"Paid with\" screen.",
+   "question": "Roll a debit card into its account row, and show wallets as a group only when used?",
+   "recommendation": "Yes.",
+   "why": "Debit entries must appear somewhere.",
+   "costYes": "+1 meta line.",
+   "costNo": "Debit entries appear nowhere.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "L22-Cards",
+     "Cards"
+    ],
+    "zone": "Dropped",
+    "bringBack": "They show \"HDFC Salary · Debit · 4 entries\" and \"Bank account · UPI and net banking\" as one row. Copy the layout."
+   },
+   "startHere": null
+  },
+  {
+   "q": 50,
+   "id": "D6-2",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-1",
+    "F6-2"
+   ],
+   "boardTitles": [
+    "F6-1 · What paid for the month (dark and light)",
+    "F6-2 · Manage them (dark and light)"
+   ],
+   "context": "UPI is its own section and \"Pinned\" has no meaning.",
+   "question": "Merge UPI into its account row, and make Pinned mean the default \"Paid from\", set on Edit card?",
+   "recommendation": "Yes.",
+   "why": "Pinned needs a meaning or should go.",
+   "costYes": "1 section fewer, +1 line on Edit card.",
+   "costNo": "Pinned stays undefined.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "Cards"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger card list shows UPI inside the bank account row. Copy it."
+   },
+   "startHere": null
+  },
+  {
+   "q": 51,
+   "id": "D6-4",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-3"
+   ],
+   "boardTitles": [
+    "F6-3 · Add a card · credit card (dark and light)"
+   ],
+   "context": "Add card has no line about privacy (no card number or login).",
+   "question": "Add one privacy line, paid for by cutting three hints elsewhere on the page?",
+   "recommendation": "Yes.",
+   "why": "It builds trust at the moment you enter card details.",
+   "costYes": "Net −15 words.",
+   "costNo": "No trust line on the card form.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "Home-Empty"
+    ],
+    "zone": "Dropped",
+    "bringBack": "It already says \"Nothing here leaves this phone. There is no account and no sign-in.\" Reuse the sentence."
+   },
+   "startHere": null
+  },
+  {
+   "q": 52,
+   "id": "D6-5",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-3c"
+   ],
+   "boardTitles": [
+    "F6-3c · Add a bank account (dark and light)"
+   ],
+   "context": "The Add bank account form could ask for a type (Savings, Current).",
+   "question": "Use the bank name only and no type field?",
+   "recommendation": "Yes.",
+   "why": "Fewer fields.",
+   "costYes": "1 sub-label fewer.",
+   "costNo": "+1 field.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S4a-Cards",
+     "S4b-Add-Card"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused page lists an account as \"HDFC 4412 · Bank account\", with a bank and name only."
+   },
+   "startHere": null
+  },
+  {
+   "q": 53,
+   "id": "D6-6",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-4",
+    "F2-2"
+   ],
+   "boardTitles": [
+    "F6-4 · None added yet (dark and light)",
+    "F2-2 · 1 Add expense, everything on one page (dark and light)"
+   ],
+   "context": "The empty \"Paid with\" page has four chips and also a button and a caption that open the same form.",
+   "question": "Keep the four chips and drop the button and caption?",
+   "recommendation": "Yes.",
+   "why": "Two paths to one form.",
+   "costYes": "1 control fewer.",
+   "costNo": "Two paths.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "L23-Cards-None"
+    ],
+    "zone": "Dropped",
+    "bringBack": "It draws the empty \"Paid with\" with all entries under \"Not assigned\" and one optional Add button. Compare."
+   },
+   "startHere": null
+  },
+  {
+   "q": 54,
+   "id": "D6-7",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-6",
+    "F6-6b"
+   ],
+   "boardTitles": [
+    "F6-6 · Mark bill as paid (dark and light)",
+    "F6-6b · Mark paid, part payment (dark and light)"
+   ],
+   "context": "Mark bill as paid early: which amount should the box start with?",
+   "question": "Prefill the last closed statement's balance (empty if zero)?",
+   "recommendation": "Yes.",
+   "why": "Prefilling the open cycle (₹9,000) is wrong, since that bill is not issued yet.",
+   "costYes": "The field is empty before the first statement.",
+   "costNo": "It prefills the open cycle, which is wrong.",
+   "locked": "Locked D2: entry dated the day paid; early payment allowed",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 55,
+   "id": "D6-8",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-7b"
+   ],
+   "boardTitles": [
+    "F6-7b · Bill part paid (dark and light)"
+   ],
+   "context": "A part-paid bill: when should the reminder ring again?",
+   "question": "Ring once on the due day, and show that date?",
+   "recommendation": "Yes.",
+   "why": "No nagging.",
+   "costYes": "1 line fewer.",
+   "costNo": "\"Carries on\" stays undefined.",
+   "locked": "Locked D2: one reminder 3 days before; part payment keeps the rest owed",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 56,
+   "id": "D6-9",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-1",
+    "F6-5",
+    "F6-2"
+   ],
+   "boardTitles": [
+    "F6-1 · What paid for the month (dark and light)",
+    "F6-5 · A card's bill (dark and light)",
+    "F6-2 · Manage them (dark and light)"
+   ],
+   "context": "One card is named four ways: \"Tata Neo\", \"Tata Neo · HDFC · 4412\", \"HDFC Regalia\" and \"Amazon Pay\" (both a card and a wallet).",
+   "question": "Always write \"Name · last 4\", and add the bank only when the name lacks it?",
+   "recommendation": "Yes.",
+   "why": "People tell cards apart by the last 4 digits.",
+   "costYes": "+7 characters on bill rows.",
+   "costNo": "Four names per card.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L22-Cards",
+     "Cards"
+    ],
+    "zone": "Dropped",
+    "bringBack": "They write \"Tata Neo card ···· 4417\". Same idea, different digits."
+   },
+   "startHere": null
+  },
+  {
+   "q": 57,
+   "id": "D6-10",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-3",
+    "F6-6",
+    "F6-5"
+   ],
+   "boardTitles": [
+    "F6-3 · Add a card · credit card (dark and light)",
+    "F6-6 · Mark bill as paid (dark and light)",
+    "F6-5 · A card's bill (dark and light)"
+   ],
+   "context": "Three states are not drawn: Add card errors (last 4, duplicate, day 1 to 31), a Mark paid amount error, and an overdue bill.",
+   "question": "Draw three new boards?",
+   "recommendation": "Yes.",
+   "why": "The errors are guessed otherwise.",
+   "costYes": "3 boards.",
+   "costNo": "Errors are guessed.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L6-Add-Invalid",
+     "L24-Light-Components"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The error pattern for a field is drawn. The three states themselves are new."
+   },
+   "startHere": null
+  },
+  {
+   "q": 58,
+   "id": "D6-11",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-5",
+    "F6-6",
+    "F6-7"
+   ],
+   "boardTitles": [
+    "F6-5 · A card's bill (dark and light)",
+    "F6-6 · Mark bill as paid (dark and light)",
+    "F6-7 · Bill paid (dark and light)"
+   ],
+   "context": "Reminder chips: four on Add card (locked), five (with 7 days) on the bill page.",
+   "question": "Use four on the bill page too?",
+   "recommendation": "Yes.",
+   "why": "One set of choices.",
+   "costYes": "Users lose the 7-day option on the bill page.",
+   "costNo": "Four chips on one page, five on the next.",
+   "locked": "Locked D2: one reminder 3 days before the due date",
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S1b-Plan"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused Plan draws the five-chip version (On the day, 1, 3, 5, 7 days). That is where the fifth chip came from."
+   },
+   "startHere": null
+  },
+  {
+   "q": 59,
+   "id": "D6-12",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-5",
+    "F6-7",
+    "F6-7b",
+    "F6-7c"
+   ],
+   "boardTitles": [
+    "F6-5 · A card's bill (dark and light)",
+    "F6-7 · Bill paid (dark and light)",
+    "F6-7b · Bill part paid (dark and light)",
+    "F6-7c · Bill paid in two payments (dark and light)"
+   ],
+   "context": "The card bill page has two layouts: F6-5 and F6-7 (card name as title, Paid bills) against F6-7b and F6-7c (title \"Card bill\", Still owed, Payments).",
+   "question": "Use one layout with the card name as the title?",
+   "recommendation": "Yes.",
+   "why": "One page to build.",
+   "costYes": "Rework F6-5 and F6-7.",
+   "costNo": "Two layouts.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "Cards"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger card page is a third layout (statement cycle). It can serve as the reference for the cycle part."
+   },
+   "startHere": null
+  },
+  {
+   "q": 60,
+   "id": "F6#11",
+   "flow": "Flow 6: Cards and accounts",
+   "screens": [
+    "F6-1"
+   ],
+   "boardTitles": [
+    "F6-1 · What paid for the month (dark and light)"
+   ],
+   "context": "F6-1 is headed \"Paid this month\" but card charges are not paid until the bill is.",
+   "question": "Keep the heading? (F6-6 already says bill payments are not spending.)",
+   "recommendation": "Yes, keep it.",
+   "why": "Card charges are spending.",
+   "costYes": "No change.",
+   "costNo": "A rename that confuses, since F6-6 explains it.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 61,
+   "id": "D7-3",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-3b",
+    "F7-3"
+   ],
+   "boardTitles": [
+    "F7-3b · Review: money in (dark and light)",
+    "F7-3 · From bank messages (dark and light)"
+   ],
+   "context": "The design shows money-in and refunds found in messages (F7-3b). The code that reads messages ignores money in.",
+   "question": "Keep the screens, but build refunds as an offer only, never added by itself?",
+   "recommendation": "Yes.",
+   "why": "A refund wrongly added would be a silent error in your totals.",
+   "costYes": "0 cost.",
+   "costNo": "Drop F7-3b and the \"Add refund\" row for now.",
+   "locked": null,
+   "dropped": null,
+   "startHere": 6
+  },
+  {
+   "q": 62,
+   "id": "D7-2",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-5"
+   ],
+   "boardTitles": [
+    "F7-5 · Add from messages (dark and light)"
+   ],
+   "context": "In the bulk \"Add from messages\" list, 37 recognised payments are ticked already.",
+   "question": "Keep them ticked with \"Select none\" and a 6-second Undo?",
+   "recommendation": "Yes.",
+   "why": "37 taps would defeat the feature. Undo and Select none cover a mistake.",
+   "costYes": "0 cost.",
+   "costNo": "37 taps to add 37 payments.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S4c-Bank-Messages"
+    ],
+    "zone": "Paused",
+    "bringBack": "The paused page asks Add or Skip on every single message (\"Nothing is added until you tap Add\"). It is the opposite choice, one tap each."
+   },
+   "startHere": 7
+  },
+  {
+   "q": 63,
+   "id": "D7-1",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-1",
+    "F7-2"
+   ],
+   "boardTitles": [
+    "F7-1 · Recurring, the list (dark and light)",
+    "F7-2 · Add a recurring bill (dark and light)"
+   ],
+   "context": "Recurring bills that debit themselves (autopay) do not need Mark paid. Others do. The Add recurring form has no way to say which.",
+   "question": "Add a \"Debits itself\" chip, and a Mark paid button on rows that do not?",
+   "recommendation": "Yes.",
+   "why": "Without it the app cannot tell which bills need your attention.",
+   "costYes": "+1 chip, +1 button.",
+   "costNo": "No control for autopay.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S1b-Plan",
+     "S3-Add-Bill"
+    ],
+    "zone": "Paused",
+    "bringBack": "S1b shows \"HDFC autopay\" as text on a row. S3 is a bare form with name and amount."
+   },
+   "startHere": null
+  },
+  {
+   "q": 64,
+   "id": "D7-4",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-3e",
+    "F7-5e"
+   ],
+   "boardTitles": [
+    "F7-3e · Not an expense, then ignore (dark and light)",
+    "F7-5e · Not an expense filter (dark and light)"
+   ],
+   "context": "\"Ignore this sender\" is a chip that names a code, not what happens.",
+   "question": "Label it \"All HDFC messages\" next to \"This payee only\", keeping payee-only selected?",
+   "recommendation": "Yes.",
+   "why": "It says what the choice costs.",
+   "costYes": "+2 words.",
+   "costNo": "A hidden cost.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 65,
+   "id": "D7-5",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-5c",
+    "F7-3"
+   ],
+   "boardTitles": [
+    "F7-5c · Review one payment (dark and light)",
+    "F7-3 · From bank messages (dark and light)"
+   ],
+   "context": "F7-5c (review one payment) repeats F7-3.",
+   "question": "Merge F7-5c into F7-3, showing \"1 of 6\"?",
+   "recommendation": "Yes.",
+   "why": "Duplicate boards.",
+   "costYes": "1 screen fewer.",
+   "costNo": "Duplicate boards.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 66,
+   "id": "D7-6",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-1",
+    "F7-2",
+    "F7-7"
+   ],
+   "boardTitles": [
+    "F7-1 · Recurring, the list (dark and light)",
+    "F7-2 · Add a recurring bill (dark and light)",
+    "F7-7 · Merchant rules (dark and light)"
+   ],
+   "context": "Boards are missing for: Another rhythm, Amount varies, Skip this month, change or forget a payee, add a shop rule.",
+   "question": "Draw Another rhythm and Amount varies now; the rest later?",
+   "recommendation": "Yes.",
+   "why": "Each closes a gap in the written spec.",
+   "costYes": "+2 boards now, +3 later.",
+   "costNo": "Spec gaps 6 and 7 stay undrawn.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 67,
+   "id": "D7-7",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-5e"
+   ],
+   "boardTitles": [
+    "F7-5e · Not an expense filter (dark and light)"
+   ],
+   "context": "The Not-an-expense filter has a bare \"Add\" button for transfers and ATM cash.",
+   "question": "Label them \"Add transfer\" and \"Add cash\"?",
+   "recommendation": "Yes.",
+   "why": "It says what is being added.",
+   "costYes": "+2 words.",
+   "costNo": "Unclear action.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 68,
+   "id": "D7-8",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-5",
+    "F7-5e",
+    "F10-11"
+   ],
+   "boardTitles": [
+    "F7-5 · Add from messages (dark and light)",
+    "F7-5e · Not an expense filter (dark and light)",
+    "F10-11 · 4 Bank messages (dark and light)"
+   ],
+   "context": "Four \"Not an expense\" items sit in the review. The counts disagree (6 need a look).",
+   "question": "Keep those four out of the \"6 need a look\" count, and count them under \"Waiting for you\"?",
+   "recommendation": "Yes.",
+   "why": "The counts then agree.",
+   "costYes": "0 cost.",
+   "costNo": "Counts contradict each other.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 69,
+   "id": "D7-9",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F7-1",
+    "F6-1",
+    "F7-0b"
+   ],
+   "boardTitles": [
+    "F7-1 · Recurring, the list (dark and light)",
+    "F6-1 · What paid for the month (dark and light)",
+    "F7-0b · Way in 2: Paid with (dark and light)"
+   ],
+   "context": "Recurring bills are called \"Every month\", \"Recurring\" and \"recurring bills\".",
+   "question": "Call them \"Recurring\" everywhere?",
+   "recommendation": "Yes.",
+   "why": "One name.",
+   "costYes": "0 words (a rename).",
+   "costNo": "Three names.",
+   "locked": "Locked D6 wording: the door stays \"Paid with\"",
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S1b-Plan"
+    ],
+    "zone": "Paused",
+    "bringBack": "Uses \"Every month\" as the heading. It is the origin of that name."
+   },
+   "startHere": null
+  },
+  {
+   "q": 70,
+   "id": "D7-10",
+   "flow": "Flow 7: What the app enters for you",
+   "screens": [
+    "F10-11",
+    "F7-5e",
+    "F7-7"
+   ],
+   "boardTitles": [
+    "F10-11 · 4 Bank messages (dark and light)",
+    "F7-5e · Not an expense filter (dark and light)",
+    "F7-7 · Merchant rules (dark and light)"
+   ],
+   "context": "Ignored senders and learned payees are listed in Settings and on F7 pages.",
+   "question": "Settings shows counts; the F7 pages hold the full lists?",
+   "recommendation": "Yes.",
+   "why": "One owner for each list.",
+   "costYes": "0 cost.",
+   "costNo": "Two owners.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 71,
+   "id": "D8-1",
+   "flow": "Flow 8: Repair",
+   "screens": [
+    "F8-2",
+    "F4-4",
+    "F10-8f"
+   ],
+   "boardTitles": [
+    "F8-2 · Delete an entry (dark and light)",
+    "F4-4 · One entry (dark and light)",
+    "F10-8f · 6 Delete a card, confirm (dark and light)"
+   ],
+   "context": "Deleting one entry opens a confirm (a sheet on F8-2). Card delete uses a page (F10-8f). The entry can already be undone twice.",
+   "question": "A: delete at once with a 6-second Undo toast naming the entry. B: keep the preview, as a full page.",
+   "recommendation": "A.",
+   "why": "Undo beats a confirm (and it is what the app does).",
+   "costYes": "A: 1 screen fewer, 1 tap fewer. B: 1 more tap on every delete, and F8-2 becomes a page.",
+   "costNo": "(B) as left.",
+   "locked": "Owner rule: every delete is undoable; toast 6 seconds",
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "Saved",
+     "L8-Saved"
+    ],
+    "zone": "Dropped",
+    "bringBack": "They draw the Undo bar after an action. A delete version of it is new."
+   },
+   "startHere": 5
+  },
+  {
+   "q": 72,
+   "id": "D8-2",
+   "flow": "Flow 8: Repair",
+   "screens": [
+    "F8-4",
+    "F3-15"
+   ],
+   "boardTitles": [
+    "F8-4 · The month turned over (dark and light)",
+    "F3-15 · Home, a bill due in 3 days (dark and light)"
+   ],
+   "context": "On the first day of a new month, F8-4 shows last month's card bill row. D6 says a bill shows on Home only 3 days before it is due.",
+   "question": "Keep that row on this page only, and hide it once paid?",
+   "recommendation": "Yes. Add the exception to the D6 text.",
+   "why": "It goes away at the first entry, and last month's card total would otherwise be hidden on the day it closes.",
+   "costYes": "+1 rule line.",
+   "costNo": "The open bill is invisible on day 1.",
+   "locked": "Locked D6: a bill shows on Home only 3 days before due, once",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 73,
+   "id": "D8-3",
+   "flow": "Flow 8: Repair",
+   "screens": [
+    "F8-2",
+    "F8-5"
+   ],
+   "boardTitles": [
+    "F8-2 · Delete an entry (dark and light)",
+    "F8-5 · Export expenses (dark and light)"
+   ],
+   "context": "The delete boards promise \"7 days in Trash\". There is no Trash list for entries, only for notes and cards.",
+   "question": "Say only \"Undo for 6 seconds\" until a Trash list exists?",
+   "recommendation": "Yes.",
+   "why": "Do not promise a restore screen that does not exist.",
+   "costYes": "4 words fewer. Trash stays 7 days.",
+   "costNo": "A promise with no restore screen.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 74,
+   "id": "D8-4",
+   "flow": "Flow 8: Repair",
+   "screens": [
+    "F8-1",
+    "F4-4"
+   ],
+   "boardTitles": [
+    "F8-1 · Edit an entry (dark and light)",
+    "F4-4 · One entry (dark and light)"
+   ],
+   "context": "Edit an entry has no day, account or notes. Add and the entry page have them.",
+   "question": "Give Edit the same Day, Paid from and Notes as Add?",
+   "recommendation": "Yes.",
+   "why": "Edit cannot fix a wrong day otherwise.",
+   "costYes": "+2 rows.",
+   "costNo": "Edit cannot fix a wrong day.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "Add"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger Add sheet shows the day and card chips in one place. Same fields."
+   },
+   "startHere": null
+  },
+  {
+   "q": 75,
+   "id": "D8-5",
+   "flow": "Flow 8: Repair",
+   "screens": [
+    "F8-5",
+    "F10-10",
+    "F4-1"
+   ],
+   "boardTitles": [
+    "F8-5 · Export expenses (dark and light)",
+    "F10-10 · 3 Backup and export (dark and light)",
+    "F4-1 · Summary (dark and light)"
+   ],
+   "context": "Export CSV links nowhere, has no done or failed state, and nothing opens it.",
+   "question": "Draw the results (saved, failed, no entries) and add a way in from Backup and Summary?",
+   "recommendation": "Yes.",
+   "why": "It is a dead end today.",
+   "costYes": "1 board pair, 2 rows elsewhere.",
+   "costNo": "A dead end.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "S4e-Backup"
+    ],
+    "zone": "Paused",
+    "bringBack": "It already draws \"Export a spreadsheet (CSV)\" as a row on the Backup page. Copy the row; draw the results."
+   },
+   "startHere": null
+  },
+  {
+   "q": 76,
+   "id": "D8-6",
+   "flow": "Flow 8: Repair",
+   "screens": [
+    "F8-4"
+   ],
+   "boardTitles": [
+    "F8-4 · The month turned over (dark and light)"
+   ],
+   "context": "The spec says the \"Waiting\" note shows until the first entry \"or dismissed\". No dismiss exists.",
+   "question": "Drop \"or dismissed\"?",
+   "recommendation": "Yes.",
+   "why": "A control nobody drew.",
+   "costYes": "3 words fewer.",
+   "costNo": "A control that is never drawn.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 77,
+   "id": "D8-7",
+   "flow": "Flow 8: Repair",
+   "screens": [
+    "F8-4",
+    "F8-3"
+   ],
+   "boardTitles": [
+    "F8-4 · The month turned over (dark and light)",
+    "F8-3 · The undo failed (dark and light)"
+   ],
+   "context": "F8-4 shows \"Last month ₹2,700 under its limit\" and a separate \"Look back at last month\" row. F8-3 only draws a failed Add undo.",
+   "question": "Merge those two lines (the first becomes the link), and add a second failed-undo message (\"Couldn't bring Nykaa back.\")?",
+   "recommendation": "Yes to both.",
+   "why": "Less repetition; the second failure needs words.",
+   "costYes": "1 row fewer, 1 doc line.",
+   "costNo": "A repeat stays; the second failure is unwritten.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "L16-Undo-Failed"
+    ],
+    "zone": "Dropped",
+    "bringBack": "It draws the failed-undo message for an Add (\"Could not undo it. The entry is still there\", Try again). Copy its wording for a delete."
+   },
+   "startHere": null
+  },
+  {
+   "q": 78,
+   "id": "D9-1",
+   "flow": "Flow 9: Themes",
+   "screens": [
+    "F9-1",
+    "F9-2",
+    "F9-3",
+    "F9-4",
+    "F9-5",
+    "F3-1"
+   ],
+   "boardTitles": [
+    "F9-1 · Graphite dark (dark only)",
+    "F9-2 · Graphite light (dark only)",
+    "F9-3 · Marigold dark (dark only)",
+    "F9-4 · Marigold light (dark only)",
+    "F9-5 · Aurora light (dark only)",
+    "F3-1 · Home · settled month (dark only)"
+   ],
+   "context": "The five theme boards show the Summary body (tiles, Jump to chips) under the Home header. No other board draws that screen.",
+   "question": "Show F3-1's entry list under the same header in every theme?",
+   "recommendation": "Yes.",
+   "why": "Judge themes on the real Home.",
+   "costYes": "Rebuild 5 boards.",
+   "costNo": "Summary content sits under Home's header.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "Light-Home",
+     "L11-Light-Home"
+    ],
+    "zone": "Dropped",
+    "bringBack": "Aurora light Home is already drawn with the entries list."
+   },
+   "startHere": null
+  },
+  {
+   "q": 79,
+   "id": "D9-2",
+   "flow": "Flow 9: Themes",
+   "screens": [
+    "F9-7"
+   ],
+   "boardTitles": [
+    "F9-7 · Colour options (dark and light)"
+   ],
+   "context": "F9-7 is a design-notes board (\"Retire\", \"Avoid\", \"The one you disliked\") sitting in the user flow.",
+   "question": "Move it to the design-notes lane and remove its Back arrow?",
+   "recommendation": "Yes.",
+   "why": "F9-8 is the only app screen.",
+   "costYes": "0 cost.",
+   "costNo": "A design board in the user flow.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 80,
+   "id": "D9-3",
+   "flow": "Flow 9: Themes",
+   "screens": [
+    "F9-7",
+    "F9-8"
+   ],
+   "boardTitles": [
+    "F9-7 · Colour options (dark and light)",
+    "F9-8 · Settings, Appearance with header colour (dark and light)"
+   ],
+   "context": "F9-7 tags Ink blue \"Chosen\". F9-8 lists \"Theme default\" first.",
+   "question": "Each theme keeps its own header colour, and remove \"Chosen\"?",
+   "recommendation": "Yes.",
+   "why": "Otherwise Marigold's brown header disappears.",
+   "costYes": "1 word fewer.",
+   "costNo": "Ink blue everywhere.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 81,
+   "id": "D9-4",
+   "flow": "Flow 9: Themes",
+   "screens": [
+    "F9-7",
+    "F9-8"
+   ],
+   "boardTitles": [
+    "F9-7 · Colour options (dark and light)",
+    "F9-8 · Settings, Appearance with header colour (dark and light)"
+   ],
+   "context": "Header colours include Pine green and Emerald (inside the green the system avoids), and four close navies, shown as boxed tiles.",
+   "question": "Offer Theme default, Ink blue, Slate blue, Indigo and Charcoal as chips?",
+   "recommendation": "Yes.",
+   "why": "Fewer, clearly different choices. Green is kept for good/bad.",
+   "costYes": "P1-1b goes from 7 colours to 4.",
+   "costNo": "Two greens stay in the band the system avoids.",
+   "locked": "Owner rule: positive/negative colours are the only green/red meaning",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 82,
+   "id": "D9-5",
+   "flow": "Flow 9: Themes",
+   "screens": [
+    "F3-1",
+    "F9-3"
+   ],
+   "boardTitles": [
+    "F3-1 · Home · settled month (dark only)",
+    "F9-3 · Marigold dark (dark only)"
+   ],
+   "context": "In light themes the \"Close to the limit\" bar colour is hard to tell from the normal one (1.2:1).",
+   "question": "Leave it? The four quarters and the words already show it.",
+   "recommendation": "Yes, leave it.",
+   "why": "A new colour is not needed.",
+   "costYes": "0 cost.",
+   "costNo": "A new colour token.",
+   "locked": "Locked D1: bars are four equal quarters, close from 75%",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 83,
+   "id": "D9-6",
+   "flow": "Flow 9: Themes",
+   "screens": [
+    "F9-6"
+   ],
+   "boardTitles": [
+    "F9-6 · The parts, in light (dark only)"
+   ],
+   "context": "F9-6 \"Every component\" has no error line under the invalid amount, and no dark twin.",
+   "question": "Keep it light only, and add the warning icon and one line?",
+   "recommendation": "Yes.",
+   "why": "The dark values are in code and tests.",
+   "costYes": "+1 line.",
+   "costNo": "A dark twin to draw.",
+   "locked": null,
+   "dropped": {
+    "match": "full",
+    "boards": [
+     "L24-Light-Components"
+    ],
+    "zone": "Dropped",
+    "bringBack": "It already shows a field caught wrong, with the words \"Please enter an amount more than 0.\" Copy the pattern."
+   },
+   "startHere": null
+  },
+  {
+   "q": 84,
+   "id": "D9-7",
+   "flow": "Flow 9: Themes",
+   "screens": [
+    "F9-8"
+   ],
+   "boardTitles": [
+    "F9-8 · Settings, Appearance with header colour (dark and light)"
+   ],
+   "context": "The Undo toast after changing a theme or header colour is drawn nowhere.",
+   "question": "Add one doc line and no board?",
+   "recommendation": "Yes.",
+   "why": "The toast pattern is fixed.",
+   "costYes": "1 doc line.",
+   "costNo": "+1 board.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 85,
+   "id": "D10-3",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-10"
+   ],
+   "boardTitles": [
+    "F10-10 · 3 Backup and export (dark and light)"
+   ],
+   "context": "Backup asks for two passphrase fields on every save. The app can also make a plain file.",
+   "question": "Plain backup in one tap by default, passphrase optional?",
+   "recommendation": "Yes.",
+   "why": "Two required fields on every save would be skipped.",
+   "costYes": "A plain file can be read by anyone holding it.",
+   "costNo": "Two required fields on every save.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S4e-Backup"
+    ],
+    "zone": "Paused",
+    "bringBack": "It draws Back up now with no passphrase fields. Same one-tap idea."
+   },
+   "startHere": 9
+  },
+  {
+   "q": 86,
+   "id": "D10-1",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-9a"
+   ],
+   "boardTitles": [
+    "F10-9a · 1 Settings (dark and light)"
+   ],
+   "context": "Settings lists a Numbers row (Indian or International grouping). It is not a link and has no board.",
+   "question": "Draw the Numbers page?",
+   "recommendation": "Yes.",
+   "why": "The app has the page.",
+   "costYes": "1 board.",
+   "costNo": "A dead row, or drop it.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 87,
+   "id": "D10-2",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-9a"
+   ],
+   "boardTitles": [
+    "F10-9a · 1 Settings (dark and light)"
+   ],
+   "context": "Settings has no Privacy row (Lock Calc, hide in recent apps). The app has it.",
+   "question": "Add a Privacy row?",
+   "recommendation": "Yes.",
+   "why": "It answers who can open Calc.",
+   "costYes": "1 row.",
+   "costNo": "An app feature with no design.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 88,
+   "id": "D10-4",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-10"
+   ],
+   "boardTitles": [
+    "F10-10 · 3 Backup and export (dark and light)"
+   ],
+   "context": "Restore replaces what is on the phone and has no Undo.",
+   "question": "Make a safety copy first and offer Undo for 7 days?",
+   "recommendation": "Yes.",
+   "why": "Every delete should be undoable.",
+   "costYes": "1 line, a bit of storage.",
+   "costNo": "A gap in \"every delete is undoable\".",
+   "locked": "Owner rule: every delete is undoable",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 89,
+   "id": "D10-5",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-11"
+   ],
+   "boardTitles": [
+    "F10-11 · 4 Bank messages (dark and light)"
+   ],
+   "context": "Deleting captured messages says \"cannot be undone\".",
+   "question": "Show a 6-second Undo, then erase?",
+   "recommendation": "Yes.",
+   "why": "It fits the rule.",
+   "costYes": "1 board.",
+   "costNo": "Breaks the rule.",
+   "locked": "Owner rule: every delete is undoable",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 90,
+   "id": "D10-6",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-9"
+   ],
+   "boardTitles": [
+    "F10-9 · 2 Reminders (dark and light)"
+   ],
+   "context": "The reminder settings open as a sheet in the app, and \"Not checked\" cannot be cleared.",
+   "question": "Make it a full page with the four settings and a test reminder?",
+   "recommendation": "Yes.",
+   "why": "It follows your page rule and proves reminders work.",
+   "costYes": "1 board.",
+   "costNo": "A sheet, against the rule.",
+   "locked": "Owner rule of 13 Dec: tasks and forms are full pages, not bottom sheets",
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "S4-Settings"
+    ],
+    "zone": "Paused",
+    "bringBack": "It draws a simple Reminders-at row (8:00, 9:00, 10:00). The four settings and the test are new."
+   },
+   "startHere": null
+  },
+  {
+   "q": 91,
+   "id": "D10-7",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-11"
+   ],
+   "boardTitles": [
+    "F10-11 · 4 Bank messages (dark and light)"
+   ],
+   "context": "Learned payees have no tap target. A wrongly learned category cannot be changed.",
+   "question": "Add a payee page to change the category or forget it?",
+   "recommendation": "Yes.",
+   "why": "A wrong guess otherwise repeats forever.",
+   "costYes": "1 board.",
+   "costNo": "A wrong payee cannot be fixed.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 92,
+   "id": "D10-8",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-11"
+   ],
+   "boardTitles": [
+    "F10-11 · 4 Bank messages (dark and light)"
+   ],
+   "context": "Auto-add is selected nowhere on the boards, and its \"switched itself off after 2 of 10 undone\" notice is not drawn.",
+   "question": "Draw the Auto-add states?",
+   "recommendation": "Yes.",
+   "why": "Auto-add must show its Undo and its auto-off rule before anyone picks it.",
+   "costYes": "2 boards.",
+   "costNo": "An undrawn mode.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 93,
+   "id": "D10-9",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-10"
+   ],
+   "boardTitles": [
+    "F10-10 · 3 Backup and export (dark and light)"
+   ],
+   "context": "Weekly backup is on by default. The screen does not say the file is unlocked or lives on the phone.",
+   "question": "Say \"not locked\" and \"copy it elsewhere too\"?",
+   "recommendation": "Yes.",
+   "why": "It stops a false sense of safety.",
+   "costYes": "+6 words.",
+   "costNo": "False sense of safety.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 94,
+   "id": "D10-10",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-9z",
+    "F3-13",
+    "F10-9a"
+   ],
+   "boardTitles": [
+    "F10-9z · 0 Way in: the gear on Calculate (dark and light)",
+    "F3-13 · Select month (dark only)",
+    "F10-9a · 1 Settings (dark and light)"
+   ],
+   "context": "Settings opens only from the Calculate gear. Budget never links to it.",
+   "question": "Add a Settings row to the Budget month menu?",
+   "recommendation": "Yes.",
+   "why": "It saves 3 taps.",
+   "costYes": "+1 row.",
+   "costNo": "Settings only from Calculate.",
+   "locked": null,
+   "dropped": {
+    "match": "partial",
+    "boards": [
+     "A1-Ledger-Home",
+     "Home-AfterGap",
+     "S5-Click-Paths"
+    ],
+    "zone": "Dropped",
+    "bringBack": "The Ledger \"More in Budget\" row is the model; S5 shows the click paths."
+   },
+   "startHere": null
+  },
+  {
+   "q": 95,
+   "id": "F10-9#3",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-9"
+   ],
+   "boardTitles": [
+    "F10-9 · 2 Reminders (dark and light)"
+   ],
+   "context": "Reminders: the quiet-hours switch off state, and the note \"09:00 is inside quiet hours\", are not drawn.",
+   "question": "Draw both?",
+   "recommendation": "Yes.",
+   "why": "The app has the note.",
+   "costYes": "2 boards.",
+   "costNo": "Two undrawn states.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 96,
+   "id": "F10-10#7",
+   "flow": "Flow 10: Settings",
+   "screens": [
+    "F10-10"
+   ],
+   "boardTitles": [
+    "F10-10 · 3 Backup and export (dark and light)"
+   ],
+   "context": "Backup: first use (\"Never\"), weekly off, wrong passphrase, restore done and failed are not drawn.",
+   "question": "Draw first use and wrong passphrase; keep the others as notes?",
+   "recommendation": "Yes.",
+   "why": "Those two are reachable on day one.",
+   "costYes": "2 boards.",
+   "costNo": "Undrawn states.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 97,
+   "id": "D11-1",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-3",
+    "F11-3b",
+    "F11-3d",
+    "F11-3f"
+   ],
+   "boardTitles": [
+    "F11-3 · Net worth (dark and light)",
+    "F11-3b · Net worth, amounts hidden (dark and light)",
+    "F11-3d · Net worth, after Remove (Undo) (dark and light)",
+    "F11-3f · Net worth, went down (dark and light)"
+   ],
+   "context": "While values are old, Net worth shows Update. There is no Add.",
+   "question": "Put \"Add to net worth\" as a text button under Update?",
+   "recommendation": "Yes.",
+   "why": "A header + would add an icon.",
+   "costYes": "+1 line.",
+   "costNo": "No Add.",
+   "locked": "Locked D9: Net worth opens from a small trend icon in the Budget header",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 98,
+   "id": "D11-2",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-1",
+    "F11-3"
+   ],
+   "boardTitles": [
+    "F11-1 · Net worth, first visit (dark and light)",
+    "F11-3 · Net worth (dark and light)"
+   ],
+   "context": "If you only have automatic card bills, Net worth shows an almost empty page.",
+   "question": "Show F11-1 (first visit) until the first hand-added item?",
+   "recommendation": "Yes.",
+   "why": "It guides the first add.",
+   "costYes": "+1 rule.",
+   "costNo": "An empty-looking page.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 99,
+   "id": "D11-3",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-3",
+    "F11-3b"
+   ],
+   "boardTitles": [
+    "F11-3 · Net worth (dark and light)",
+    "F11-3b · Net worth, amounts hidden (dark and light)"
+   ],
+   "context": "Net worth can hide amounts with an eye toggle.",
+   "question": "Open with amounts shown, and never save the hidden choice?",
+   "recommendation": "Yes.",
+   "why": "Hidden by default costs a tap every visit.",
+   "costYes": "0 cost.",
+   "costNo": "An extra tap each visit.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 100,
+   "id": "D11-4",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-4",
+    "F11-2"
+   ],
+   "boardTitles": [
+    "F11-4 · Update values (dark and light)",
+    "F11-2 · Add to net worth (dark and light)"
+   ],
+   "context": "A paid-off loan cannot be set to ₹0.",
+   "question": "Allow ₹0 on Update only (Add stays above ₹0)?",
+   "recommendation": "Yes.",
+   "why": "The loan can then be closed.",
+   "costYes": "0 cost.",
+   "costNo": "The loan cannot be closed except by Remove.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 101,
+   "id": "D11-5",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-2",
+    "F11-6"
+   ],
+   "boardTitles": [
+    "F11-2 · Add to net worth (dark and light)",
+    "F11-6 · Edit name or type (dark and light)"
+   ],
+   "context": "Owe types (home loan, car loan...).",
+   "question": "Store them as a loanType field, not new kinds?",
+   "recommendation": "Yes.",
+   "why": "No backup change.",
+   "costYes": "No version bump.",
+   "costNo": "A backup migration.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 102,
+   "id": "D11-6",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-3",
+    "F11-3b",
+    "F11-3c",
+    "F11-3d",
+    "F11-3e",
+    "F11-3f"
+   ],
+   "boardTitles": [
+    "F11-3 · Net worth (dark and light)",
+    "F11-3b · Net worth, amounts hidden (dark and light)",
+    "F11-3c · Net worth, owing more than owning (dark and light)",
+    "F11-3d · Net worth, after Remove (Undo) (dark and light)",
+    "F11-3e · Net worth, after saving values (dark and light)",
+    "F11-3f · Net worth, went down (dark and light)"
+   ],
+   "context": "The change line under the total ignores card bills but sits under a total that includes them.",
+   "question": "Say \"+₹62,000 in holdings since the last update, 12 Dec\"?",
+   "recommendation": "Yes.",
+   "why": "The line then matches what it measures.",
+   "costYes": "+2 words on 6 boards.",
+   "costNo": "The line contradicts the total.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 103,
+   "id": "D11-7",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-3e"
+   ],
+   "boardTitles": [
+    "F11-3e · Net worth, after saving values (dark and light)"
+   ],
+   "context": "F11-3e reads \"since\" after you save.",
+   "question": "Say \"at the last update\"?",
+   "recommendation": "Yes.",
+   "why": "It would read \"since today\" otherwise.",
+   "costYes": "0 words (one word swapped).",
+   "costNo": "Reads \"since today\".",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 104,
+   "id": "D11-8",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-3",
+    "F11-3e",
+    "F11-3f"
+   ],
+   "boardTitles": [
+    "F11-3 · Net worth (dark and light)",
+    "F11-3e · Net worth, after saving values (dark and light)",
+    "F11-3f · Net worth, went down (dark and light)"
+   ],
+   "context": "The net worth total is green when above zero while the change can be red.",
+   "question": "Show the total in plain ink and colour only the change?",
+   "recommendation": "Yes.",
+   "why": "Your rule: red/green only for clear good or bad. A level is neither.",
+   "costYes": "One colour token on 6 boards.",
+   "costNo": "Green on a plain fact.",
+   "locked": "Owner rule: positive/negative colours only where good and bad are unambiguous",
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 105,
+   "id": "D11-9",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-2b",
+    "F11-4b"
+   ],
+   "boardTitles": [
+    "F11-2b · Add to net worth, errors (dark and light)",
+    "F11-4b · Update values, could not save (dark and light)"
+   ],
+   "context": "The type picker has no hint on focus, no \"Pick a type\" error, and the bad row is not marked on F11-4b.",
+   "question": "Add those three?",
+   "recommendation": "Yes.",
+   "why": "Errors are otherwise guessed.",
+   "costYes": "About 3 lines.",
+   "costNo": "Guessed errors.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 106,
+   "id": "D11-10",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-7"
+   ],
+   "boardTitles": [
+    "F11-7 · Past values (dark and light)"
+   ],
+   "context": "Past values show \"Tap a value to correct it\" and chevrons, but no edit page exists.",
+   "question": "Make past values read only (one bar per month)?",
+   "recommendation": "Yes.",
+   "why": "No tap that goes nowhere.",
+   "costYes": "1 line fewer.",
+   "costNo": "A tap that goes nowhere.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 107,
+   "id": "F11-4#date",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-4"
+   ],
+   "boardTitles": [
+    "F11-4 · Update values (dark and light)"
+   ],
+   "context": "After picking a past date on Update values, the intro line could mention that date.",
+   "question": "Let the intro take the date?",
+   "recommendation": "Yes.",
+   "why": "It is free.",
+   "costYes": "0 lines.",
+   "costNo": "An intro that no longer matches.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 108,
+   "id": "F11#old",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-3",
+    "F11-4"
+   ],
+   "boardTitles": [
+    "F11-3 · Net worth (dark and light)",
+    "F11-4 · Update values (dark and light)"
+   ],
+   "context": "A value is called \"old\" after one month, the same for every type.",
+   "question": "Keep one rule for all types and revisit after real use?",
+   "recommendation": "Yes.",
+   "why": "Simplest to explain.",
+   "costYes": "0 cost.",
+   "costNo": "Per-type rules cost more.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 109,
+   "id": "F11-3#7",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-3"
+   ],
+   "boardTitles": [
+    "F11-3 · Net worth (dark and light)"
+   ],
+   "context": "A card bill you typed yourself (\"Card due\") has no row on F11-3.",
+   "question": "Draw one variant row, marked \"typed by you\" with the double-count note?",
+   "recommendation": "Yes.",
+   "why": "Otherwise the same bill may be counted twice.",
+   "costYes": "+1 row.",
+   "costNo": "A silent double count.",
+   "locked": null,
+   "dropped": null,
+   "startHere": null
+  },
+  {
+   "q": 110,
+   "id": "F11#9",
+   "flow": "Flow 11: Net worth",
+   "screens": [
+    "F11-4"
+   ],
+   "boardTitles": [
+    "F11-4 · Update values (dark and light)"
+   ],
+   "context": "When you save, unchanged rows become \"checked today\", so old values lose \"old\" without a look. (Raised once, no change proposed.)",
+   "question": "Leave as is?",
+   "recommendation": "Yes, leave it.",
+   "why": "You marked it as a question only.",
+   "costYes": "0 cost.",
+   "costNo": "Per-row confirmation costs taps.",
+   "locked": "Locked: question only, raised once",
+   "dropped": null,
+   "startHere": null
+  }
+ ],
+ "changes": [
+  {
+   "n": 1,
+   "title": "Pop-up forms became full pages",
+   "boards": [
+    "F1-2",
+    "F1-2b",
+    "F5-3",
+    "F2-2",
+    "F2-13"
+   ],
+   "before": "These five forms slid up over the old screen as a sheet, with a cross at top right, a dimmed screen behind, and a button floating at the bottom.",
+   "after": "Each is now a full page: Back at top left, no cross, no dimmed screen behind, the main button fixed at the bottom while the body scrolls. F2-3, F2-9, F2-11 and F2-15 share the F2-2 form and were listed for you to confirm.",
+   "where": "Flow 1 (F1-2, F1-2b), Flow 5 (F5-3), Flow 2 (F2-2, F2-13). Look for ● in the title.",
+   "undo": "Copy each board's @v1 version from the Older versions lane (F1-2-Set-Limit-Light@v1, F1-2b-Limit-One-Category-Light@v1, F5-3-Limit-Below-Spend-Light@v1, F2-2-One-Page@v1, F2-13-Suggest-Category-Light@v1, and their dark twins).",
+   "status": "REVERT IN PROGRESS. You asked on 17 Dec to revert it. The changelog has no C-2026-12-17-1 line yet, so the revert is not published. Until it is, the canvas still shows the pages."
+  },
+  {
+   "n": 2,
+   "title": "Three promise lines on the bank-message explainer",
+   "boards": [
+    "F7-6"
+   ],
+   "before": "\"Not now, I will type them\", \"Only bank senders\", and a tile \"You decide / Each one needs a tap\".",
+   "after": "\"Not now\", \"Bank-style senders only\", and the tile \"You choose / Review each one first\".",
+   "where": "Flow 7, F7-6 (Capture bank messages: explainer).",
+   "undo": "Repo copy docs/budget/canvas-versions/F7-6-Capture-Explainer-Light@v1.dc.html and its dark twin.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 3,
+   "title": "Home header wording: \"Spent\" and \"Day N of 31\"",
+   "boards": [
+    "F1-4",
+    "F2-12",
+    "F3-1",
+    "F3-3",
+    "F3-4",
+    "F3-5",
+    "F3-6",
+    "F3-8",
+    "F3-10",
+    "F3-11",
+    "F3-12",
+    "F3-15",
+    "F3-16",
+    "F4-0",
+    "F8-3",
+    "F8-4",
+    "F9-1",
+    "F9-2",
+    "F9-3",
+    "F9-4",
+    "F9-5",
+    "F10-1e"
+   ],
+   "before": "The label said \"Spent of limit\", the day counter said \"18 of 31\" with no unit, and the sub-line said \"₹X left, ₹Y a day for the N days left\".",
+   "after": "The label says \"Spent\", the counter says \"Day 18 of 31\", and the sub-line says \"₹X left · ₹Y a day for N days\". F3-10 now reads \"₹4,200 left · last day of the month\".",
+   "where": "The coloured block at the top of every Home state (about 22 board pairs).",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 4,
+   "title": "Four header icons on every Home, and no fake bell dot",
+   "boards": [
+    "F3-0",
+    "F3-2",
+    "F3-8",
+    "F3-9",
+    "F1-1b",
+    "F3-3"
+   ],
+   "before": "Some Home states had no Net worth icon, and the bell showed a dot even when nothing had been read.",
+   "after": "All four header icons show on those states, including Net worth. The bell dot is gone on F3-0, F3-2, F3-3 and F3-9, where no data was read.",
+   "where": "The top-right of the header on those Home boards.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 5,
+   "title": "One \"usually\" figure for Transport (₹1,700)",
+   "boards": [
+    "F1-2b",
+    "F5-1",
+    "F5-2"
+   ],
+   "before": "Transport said \"usually ₹1,900\" and offered \"Set ₹2,000\". The usual-spend rule gives ₹1,700.",
+   "after": "\"usually ₹1,700\" and \"Set ₹1,700\"; the prefilled amount on F1-2b is ₹1,700 and the middle chip matches it. The chart heading is \"Transport by month\" and the bar reads \"Dec so far ₹1,100\".",
+   "where": "F1-2b history and amount; F5-1 and F5-2 \"No limit yet\" rows.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 6,
+   "title": "Appearance page cleaned up",
+   "boards": [
+    "F9-8"
+   ],
+   "before": "Back went to a design-notes board, \"Ink blue\" was selected, the light twin showed dark swatches, there were two repeated sentences, and a Done button that went nowhere.",
+   "after": "Back goes to Settings (F10-9a), \"Follow phone\" and \"Theme default\" are selected on both twins, the light twin shows light swatches, the note reads \"Top of Home and Summary.\", and the Done button is gone.",
+   "where": "Flow 9, F9-8 (Settings, Appearance with header colour).",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 7,
+   "title": "Theme boards use the real themed header",
+   "boards": [
+    "F9-1",
+    "F9-2",
+    "F9-3",
+    "F9-4",
+    "F9-5"
+   ],
+   "before": "Four of the five theme boards had a generic header, and the daily figure read ₹2,850 (wrong for the data).",
+   "after": "All five use the themed header kit (icons, month chip, Limit chip, dot) and read ₹3,069 a day (₹39,900 over 13 days).",
+   "where": "Flow 9, F9-1 to F9-5.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 8,
+   "title": "Back buttons and links that lead to the right place",
+   "boards": [
+    "F4-2",
+    "F4-4",
+    "F4-5",
+    "F4-7",
+    "F4-7b",
+    "F4-7c",
+    "F4-9",
+    "F4-10",
+    "F4-3",
+    "F3-3",
+    "F8-4",
+    "F8-5",
+    "F10-10",
+    "F10-11",
+    "F9-1",
+    "F9-2",
+    "F9-3",
+    "F9-4",
+    "F9-5",
+    "F9-7"
+   ],
+   "before": "Several Back arrows went to the wrong board, some light boards linked to dark ones, and some buttons went nowhere (Export row, \"Read bank messages\", Net worth chip).",
+   "after": "Back goes to where you came from (F4-1 for most, F3-1 for Search, F4-7 for no-match). Search results open the entry (F4-4). F4-3's Entries tile opens F4-5. \"Read bank messages\" opens F7-6. The Tata Neo row on F8-4 opens F6-5. Export row opens F8-5, and F8-5 Back goes to F10-10. \"6 need a look\" opens F7-5. Month chips open F3-13. Light boards link to light twins.",
+   "where": "The header and link areas of those boards. Open the prototype and click through.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 9,
+   "title": "Net worth buttons that did nothing now go somewhere",
+   "boards": [
+    "F11-3",
+    "F11-3b",
+    "F11-3c",
+    "F11-3d",
+    "F11-3e",
+    "F11-3f",
+    "F11-5",
+    "F11-1",
+    "F11-6"
+   ],
+   "before": "Add to net worth, Remove, Save and the starter chips went to nowhere, the eye toggle did not change the page, and light rows opened dark boards.",
+   "after": "Add goes to F11-2. Remove goes to F11-3d. The eye switches between F11-3 and F11-3b. Light rows open light boards. Starter chips open F11-2 with the type picked. Save on F11-6 goes to F11-5.",
+   "where": "Flow 11 footers, headers and starter chips.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 10,
+   "title": "Net worth chart drawn honestly",
+   "boards": [
+    "F11-3",
+    "F11-3d",
+    "F11-3e",
+    "F11-3f",
+    "F11-3c"
+   ],
+   "before": "Bars started above zero, different boards showed different histories, and the corner radius was 3 px.",
+   "after": "Bars start at ₹0 and are scaled to the 6-month peak, with one Jul to Oct history on all boards; top corners are 4 px. F11-3d now reads \"Down ₹1,48,000 since July\".",
+   "where": "The bar chart on each F11-3 board.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 11,
+   "title": "Undo toast gets its 6-second countdown bar",
+   "boards": [
+    "F7-3e",
+    "F7-5f",
+    "F3-16"
+   ],
+   "before": "Some Undo toasts had no countdown bar, and F3-16's Undo sat inside the screen.",
+   "after": "Each has a 6-second countdown bar on its lower border. On F3-16 the Undo moves into the bottom bar and both floating buttons lift with it.",
+   "where": "The toast at the bottom of F7-3e, F7-5f and F3-16.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 12,
+   "title": "Empty-state clutter removed",
+   "boards": [
+    "F3-3",
+    "F3-5",
+    "F4-3",
+    "F4-9",
+    "F4-10"
+   ],
+   "before": "F3-3 had an extra Add expense button and sentence, F3-5 listed three empty days and \"10 more days\", F4-3 showed a donut centre figure and \"4 sub-categories\", F4-9 and F4-10 had extra sentences.",
+   "after": "F3-3 keeps only the floating button. F3-5 has one row \"Nothing added since 5 Dec\" with two links. The F4-3 extras and the F4-9 and F4-10 sentences are deleted.",
+   "where": "The empty-state area of those boards.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 13,
+   "title": "Recurring and message screens lose repeated lines",
+   "boards": [
+    "F7-2",
+    "F7-3c",
+    "F7-5",
+    "F7-5b",
+    "F7-5d",
+    "F7-5e",
+    "F7-5f",
+    "F7-7",
+    "F7-7b"
+   ],
+   "before": "Extra lines repeated what the screen already showed (\"Next entry\", \"Counted as\", \"Added payments leave this list.\", \"Up to date\", \"Message says / Calc picks\").",
+   "after": "Those lines and the strip are deleted; \"all caught up\" and the numbers stay.",
+   "where": "Flow 7 boards F7-2, F7-3c, F7-5 family, F7-7, F7-7b.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 14,
+   "title": "Settings pages lose repeated lines and an empty band",
+   "boards": [
+    "F10-9",
+    "F10-9a",
+    "F10-9z",
+    "F10-10",
+    "F10-11"
+   ],
+   "before": "\"Quiet 22:00 to 07:00\", bar captions, \"Change it any time\", \"Kept on this phone\", \"Weekly backup is on\", payee bars, a board caption and an empty 28 px footer band.",
+   "after": "All deleted. The Backup row on F10-9a shows \"Last 8 Dec\" and \"Weekly\".",
+   "where": "Flow 10 boards F10-9z, F10-9a, F10-9, F10-10, F10-11.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 15,
+   "title": "Limits list: simpler Food row and note",
+   "boards": [
+    "F5-1"
+   ],
+   "before": "Food said \"Over its ₹8,000 limit by ₹100 · 13 days\" with an old 80% tick, Shopping's amber had no words, and the note was 15 words.",
+   "after": "Food says \"Over by ₹100\", the 80% tick is gone, Shopping gets hidden text \"close to the limit\" for screen readers, and the note reads \"Set rounds up what you usually spend.\"",
+   "where": "F5-1 (All of them).",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 16,
+   "title": "Cards and accounts: fewer hints, cleaner closed list",
+   "boards": [
+    "F6-1",
+    "F6-3",
+    "F6-7c",
+    "F6-2b",
+    "F6-3d"
+   ],
+   "before": "The card row showed the due date, three helper hints on Add card, \"Nothing\" in Still owed, a \"Closed\" chip on each closed card, and an unclear Wallet label.",
+   "after": "The due date stays in Card bills only, the three hints are gone, Still owed shows ₹0, closed cards are plain rows, and Wallet has * and a name that fills in from the chip.",
+   "where": "Flow 6 boards F6-1, F6-3, F6-3d, F6-2b, F6-7c.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 17,
+   "title": "Add expense details",
+   "boards": [
+    "F2-2",
+    "F2-9",
+    "F2-11",
+    "F2-13"
+   ],
+   "before": "No ₹ sign on the amount, \"7 more…\" and \"Another rhythm…\" chips had a faint border, the error said \"above 0\", the save error had two sentences, F2-13 said \"Already exists…\" and had a \"Use existing\" button.",
+   "after": "₹ shown before the amount; stronger chip borders; \"above zero\"; \"Couldn't save. Try again.\" only; \"You already have:\"; \"Use existing\" removed.",
+   "where": "Flow 2 boards F2-2, F2-9, F2-11, F2-13.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 18,
+   "title": "Repeat end choices",
+   "boards": [
+    "F2-3"
+   ],
+   "before": "End choices were \"No end / 6 months / 12 months / A date\" and the note explained a lot.",
+   "after": "\"Never\" and \"After N payments\", and the note reads \"Next: 18 Jan.\"",
+   "where": "F2-3 (It repeats).",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 19,
+   "title": "Wrong weekday and old label",
+   "boards": [
+    "F4-2",
+    "F4-4"
+   ],
+   "before": "\"Thursday 18 December\" (18 Dec 2026 is a Friday) and \"Paid how: Card · Credit\".",
+   "after": "\"Friday 18 December\" and \"Paid with: Credit card\".",
+   "where": "Header of F4-2 and details of F4-4.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 20,
+   "title": "Card bill colours",
+   "boards": [
+    "F6-6b",
+    "F6-7b",
+    "F6-6c"
+   ],
+   "before": "\"Still owed ₹4,000\" was in the warning colour and the ₹500 credit was in the accent colour.",
+   "after": "Both are plain ink.",
+   "where": "Still-owed rows on F6-6b, F6-7b and F6-6c.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 21,
+   "title": "Bigger tap targets",
+   "boards": [
+    "F4-5",
+    "F4-7",
+    "F7-5"
+   ],
+   "before": "The Filter button was 40 px high, the search clear cross was a tiny glyph, and the Recognised row only toggled by its tick.",
+   "after": "Filter is 44 px high, Clear is a 44 px button, and the whole Recognised row is one toggle.",
+   "where": "F4-5 header, F4-7 search field, F7-5 Recognised row.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 22,
+   "title": "Net worth wording and small fixes",
+   "boards": [
+    "F11-2",
+    "F11-7",
+    "F11-3b",
+    "F11-4b",
+    "F11-1",
+    "F11-2b",
+    "F11-4",
+    "F11-6"
+   ],
+   "before": "\"Value today\", a chart caption, \"Current value · Up ₹20,000\", a clock icon on an error, a round badge, and board titles \"Add to portfolio\" and \"Update old values\".",
+   "after": "\"Value\", no caption, \"Up ₹20,000\", the shared warning icon, no round badge, titles \"Add to net worth\", \"Update values\" and \"Edit name or type\".",
+   "where": "Flow 11 boards and their titles.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 23,
+   "title": "Two figures corrected on bank-message boards",
+   "boards": [
+    "F7-1",
+    "F7-5",
+    "F7-5d",
+    "F7-5e",
+    "F7-5f"
+   ],
+   "before": "\"₹36,749 · 5 bills\" and \"41 messages checked\".",
+   "after": "\"4 bills\" and \"43 messages checked\".",
+   "where": "F7-1 summary and the F7-5 family status line.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 24,
+   "title": "Month-turned-over page wording",
+   "boards": [
+    "F8-4"
+   ],
+   "before": "\"Waiting on the 1st\" and \"Spent in December · due 5 January\".",
+   "after": "\"Waiting to be added\" and \"Spent in December\".",
+   "where": "F8-4 (The month turned over).",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  },
+  {
+   "n": 25,
+   "title": "Paid bills labelled by the right month",
+   "boards": [
+    "F6-5",
+    "F6-6"
+   ],
+   "before": "Paid bills showed December and November.",
+   "after": "They show November (₹8,250) and October (₹7,100), as on F6-7.",
+   "where": "Paid bills list on F6-5 and F6-6.",
+   "undo": "Open the Older versions lane on the canvas and copy the board's @v1 version back, or use the repo copy in docs/budget/canvas-versions/ (name ends @v1.dc.html). The whole run can be undone by going back to canvas publish 33.",
+   "status": "Applied on 16 Dec (run B-2026-12-16-1, canvas publish 34). Look for the ● in the board title."
+  }
+ ],
+ "zones": {
+  "paused": [
+   "S1-Spending-Light",
+   "S1-Spending",
+   "S1b-Plan-Light",
+   "S1b-Plan",
+   "S1c-Insights-Light",
+   "S1c-Insights",
+   "S2-Add-Expense-Light",
+   "S2-Add-Expense",
+   "S2b-Add-Expense-Wallet-Light",
+   "S2b-Add-Expense-Wallet",
+   "S3-Add-Bill-Light",
+   "S3-Add-Bill",
+   "S4-Settings-Light",
+   "S4-Settings",
+   "S4a-Cards-Light",
+   "S4a-Cards",
+   "S4b-Add-Card-Light",
+   "S4b-Add-Card",
+   "S4c-Bank-Messages-Light",
+   "S4c-Bank-Messages",
+   "S4d-Categories-Light",
+   "S4d-Categories",
+   "S4e-Backup-Light",
+   "S4e-Backup",
+   "S5-Click-Paths-Light",
+   "S5-Click-Paths"
+  ],
+  "dropped": [
+   "A1-Ledger-Home",
+   "A2-Ledger-Summary",
+   "Add",
+   "B1-Wallet-Home",
+   "Built",
+   "Cards",
+   "D-Directions",
+   "Evidence",
+   "Home-AfterGap",
+   "Home-Empty",
+   "Home-FirstWeek",
+   "Hooks",
+   "Infographics",
+   "L10-No-Limit",
+   "L11-Light-Home",
+   "L12-Build-State",
+   "L13-First-Week",
+   "L14-Add-Empty",
+   "L15-Save-Failed",
+   "L16-Undo-Failed",
+   "L17-Summary-Empty",
+   "L18-Summary-Gap",
+   "L19-Summary-First-Paint",
+   "L2-First-Paint",
+   "L20-Just-Over",
+   "L21-Limit-Below-Spend",
+   "L22-Cards",
+   "L23-Cards-None",
+   "L24-Light-Components",
+   "L3-Nothing-Yet",
+   "L4-After-Gap",
+   "L5-Add",
+   "L6-Add-Invalid",
+   "L7-Add-Duplicate",
+   "L8-Saved",
+   "L9-Over-Ceiling",
+   "Lab",
+   "Light-Home",
+   "Light-Summary",
+   "Limit",
+   "Main",
+   "Review",
+   "Saved",
+   "Strategy",
+   "Summary",
+   "U1-Flow-Map",
+   "U2-Gaps-Found",
+   "U3-Pill-System",
+   "U4-Motion",
+   "U5-Infographics",
+   "U6-States-And-Tokens",
+   "U7-Pills-Learn",
+   "U8-When-There-Are-Many",
+   "U9-Layout-Approaches",
+   "V1-Flow-And-Status",
+   "V1-Flow-And-Status-Light",
+   "W1-Add-Empty",
+   "W10-Coverage",
+   "W2-Add-Invalid",
+   "W3-Add-Duplicate",
+   "W4-Add-Failed",
+   "W5-First-Paint",
+   "W6-Over-Ceiling",
+   "W7-Limit-Below-Spend",
+   "W8-After-Gap-Fixed",
+   "W9-Hero-Options",
+   "X-A-Space",
+   "X-B-Groups",
+   "X-C-Rules",
+   "W20-Map-Flow1..9 (+light)"
+  ]
+ }
+}
