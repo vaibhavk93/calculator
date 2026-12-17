@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A limit for one category</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ph{width:390px;height:920px;box-sizing:border-box;background:#081020;color:#F0F5FE;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.pad{padding-left:18px;padding-right:18px}
+.grow{flex:1;min-width:0}
+.meta{font-size:12px;color:#999FA8}
+.lbl{font-size:13px;color:#B8BEC8}
+.scroll{flex:1;min-height:0;overflow:hidden}
+h1.t{margin:0;font-size:19px;font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;padding:15px 18px 6px}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:#B8BEC8;font-size:18px;display:flex;align-items:center;justify-content:flex-end}
+.bk{min-width:44px;min-height:44px;border:0;background:none;color:#B8BEC8;font-size:17px;display:flex;align-items:center;text-decoration:none}
+.field{background:#10596A;padding:15px 18px 13px;color:#FFFFFF}
+.flbl{font-size:12px;color:#BFE6EE}
+.fbig{font:500 40px/1.02 'IBM Plex Mono',monospace;letter-spacing:-0.01em;margin-top:3px;color:#FFFFFF}
+.fsub{font-size:13px;color:#BFE6EE;margin-top:6px}
+.days{display:flex;gap:2px;align-items:flex-end;height:28px;margin-top:12px}
+.days i{flex:1;background:rgba(255,255,255,0.22);border-radius:2px;display:block;height:100%}
+.days i[data-s="1"]{background:rgba(255,255,255,0.55)}
+.days i[data-s="2"]{background:#FFFFFF}
+.days i[data-f="1"]{background:rgba(255,255,255,0.10)}
+.dlbl{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:#BFE6EE}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;padding:11px 18px 0}
+.tile{flex:1 1 auto;min-width:96px;box-sizing:border-box;background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:8px 9px}
+.tlbl{font-size:11px;color:#999FA8;line-height:1.25}
+.tnum{font:500 18px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.sec{display:flex;align-items:baseline;gap:9px;padding:28px 18px 8px}
+.sec h2{margin:0;font-size:16px;font-weight:600;color:#F0F5FE;line-height:1.3}
+.rw{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:46px;padding:13px 18px;box-sizing:border-box;border:0;background:none;color:#F0F5FE;font:inherit;text-align:left;text-decoration:none}
+.rw.col{flex-direction:column;align-items:stretch;gap:4px}
+.amt{flex:none;font:500 15px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.pct{flex:none;width:34px;text-align:right;font:400 12px 'IBM Plex Mono',monospace;color:#999FA8}
+.bar{height:5px;background:#192334;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:#1F7E91}
+.bar>i.warn{background:#F2B966}
+.bar>i.over{background:#EA6660}
+.trk{position:relative;height:10px;background:#192334;border-radius:4px;overflow:hidden}
+.fil{position:absolute;left:0;top:0;bottom:0;background:#1F7E91}
+.fil.over{background:#EA6660}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F0F5FE}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #59E4F3;border-radius:10px;background:#59E4F3;color:#001E2B;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.btn.off{background:none;border:1px solid #999FA8;color:#999FA8}
+.btn2{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #999FA8;border-radius:10px;background:none;color:#F0F5FE;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.btn2.bad{color:#EA6660;border-color:#EA6660}
+.fab{position:absolute;right:16px;bottom:68px;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 17px;box-sizing:border-box;border:1px solid #59E4F3;border-radius:20px;background:#59E4F3;color:#001E2B;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.pgrp{padding:11px 18px 0}
+.pglbl{display:flex;align-items:baseline;gap:8px;font-size:12px;color:#999FA8;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 13px;box-sizing:border-box;border:1px solid #999FA8;border-radius:20px;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.chip[aria-pressed="true"]{background:#10192A;color:#F0F5FE;border-color:#1F7E91;border-width:2px;padding:0 12px;font-weight:500}
+.chip.new{color:#59E4F3;border-color:#1F7E91;border-style:dashed}
+.chip.off{color:#999FA8;border-color:#2C3648}
+.chip .k{font-size:16px;font-weight:600;color:#F0F5FE;padding:17px 18px 7px;margin-top:5px;border-top:1px solid #2C3648;line-height:1.3}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:11px 18px 0}
+.key{min-height:44px;border:1px solid #999FA8;border-radius:10px;background:#10192A;color:#F0F5FE;font:500 17px 'IBM Plex Mono',monospace}
+.key.s{font:400 13px 'IBM Plex Sans',sans-serif;color:#B8BEC8}
+.inp{width:100%;min-height:46px;box-sizing:border-box;border:1px solid #999FA8;border-radius:10px;background:#10192A;color:#F0F5FE;font:400 15px 'IBM Plex Sans',sans-serif;padding:0 12px}
+.inp.big{min-height:56px;font:500 30px 'IBM Plex Mono',monospace}
+.inp.bad{border-color:#F2B966;border-width:2px}
+.err{display:flex;gap:7px;align-items:flex-start;font-size:13px;color:#F2B966;padding:6px 18px 0;margin:0}
+.alert{display:flex;gap:8px;align-items:flex-start;border:1px solid #F2B966;border-radius:10px;padding:9px 11px;margin:0 18px;background:#10192A;color:#F0F5FE;font-size:13px}
+.snack{display:flex;align-items:center;gap:12px;background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:9px 11px;margin:0 18px;font-size:13px}
+.undo{flex:none;border:0;background:none;color:#59E4F3;font:600 13px 'IBM Plex Sans',sans-serif;min-height:44px;padding:0 4px}
+.blk{background:#192334;border-radius:4px;display:block}
+.seg{display:flex;gap:0;margin:0 18px;border:1px solid #999FA8;border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;border-right:1px solid #999FA8;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif}
+.seg button:last-child{border-right:0}
+.seg button[aria-selected="true"]{background:#10192A;color:#F0F5FE;font-weight:500}
+.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 18px}
+.hm span{height:28px;border-radius:4px;background:#10192A;display:block}
+.hm span[data-b="1"]{background:none}
+.hm span[data-l="1"]{background:#192334}
+.hm span[data-l="2"]{background:#1F7E91;opacity:0.45}
+.hm span[data-l="3"]{background:#1F7E91;opacity:0.72}
+.hm span[data-l="4"]{background:#1F7E91}
+.hm span[data-f="1"]{background:none;border:1px solid #2C3648}
+.scrim{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,0.55)}
+.sht{position:absolute;left:0;right:0;bottom:0;background:#081020;border-top:1px solid #2C3648;border-radius:20px 20px 0 0;padding-bottom:14px;max-height:92%;box-sizing:border-box;overflow:hidden}
+.tabs{display:flex;border-top:1px solid #2C3648;background:#10192A;margin-top:auto}
+.tab{flex:1;min-height:56px;border:0;background:none;color:#999FA8;font:400 11px 'IBM Plex Sans',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tab[aria-current="page"]{color:#59E4F3}
+.tab svg{width:19px;height:19px}
+.req{color:#EA6660;font-weight:600}
+@keyframes msgin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.err,.alert{animation:msgin 260ms ease-out}
+@media (prefers-reduced-motion:reduce){.err,.alert{animation:none}}
+.top{display:flex;align-items:center;height:56px;padding:0 8px 0 18px;box-sizing:border-box}
+.top h1.t{font-size:19px;line-height:1.2}
+.ib{position:relative;flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#B8BEC8;text-decoration:none}
+.ib .dot{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:#59E4F3;border:2px solid #081020;box-sizing:content-box}
+.mo{flex:none;display:flex;align-items:center;gap:6px;height:36px;margin-left:4px;padding:0 10px;box-sizing:border-box;border:0;background:none;color:#F0F5FE;font:500 14px/1 "IBM Plex Sans",sans-serif}
+</style>
+</helmet>
+
+
+<div class="ph">
+  <div data-sec="page" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden">
+    <div class="hd" data-sec="header"><a class="bk" href="F5-1-Limits.dc.html" aria-label="Back">←</a><h1 class="t grow">A limit for this month</h1></div><div data-sec="body" style="flex:1;min-height:0;overflow:hidden">
+    <div class="pgrp" style="padding-top:4px">
+      <div class="pglbl"><span class="grow">What this limit covers</span></div>
+      <div class="chips">
+        <a class="chip" href="F1-2-Set-Limit.dc.html" aria-pressed="false">Everything this month</a>
+        <button class="chip" type="button" aria-pressed="true">One category</button>
+      </div>
+    </div>
+    <div class="pgrp"><div class="pglbl"><span class="grow">Which one <span class="req" aria-hidden="true">*</span></span><span class="meta">6 have none</span></div><div class="chips"><button class="chip" type="button" aria-pressed="false">Food</button><button class="chip" type="button" aria-pressed="false">Groceries</button><button class="chip" type="button" aria-pressed="false">Shopping</button><button class="chip" type="button" aria-pressed="true">Transport</button><button class="chip" type="button" aria-pressed="false">Bills</button><button class="chip new" type="button"><span aria-hidden="true">+</span> New</button></div></div>
+  <div class="sec" style="padding-top:14px"><h2 class="grow" data-sec="history">Transport by month</h2></div>
+  <div class="pad" style="display:flex;gap:6px;align-items:flex-end;height:48px">
+    <span style="flex:1;background:#192334;border-radius:4px;height:34px"></span>
+    <span style="flex:1;background:#192334;border-radius:4px;height:48px"></span>
+    <span style="flex:1;background:#192334;border-radius:4px;height:28px"></span>
+    <span style="flex:1;background:#1F7E91;border-radius:4px;height:22px"></span>
+  </div>
+  <div class="pad" style="display:flex;justify-content:space-between;padding-top:4px">
+    <span class="meta">Sep ₹1,700</span><span class="meta">Oct ₹2,400</span><span class="meta">Nov ₹1,400</span><span class="meta" data-sec="history">Dec so far ₹1,100</span>
+  </div>
+    <div class="pad" style="padding-top:11px" data-sec="amount">
+      <label class="meta" for="lim">Rupees a month for Transport <span class="req" aria-hidden="true">*</span></label>
+      <input class="inp big mn" id="lim" inputmode="numeric" value="1,700" aria-required="true" style="margin-top:4px" autofocus>
+    </div>
+    <div class="pgrp">
+      <div class="pglbl">Or start from what it costs you</div>
+      <div class="chips">
+        <button class="chip" type="button" aria-pressed="false"><span class="mn" data-sec="chips">₹1,400</span></button>
+        <button class="chip" type="button" aria-pressed="true"><span class="mn">₹1,700</span></button>
+        <button class="chip" type="button" aria-pressed="false"><span class="mn">₹2,400</span></button>
+      </div>
+    </div>
+    </div><div data-sec="footer" class="pad" style="flex:none;padding-top:12px;padding-bottom:16px;border-top:1px solid #2C3648">
+      <a class="btn" href="F5-1-Limits.dc.html">Set the limit</a>
+      <a class="btn2" href="F2-2-One-Page.dc.html" style="margin-top:8px">Skip, no limit for now</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
