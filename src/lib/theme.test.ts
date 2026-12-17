@@ -9,6 +9,9 @@ import {
   headerFill,
   headerLabel,
   headerVars,
+  headerOverVars,
+  HEADER_OVER,
+  HEADER_OVER_INK_2,
   isHeaderColor,
   type HeaderColorId,
   DEFAULT_COLOR_THEME,
@@ -285,5 +288,16 @@ describe('header colour (P1-1b, F9-7, F9-8; R1-11)', () => {
 
   it('every fill is #RRGGBB (test 6)', () => {
     for (const p of all()) expect(p.fill).toMatch(/^#[0-9A-Fa-f]{6}$/)
+  })
+})
+
+describe('over-the-limit header (F3-6)', () => {
+  it('white and the pink label read at 4.5:1 on the red, dark and light', () => {
+    for (const m of ['dark', 'light'] as const) {
+      expect(contrastRatio('#FFFFFF', HEADER_OVER[m]), m).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(HEADER_OVER_INK_2, HEADER_OVER[m]), m).toBeGreaterThanOrEqual(4.5)
+      expect(headerOverVars(m)).toEqual({ '--header-over': HEADER_OVER[m], '--header-over-ink-2': HEADER_OVER_INK_2 })
+    }
+    expect(HEADER_INK).toBe('#FFFFFF')
   })
 })

@@ -1,23 +1,22 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { entriesWord } from '../../lib/format'
-import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
-import { Section } from '../../components/Section'
-import { Sheet } from '../../components/Sheet'
+import { ScreenHeader } from '../../components/ScreenHeader'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
 import { D } from '../../engine'
 import { dayKey, limitState, monthFlow, monthKey, monthLabel, monthShortLabel, needsAttention, paceLeft, summarise } from '../../lib/budget'
 import { bellList } from '../../lib/bell'
+import { dayGroups, dayLabel, homeFigures, homeGap, limitsSummary, monthStrip, type DayGroup, type HomeGap } from '../../lib/budgetHome'
+import { dayTitle } from '../../lib/dayView'
 import { pendingItems, recentlyAuto } from '../../lib/inbox'
 import { billTotals, liveBills } from '../../lib/recurring'
 import { jumpToSettingsSection } from '../../lib/settingsJump'
 import { smsPort } from '../../store/smsRuntime'
 import { useTour } from '../onboarding/useTour'
-import { Segmented } from '../settings/controls'
 import { BillsScreen } from './BillsScreen'
 import { CaptureExplainer } from './CaptureExplainer'
 import { DayView } from './DayView'
+import { ExportSheet } from './ExportSheet'
 import { FirstRun, Unreadable } from './FirstRun'
 import { ImportScreen } from './ImportScreen'
 import { BillNudge } from './BillNudge'
@@ -25,60 +24,86 @@ import { InboxScreen } from './InboxScreen'
 import { NotificationsScreen } from './NotificationsScreen'
 import { OverallLimitSheet } from './limits'
 import { ManageScreen } from './ManageScreen'
+import { MonthMenu, type MenuTile } from './MonthMenu'
 import { PortfolioView } from './PortfolioScreen'
 import { RulesScreen } from './RulesScreen'
 import { ExpenseSheet } from './sheets'
-import { Bar, DayHeader, EntryRow, FitHero, MonthNav, SpendSummary, limitWords, startsDay, useMoney, type SummaryTab } from './SpendSummary'
+import { EmptyState } from '../../components/EmptyState'
+import { EntryRow, FitHero, SpendSummary, limitWords, useMoney, type SummaryTab } from './SpendSummary'
 
-type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications'
-type View = 'spending' | 'networth'
-type SheetState = null | { id: string | null }
+type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications' | 'networth'
+type SheetState = null | { id: string | null; date?: string }
+/** The most entries drawn at first: a month by day can be long, and the rest is one tap away. */
+const FIRST_ENTRIES = 120
 
+/** A day's heading band (F3-1): the day on the left, what was spent on the right. Opens the Day view. */
+function DayBand({ date, label, total, onOpen }: { date: string; label: string; total?: string; onOpen: (d: string) => void }) {
+  return (
+    <button type="button" className="homeday budget__day tap-row" aria-label={`${dayTitle(date)}. See this day`} onClick={() => onOpen(date)}>
+      <span className="homeday__name">{label}</span>
+      {total !== undefined && <span className="mn homeday__total">{total}</span>}
+    </button>
+  )
+}
+
+/** F3-5: a quiet day offers the two ways to fill it, side by side. */
+function QuietDay({ date, label, onAdd, onMessages }: { date: string; label: string; onAdd: (d: string) => void; onMessages: () => void }) {
+  return (
+    <>
+      <DayBandStatic label={label} />
+      <div className="homeday__quiet">
+        <button type="button" className="link-btn" aria-label={`Add manually on ${label}`} onClick={() => onAdd(date)}>Add manually</button>
+        <span aria-hidden="true" className="homeday__bar">|</span>
+        <button type="button" className="link-btn" aria-label={`Find from messages for ${label}`} onClick={onMessages}>Find from messages</button>
+      </div>
+    </>
+  )
+}
+const DayBandStatic = ({ label }: { label: string }) => <div className="homeday homeday--static"><span className="homeday__name">{label}</span></div>
 
 /**
- * The Budget tab: a Spending / Net worth switch at the top (docs/design-reference/IMPLEMENTATION-NOTES.md, "Budget home").
- * Spending: one bare hero, one quiet "kept" line, one flat panel (monthly limit + needs attention), recent entries, and the
- * rest behind "More in Budget". Net worth: what you own and owe (PortfolioView), with the hide-amounts eye in the header.
- * The chosen view and "hide amounts" live in this component only: never saved.
+ * The Budget tab, Home (boards F3-0 to F3-16, F10-1e). The coloured block holds the title, the three icons (Net worth, Search, the bell),
+ * the month and the one figure; under it, the whole month by day. The month menu (a sheet) holds every other page.
+ * "Add expense" and "Limit" float at the bottom right and rise with the Undo bar.
+ * "Hide amounts" belongs to the Net worth page and lives in this component only: never saved.
  */
 export function BudgetScreen() {
   const budget = useApp((s) => s.budget)
-  const hasHoldings = useApp((s) => s.portfolio.some((h) => h.deletedAt === null))
   const tabTap = useApp((s) => s.tabTap)
   const money = useMoney()
   const [month, setMonth] = useState(() => monthKey(new Date()))
   const [page, setPage] = useState<Page>('home')
-  const [view, setView] = useState<View>('spending')
   const [hidden, setHidden] = useState(true)
-  const [showPace, setShowPace] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [manageView, setManageView] = useState<'categories' | 'cards'>('categories')
+  const [exporting, setExporting] = useState(false)
   const [open, setOpen] = useState<{ tab: SummaryTab; categoryId: string | null }>({ tab: 'summary', categoryId: null })
   const [sheet, setSheet] = useState<SheetState>(null)
-  // The Day view: one day's entries, on top of whatever is open. Opened from a day heading in Recent entries or in the Entries list.
+  // The Day view: one day's entries, on top of whatever is open. Opened from a day band on Home or in the Entries list.
   const [day, setDay] = useState<string | null>(null)
-  // The explanation before Android's permission dialog, opened from the empty state.
+  // The explanation before Android's permission dialog.
   const [explain, setExplain] = useState(false)
-  // Flow 1 (F1-S02): the monthly-limit sheet opened from the first-run screen. Saving it goes straight on to the first expense.
-  const [firstLimit, setFirstLimit] = useState(false)
+  // The monthly-limit sheet: from the first-run screen ('first': saving goes on to the first expense) or the floating Limit button ('edit').
+  const [limitFor, setLimitFor] = useState<null | 'first' | 'edit'>(null)
+  const [showAll, setShowAll] = useState(false)
 
-  // Tapping the Budget tab while on it goes back to this month, on the home. The view stays; amounts hide again.
+  // Tapping the Budget tab while on it goes back to this month, on the home. Amounts hide again.
   useEffect(() => {
     setMonth(monthKey(new Date()))
     setPage('home')
     setSheet(null)
     setDay(null)
-    setShowPace(false)
-    setMoreOpen(false)
-    setFirstLimit(false)
+    setMenu(false)
+    setLimitFor(null)
+    setShowAll(false)
     setHidden(true)
   }, [tabTap])
 
   useBackHandler(page !== 'home', () => setPage('home'))
 
-  // Worked out again only when the entries or the month change: opening a sheet or the More menu no longer re-adds the month.
+  // Worked out again only when the entries or the month change: opening a sheet or the month menu no longer re-adds the month.
   const s = useMemo(() => summarise(budget, month), [budget, month])
   const bills = useMemo(() => billTotals(liveBills(budget)), [budget])
-  const rules = (budget.rules ?? []).length
   const toReview = useMemo(() => pendingItems(budget).length, [budget])
   const reminders = useApp((x) => x.reminders)
   const savedCards = useApp((x) => x.cards)
@@ -98,50 +123,115 @@ export function BudgetScreen() {
     setOpen({ tab, categoryId })
     setPage('summary')
   }
+  const goManage = (view: 'categories' | 'cards') => { setManageView(view); setPage('manage') }
   const tour = useTour('budget', (a) => {
-    setView('spending')
     if (a === 'add-expense') setSheet({ id: null })
-    else if (a === 'manage' || a === 'import' || a === 'bills') setPage(a)
+    else if (a === 'manage') goManage('categories')
+    else if (a === 'import' || a === 'bills') setPage(a)
     else if (a === 'summary') goSummary('summary')
   })
 
-  // Launcher shortcut "Add expense" (lib/shortcuts.ts): straight to the add sheet on the Budget home.
+  // Launcher shortcut "Add expense" (lib/shortcuts.ts): straight to the add page on the Budget home.
   const launch = useApp((x) => x.launchAction)
   const store = useAppStore()
   useEffect(() => {
     if (launch !== 'add-expense') return
     store.setState({ launchAction: null })
     setPage('home')
-    setView('spending')
     setSheet({ id: null })
   }, [launch, store])
 
+  const now = new Date()
+  const isNow = month === monthKey(now)
+  const unreadable = storageProblem === 'unreadable' || storageProblem === 'damaged'
+  const decidedLimit = budget.overall !== null || Object.keys(budget.overallByMonth ?? {}).length > 0
+  const firstRun = never && isNow && !decidedLimit && budgetStart === undefined && !unreadable
+  const empty = s.entries.length === 0
+  // Four different empties, never confused: the data could not be read (so "nothing" would be false), the very first visit
+  // (no entries, no limit, no choice made yet), a clean slate where the person chose no limit (the longer help), and an ordinary
+  // month with nothing logged (F3-3).
+  const bare = empty && never && !decidedLimit && !unreadable && !firstRun
+  const showField = !(empty && (unreadable || firstRun || bare))
+  const gap = useMemo(() => homeGap(s.entries, month, now), [s.entries, month, hour])
+  const pace = s.overall ? paceLeft(s.overall.left, month, now) : null
+  const over = s.overall !== null && s.overall.left.isNegative()
+  const figures = homeFigures({ month, now, spent: s.spent, limit: s.overall?.limit ?? null, left: s.overall?.left ?? null, entryCount: s.entries.length, gap, money }, pace)
+  const attention = needsAttention(s.lines, 3)
+  const flow = useMemo(() => monthFlow(budget, month), [budget, month])
+  const cameIn = new D(flow.cameIn)
+  const kept = new D(flow.kept)
+  const strip = useMemo(() => (s.overall === null && !empty ? monthStrip(s.entries, month, now) : null), [s.overall, empty, s.entries, month, hour])
+
+  // Day groups drawn at first: about FIRST_ENTRIES entries, cut at the end of a day. The rest is one tap away.
+  const drawn: DayGroup[] = useMemo(() => dayGroups(s.entries, showAll ? Infinity : FIRST_ENTRIES), [s.entries, showAll])
+  const hiddenEntries = s.entries.length - drawn.reduce((n, g) => n + g.entries.length, 0)
+
+  const tiles: MenuTile[] = [
+    { id: 'limits', label: 'Limits', sub: limitsSummary(s.lines, s.overall ? { spent: s.spent, limit: s.overall.limit } : null), icon: 'percent', onOpen: () => goManage('categories') },
+    { id: 'cards', label: 'Cards and accounts', sub: budget.instruments.filter((i) => i.deletedAt === null).length === 0 ? 'None yet' : `${budget.instruments.filter((i) => i.deletedAt === null).length} ways to pay`, icon: 'card', onOpen: () => goManage('cards') },
+    { id: 'recurring', label: 'Recurring', sub: bills.count > 0 ? `${bills.count} running · about ${money(bills.perMonth)} a month` : 'Bills and subscriptions', icon: 'calendar', onOpen: () => setPage('bills') },
+    {
+      id: 'messages',
+      label: 'Bank messages',
+      sub: toReview > 0 ? `${toReview} to review` : autoRecent > 0 ? `${autoRecent} auto-added` : capturing ? 'Nothing waiting' : 'Off. Tap to set it up',
+      icon: 'receipt',
+      onOpen: () => (toReview > 0 || autoRecent > 0 || capturing ? setPage('inbox') : setExplain(true)),
+    },
+    // With capture off and nothing waiting, "Bank messages" opens the explainer; the To review page stays one tap away here.
+    ...(!capturing && toReview === 0 && autoRecent === 0 ? [{ id: 'review', label: 'To review', sub: 'Capture is off', icon: 'list' as const, onOpen: () => setPage('inbox') }] : []),
+    { id: 'import', label: 'Add from messages', sub: 'Read messages already on this phone', icon: 'plus', onOpen: () => setPage('import') },
+    { id: 'settings', label: 'Bank message settings', sub: capturing ? 'Capture is on' : 'Capture is off', icon: 'wrench', onOpen: bankSettings },
+    { id: 'export', label: 'Export', sub: 'Entries as a spreadsheet', icon: 'share', onOpen: () => setExporting(true) },
+  ]
+
   const sheets = (
     <>
-      {sheet !== null && <ExpenseSheet expense={budget.expenses.find((e) => e.id === sheet.id)} onClose={() => setSheet(null)} />}
-      {firstLimit && (
+      {sheet !== null && (
+        <ExpenseSheet
+          expense={budget.expenses.find((e) => e.id === sheet.id)}
+          prefill={sheet.id === null && sheet.date ? { amount: '', note: '', date: sheet.date } : undefined}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {limitFor !== null && (
         <OverallLimitSheet
           month={month}
-          onClose={() => setFirstLimit(false)}
-          onSaved={() => {
+          onClose={() => setLimitFor(null)}
+          onSaved={limitFor === 'first' ? () => {
             // The sheet also accepts an empty box, which means "no limit". That is the same choice as skipping, so it is recorded as one.
             const b = store.getState().budget
             const set = b.overall !== null || Object.values(b.overallByMonth ?? {}).some((v) => v !== null)
             updateSettings({ budgetStart: set ? 'limit' : 'skipped' })
             setSheet({ id: null })
-          }}
+          } : undefined}
         />
       )}
+      {menu && <MonthMenu month={month} onMonth={setMonth} onClose={() => setMenu(false)} tiles={tiles} />}
+      {exporting && <ExportSheet onClose={() => setExporting(false)} />}
     </>
   )
   const pages = (
     <>
-      {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={() => setPage('home')} onManage={() => setPage('manage')} initialTab={open.tab} initialCategory={open.categoryId} onOpenDay={setDay} />}
-      {page === 'manage' && <ManageScreen onBack={() => setPage('home')} month={month} />}
+      {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={() => setPage('home')} onManage={() => goManage('categories')} initialTab={open.tab} initialCategory={open.categoryId} onOpenDay={setDay} />}
+      {page === 'manage' && <ManageScreen onBack={() => setPage('home')} month={month} initialView={manageView} />}
       {page === 'import' && <ImportScreen onBack={() => setPage('home')} />}
       {page === 'bills' && <BillsScreen onBack={() => setPage('home')} />}
       {page === 'rules' && <RulesScreen onBack={() => setPage('home')} />}
       {page === 'inbox' && <InboxScreen onBack={() => setPage('home')} />}
+      {page === 'networth' && (
+        <div className="screen" role="dialog" aria-modal="true" aria-label="Net worth">
+          <ScreenHeader
+            title="Net worth"
+            onBack={() => setPage('home')}
+            icons={
+              <button type="button" className="icon-btn" aria-label={hidden ? 'Show amounts' : 'Hide amounts'} title={hidden ? 'Show amounts' : 'Hide amounts'} onClick={() => setHidden((h) => !h)}>
+                <Icon name={hidden ? 'eyeOff' : 'eye'} />
+              </button>
+            }
+          />
+          <div className="screen__body"><PortfolioView hidden={hidden} /></div>
+        </div>
+      )}
       {page === 'notifications' && (
         <NotificationsScreen
           onBack={() => setPage('home')}
@@ -154,46 +244,56 @@ export function BudgetScreen() {
     </>
   )
 
-  const isNow = month === monthKey(new Date())
-  const when = isNow ? 'this month' : `in ${monthLabel(month)}`
-  const over = s.overall !== null && s.overall.left.isNegative()
-  const pace = s.overall ? paceLeft(s.overall.left, month, new Date()) : null
-  const paceDay = pace ? pace.perDay.floor() : null
-  const attention = needsAttention(s.lines, 3)
-  // F1-S01. Three different empties, never confused: the data could not be read (so "nothing" would be false), the very first
-  // visit (no entries, no limit, no choice made yet), and an ordinary month with nothing logged. A limit chosen for one month only
-  // (even "no limit this month") counts as a limit decision.
-  const unreadable = storageProblem === 'unreadable' || storageProblem === 'damaged'
-  const decidedLimit = budget.overall !== null || Object.keys(budget.overallByMonth ?? {}).length > 0
-  const firstRun = isNow && !decidedLimit && budgetStart === undefined && !unreadable
-  const biggest = s.lines.filter((l) => l.spent.gt(0)).sort((a, b) => b.spent.comparedTo(a.spent))[0]
-  const recent = s.entries.slice(0, 5)
-  const flow = useMemo(() => monthFlow(budget, month), [budget, month])
-  const cameIn = new D(flow.cameIn)
-  const kept = new D(flow.kept)
-
-  // The answer: the one bare figure on this screen. It sits on the coloured header block (R2-5), under the title bar.
-  const hero = (
-    <div className="budget__sum">
-      <span className="result__label">{over ? `Over budget ${isNow ? 'by' : `in ${monthLabel(month)}`}` : `Spent ${when}`}</span>
-      <FitHero text={money(over && s.overall ? s.overall.left.abs() : s.spent)} negative={over} />
+  // The top figure (F3-1): what the month has cost, against the limit when there is one. The coloured block turns red while over.
+  const field = showField && (
+    <div className="hfield">
+      <div className="hfield__top">
+        <span className="result__label hfield__label">
+          {over && <span className="hfield__warn" aria-hidden="true" />}
+          {figures.label}
+        </span>
+        {figures.progress && <span className="mn hfield__day" aria-label={`Day ${figures.progress}`}>{figures.progress}</span>}
+        <button type="button" className="hfield__summary" aria-label="Summary" onClick={() => goSummary('summary')}>
+          Summary
+          <Icon name="chevron" size={14} />
+        </button>
+      </div>
+      <div className="hfield__big">
+        <FitHero text={money(s.spent)} maxRem={s.overall ? 1.75 : 2.5} />
+        {s.overall && <span className="mn hfield__of">/ {money(s.overall.limit)}</span>}
+      </div>
+      <p className="hfield__sub">{figures.sub}</p>
       {cameIn.gt(0) && (
-        <span className="budget__note">{kept.isNegative() ? `Spent ${money(kept.abs())} more than came in` : `Kept ${money(kept)} of ${money(cameIn)} that came in`}</span>
+        <p className="hfield__sub">{kept.isNegative() ? `Spent ${money(kept.abs())} more than came in` : `Kept ${money(kept)} of ${money(cameIn)} that came in`}</p>
       )}
-      {!s.overall && <button type="button" className="link-btn budget__link" onClick={() => setPage('manage')}>Set a monthly limit</button>}
+      {strip && (
+        <>
+          <div className="hfield__days" role="img" aria-label={`Each day of this month.${isNow ? ` Days ${now.getDate() + 1} to ${strip.length} are still to come.` : ''}`}>
+            {strip.map((d, i) => <i key={i} data-d={d} />)}
+          </div>
+          <div className="hfield__dlbl" aria-hidden="true"><span>1</span>{isNow && <span>Today</span>}<span>{strip.length}</span></div>
+        </>
+      )}
     </div>
   )
-  const showHero = view === 'spending' && !(never && s.entries.length === 0)
 
-  const spending = never && s.entries.length === 0 ? unreadable ? (
+  const quietRows = (g: HomeGap) => (
+    <>
+      {g.quiet.map((d) => <QuietDay key={d} date={d} label={dayLabel(d, now)} onAdd={(date) => setSheet({ id: null, date })} onMessages={() => setPage('import')} />)}
+      {g.more > 0 && g.moreFrom && (
+        <button type="button" className="homeday homeday--more tap-row" onClick={() => setSheet({ id: null, date: g.moreFrom! })}>
+          <span className="homeday__name">{g.more} more {g.more === 1 ? 'day' : 'days'} from {dayLabel(g.moreFrom, now)}</span>
+          <Icon name="chevron" size={14} className="tap-row__chev" />
+        </button>
+      )}
+    </>
+  )
+
+  const body = empty && unreadable ? (
     <Unreadable damaged={storageProblem === 'damaged'} onTryAgain={() => window.location.reload()} onSettings={() => setOverlay('settings')} />
-  ) : firstRun ? (
-    <FirstRun
-      monthName={monthLabel(month)}
-      onSetLimit={() => setFirstLimit(true)}
-      onJustAdd={() => { updateSettings({ budgetStart: 'skipped' }); setSheet({ id: null }) }}
-    />
-  ) : (
+  ) : empty && firstRun ? (
+    <FirstRun monthName={monthLabel(month)} onSetLimit={() => setLimitFor('first')} onJustAdd={() => { updateSettings({ budgetStart: 'skipped' }); setSheet({ id: null }) }} />
+  ) : bare ? (
     <EmptyState
       title="No spending yet"
       level="h2"
@@ -202,172 +302,107 @@ export function BudgetScreen() {
         { label: 'Add from bank messages', onClick: () => setPage('import') },
         smsPort() && !capturing ? { label: 'Capture bank messages', onClick: () => setExplain(true) } : null,
         { label: 'Bills and subscriptions', onClick: () => setPage('bills') },
-        s.overall ? null : { label: 'Set a monthly limit', onClick: () => setPage('manage') },
-        { label: 'Categories and cards', onClick: () => setPage('manage') },
+        { label: 'Set a monthly limit', onClick: () => goManage('categories') },
+        { label: 'Categories and cards', onClick: () => goManage('categories') },
         tour.empty,
       ]}
     >
-      {s.overall
-        ? `Your limit for ${monthLabel(month)} is ${money(s.overall.limit)}. Add what you spend, one entry at a time, and this page shows what is left.`
-        : 'Add what you spend, one entry at a time. Set a monthly limit and this page shows what is left. It all stays on this phone.'}
+      Add what you spend, one entry at a time. Set a monthly limit and this page shows what is left. It all stays on this phone.
     </EmptyState>
+  ) : empty ? (
+    <div className="homenone">
+      <Icon name="receipt" size={28} className="homenone__icon" />
+      <h2 className="homenone__title">{isNow ? 'Nothing logged yet this month' : `Nothing logged in ${monthLabel(month)}`}</h2>
+      <p className="homenone__text">Add your first expense and the day-by-day list starts here.</p>
+      <button type="button" className="btn btn--primary" onClick={() => setSheet({ id: null })}>Add an expense</button>
+      <h3 className="homenone__or">Or let the app do it</h3>
+      <div className="homenone__chips">
+        <button type="button" className="chip homenone__chip" onClick={() => setPage('import')}><span aria-hidden="true">+</span> Read bank messages</button>
+        <button type="button" className="chip homenone__chip" onClick={() => setPage('bills')}><span aria-hidden="true">+</span> Add a recurring bill</button>
+      </div>
+    </div>
   ) : (
     <>
-      {/* One flat panel: how worried should you be. The limit bar and what needs attention are one idea. */}
-      {(s.overall || attention.length > 0) && (
+      {attention.length > 0 && (
         <div className="budget__panel">
-          {s.overall && (
-            <div className="budget__limit">
-              <div className="budget__limit-head">
-                <span className="row__label">Monthly limit</span>
-                <span className="budget__amt">{money(s.spent)} / {money(s.overall.limit)}</span>
-              </div>
-              <Bar pct={s.overall.pct} />
-              {!over && <span className="budget__note">{money(s.overall.left)} left{s.overall.scope === 'month' ? ` · limit for ${monthShortLabel(month)} only` : ''}</span>}
-              {pace && paceDay && showPace && (
-                <span className="budget__note">About {money(paceDay.gt(0) ? paceDay : pace.perDay)} a day for the next {pace.days} {pace.days === 1 ? 'day' : 'days'}</span>
-              )}
-              <div className="budget__links">
-                {pace && paceDay && !showPace && <button type="button" className="link-btn" onClick={() => setShowPace(true)}>Pace for the rest of the month</button>}
-                <button type="button" className="link-btn" onClick={() => setPage('manage')}>Change limits</button>
-              </div>
-            </div>
-          )}
-          {attention.length > 0 && (
-            <div className="budget__attention">
-              <h2 className="budget__panel-title">Needs attention</h2>
-              {attention.map((a) => (
-                <button key={a.id} type="button" className="budget__row tap-row" aria-label={`${a.name}: ${limitWords(a.state, a.left, a.limit, money)}. Show its entries`} onClick={() => goSummary('entries', a.id)}>
-                  <span className="row__label">{a.name}</span>
-                  <Icon name="chevron" size={18} className="tap-row__chev" />
-                  <span className={a.state === 'over' ? 'budget__note budget__note--over' : 'budget__note'}>{limitWords(limitState(a.spent, a.limit), a.left, a.limit, money)}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="budget__attention">
+            <h2 className="budget__panel-title">Needs attention</h2>
+            {attention.map((a) => (
+              <button key={a.id} type="button" className="budget__row tap-row" aria-label={`${a.name}: ${limitWords(a.state, a.left, a.limit, money)}. Show its entries`} onClick={() => goSummary('entries', a.id)}>
+                <span className="row__label">{a.name}</span>
+                <Icon name="chevron" size={18} className="tap-row__chev" />
+                <span className={a.state === 'over' ? 'budget__note budget__note--over' : 'budget__note'}>{limitWords(limitState(a.spent, a.limit), a.left, a.limit, money)}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
-
-      <Section title="Recent entries">
-        {recent.length === 0 && <p className="budget__none">Nothing spent in {monthLabel(month)}. Tap Add expense to add the first.</p>}
-        {recent.map((e, i) => (
-          <Fragment key={e.id}>
-            {startsDay(recent, i) && <DayHeader date={e.date} onOpen={setDay} />}
-            <EntryRow e={e} plain onEdit={(id) => setSheet({ id })} />
+      <div className="homedays" role="list" aria-label={`Spending by day, ${monthLabel(month)}`}>
+        {gap && quietRows(gap)}
+        {drawn.map((g) => (
+          <Fragment key={g.date}>
+            <DayBand date={g.date} label={dayLabel(g.date, now)} total={money(g.spent)} onOpen={setDay} />
+            {g.entries.map((e) => <EntryRow key={e.id} e={e} plain onEdit={(id) => setSheet({ id })} />)}
           </Fragment>
         ))}
-      </Section>
-      {s.entries.length > 0 && (
-        <button type="button" className="link-btn spend__link" onClick={() => goSummary('entries')}>
-          All entries ({s.entries.length})
-        </button>
+      </div>
+      {hiddenEntries > 0 && (
+        <button type="button" className="link-btn spend__link" onClick={() => setShowAll(true)}>Show the other {hiddenEntries} {hiddenEntries === 1 ? 'entry' : 'entries'} this month</button>
       )}
-
-      {/* Everything else, collapsed behind one row (the owner's "too much on screen" complaint about this screen). */}
-      <div className="group budget__more">
-        <button type="button" className="navrow tap-row" onClick={() => setMoreOpen(true)}>
-          <span className="row__text">
-            <span className="row__label">More in Budget</span>
-          </span>
-          <Icon name="chevron" size={18} className="navrow__chev" />
-        </button>
-      </div>
-
-      <div className="budget__add">
-        <button type="button" className="btn btn--primary" onClick={() => setSheet({ id: null })}>Add expense</button>
-      </div>
     </>
   )
 
-  const moreRow = (label: string, go: () => void, hint?: string) => (
-    <button type="button" className="navrow tap-row" onClick={() => { setMoreOpen(false); go() }}>
-      <span className="row__text">
-        <span className="row__label">{label}</span>
-        {hint && <span className="row__hint">{hint}</span>}
-      </span>
-      <Icon name="chevron" size={18} className="navrow__chev" />
-    </button>
-  )
+  const fabs = !unreadable && !(empty && firstRun) && !bare
 
   return (
     <>
     <div className="tools budget">
-      {/* Summary, Manage and the rest stack on top via {pages} below without unmounting this -- so their own
-          h1 (from ScreenHeader) must be the only one while either is open, not two at once. */}
-      {page === 'home' && (
-        <div className="hdrblock">
-          <header className="tabroot__bar">
-            <h1 className="screen__title">Budget</h1>
-            <span className="screen__spacer" />
-            {view === 'networth' && hasHoldings && (
-              <button type="button" className="icon-btn" aria-label={hidden ? 'Show amounts' : 'Hide amounts'} title={hidden ? 'Show amounts' : 'Hide amounts'} onClick={() => setHidden((h) => !h)}>
-                <Icon name={hidden ? 'eyeOff' : 'eye'} />
+      <div className="budget__scroll">
+        {/* Summary, Manage and the rest stack on top via {pages} below without unmounting this -- so their own
+            h1 (from ScreenHeader) must be the only one while either is open, not two at once. */}
+        {page === 'home' && (
+          <div className={over && showField ? 'hdrblock hdrblock--over' : 'hdrblock'}>
+            <header className="tabroot__bar budget__bar">
+              <h1 className="screen__title">Budget</h1>
+              <span className="screen__spacer" />
+              <button type="button" className="icon-btn" aria-label="Net worth" title="Net worth" onClick={() => setPage('networth')}>
+                <Icon name="trend" size={22} />
               </button>
-            )}
-            <button type="button" className="icon-btn" aria-label="Net worth trend" title="Net worth trend" onClick={() => setView('networth')}>
-              <Icon name="trend" size={22} />
-            </button>
-            <button type="button" className="icon-btn" aria-label="Search entries" title="Search entries" onClick={() => goSummary('entries')}>
-              <Icon name="search" size={22} />
-            </button>
-            <button type="button" className="icon-btn hdrblock__bell" aria-label={bellCount > 0 ? `Notifications, ${bellCount}` : 'Notifications'} title="Notifications" onClick={() => setPage('notifications')}>
-              <Icon name="bell" size={22} />
-              {bellCount > 0 && <span className="hdrblock__count mn" aria-hidden="true">{bellCount > 9 ? '9+' : bellCount}</span>}
-            </button>
-          </header>
-          {view === 'spending' && (
-            <div className="hdrblock__month">
-              <MonthNav month={month} onMonth={setMonth} />
-            </div>
-          )}
-          {showHero && hero}
-        </div>
-      )}
-      {page === 'home' && view === 'spending' && <BillNudge onBill={() => setPage('bills')} onNotifications={() => setPage('notifications')} />}
-      <div className="budget__seg">
-        <Segmented<View>
-          label="Budget view"
-          value={view}
-          onChange={setView}
-          options={[{ value: 'spending', label: 'Spending' }, { value: 'networth', label: 'Net worth' }]}
-        />
-      </div>
+              <button type="button" className="icon-btn" aria-label="Search entries" title="Search entries" onClick={() => goSummary('entries')}>
+                <Icon name="search" size={22} />
+              </button>
+              <button type="button" className="icon-btn hdrblock__bell" aria-label={bellCount > 0 ? `Notifications, ${bellCount}` : 'Notifications'} title="Notifications" onClick={() => setPage('notifications')}>
+                <Icon name="bell" size={22} />
+                {bellCount > 0 && <span className="hdrblock__count mn" aria-hidden="true">{bellCount > 9 ? '9+' : bellCount}</span>}
+              </button>
+              <button type="button" className="budget__mo" aria-label="Choose month and limits" aria-haspopup="dialog" onClick={() => setMenu(true)}>
+                <span className="budget__month">{monthShortLabel(month)}</span>
+                <Icon name="down" size={14} />
+              </button>
+            </header>
+            {field}
+          </div>
+        )}
+        {page === 'home' && <BillNudge onBill={() => setPage('bills')} onNotifications={() => setPage('notifications')} />}
 
-      {/* The first-run screen is the one onboarding prompt while it shows: the "New here?" tip waits until it has been dealt with. */}
-      {view === 'spending' && !(never && s.entries.length === 0 && firstRun) && tour.row}
-      {/* Quiet and always here, so the bank-message features can be found with nothing waiting: a plain ruled row, no badge, no notification.
-          Waiting or lately auto-added: say so (Undo is never out of reach). Capture on: "To review, Nothing waiting". Capture off: how to set it up. */}
-      {view === 'spending' && (
-        <div className="group budget__review">
-          <button type="button" className="navrow tap-row" onClick={() => (toReview > 0 || autoRecent > 0 || capturing ? setPage('inbox') : setExplain(true))}>
-            <span className="row__text">
-              <span className="row__label">{toReview > 0 ? `${toReview} to review` : autoRecent > 0 ? `${autoRecent} auto-added` : capturing ? 'To review' : 'Catch bank payments automatically'}</span>
-              <span className="row__hint">{toReview > 0 ? 'Bank payments waiting for your OK' : autoRecent > 0 ? 'Added for you lately. Check them or undo one' : capturing ? 'Nothing waiting' : 'Off. Tap to set it up'}</span>
-            </span>
-            <Icon name="chevron" size={18} className="navrow__chev" />
+        {/* The first-run screen is the one onboarding prompt while it shows: the "New here?" tip waits until it has been dealt with. */}
+        {!(empty && firstRun) && tour.row}
+        <div className="tools__list">{body}</div>
+      </div>
+      {page === 'home' && fabs && (
+        <div className="budget__fabs lifts-with-snack">
+          <button type="button" className="fab fab--sec" aria-label={s.overall ? 'Edit the monthly limit' : 'Set a monthly limit'} onClick={() => setLimitFor('edit')}>
+            <Icon name="percent" size={18} />
+            <span>Limit</span>
+          </button>
+          <button type="button" className="fab fab--pri" onClick={() => setSheet({ id: null })}>
+            <Icon name="plus" size={18} />
+            <span>Add expense</span>
           </button>
         </div>
       )}
-      <div className="tools__list">
-        {view === 'spending' ? spending : <PortfolioView hidden={hidden} />}
-      </div>
-      {moreOpen && (
-        <Sheet title="More in Budget" onClose={() => setMoreOpen(false)}>
-          <div className="group" aria-label="More in Budget">
-            {moreRow('Spending summary', () => goSummary('summary'), s.entries.length === 0
-              ? `Nothing spent in ${monthLabel(month)}`
-              : `Biggest: ${biggest ? `${biggest.name} ${money(biggest.spent)}` : `Uncategorised ${money(s.uncategorised)}`} · ${entriesWord(s.entries.length)}`)}
-            {moreRow('Bills and subscriptions', () => setPage('bills'), bills.count > 0 ? `${bills.count} running · about ${money(bills.perMonth)} a month = ${money(bills.perYear)} a year` : undefined)}
-            {moreRow('Add from bank messages', () => setPage('import'))}
-            {moreRow('To review (bank messages)', () => setPage('inbox'), toReview > 0 ? `${toReview} waiting` : capturing ? 'Nothing waiting' : 'Capture is off')}
-            {moreRow('Bank message settings', bankSettings, 'Capture on or off, and what happens when a payment arrives')}
-            {moreRow('Categories and cards', () => setPage('manage'))}
-            {moreRow('Rules', () => setPage('rules'), rules === 0 ? 'Pick a category by merchant when adding from messages' : `${rules} ${rules === 1 ? 'rule' : 'rules'}`)}
-          </div>
-        </Sheet>
-      )}
     </div>
-    {/* sheets and pages sit at one place in the tree whatever the view, so adding the first entry from inside one of
+    {/* sheets and pages sit at one place in the tree, so adding the first entry from inside one of
         them does not unmount it (that used to reset the Add from messages screen). */}
     {sheets}
     {pages}

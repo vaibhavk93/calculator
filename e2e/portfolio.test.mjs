@@ -28,8 +28,8 @@ const data = (portfolio, extra = {}, theme = 'dark') => ({ schemaVersion: 3, set
 
 const toPortfolio = async (page) => {
   await tab(page, 'Budget'); await settle(page)
-  // Net worth is the second side of Budget home's switch now (no separate Portfolio page).
-  await page.getByRole('radio', { name: 'Net worth' }).click(); await settle(page, 300)
+  // Net worth is its own page, opened by the icon in Budget home's header (R3-2; no switch, no separate Portfolio row).
+  await page.getByRole('button', { name: 'Net worth', exact: true }).click(); await settle(page, 300)
 }
 const NW = '[role=region][aria-label="Net worth"]'
 const text = (page) => page.locator(NW).innerText()
@@ -192,7 +192,7 @@ try {
   await off.close()
   const on = await openApp(app, { data: data(SAMPLE, { modules: { budget: true, notes: true } }), font: 100 })
   await tab(on.page, 'Budget'); await settle(on.page)
-  check((await on.page.getByRole('radio', { name: 'Net worth' }).count()) === 1, 'Budget on: the Net worth switch is on Budget home')
+  check((await on.page.getByRole('button', { name: 'Net worth', exact: true }).count()) === 1, 'Budget on: the Net worth icon is in Budget home\'s header')
   await shot(on.page, 'budget-home-switch')
   await on.close()
 } finally {

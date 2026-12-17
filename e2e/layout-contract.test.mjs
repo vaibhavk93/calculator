@@ -14,7 +14,7 @@
 //
 // Run:  node e2e/layout-contract.test.mjs            all screens, all sizes
 //       node e2e/layout-contract.test.mjs budget      only screens whose id contains "budget"
-import { startApp, openApp, tab } from './lib.mjs'
+import { startApp, openApp, tab, budgetGo } from './lib.mjs'
 import { writeFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -107,8 +107,8 @@ const SCREENS = [
   // SMS Inbox: the "N to review" row on Budget home opens it; the learned payees live on the Merchant rules screen.
   ['budget-inbox', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /to review/ }).click(); await p.locator('.screen[aria-label="To review"]').waitFor() }],
   // "Add from messages" with a statement picked: repeat payees clubbed (closed from 3), real action buttons. One club opened so the payments under it are checked too.
-  ['budget-import', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: 'More in Budget' }).click(); await p.locator('button.tap-row', { hasText: 'Add from bank messages' }).first().click(); await p.locator('input[type=file]').setInputFiles(STMT); await p.locator('.import__club').first().waitFor(); await p.locator('.import__club > button[aria-expanded="false"]').first().click() }],
-  ['budget-learned', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: 'More in Budget' }).click(); await p.locator('button.tap-row', { hasText: 'Rules' }).first().click(); await p.locator('.screen[aria-label="Merchant rules"]').waitFor(); await p.locator('#learned').scrollIntoViewIfNeeded() }],
+  ['budget-import', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Add from bank messages'); await p.locator('input[type=file]').setInputFiles(STMT); await p.locator('.import__club').first().waitFor(); await p.locator('.import__club > button[aria-expanded="false"]').first().click() }],
+  ['budget-learned', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Rules'); await p.locator('.screen[aria-label="Merchant rules"]').waitFor(); await p.locator('#learned').scrollIntoViewIfNeeded() }],
 ]
 
 const geomCheck = (p) =>

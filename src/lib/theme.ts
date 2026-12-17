@@ -374,6 +374,8 @@ export function applyTheme(
   for (const [k, v] of Object.entries(buildCssVars(resolved, name))) root.style.setProperty(k, v)
   // The coloured header block on Budget Home and Summary (R2-5): --header, --header-ink, --header-ink-2.
   for (const [k, v] of Object.entries(headerVars(resolved, name, headerColor))) root.style.setProperty(k, v)
+  // The same block while the month is over its limit (F3-6): --header-over, --header-over-ink-2.
+  for (const [k, v] of Object.entries(headerOverVars(resolved))) root.style.setProperty(k, v)
   root.dataset.theme = resolved
   root.dataset.palette = name
   root.style.colorScheme = resolved
@@ -444,4 +446,14 @@ export function headerLabel(fill: string): string {
 export function headerVars(mode: ResolvedTheme, theme: ThemeName, choice: HeaderColor): { '--header': string; '--header-ink': string; '--header-ink-2': string } {
   const fill = headerFill(mode, theme, choice)
   return { '--header': fill, '--header-ink': HEADER_INK, '--header-ink-2': headerLabel(fill) }
+}
+
+/** The header block's fill while the month is over its limit (F3-6, dark and light). The words say it too; the red is a second signal. */
+export const HEADER_OVER: Record<ResolvedTheme, string> = { dark: '#8B2F2B', light: '#A32024' }
+/** Its quieter label colour (the boards' pink-white). */
+export const HEADER_OVER_INK_2 = '#FFE3E1'
+
+/** CSS variables for the over-the-limit header block. White figures sit on it at 4.5:1 or better (theme.test.ts). */
+export function headerOverVars(mode: ResolvedTheme): { '--header-over': string; '--header-over-ink-2': string } {
+  return { '--header-over': HEADER_OVER[mode], '--header-over-ink-2': HEADER_OVER_INK_2 }
 }

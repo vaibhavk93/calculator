@@ -20,9 +20,10 @@ describe('Portfolio lives inside Budget, nowhere else', () => {
   it('the Budget tab is only rendered when it is on (the tab falls back to Calculate when Budget is off), so its Portfolio row goes with it', () => {
     expect(read('App.tsx')).toMatch(/tab === 'budget' && <BudgetScreen/)
   })
-  it('net worth is the "Net worth" side of the Budget home switch, shown in the empty state too; there is no separate Portfolio page or row', () => {
+  it('net worth is its own page (Back, and the hide-amounts eye) opened by the Net worth icon in Budget home\'s header; the Spending / Net worth switch is gone', () => {
     const budget = read('features/budget/BudgetScreen.tsx')
-    expect(budget).toMatch(/\{ value: 'networth', label: 'Net worth' \}/)
+    expect(budget).toMatch(/aria-label="Net worth" title="Net worth" onClick=\{\(\) => setPage\('networth'\)\}/)
+    expect(budget).not.toMatch(/value: 'networth'|Budget view/)
     expect(budget).toMatch(/<PortfolioView hidden=\{hidden\} \/>/)
     expect(budget).not.toMatch(/'Portfolio'|>Portfolio</)
   })

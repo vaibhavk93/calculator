@@ -3,7 +3,7 @@
 // Prints one line per case: PASS|FAIL <id> <type> <title> :: <actual if fail>. Exits non-zero on any FAIL.
 // A FAIL is a bug or a mismatch with the project docs. Lines starting NOTE are observations (ideas), not failures.
 // Uses only e2e/lib.mjs helpers plus Playwright core. Seeds its own data. Never touches a phone.
-import { startApp, openApp, tab, keys, overflowing, stored, openSettings as openSettingsReady } from './lib.mjs'
+import { startApp, openApp, tab, keys, overflowing, stored, budgetGo, openMonthMenu, openSettings as openSettingsReady } from './lib.mjs'
 import { chromium } from 'playwright-core'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -97,14 +97,7 @@ const backupOf = (data, over = {}) => JSON.stringify({ kind: 'vkcalc-backup', sc
 
 // The four Budget destinations sit behind "More in Budget" once anything has been spent; the empty
 // state's own action list is never behind a sheet.
-const openBudgetMore = async (p) => {
-  const more = p.getByRole('button', { name: 'More in Budget' })
-  if (await more.count()) {
-    await p.locator('.snack').waitFor({ state: 'detached', timeout: 9000 }).catch(() => {})
-    await more.click()
-    await p.locator('.sheet').waitFor()
-  }
-}
+const openBudgetMore = async (p) => { await openMonthMenu(p) } // the month menu replaced "More in Budget" (R3-2)
 
 // ------------------------------------------------------------------ navigation to each screen (used by the sweeps)
 const SCREENS = {
@@ -116,8 +109,8 @@ const SCREENS = {
   todo: async (p) => { await tab(p, 'Notes'); await p.locator('.seg__opt', { hasText: 'To-do' }).click(); await settle(p) },
   due: async (p) => { await tab(p, 'Due'); await settle(p) },
   budget: async (p) => { await tab(p, 'Budget'); await settle(p) },
-  summary: async (p) => { await tab(p, 'Budget'); await openBudgetMore(p); await p.click('text=Spending summary'); await settle(p) },
-  manage: async (p) => { await tab(p, 'Budget'); await openBudgetMore(p); await p.click('text=Categories and cards'); await settle(p) },
+  summary: async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary'); await settle(p) },
+  manage: async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Categories and cards'); await settle(p) },
   settings: async (p) => { await openSettings(p) },
   history: async (p) => { await openHistory(p) },
   addExpense: async (p) => { await tab(p, 'Budget'); await p.click('button:has-text("Add expense")'); await settle(p) },
@@ -422,10 +415,9 @@ T('A22', 'RUNTIME', 'device language Arabic and Hindi do not change the app lang
 })
 
 // ================================================================== N. TABS, SCREENS, OVERLAYS
-// Budget home's headline is "Spent this month" (or "Over budget by", or "No spending yet" when empty); "Left this month"
-// went with the home redesign. A screen opened from a tab root (a calculator, a card, the summary) is a .screen stacked
+// Budget home's top figure says "Spent of limit" or "Spent so far" (or "Over the limit by", or "No spending yet" when empty), R3-2. A screen opened from a tab root (a calculator, a card, the summary) is a .screen stacked
 // OVER the root, which stays in the page (innerText still has it), so "back at the root" means no .screen in the body.
-const BUDGET_HOME = /Spent this month|Over budget by|No spending yet/
+const BUDGET_HOME = /Spent of limit|Spent so far|Over the limit by|No spending yet/
 const stacked = (page) => page.locator('.app__body .screen').count()
 const START = { Calculate: /^0/, Tools: /Scientific calculator\s+Groups/, Notes: /Notes[\s\S]*Home loan EMI/, Due: /Home loan EMI/, Budget: BUDGET_HOME }
 for (const [name, re] of Object.entries(START)) {
@@ -757,8 +749,7 @@ T('S24', 'POS', 'Categories and cards row (in Budget) opens Manage and Back retu
   ok((await page.locator('.screen[aria-label=Settings] >> text=Categories and cards').count()) === 0, 'Settings still has the Categories and cards row')
   await page.click('[aria-label=Back]'); await settle(page, 200)
   await tab(page, 'Budget'); await settle(page, 150)
-  await openBudgetMore(page)
-  await page.click('text=Categories and cards'); await settle(page, 200); ok(/Categories|Manage|limit/i.test(await body(page)), 'manage not shown')
+  await budgetGo(page, 'Categories and cards'); await settle(page, 200); ok(/Categories|Manage|limit/i.test(await body(page)), 'manage not shown')
   const backs = page.locator('[aria-label=Back]'); await backs.last().click(); await settle(page, 200)
   ok(await page.locator('.screen[aria-label="Categories and cards"]').count() === 0 && /Add expense/.test(await body(page)), 'not back on Budget')
 })
@@ -829,7 +820,7 @@ T('K07', 'POS', 'restore: a valid backup into a fresh app, confirm text, Replace
   ok(/everything/i.test(c) && /calculations \(8\)/.test(c) && /notes and lists \(3\)/.test(c) && /reminders \(1\)/.test(c) && /budget entries \(2\)/.test(c) && /settings/.test(c), 'confirm text: ' + c.replace(/\n/g, ' '))
   await page.click('.confirm .btn--primary'); await settle(page, 300)
   ok(/Restored 8 calculations, 3 notes and lists, 1 reminder and 2 budget entries/.test(await body(page)), 'done note: ' + (await page.locator('.note[role=status]').innerText().catch(() => 'none')))
-  await leaveSettings(page); await tab(page, 'Budget'); ok(/Spent this month/.test(await body(page)), 'budget not restored')
+  await leaveSettings(page); await tab(page, 'Budget'); ok(/Spent of limit|Spent so far/.test(await body(page)), 'budget not restored')
 })
 T('K08', 'UX', 'restore: confirm text lists what is replaced and says it is lost, and offers Cancel', async (app) => {
   const { page } = await open(app, { data: seed() }); await openSettings(page); await upload(page, 'b.json', backupOf(seed()))
@@ -1210,7 +1201,7 @@ for (const kind of ['long', 'rtl', 'emoji']) {
     const { page } = await open(app, { data: stressSeed(kind) }); const problems = []
     const chk = async (n) => { await settle(page, 200); const o = await overflowing(page); if (o.length) problems.push(`${n}: ${o.slice(0, 2).join(' | ')}`) }
     await tab(page, 'Notes'); await chk('notes'); await page.locator('.seg__opt', { hasText: 'To-do' }).click(); await chk('todo'); await tab(page, 'Due'); await chk('due'); await tab(page, 'Budget'); await chk('budget')
-    await openBudgetMore(page); await page.click('text=Spending summary'); await chk('summary'); await tab(page, 'Budget'); await openBudgetMore(page); await page.click('text=Categories and cards'); await chk('manage')
+    await budgetGo(page, 'Spending summary'); await chk('summary'); await tab(page, 'Budget'); await budgetGo(page, 'Categories and cards'); await chk('manage')
     await tab(page, 'Calculate'); await openHistory(page); await chk('history')
     ok(problems.length === 0, problems.join(' || '))
     if (kind === 'emoji') ok((await body(page)).includes('🧾'), 'emoji missing from the page text')
@@ -1223,7 +1214,7 @@ T('L-big', 'UI', 'numbers of 1e15 and beyond (30 digits) in budget, notes, tape 
   const { page } = await open(app, { data: d }); const problems = []
   const chk = async (n) => { await settle(page, 250); const o = await overflowing(page); if (o.length) problems.push(`${n}: ${o.slice(0, 2).join(' | ')}`); const m = (await body(page)).match(bad); if (m) problems.push(`${n}: text "${m[0]}"`) }
   await tab(page, 'Notes'); await chk('notes'); await page.click('text=Groceries'); await chk('tape'); await tab(page, 'Notes'); await tab(page, 'Due'); await chk('due')
-  await tab(page, 'Budget'); await chk('budget'); await openBudgetMore(page); await page.click('text=Spending summary'); await chk('summary'); await tab(page, 'Budget'); await openBudgetMore(page); await page.click('text=Categories and cards'); await chk('manage')
+  await tab(page, 'Budget'); await chk('budget'); await budgetGo(page, 'Spending summary'); await chk('summary'); await tab(page, 'Budget'); await budgetGo(page, 'Categories and cards'); await chk('manage')
   await tab(page, 'Calculate'); await openHistory(page); await chk('history')
   ok(problems.length === 0, problems.join(' || '))
 })
@@ -1241,8 +1232,8 @@ T('L-600h', 'UI', '600 history rows (cap 200) plus 100 named rows: History opens
 })
 T('L-20k', 'RUNTIME', '20,000 budget entries: Budget home and summary open in under 5 s', async (app) => {
   const d = seed(); d.budget.expenses = manyExpenses(20000); const { page, errors } = await open(app, { data: d })
-  let t0 = Date.now(); await tab(page, 'Budget'); await page.waitForSelector('text=/Spent this month|Over budget by/', { timeout: 8000 }); const a = Date.now() - t0
-  t0 = Date.now(); await openBudgetMore(page); await page.click('text=Spending summary'); await settle(page, 100); const b = Date.now() - t0
+  let t0 = Date.now(); await tab(page, 'Budget'); await page.waitForSelector('text=/Spent of limit|Spent so far|Over the limit by/', { timeout: 8000 }); const a = Date.now() - t0
+  t0 = Date.now(); await budgetGo(page, 'Spending summary'); await settle(page, 100); const b = Date.now() - t0
   ok(a < 5000 && b < 5000, `home ${a} ms, summary ${b} ms`); ok(errors.length === 0, errors.join(';')); note(`20k entries: Budget home ${a} ms, summary ${b} ms`)
 })
 T('L-xss', 'NEG', 'HTML in titles, memo, notes and categories is shown as text, never executed', async (app) => {

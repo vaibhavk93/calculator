@@ -41,13 +41,13 @@ type Target =
  * Limits, categories (with subcategories) and the cards, accounts and wallets entries can be paid from. Opened from Budget.
  * `month` is the month whose limits are shown and changed when a limit is "for one month only".
  */
-export function ManageScreen({ onBack, month = monthKey(new Date()) }: { onBack: () => void; month?: string }) {
+export function ManageScreen({ onBack, month = monthKey(new Date()), initialView = 'categories' }: { onBack: () => void; month?: string; /** The Month menu's "Cards and accounts" opens the Cards state. */ initialView?: 'categories' | 'cards' }) {
   useBackHandler(true, onBack)
   const budget = useApp((s) => s.budget)
   const money = useMoney()
   const [target, setTarget] = useState<Target>(null)
   const screenRef = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState<'categories' | 'cards'>('categories')
+  const [view, setView] = useState<'categories' | 'cards'>(initialView)
 
   const live = budget.categories.filter((c) => c.deletedAt === null)
   const tops = live.filter((c) => c.parentId === null)

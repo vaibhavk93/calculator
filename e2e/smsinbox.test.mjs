@@ -3,7 +3,9 @@
 // The phone-side queue is an in-memory fake handed to the app by a localStorage key read only at startup (src/main.tsx). Run: node e2e/smsinbox.test.mjs
 // "Today" is frozen at 2026-11-15 10:00 IST. Env: APP_URL=http://127.0.0.1:PORT/ uses an already served build.
 import { chromium } from 'playwright-core'
-import { startApp, openApp, stored, tab, overflowing } from './lib.mjs'
+import { startApp, openApp, stored, tab, overflowing, openMonthMenu } from './lib.mjs'
+// R3-2: the quiet "To review" row on Budget home moved into the month menu as the "Bank messages" tile.
+const bankTile = async (page) => { await openMonthMenu(page); return page.locator('.sheet').getByRole('button', { name: /^Bank messages/ }) }
 
 const NOW = new Date('2026-11-15T10:00:00+05:30').getTime()
 const cat = (id, name) => ({ id, name, limit: null, parentId: null, deletedAt: null })
@@ -38,7 +40,19 @@ const open = async ({ b = budget(), messages = [], permission = 'granted', captu
 }
 const queueLeft = (page) => page.evaluate(async () => (await window.__smsQueue.drain()).length)
 const REVIEW = (page) => page.locator('.screen[aria-label="To review"]')
-const openInbox = async (page) => { await page.getByRole('button', { name: /to review|auto-added/ }).click(); await REVIEW(page).waitFor() }
+const openInbox = async (page) => { await (await bankTile(page)).click(); await REVIEW(page).waitFor() }
+/** Waits until the month menu's Bank messages tile says `text` ("2 to review"), reopening the menu each try so a new message shows. */
+const tileSays = async (page, text) => {
+  const t0 = Date.now(); let last = ''
+  while (Date.now() - t0 < 6000) {
+    last = (await (await bankTile(page)).innerText()).replace(/\s+/g, ' ').trim()
+    await page.locator('.sheet').getByRole('button', { name: 'Close' }).click()
+    await page.locator('.sheet').waitFor({ state: 'detached' })
+    if (last.includes(text)) return last
+    await page.waitForTimeout(250)
+  }
+  throw new Error(`the Bank messages tile never said "${text}": ${last}`)
+}
 const rows = (page) => REVIEW(page).locator('.inbox__item')
 const rowText = async (page) => (await rows(page).allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim())
 const settle = (page) => page.waitForTimeout(400) // the drain on open, the 250ms save
@@ -109,8 +123,7 @@ T('IN04', 'not available (web build): says so, and the rest still works', async 
 T('IN05', 'drain: payments land in To review, OTP and offers are dropped, nothing is kept of the message, the queue is acked', async () => {
   const { page, errors, close } = await open({ messages: [M(swiggy('450.00')), M(OTP), M(upiPerson()), M('Congratulations! Pre-approved loan of Rs 500000. Apply now')] })
   await settle(page)
-  await page.getByRole('button', { name: '2 to review' }).waitFor()
-  eq(await page.locator('.budget__review').count(), 1)
+  await tileSays(page, '2 to review')
   await openInbox(page)
   const t = await rowText(page)
   eq(t.length, 2, 'two rows: ' + t.join(' | '))
@@ -128,14 +141,13 @@ T('IN05', 'drain: payments land in To review, OTP and offers are dropped, nothin
   await close()
 })
 
-T('IN06', 'the review row is always on Budget home: "Nothing waiting" at zero, then "1 to review" when a new message appears as the app comes back to the front', async () => {
+T('IN06', 'the Bank messages tile is always in the month menu: "Nothing waiting" at zero, then "1 to review" when a new message appears as the app comes back to the front', async () => {
   const { page, close } = await open({ messages: [] })
   await settle(page)
-  eq(await page.locator('.budget__review').count(), 1, 'one quiet row, never hidden')
-  eq((await page.locator('.budget__review').innerText()).replace(/\s+/g, ' ').trim(), 'To review Nothing waiting')
+  eq(await tileSays(page, 'Nothing waiting'), 'Bank messages Nothing waiting', 'one quiet tile, never hidden')
   await page.evaluate(() => window.__smsQueue.push({ id: 'late1', sender: 'VM-HDFCBK', body: 'Rs.99.00 spent on HDFC Bank Credit Card XX1234 at ZOMATO on 15-11-26. Ref 999900000001', receivedAt: Date.now() }))
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-  await page.getByRole('button', { name: '1 to review' }).waitFor()
+  await tileSays(page, '1 to review')
   await close()
 })
 
@@ -235,7 +247,7 @@ T('IN12', 'Auto mode: a confident payee is added with an Auto-added label; a per
   eq([d.expenses[0].note, d.expenses[0].auto, d.expenses[0].categoryId], ['Swiggy', true, 'c-food'])
   eq(d.inbox.filter((i) => i.status === 'pending').length, 3, 'three wait for review')
   eq(d.learned.find((l) => l.key === 'swiggy').count, 2, 'auto-adding does not count as a confirmation')
-  await page.getByRole('button', { name: '3 to review' }).waitFor()
+  await tileSays(page, '3 to review')
   ok((await page.locator('.budget__recent').first().innerText()).includes('Auto-added'), 'Budget home entry says Auto-added')
   await page.locator('.budget__day').first().click()
   const day = page.locator('.screen[aria-label^="Day:"]')
@@ -352,7 +364,7 @@ T('IN18', 'the manual scan and the queue never count one message twice: a messag
   const swiggyEntry = { id: 'x1', date: '2026-11-15', amount: '450', categoryId: 'c-food', mode: 'credit', instrumentId: 'i-card', note: 'Swiggy', deletedAt: null }
   const { page, close } = await open({ b: budget({ expenses: [swiggyEntry] }), messages: [M(swiggy('450.00'))] })
   await settle(page)
-  eq((await page.locator('.budget__review').innerText()).replace(/\s+/g, ' ').trim(), 'To review Nothing waiting', 'already in the budget: not offered')
+  eq(await tileSays(page, 'Nothing waiting'), 'Bank messages Nothing waiting', 'already in the budget: not offered')
   eq(await queueLeft(page), 0, 'but acked')
   await close()
 })
@@ -364,7 +376,7 @@ T('IN19', 'empty states: capture off offers to turn it on; capture on says nothi
   await o.page.locator('.screen[aria-label="Add from messages"]').waitFor()
   await o.close()
   o = await open({ capture: true, b: budget({ expenses: [{ id: 'x1', date: '2026-11-15', amount: '5', categoryId: null, mode: null, instrumentId: null, note: 'x', deletedAt: null }] }) })
-  await o.page.getByRole('button', { name: 'More in Budget' }).click()
+  await openMonthMenu(o.page)
   await o.close()
 })
 
@@ -412,10 +424,10 @@ T('IN20', 'Ignore: a card is dropped on arrival (acked, never stored), listed in
 const someEntry = { id: 'x0', date: '2026-11-14', amount: '5', categoryId: null, mode: null, instrumentId: null, note: 'x', deletedAt: null } // so Budget home shows More in Budget
 T('IN21', 'Budget home has a quiet row with capture OFF: "Catch bank payments automatically", Off. Tap to set it up, opens the explainer; on the web it says Android only', async () => {
   let o = await open({ capture: false, permission: 'prompt', messages: [] })
-  const row = o.page.locator('.budget__review')
-  eq(await row.count(), 1, 'row is there with capture off')
-  eq((await row.innerText()).replace(/\s+/g, ' ').trim(), 'Catch bank payments automatically Off. Tap to set it up')
-  await row.getByRole('button').click()
+  const tile = await bankTile(o.page)
+  eq(await tile.count(), 1, 'tile is there with capture off')
+  eq((await tile.innerText()).replace(/\s+/g, ' ').trim(), 'Bank messages Off. Tap to set it up')
+  await tile.click()
   const sheet = o.page.locator('.sheet')
   await sheet.waitFor()
   ok((await sheet.innerText()).includes('Capture bank messages?'), 'the explainer opened')
@@ -423,7 +435,7 @@ T('IN21', 'Budget home has a quiet row with capture OFF: "Catch bank payments au
   eq((await stored(o.page)).settings.smsCapture ?? false, false, 'Not now leaves it off')
   await o.close()
   o = await open({ capture: false, noQueue: true })
-  await o.page.locator('.budget__review').getByRole('button').click()
+  await (await bankTile(o.page)).click()
   ok((await o.page.locator('.sheet').innerText()).includes('works only in the Android app'), 'web says Android only')
   await o.close()
 })
@@ -431,21 +443,20 @@ T('IN21', 'Budget home has a quiet row with capture OFF: "Catch bank payments au
 T('IN22', 'Budget home row with capture ON: "To review / Nothing waiting" opens the empty To review; with items it is "N to review"; More in Budget has both new rows', async () => {
   let o = await open({ messages: [], b: budget({ expenses: [someEntry] }) })
   await settle(o.page)
-  await o.page.locator('.budget__review').getByRole('button').click()
+  await (await bankTile(o.page)).click()
   await REVIEW(o.page).waitFor()
   await REVIEW(o.page).getByRole('button', { name: 'Back', exact: true }).click()
-  await o.page.getByRole('button', { name: 'More in Budget' }).click()
+  await openMonthMenu(o.page)
   const more = o.page.locator('.sheet')
   const t = (await more.innerText()).replace(/\s+/g, ' ')
-  for (const w of ['To review (bank messages)', 'Nothing waiting', 'Bank message settings']) ok(t.includes(w), `More in Budget lacks "${w}": ${t}`)
-  await more.getByRole('button', { name: /To review \(bank messages\)/ }).click()
+  for (const w of ['Bank messages', 'Nothing waiting', 'Bank message settings']) ok(t.includes(w), `the month menu lacks "${w}": ${t}`)
+  await more.getByRole('button', { name: /^Bank messages/ }).click()
   await REVIEW(o.page).waitFor()
   await o.close()
   o = await open({ messages: [M(swiggy()), M(swiggy('120.00', 'ZOMATO'))], b: budget({ expenses: [someEntry] }) })
   await settle(o.page)
-  eq((await o.page.locator('.budget__review').innerText()).replace(/\s+/g, ' ').trim(), '2 to review Bank payments waiting for your OK')
-  await o.page.getByRole('button', { name: 'More in Budget' }).click()
-  ok((await o.page.locator('.sheet').innerText()).includes('2 waiting'), 'More in Budget counts them')
+  eq((await (await bankTile(o.page)).innerText()).replace(/\s+/g, ' ').trim(), 'Bank messages 2 to review')
+  ok((await o.page.locator('.sheet').innerText()).includes('2 to review'), 'the month menu counts them')
   await o.close()
 })
 
@@ -464,14 +475,14 @@ const landedOnBank = async (page) => {
 T('IN23', 'jump to Settings > Bank messages from the To review header and from More in Budget: first section, scrolled into view, heading focused', async () => {
   const { page, errors, close } = await open({ messages: [], b: budget({ expenses: [someEntry] }) })
   await settle(page)
-  await page.locator('.budget__review').getByRole('button').click()
+  await (await bankTile(page)).click()
   await REVIEW(page).waitFor()
   await REVIEW(page).getByRole('button', { name: 'Bank message settings' }).click()
   await landedOnBank(page)
   await page.locator('.screen[aria-label="Settings"]').getByRole('button', { name: 'Back', exact: true }).click()
   await REVIEW(page).waitFor()
   await REVIEW(page).getByRole('button', { name: 'Back', exact: true }).click()
-  await page.getByRole('button', { name: 'More in Budget' }).click()
+  await openMonthMenu(page)
   await page.locator('.sheet').getByRole('button', { name: /Bank message settings/ }).click()
   await landedOnBank(page)
   eq(errors, [], 'console errors')
@@ -487,24 +498,25 @@ T('IN23', 'jump to Settings > Bank messages from the To review header and from M
 T('IN24', 'empty To review explains how it fills and shows the state: capture on + mode, not allowed by Android, off', async () => {
   let o = await open({ messages: [], mode: 'review' })
   await settle(o.page)
-  await o.page.locator('.budget__review').getByRole('button').click()
+  await (await bankTile(o.page)).click()
   let t = (await REVIEW(o.page).innerText()).replace(/\s+/g, ' ')
   ok(t.includes('Bank messages are caught while Calc is closed and wait here when you open it. Nothing yet.'), 'plain how-it-fills: ' + t)
   ok(t.includes('Capture is on. When a payment arrives: Review first.'), 'state: ' + t)
   await o.close()
   o = await open({ messages: [], mode: 'auto' })
   await settle(o.page)
-  await o.page.locator('.budget__review').getByRole('button').click()
+  await (await bankTile(o.page)).click()
   ok((await REVIEW(o.page).innerText()).includes('When a payment arrives: Auto-add the confident ones.'), 'auto mode named')
   await o.close()
   o = await open({ messages: [], permission: 'denied' })
   await settle(o.page)
-  await o.page.locator('.budget__review').getByRole('button').click()
+  await (await bankTile(o.page)).click()
   ok((await REVIEW(o.page).innerText()).replace(/\s+/g, ' ').includes('Android is not allowing it'), 'no permission is said plainly')
   await o.close()
+  // With capture off and nothing waiting, "Bank messages" opens the explainer (IN21); the To review page has its own tile then.
   o = await open({ capture: false, permission: 'prompt', messages: [], b: budget({ expenses: [someEntry] }) })
-  await o.page.getByRole('button', { name: 'More in Budget' }).click()
-  await o.page.locator('.sheet').getByRole('button', { name: /To review \(bank messages\)/ }).click()
+  await openMonthMenu(o.page)
+  await o.page.locator('.sheet').getByRole('button', { name: /^To review/ }).click()
   t = (await REVIEW(o.page).innerText()).replace(/\s+/g, ' ')
   ok(t.includes('Capture is off. Calc reads no messages.'), 'off: ' + t)
   await o.close()

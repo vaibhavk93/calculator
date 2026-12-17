@@ -3,7 +3,7 @@
 // reviewer agent) pictures to look at. Run:  node e2e/shots-matrix.mjs [outDir] [screen-filter]
 // Default outDir: e2e/shots/matrix/. Each picture is the full scrollable page, not just the viewport.
 // Every colour theme by default (Graphite, Marigold, Aurora). Narrow with env: THEMES=aurora,graphite  SIZES=360-200pct,412
-import { startApp, openApp, tab } from './lib.mjs'
+import { startApp, openApp, tab, budgetGo, openMonthMenu } from './lib.mjs'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -96,11 +96,11 @@ const SCREENS = [
   ['budget', async (p) => tab(p, 'Budget')],
   ['budget-empty', async (p) => tab(p, 'Budget'), true],
   ['budget-summary', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /^Search entries/ }).click() }],
-  ['budget-summary-total', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: 'More in Budget' }).click(); await p.getByRole('button', { name: /^Spending summary/ }).click() }],
+  ['budget-summary-total', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary') }],
   ['budget-add', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /^Add/ }).first().click() }],
   ['budget-inbox', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /to review/ }).click() }],
-  ['budget-more', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: 'More in Budget' }).click() }],
-  ['networth', async (p) => { await tab(p, 'Budget'); await p.getByRole('radio', { name: 'Net worth' }).click() }],
+  ['budget-more', async (p) => { await tab(p, 'Budget'); await openMonthMenu(p) }],
+  ['networth', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: 'Net worth', exact: true }).click() }],
   ['settings', async (p) => { await tab(p, 'Calculate'); await p.getByRole('button', { name: 'Settings' }).click() }],
   // Settings > Appearance, scrolled to the theme picker, just after a change (the Undo snackbar is showing).
   ['appearance', async (p, colorTheme) => {

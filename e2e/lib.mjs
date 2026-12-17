@@ -118,3 +118,51 @@ export const overflowing = (page) => page.evaluate(() => {
 
 /** Reads stored app data (the same JSON the app saves). */
 export const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('vkcalc.data') || 'null'))
+
+// ---- Budget home, R3-2: the "More in Budget" row is gone. Its pages live behind the month chip (the month menu, a sheet) and the Summary pill.
+/** Opens the month menu (the sheet behind the month chip, boards F3-13 and F3-14). */
+export const openMonthMenu = async (page) => {
+  await page.getByRole('button', { name: 'Choose month and limits' }).click()
+  await page.locator('.sheet').waitFor()
+}
+/** Month menu tile for each page that used to be a row in "More in Budget". */
+const MENU_TILE = {
+  'Bills and subscriptions': 'Recurring',
+  'Add from bank messages': 'Add from messages',
+  'To review (bank messages)': 'Bank messages',
+  'Bank message settings': 'Bank message settings',
+  'Categories and cards': 'Limits',
+  'Cards and accounts': 'Cards and accounts',
+  Export: 'Export',
+}
+/**
+ * Goes to a Budget page by the name it had in "More in Budget": 'Spending summary' is the Summary pill in the home's top figure,
+ * the rest are tiles in the month menu ('Rules' is a row inside Categories and cards). Waits for nothing: the caller waits for its page.
+ */
+export const budgetGo = async (page, dest) => {
+  if (dest === 'Spending summary') {
+    await page.getByRole('button', { name: 'Summary', exact: true }).first().click()
+    return
+  }
+  if (dest === 'Rules') {
+    await budgetGo(page, 'Categories and cards')
+    await page.locator('.screen[aria-label="Categories and cards"]').waitFor()
+    await page.locator('button.tap-row', { hasText: 'Rules' }).first().click()
+    return
+  }
+  await openMonthMenu(page)
+  await page.locator('.sheet').getByRole('button', { name: new RegExp(`^${MENU_TILE[dest] ?? dest}`) }).first().click()
+}
+/** Shifts Budget home's month by `delta` through the month menu (the home has no arrows now). */
+export const shiftHomeMonth = async (page, delta) => {
+  for (let i = 0; i < Math.abs(delta); i++) {
+    await openMonthMenu(page)
+    const cur = (await page.locator('.budget__month').first().innerText()).trim() // "Nov 2026"
+    const t = new Date(`1 ${cur.replace('Sept', 'Sep')}`)
+    const to = new Date(t.getFullYear(), t.getMonth() + Math.sign(delta), 1)
+    const have = Number((await page.locator('.mmenu__yearnum').innerText()).trim())
+    for (let y = have; y !== to.getFullYear(); y += Math.sign(to.getFullYear() - y)) await page.getByRole('button', { name: to.getFullYear() > y ? 'Next year' : 'Previous year' }).click()
+    await page.locator('.sheet').getByRole('button', { name: new RegExp(`^${to.toLocaleString('en-US', { month: 'short' }).slice(0, 3)}[a-z]* ${to.getFullYear()}$`) }).click()
+    await page.locator('.sheet').waitFor({ state: 'detached' })
+  }
+}

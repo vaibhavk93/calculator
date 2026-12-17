@@ -1,7 +1,7 @@
 // Phase 3 Budget and tools checks at 360px: bulk recategorise, edit history, the monthly-bill guess, the History row menu,
 // and a calculator draft that survives a reload. Run: node e2e/phase3b.test.mjs  (screenshots in /tmp/calc-p3b). Exit 1 on any FAIL.
 import { mkdirSync } from 'node:fs'
-import { startApp, openApp, tab, overflowing, stored } from './lib.mjs'
+import { startApp, openApp, tab, overflowing, stored, budgetGo } from './lib.mjs'
 
 mkdirSync('/tmp/calc-p3b', { recursive: true })
 const app = await startApp()
@@ -20,8 +20,7 @@ try {
   {
     const data = seed({ expenses: [exp('a', '2026-11-10', '120', { note: 'Lunch', categoryId: 'c-food' }), exp('b', '2026-11-11', '300', { note: 'Cab' }), exp('c', '2026-11-12', '80', { note: 'Tea', categoryId: 'c-food' }), exp('t', '2026-11-13', '5000', { settlement: 'transfer' })] })
     const { page, errors, close } = await openApp(app, { data, now: NOW })
-    await page.getByRole('button', { name: 'More in Budget' }).click()
-    await page.getByRole('button', { name: /Spending summary/ }).click()
+    await budgetGo(page, 'Spending summary')
     await page.getByRole('radio', { name: 'Entries' }).click().catch(async () => page.locator('button', { hasText: /^Entries$/ }).click())
     await settle(page)
     await page.getByRole('button', { name: /Select entries to change their category/ }).click()

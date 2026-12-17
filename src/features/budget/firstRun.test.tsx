@@ -90,7 +90,8 @@ describe('F1-S01: the first-run screen', () => {
     store.getState().addExpense({ amount: '120', categoryId: null, mode: null, instrumentId: null, date: today(), note: 'Tea' })
     mount(store)
     expect(document.querySelector('section.firstrun')).toBeNull()
-    expect(text()).toContain('All entries (1)')
+    expect(text()).toContain('Tea')
+    expect(text()).toContain('Today') // the month by day (F3-1)
   })
 
   it('does not show to someone who already set a limit', () => {
@@ -175,8 +176,8 @@ describe('F1-S02: the monthly limit', () => {
     press('Back')
     expect(store.getState().budget.overall).toBe('60000')
     expect(document.querySelector('section.firstrun')).toBeNull()
-    // The ordinary empty home now says what the limit is, rather than asking for one.
-    expect(text()).toContain('Your limit for')
+    // The ordinary empty home (F3-3) now shows the limit in the top figure, rather than asking for one.
+    expect(text()).toContain('Nothing logged yet this month')
     expect(text()).toContain('60,000')
     expect(has('Set a monthly limit')).toBe(false)
   })
@@ -217,13 +218,14 @@ describe('F1-S03 and F1-S04: the first expense and the home after it', () => {
     expect(expenses[0]).toMatchObject({ amount: '1200', note: 'Blinkit', categoryId: null, deletedAt: null })
     expect(document.getElementById('exp-amount')).toBeNull() // back on the home
     expect(text()).toContain('1,200')
-    expect(text()).toContain('All entries (1)')
+    expect(text()).toContain('Today')
     expect(text()).toContain('Blinkit')
     // No limit, so nothing may imply that a remaining amount or a pace is known.
     expect(text()).not.toMatch(/\bleft\b/i)
     expect(text()).not.toContain('Monthly limit')
     expect(text()).not.toContain('Pace for the rest')
-    expect(text()).toContain('Set a monthly limit')
+    expect(text()).toContain('No limit set')
+    expect(document.querySelector('button[aria-label="Set a monthly limit"]')).not.toBeNull() // the floating Limit button
   })
 
   it('with a limit: the remaining amount is the limit minus what was saved', () => {
@@ -236,7 +238,7 @@ describe('F1-S03 and F1-S04: the first expense and the home after it', () => {
     press('Add expense')
     expect(store.getState().budget.expenses).toHaveLength(1)
     expect(text()).toContain('58,800 left')
-    expect(text()).toContain('All entries (1)')
+    expect(text()).toContain('Today')
   })
 
   it('an uncategorised first entry is allowed, and shown as uncategorised in the summary data', () => {

@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { startApp, openApp, tab, overflowing, stored } from './lib.mjs'
+import { startApp, openApp, tab, overflowing, stored, budgetGo, shiftHomeMonth } from './lib.mjs'
 const dateBox = async (page) => { const d = page.locator('#exp-date'); if (!(await d.count())) await page.locator('#exp-day [role="radio"]', { hasText: 'A date' }).click(); return d } // the date box opens from the "A date…" chip (R3-1)
 
 const cases = []
@@ -70,25 +70,13 @@ const pageOf = (page, name) => page.locator(`.screen[aria-label="${name}"]`)
 // spending logged this month) or "link-btn" (the empty state's own action list, no spending yet) -- same
 // button, same destination, two different presentations. A selector pinned to one class breaks on
 // whichever seed the test happens to use. getByRole matches either.
-// Only the non-empty state collapses these four behind "More in Budget" (its own row list is not behind
-// a sheet): open it only if it is actually there.
-const openMoreIfNeeded = async (page) => {
-  const more = page.getByRole('button', { name: 'More in Budget' })
-  if (await more.count()) {
-    // "More in Budget" sits higher up now that the four destinations are collapsed, which can land it
-    // under a still-showing snackbar (e.g. the backup nudge, or a just-seeded page's own first paint) --
-    // wait that out rather than let Playwright's retry-click race its 8s auto-dismiss.
-    await page.locator('.snack').waitFor({ state: 'detached', timeout: 9000 }).catch(() => {})
-    await more.click()
-    await page.locator('.sheet, .formpage').first().waitFor()
-  }
-}
-const toSummary = async (page) => { await openMoreIfNeeded(page); await page.getByRole('button', { name: /Spending summary/ }).first().click(); await pageOf(page, 'Spending summary').waitFor() }
-const toBills = async (page) => { await openMoreIfNeeded(page); await page.getByRole('button', { name: /Bills and subscriptions/ }).first().click(); await pageOf(page, 'Bills and subscriptions').waitFor() }
-const toManage = async (page) => { await openMoreIfNeeded(page); await page.getByRole('button', { name: /Categories and cards/ }).first().click(); await pageOf(page, 'Categories and cards').waitFor() }
+// The Budget pages are reached from the month menu and the Summary pill (R3-2); `budgetGo` knows where each is.
+const toSummary = async (page) => { await budgetGo(page, 'Spending summary'); await pageOf(page, 'Spending summary').waitFor() }
+const toBills = async (page) => { await budgetGo(page, 'Bills and subscriptions'); await pageOf(page, 'Bills and subscriptions').waitFor() }
+const toManage = async (page) => { await budgetGo(page, 'Categories and cards'); await pageOf(page, 'Categories and cards').waitFor() }
 // Categories and cards is a two-state screen (design reference): the cards and accounts are on its Cards state.
 const toCards = async (page) => { await toManage(page); await pageOf(page, 'Categories and cards').getByRole('radio', { name: 'Cards', exact: true }).click() }
-const toImport = async (page) => { await openMoreIfNeeded(page); await page.getByText('Add from bank messages').first().click(); await pageOf(page, 'Add from messages').waitFor() }
+const toImport = async (page) => { await budgetGo(page, 'Add from bank messages'); await pageOf(page, 'Add from messages').waitFor() }
 const SUM = (page) => pageOf(page, 'Spending summary')
 const entriesTab = (page) => SUM(page).getByRole('radio', { name: 'Entries', exact: true }).click()
 const chooseCat = async (page, name) => {
@@ -801,8 +789,8 @@ T('B-701', 'RUNTIME', 'a month of use: 120 entries across 9 categories, a limit,
 })
 T('B-702', 'RUNTIME', 'switching months 24 times quickly and opening/closing the sheet 10 times leaves no errors', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '100')] }) })
-  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Previous month' }).click()
-  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Next month' }).click()
+  for (let i = 0; i < 12; i++) await shiftHomeMonth(page, -1)
+  for (let i = 0; i < 12; i++) await shiftHomeMonth(page, 1)
   for (let i = 0; i < 10; i++) { await openAdd(page); await S(page).getByRole('button', { name: /close|^back$/i }).first().click(); await S(page).waitFor({ state: 'detached' }) }
   noBad(await bodyText(page))
 })
@@ -835,7 +823,7 @@ T('B-R22-2', 'UX', 'Delete category on its edit page: focus goes to Categories a
 })
 T('B-R22-3', 'UX', 'Net worth empty state > Add > first holding saved: focus goes to the Net worth region, not <body>', async (c) => {
   const { page } = await c.open({ budget: BASE() })
-  await page.getByRole('radio', { name: 'Net worth' }).click()
+  await page.getByRole('button', { name: 'Net worth', exact: true }).click()
   await page.locator('[role=region][aria-label="Net worth"] .btn--primary', { hasText: /^Add$/ }).click()
   await page.fill('#pf-name', 'HDFC savings')
   await page.locator('#pf-kind').click(); await page.locator('.sheet button', { hasText: /^Bank/ }).first().click()

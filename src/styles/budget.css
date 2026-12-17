@@ -1244,6 +1244,7 @@ button.heat__cell:active {
 
 .networth__kind {
   flex: 1 1 8rem;
+  white-space: normal;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1554,20 +1555,415 @@ button.heat__cell:active {
   font-weight: 600;
 }
 
-.hdrblock + .budget__seg {
-  margin-top: var(--s-3);
-}
-
-/* The coloured block and the switch above the list make the top tall at a large text size: the whole Budget home scrolls as one
-   page (the block scrolls away with the list), so nothing under it is out of reach. */
+/* The Budget home is one column: a scrolling area (the coloured block scrolls away with the list, so nothing under it is out of
+   reach at a large text size) and the floating buttons, which stay put above the tab bar (R3-2, boards F3-1 and F3-6). */
 .tools.budget {
-  overflow-y: auto;
+  position: relative;
+  overflow: hidden;
 }
 
-.tools.budget > .tools__list {
+.budget__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Room under the last row for the two floating buttons. */
+  padding-bottom: calc(var(--s-5) + 112px);
+}
+
+.budget__scroll > .tools__list {
   flex: none;
   min-height: auto;
   overflow-y: visible;
+  padding-bottom: 0;
+}
+
+/* The title bar: the title, three icons, then the month. When they cannot share a line (200% text) the month drops to its own. */
+.budget__bar {
+  gap: 0;
+}
+
+.budget__bar .screen__title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.budget__mo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 44px;
+  margin-left: var(--s-1);
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  color: var(--header-ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.budget__mo .budget__month {
+  color: var(--header-ink);
+}
+
+.hdrblock--over {
+  background: var(--header-over);
+}
+
+.hdrblock--over .result__label,
+.hdrblock--over .hfield__sub,
+.hdrblock--over .hfield__day,
+.hdrblock--over .hfield__of,
+.hdrblock--over .hfield__dlbl {
+  color: var(--header-over-ink-2);
+}
+
+/* The top figure (F3-1): a label and the day count, a Summary pill, the figure over its limit, one sentence. */
+.hfield {
+  padding: var(--s-2) var(--s-4) var(--s-3);
+}
+
+.hfield__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-2);
+  min-height: 28px;
+}
+
+/* The label keeps its width; at a large text size the day count and the pill drop under it rather than squeeze it. */
+.hfield__label {
+  flex: 1 1 8rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.hfield__warn {
+  flex: none;
+  display: inline-flex;
+}
+
+.hfield__day {
+  flex: none;
+  font-size: 0.8125rem;
+  color: var(--header-ink-2);
+}
+
+.hfield__summary {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin: -9px 0;
+  padding: 0 var(--s-1) 0 var(--s-3);
+  border: 0;
+  background: none;
+  color: var(--header-ink);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  position: relative;
+}
+
+/* The pill is drawn smaller than its 44px target. */
+.hfield__summary::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9px;
+  bottom: 9px;
+  border: 1px solid var(--header-ink-2);
+  border-radius: var(--r-lg);
+}
+
+.hfield__big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+}
+
+.hfield__big .budget__hero {
+  flex: 0 1 auto;
+  min-width: 0;
+  align-self: auto;
+  color: var(--header-ink);
+}
+
+.hfield__of {
+  flex: none;
+  font-size: 1.25rem;
+  color: var(--header-ink-2);
+}
+
+.hfield__sub {
+  margin: var(--s-1) 0 0;
+  font-size: 0.8125rem;
+  color: var(--header-ink-2);
+}
+
+.hfield__days {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+  margin-top: var(--s-3);
+}
+
+.hfield__days > i {
+  flex: 1;
+  height: 100%;
+  border-radius: var(--r-sm);
+  background: var(--header-ink-2);
+  opacity: 0.35;
+}
+
+.hfield__days > i[data-d='spent'] {
+  opacity: 0.8;
+}
+
+.hfield__days > i[data-d='today'] {
+  background: var(--header-ink);
+  opacity: 1;
+}
+
+.hfield__days > i[data-d='future'] {
+  opacity: 0.12;
+}
+
+.hfield__dlbl {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--s-1);
+  font-size: 0.6875rem;
+  color: var(--header-ink-2);
+}
+
+/* The month by day (F3-1): a band for each day, its entries under it. The band carries the hairlines. */
+.homedays {
+  padding-top: var(--s-2);
+}
+
+.homeday {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s-1) var(--s-4);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.homeday--static {
+  min-height: 36px;
+}
+
+.homeday__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.homeday__total {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.homeday + .budget__recent {
+  border-top: 0;
+}
+
+.homeday__quiet {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  padding: 0 var(--s-4);
+}
+
+.homeday__bar {
+  color: var(--ink-3);
+}
+
+.homeday--more {
+  font-weight: 500;
+}
+
+/* F3-3: nothing logged this month. */
+.homenone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-4) var(--s-4);
+}
+
+.homenone__icon {
+  color: var(--ink-2);
+}
+
+.homenone__title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.homenone__text {
+  margin: 0;
+  max-width: 32ch;
+  color: var(--ink-2);
+}
+
+.homenone__or {
+  margin: var(--s-3) 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.homenone__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.homenone__chip {
+  min-height: 44px;
+  font-size: 0.875rem;
+  color: var(--accent);
+  border-style: dashed;
+}
+
+/* The floating Limit and Add expense buttons (F3-1): bottom right, one above the other. They ride up with the Undo bar
+   (`lifts-with-snack`: transform only). */
+.budget__fabs {
+  position: absolute;
+  right: var(--s-4);
+  bottom: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-2);
+  pointer-events: none;
+}
+
+.fab {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border: 1px solid var(--accent-edge);
+  border-radius: var(--r-lg);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.fab--sec {
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  border-color: var(--ink-3);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.fab:active {
+  opacity: 0.85;
+}
+
+/* The month menu (F3-13, F3-14). */
+.mmenu__year {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  padding-top: var(--s-1);
+}
+
+.mmenu__yearnum {
+  min-width: 4rem;
+  text-align: center;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.mmenu__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4) var(--s-2);
+}
+
+.mmenu__m {
+  min-width: 0;
+  min-height: 48px;
+  justify-content: center;
+  font-size: 0.9375rem;
+}
+
+.mmenu__m--later:not([aria-pressed='true']) {
+  opacity: 0.6;
+}
+
+.mmenu__also {
+  margin: var(--s-3) 0 0;
+  padding: 0 var(--s-4);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.mmenu__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4) var(--s-4);
+}
+
+.mmenu__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
+  min-height: 84px;
+  padding: var(--s-3);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-align: left;
+}
+
+.mmenu__tile > .icon {
+  color: var(--ink-2);
+}
+
+.mmenu__tlabel {
+  margin-top: auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.mmenu__tsub {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
 }
 
 /* Notifications page (F3-7): over a limit says so in the negative colour, close to it in the warn colour; the words say it too. */

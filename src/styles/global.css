@@ -1241,7 +1241,8 @@ textarea.field {
 .tool__error::before,
 .tape__error::before,
 .note[data-tone='error']::before,
-.display__note[data-tone='error']::before {
+.display__note[data-tone='error']::before,
+.hfield__warn::before {
   content: '';
   content: '' / '';
   display: inline-block;

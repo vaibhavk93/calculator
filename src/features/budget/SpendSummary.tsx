@@ -64,7 +64,7 @@ export function useMoney() {
  * The big figure at the top of a Budget page. It shrinks to fit its line, like the calculator's answer, so a money
  * number is never broken across two lines at a large system font. 2rem down to 1rem; below that it scrolls sideways.
  */
-export function FitHero({ text, negative }: { text: string; negative?: boolean }) {
+export function FitHero({ text, negative, maxRem = 2.5 }: { text: string; negative?: boolean; /** The largest size it starts from, in rem. Home's figure sits beside " / limit", so it starts smaller. */ maxRem?: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   const readRem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const [rem, setRem] = useState(readRem)
@@ -80,7 +80,7 @@ export function FitHero({ text, negative }: { text: string; negative?: boolean }
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  useFitText(ref, `${text}|${width}`, undefined, rem * 2.5, rem)
+  useFitText(ref, `${text}|${width}`, undefined, rem * maxRem, rem)
   return <span ref={ref} className={negative ? 'budget__hero budget__hero--negative' : 'budget__hero'}>{text}</span>
 }
 
@@ -149,7 +149,7 @@ function EntryRowView({ e, onEdit, select, plain }: { e: BudgetExpense; onEdit: 
     const title = e.note || name
     // No date here: Recent entries sit under a day heading (DayHeader).
     const meta = [e.note || income ? name : '', refund ? 'Refund' : '', how, e.settlement ? 'Not counted as spending' : '', e.auto ? 'Auto-added' : ''].filter(Boolean).join(' · ')
-    const sign = e.settlement ? '' : income || refund ? '+' : '−'
+    const sign = income || refund ? '+' : '' // F3-1: a spend is a plain figure; only money coming back carries a plus
     return (
       <button type="button" className="budget__recent tap-row" aria-label={`Edit ${spoken}`} onClick={() => onEdit(e.id)}>
         <span className="row__text">

@@ -2,7 +2,7 @@
 // "Today" is frozen at 2026-11-15 10:00 IST. The busy day is Sat 14 Nov 2026.
 // Env: APP_URL=http://127.0.0.1:PORT/ uses an already served build.
 import { chromium } from 'playwright-core'
-import { startApp, openApp, stored } from './lib.mjs'
+import { startApp, openApp, stored, budgetGo } from './lib.mjs'
 const dateBox = async (page) => { const d = page.locator('#exp-date'); if (!(await d.count())) await page.locator('#exp-day [role="radio"]', { hasText: 'A date' }).click(); return d } // the date box opens from the "A date…" chip (R3-1)
 
 const NOW = new Date('2026-11-15T10:00:00+05:30').getTime()
@@ -52,7 +52,8 @@ const titles = (page) => DV(page).locator('.day__item .row__label').allInnerText
 
 T('DV01', 'Budget home groups Recent entries by day and a day heading opens the Day view', async () => {
   const { page, errors, close } = await open()
-  const heads = await page.locator('.budget__day').allInnerTexts()
+  // R3-2: a day band reads "Yesterday" or "14 Nov"; its spoken name is the full day.
+  const heads = await page.locator('.budget__day').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
   ok(heads.some((h) => h.includes('Sat 14 Nov')), 'no heading for Sat 14 Nov: ' + heads.join('|'))
   await openDay(page)
   ok(/Sat 14 Nov/.test(await DV(page).locator('h1').innerText()), 'header is not the day')
@@ -210,8 +211,7 @@ T('DV08', 'an empty day says so in plain words and Add starts on that date; dele
 
 T('DV09', 'the Entries list in the spending summary has day headings that open the Day view; Back returns to the summary', async () => {
   const { page, close } = await open()
-  await page.getByRole('button', { name: 'More in Budget' }).click()
-  await page.locator('button.tap-row', { hasText: 'Spending summary' }).first().click()
+  await budgetGo(page, 'Spending summary')
   const sum = page.locator('.screen[aria-label="Spending summary"]')
   await sum.getByRole('radio', { name: 'Entries', exact: true }).click()
   await sum.getByRole('button', { name: /^Sat 14 Nov. See this day/ }).click()
@@ -225,8 +225,7 @@ T('DV09', 'the Entries list in the spending summary has day headings that open t
 
 T('DV10', 'search results are grouped by day too', async () => {
   const { page, close } = await open()
-  await page.getByRole('button', { name: 'More in Budget' }).click()
-  await page.locator('button.tap-row', { hasText: 'Spending summary' }).first().click()
+  await budgetGo(page, 'Spending summary')
   const sum = page.locator('.screen[aria-label="Spending summary"]')
   await sum.getByRole('radio', { name: 'Entries', exact: true }).click()
   await sum.locator('input[type=search]').fill('credit')

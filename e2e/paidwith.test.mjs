@@ -1,5 +1,5 @@
 // Budget > Spending summary > Paid with: modes expand to what paid; See entries filters the list.
-import { startApp, openApp, tab, overflowing } from './lib.mjs'
+import { startApp, openApp, tab, overflowing, budgetGo } from './lib.mjs'
 let pass = 0, fail = 0
 const check = (n, ok, x = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${n} ${ok ? '' : x}`) }
 const now = new Date(2026, 10, 15, 12).getTime()
@@ -21,8 +21,7 @@ const app = await startApp()
 try {
   const { page, errors, close } = await openApp(app, { data, now })
   await tab(page, 'Budget')
-  await page.getByRole('button', { name: 'More in Budget' }).click()
-  await page.getByText('Spending summary').first().click()
+  await budgetGo(page, 'Spending summary')
   const card = page.locator('section[aria-label="Paid with"]')
   await card.waitFor()
   check('modes listed by spend', (await card.innerText()).indexOf('Credit card') < (await card.innerText()).indexOf('UPI'))

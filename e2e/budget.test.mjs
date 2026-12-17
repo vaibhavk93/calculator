@@ -4,7 +4,7 @@
 // Env: APP_URL=http://127.0.0.1:PORT/  uses an already served build (faster while developing); CONC=4 sets parallel cases.
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
-import { startApp, openApp, tab, overflowing, stored } from './lib.mjs'
+import { startApp, openApp, tab, overflowing, stored, budgetGo, openMonthMenu, shiftHomeMonth } from './lib.mjs'
 const dateBox = async (page) => { const d = page.locator('#exp-date'); if (!(await d.count())) await page.locator('#exp-day [role="radio"]', { hasText: 'A date' }).click(); return d } // the date box opens from the "A date…" chip (R3-1)
 
 // ------------------------------------------------------------------ tiny test runner
@@ -90,18 +90,9 @@ const waitStored = async (page, pred, ms = 3000) => {
 }
 const budgetOnDisk = async (page) => (await waitStored(page, () => false, 450))?.budget
 const heroText = (page) => page.locator('.budget__hero').first().innerText()
-// The four Budget destinations sit behind one "More in Budget" row now, not open on the home screen --
-// except the empty state (zero expenses ever logged), whose own action list is never behind a sheet.
-const openMore = async (page) => {
-  const more = page.getByRole('button', { name: 'More in Budget' })
-  if (await more.count()) {
-    await page.locator('.snack').waitFor({ state: 'detached', timeout: 9000 }).catch(() => {})
-    await more.click()
-    await page.locator('.sheet, .formpage').first().waitFor()
-  }
-}
-const toSummary = async (page) => { await openMore(page); await page.locator('button.tap-row', { hasText: 'Spending summary' }).first().click(); await page.locator('.screen[aria-label="Spending summary"]').waitFor() }
-const toManage = async (page) => { await openMore(page); await page.getByRole('button', { name: /Categories and cards/ }).first().click(); await page.locator('.screen[aria-label="Categories and cards"]').waitFor() }
+// The Budget pages are reached from the month menu (the chip beside the title) and the Summary pill (R3-2); `budgetGo` knows where each is.
+const toSummary = async (page) => { await budgetGo(page, 'Spending summary'); await page.locator('.screen[aria-label="Spending summary"]').waitFor() }
+const toManage = async (page) => { await budgetGo(page, 'Categories and cards'); await page.locator('.screen[aria-label="Categories and cards"]').waitFor() }
 const SUM = (page) => page.locator('.screen[aria-label="Spending summary"]')
 const MAN = (page) => page.locator('.screen[aria-label="Categories and cards"]')
 // Categories and cards is a two-state screen (design reference): the cards and accounts are on its Cards state.
@@ -198,7 +189,7 @@ T('FR02', 'POS', 'F1-S02 to F1-S04 a limit, then the first expense: stored once,
   await save(page)
   await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
   const t = await bodyText(page)
-  has(t, '58,800 left'); has(t, 'All entries (1)'); lacks(t, 'Getting started')
+  has(t, '58,800 left'); has(t, 'Today'); lacks(t, 'Getting started')
   const d = await waitStored(page, (x) => x.budget.expenses.length === 1)
   eq(d.budget.expenses.length, 1); eq(d.budget.overall, '60000'); eq(d.settings.budgetStart, 'limit')
 })
@@ -324,7 +315,7 @@ T('EM09', 'UX', 'after the first expense the empty state gives way to the month 
   const { page } = await c.open()
   await addExpense(page, { amount: '250' })
   const t = await bodyText(page)
-  lacks(t, 'No spending yet'); has(t, 'Spent this month'); has(await heroText(page), '₹250')
+  lacks(t, 'No spending yet'); has(t, 'Spent so far'); has(await heroText(page), '₹250')
 })
 T('EM10', 'CORNER', 'deleting the only entry returns to the empty state and Undo brings it back', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '100')] }) })
@@ -337,29 +328,29 @@ T('EM10', 'CORNER', 'deleting the only entry returns to the empty state and Undo
 T('EM11', 'CORNER', 'empty month (other months have data): hero 0, friendly text, no bad text', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-09-03', '100')] }) })
   const t = await bodyText(page)
-  has(t, 'Nothing spent in November 2026'); has(await heroText(page), '₹0'); noBadText(t)
+  has(t, 'Nothing logged yet this month'); has(await heroText(page), '₹0'); noBadText(t)
 })
-T('EM11b', 'POS', 'over budget: label says "Over budget by", hero is red, no duplicate "Over by" line', async (c) => {
+T('EM11b', 'POS', 'over budget (F3-6): the label says "Over the limit by", the block turns red, the figure is what was spent, no duplicate "Over by" line', async (c) => {
   const { page } = await c.open({ budget: BASE({ overall: '1000', expenses: [exp('2026-11-03', '1500')] }) })
-  eq(await page.locator('.budget__sum .result__label').innerText(), 'Over budget by')
-  eq(await heroText(page), '₹500')
-  has(await page.locator('.budget__hero').first().getAttribute('class'), 'budget__hero--negative')
+  eq((await page.locator('.hfield__label').innerText()).trim(), 'Over the limit by ₹500')
+  eq(await heroText(page), '₹1,500')
+  has(await page.locator('.hdrblock').first().getAttribute('class'), 'hdrblock--over')
   lacks(await bodyText(page), 'Over by ₹500')
 })
-T('EM11c', 'CORNER', 'over budget in a past month says "Over budget in October 2026"; under budget says "Spent this month" (the design: the hero is what was spent, the limit is in the panel) and the plain hero', async (c) => {
+T('EM11c', 'CORNER', 'over budget in a past month still says "Over the limit by"; under budget says "Spent of limit" (the figure is what was spent) and the plain hero', async (c) => {
   const past = await c.open({ budget: BASE({ overall: '1000', expenses: [exp('2026-10-03', '1500')] }) })
-  await past.page.getByRole('button', { name: 'Previous month' }).click()
-  eq(await past.page.locator('.budget__sum .result__label').innerText(), 'Over budget in October 2026')
+  await shiftHomeMonth(past.page, -1)
+  eq((await past.page.locator('.hfield__label').innerText()).trim(), 'Over the limit by ₹500')
   const { page } = await c.open({ budget: BASE({ overall: '1000', expenses: [exp('2026-11-03', '400')] }) })
-  eq(await page.locator('.budget__sum .result__label').innerText(), 'Spent this month')
+  eq((await page.locator('.hfield__label').innerText()).trim(), 'Spent of limit')
   eq(await page.locator('.budget__hero').first().getAttribute('class'), 'budget__hero')
 })
 T('EM12', 'CORNER', 'month arrows on an empty app do not break (10 quick taps each way)', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '100')] }) })
-  for (let i = 0; i < 10; i++) await page.getByRole('button', { name: 'Previous month' }).click()
-  eq(await monthLabelOf(page), 'January 2026')
-  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Next month' }).click()
-  eq(await monthLabelOf(page), 'January 2027')
+  for (let i = 0; i < 10; i++) await shiftHomeMonth(page, -1)
+  eq(await monthLabelOf(page), 'Jan 2026')
+  for (let i = 0; i < 12; i++) await shiftHomeMonth(page, 1)
+  eq(await monthLabelOf(page), 'Jan 2027')
   noBadText(await bodyText(page))
 })
 
@@ -521,22 +512,22 @@ T('DT11', 'POS', 'date starts as today (15 Nov 2026) and has a date picker', asy
 })
 T('DT12', 'CORNER', 'year change: 31 Dec 2025 and 1 Jan 2026 land in the right months', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2025-12-31', '111'), exp('2026-01-01', '222')] }) })
-  for (let i = 0; i < 10; i++) await page.getByRole('button', { name: 'Previous month' }).click()
-  eq(await monthLabelOf(page), 'January 2026'); has(await heroText(page), '₹222')
-  await page.getByRole('button', { name: 'Previous month' }).click()
-  eq(await monthLabelOf(page), 'December 2025'); has(await heroText(page), '₹111')
+  for (let i = 0; i < 10; i++) await shiftHomeMonth(page, -1)
+  eq(await monthLabelOf(page), 'Jan 2026'); has(await heroText(page), '₹222')
+  await shiftHomeMonth(page, -1)
+  eq(await monthLabelOf(page), 'Dec 2025'); has(await heroText(page), '₹111')
 })
 T('DT13', 'CORNER', 'month ends: 28 Feb, 30 Nov, 1 Dec are counted in their own month only', async (c) => {
   const b = BASE({ expenses: [exp('2026-11-30', '30'), exp('2026-12-01', '1'), exp('2026-02-28', '28'), exp('2026-03-01', '3')] })
   const { page } = await c.open({ budget: b })
   has(await heroText(page), '₹30')
-  await page.getByRole('button', { name: 'Next month' }).click(); has(await heroText(page), '₹1')
+  await shiftHomeMonth(page, 1); has(await heroText(page), '₹1')
 })
 T('DT14', 'UX', 'an entry dated last month is saved but not in this month\'s Recent', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '5')] }) })
   await addExpense(page, { amount: '77', date: '2026-10-20' })
   has(await heroText(page), '₹5')
-  await page.getByRole('button', { name: 'Previous month' }).click(); has(await heroText(page), '₹77')
+  await shiftHomeMonth(page, -1); has(await heroText(page), '₹77')
 })
 T('DT15', 'UX', 'editing an entry: date shown as saved, not reset to today', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '5')] }) })
@@ -914,8 +905,7 @@ T('ST12b', 'UX', 'Undo on the delete snackbar puts the bill payment back, and th
 T('ST12c', 'UX', 'the delete snackbar stays reachable while you move around the Budget area', async (c) => {
   const { page } = await c.open({ budget: SETT() })
   await deleteCardBill(page)
-  await page.getByRole('button', { name: 'More in Budget' }).click()
-  await page.getByRole('button', { name: /Categories and cards/ }).first().click()
+  await budgetGo(page, 'Categories and cards')
   await MAN(page).waitFor()
   ok(await page.locator('.snack').getByRole('button', { name: 'Undo' }).count() === 1, 'Undo was gone after one navigation')
 })

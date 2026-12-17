@@ -87,21 +87,27 @@ describe('applyTheme: header variables', () => {
 })
 
 describe('Budget Home: coloured header block', () => {
-  it('holds the title, Net worth trend, Search and Notifications (named, 44px class), and the month', () => {
+  it('holds the title, Net worth, Search and Notifications (named, 44px class), and the month chip that opens the month menu', () => {
     mount(makeStore(), <BudgetScreen />)
     const block = document.querySelector('.hdrblock')!
     expect(block).not.toBeNull()
     expect(block.querySelector('h1')?.textContent).toBe('Budget')
-    for (const name of ['Net worth trend', 'Search entries', 'Notifications', 'Previous month', 'Next month']) {
+    for (const name of ['Net worth', 'Search entries', 'Notifications']) {
       const b = block.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
       expect(b, name).not.toBeNull()
       expect(b!.className).toContain('icon-btn')
     }
+    const mo = block.querySelector<HTMLButtonElement>('button[aria-label="Choose month and limits"]')
+    expect(mo, 'month chip').not.toBeNull()
+    expect(mo!.textContent).toMatch(/\d{4}/)
   })
 
-  it('Net worth trend opens the Net worth view', () => {
+  it('Net worth opens as its own page with Back, and the Spending / Net worth switch is gone', () => {
     mount(makeStore(), <BudgetScreen />)
-    act(() => document.querySelector<HTMLButtonElement>('button[aria-label="Net worth trend"]')!.click())
-    expect(document.querySelector('[role="radiogroup"][aria-label="Budget view"] [aria-checked="true"]')?.textContent).toBe('Net worth')
+    expect(document.querySelector('[role="radiogroup"][aria-label="Budget view"]')).toBeNull()
+    act(() => document.querySelector<HTMLButtonElement>('button[aria-label="Net worth"]')!.click())
+    const page = document.querySelector('.screen[aria-label="Net worth"]')
+    expect(page).not.toBeNull()
+    expect(page!.querySelector('button[aria-label="Back"]')).not.toBeNull()
   })
 })
