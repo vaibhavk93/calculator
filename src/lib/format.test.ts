@@ -277,3 +277,10 @@ describe('plural', () => {
     expect(plural(2, 'budget entry', 'budget entries')).toBe('2 budget entries')
   })
 })
+
+describe('ordinalDay', () => {
+  it('writes 1st, 2nd, 3rd, 4th, 11th to 13th, 21st, 22nd, 31st', async () => {
+    const { ordinalDay } = await import('./format')
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31].map(ordinalDay)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th', '31st'])
+  })
+})

@@ -249,6 +249,8 @@ export function SpendSummary({
   initialTab = 'summary',
   initialCategory = null,
   leaveFromCategory = false,
+  initialScope,
+  entriesOnly = false,
   onOpenDay,
 }: {
   month: string
@@ -259,12 +261,16 @@ export function SpendSummary({
   initialCategory?: string | null
   /** Opened on a category from the bell page: Back from that category leaves the Summary, back to the bell page. */
   leaveFromCategory?: boolean
+  /** Opens already filtered (the card page's "See entries" passes its card). */
+  initialScope?: Scope
+  /** The Entries view is the whole screen (opened from the card page): Back leaves it instead of showing the Summary. */
+  entriesOnly?: boolean
   /** Opens the Day view for a date (a screen the parent puts on top of this one). */
   onOpenDay: (date: string) => void
 }) {
   const budget = useApp((s) => s.budget)
   const money = useMoney()
-  const [scope, setScope] = useState<Scope>({})
+  const [scope, setScope] = useState<Scope>(initialScope ?? {})
   // A category asked for from Home or a bell row opens its own page (F4-3); the Entries view is "All entries" (F4-5).
   const [tab, setTab] = useState<SummaryTab>(initialCategory ? 'summary' : initialTab)
   const [catPage, setCatPage] = useState<string | null>(initialCategory)
@@ -290,7 +296,7 @@ export function SpendSummary({
   useBackHandler(selecting && !recat && editing === null && reading === null, stopSelecting)
   // The Entries view is a page of its own on top of the Summary: Back returns to the Summary, not out of Budget.
   const inEntries = tab === 'entries'
-  const leaveEntries = () => { setTab('summary'); setQuery(''); setCat(null); setDay(null); stopSelecting() }
+  const leaveEntries = () => { if (entriesOnly) return onBack(); setTab('summary'); setQuery(''); setCat(null); setDay(null); stopSelecting() }
   useBackHandler(inEntries && !selecting && catPage === null && reading === null, leaveEntries)
   const openEntry = (id: string) => setReading(id)
   // An entry deleted from its edit page (or anywhere else) closes its read page, so Undo never brings the page back over

@@ -2620,3 +2620,87 @@ button.heat__cell:active {
   white-space: nowrap;
 }
 
+
+/* Card page (R4-3, F10-8d / F10-8e): one flat block with hairlines, no boxes. */
+.cardpg__tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.cardpg__id {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.cardpg__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cardpg__mono,
+.cardpg__big,
+.cardpg__mid {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cardpg__figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.cardpg__fig {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cardpg__fig--end {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.cardpg__big {
+  font-size: 1.5rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.cardpg__mid {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.cardpg__bar {
+  margin: 0;
+}
+
+.cardpg__used {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+}
+
+.cardpg__line {
+  margin: 0;
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line);
+}
+
+.cardpg__big--text {
+  font-size: 1.125rem;
+}
+
+.cardpg__delete {
+  margin: var(--s-3) var(--s-4) var(--s-5);
+}

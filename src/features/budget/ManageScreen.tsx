@@ -22,6 +22,7 @@ import {
   utilisationWords,
   type PayInstrument,
 } from '../../lib/budget'
+import { CardPage } from './CardPage'
 import { CategoryEditSheet } from './CategoryEditSheet'
 import { InstrumentForm } from './InstrumentForm'
 import { OverallLimitSheet } from './limits'
@@ -35,6 +36,7 @@ type Target =
   | { kind: 'category'; id: string }
   | { kind: 'newCategory' }
   | { kind: 'instrument'; id: string | null }
+  | { kind: 'card'; id: string }
   | { kind: 'rules' }
 
 /**
@@ -108,7 +110,7 @@ export function ManageScreen({ onBack, month = monthKey(new Date()), initialView
     const n = entriesOf.get(i.id) ?? 0
     const extra = instrumentHint(i)
     return (
-      <button key={i.id} type="button" className="navrow tap-row" style={dotStyle(instruments, i.id)} onClick={() => setTarget({ kind: 'instrument', id: i.id })}>
+      <button key={i.id} type="button" className="navrow tap-row" style={dotStyle(instruments, i.id)} onClick={() => setTarget({ kind: 'card', id: i.id })}>
         <span className="cardblock" aria-hidden="true" />
         <span className="row__text">
           <span className="row__label">{instrumentLabel(i)}</span>
@@ -186,6 +188,7 @@ export function ManageScreen({ onBack, month = monthKey(new Date()), initialView
       {target?.kind === 'overall' && <OverallLimitSheet month={month} onClose={close} />}
       {target?.kind === 'category' && <CategoryEditSheet id={target.id} month={month} onClose={close} returnFocus={() => screenRef.current} />}
       {target?.kind === 'newCategory' && <CategoryEditSheet id={null} month={month} onClose={close} returnFocus={() => screenRef.current} />}
+      {target?.kind === 'card' && <CardPage id={target.id} onBack={close} />}
       {target?.kind === 'instrument' && <InstrumentForm id={target.id} onClose={close} returnFocus={() => screenRef.current} />}
       {target?.kind === 'rules' && <RulesScreen onBack={close} />}
     </div>

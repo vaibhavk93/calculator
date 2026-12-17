@@ -257,3 +257,10 @@ export function displayCaret(map: number[], raw: string, rawIndex: number): numb
   const p = map.indexOf(rawIndex)
   return p === -1 ? map.length - 1 : p
 }
+
+/** A day of the month in words: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd. */
+export const ordinalDay = (n: number): string => {
+  const mod100 = n % 100
+  const suffix = mod100 >= 11 && mod100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
+  return `${n}${suffix}`
+}

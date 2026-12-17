@@ -870,6 +870,7 @@ T('ST09', 'POS', 'Owes counts all months (charge in September, bill in November)
 T('ST10', 'ERR', 'editing a credit card (any field) keeps its bill payments attached [known B-04]', async (c) => {
   const { page } = await c.open({ budget: SETT() }); await toCards(page)
   await MAN(page).locator('.navrow', { hasText: 'Tata Neo' }).click()
+  await page.getByRole('button', { name: /Edit details/ }).click() // the card page (R4-3) comes first
   await page.locator('summary', { hasText: 'More details' }).click()
   await page.locator('#inst-holder').fill('V Kumawat'); await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.locator('.formpage').waitFor({ state: 'detached' })

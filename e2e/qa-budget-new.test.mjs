@@ -682,12 +682,14 @@ T('B-403', 'POS', 'card cost: annual fee plus fee/interest category entries for 
   const b = BASE({ categories: [...CATS(), cat('c-fee', 'Card interest and fees')], expenses: [exp('2026-11-03', '300', { categoryId: 'c-fee', mode: 'credit', instrumentId: 'i-neo' })] })
   const { page } = await c.open({ budget: b }); await toCards(page)
   await pageOf(page, 'Categories and cards').locator('.navrow', { hasText: 'Tata Neo' }).click()
+  await page.getByRole('button', { name: /Edit details/ }).click() // the card page (R4-3) comes first
   const t = await S(page).innerText()
   has(t, 'cost you'); has(t, '₹800')
 })
 T('B-404', 'POS', 'card bill reminder from the card form makes a Due reminder and a "Card bill reminders" row; it never adds an expense', async (c) => {
   const { page } = await c.open({ budget: BASE() }); await toCards(page)
   await pageOf(page, 'Categories and cards').locator('.navrow', { hasText: 'Tata Neo' }).click()
+  await page.getByRole('button', { name: /Edit details/ }).click() // the card page (R4-3) comes first
   const chip = S(page).locator('#inst-lead .chip', { hasText: '3 days' })
   ok(await chip.count() === 1, 'no reminder lead chips in the card form')
   await chip.click(); await S(page).getByRole('button', { name: 'Save', exact: true }).click()
