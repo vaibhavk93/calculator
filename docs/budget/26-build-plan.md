@@ -86,7 +86,7 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 | R4-2 Add a card page with bank then card lists, reminder lead, "Owed on this card now" (gap 1, renamed 2026-12-15; the save day is stored automatically) (P6-13, B7) **Done 2026-12-17** | M |
 | R4-3 Card page: owed, bill due, credit used, key points (P6-4 part) **Done 2026-12-17** (Close a card left out, D4; the Bill and payments row waits for R4-4) | M |
 | R4-4 Card bill page and Mark paid: full, part, more than the bill, two payments, Undo (P3-3, B4, B5) **Done 2026-12-17** | L |
-| R4-5 Delete a card with what you lose and 6-second Undo | M |
+| R4-5 Delete a card with what you lose and 6-second Undo **Done 2026-12-17** (a short bottom sheet per Q1; Close a card left out, D4) | M |
 
 ### Phase 5: recurring bills and bank messages
 

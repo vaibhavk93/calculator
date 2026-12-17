@@ -23,7 +23,8 @@ import {
   type InstrumentKind,
   type NetworkId,
 } from '../../lib/budget'
-import { Confirm, MoneyInput, focusField } from './formKit'
+import { MoneyInput, focusField } from './formKit'
+import { DeleteCardSheet } from './DeleteCardSheet'
 import { PickTrigger, PickView } from './pick'
 
 const OTHER = '__other__'
@@ -57,7 +58,7 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
   const money = (v: Dec) => formatCell(v, 'money', { system, decimals })
   const reminders = useApp((s) => s.reminders)
   const store = useAppStore()
-  const { addInstrument, updateInstrument, deleteInstrument } = store.getState()
+  const { addInstrument, updateInstrument } = store.getState()
   const cur = id === null ? undefined : budget.instruments.find((i) => i.id === id && i.deletedAt === null)
   const bill = cur ? cardBillFor(budget, cur.id) : undefined
   const [start] = useState(() => ({
@@ -315,21 +316,10 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
           </div>
         )}
 
-        {cur &&
-          (asking ? (
-            <Confirm
-              question={`Delete ${cur.name}?`}
-              detail={`Entries paid with it keep how they were paid, but lose this card.${cur.kind === 'credit' && cardOutstanding(budget, cur.id).gt(0) ? ` It still owes ${money(cardOutstanding(budget, cur.id))}, which leaves Net worth.` : ''}`}
-              doText="Delete"
-              onKeep={() => setAsking(false)}
-              onDo={() => {
-                deleteInstrument(cur.id)
-                onClose()
-              }}
-            />
-          ) : (
-            <button type="button" className="link-btn link-btn--danger expense__delete" onClick={() => setAsking(true)}>Delete card or account</button>
-          ))}
+        {cur && (
+          <button type="button" className="link-btn link-btn--danger expense__delete" onClick={() => setAsking(true)}>Delete card or account</button>
+        )}
+        {cur && asking && <DeleteCardSheet card={cur} onClose={() => setAsking(false)} onDeleted={onClose} />}
       </div>
     </FormPage>
   )

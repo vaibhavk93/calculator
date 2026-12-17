@@ -14,12 +14,12 @@ import {
   networkLabel,
 } from "../../lib/budget";
 import { cardPageFigures, cardKeyPoints, dueWords, leadWords } from "../../lib/cardPage";
-import { entriesWord, ordinalDay } from "../../lib/format";
+import { ordinalDay } from "../../lib/format";
 import { cardBillFor } from "../../lib/recurring";
 import { DayView } from "./DayView";
 import { CardBillPage } from "./CardBillPage";
 import { InstrumentForm } from "./InstrumentForm";
-import { Confirm } from "./formKit";
+import { DeleteCardSheet } from "./DeleteCardSheet";
 import { SpendSummary, shortDate, useMoney } from "./SpendSummary";
 
 /**
@@ -31,7 +31,6 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
   const budget = useApp((s) => s.budget);
   const reminders = useApp((s) => s.reminders);
   const setReminder = useApp((s) => s.setCardBillReminder);
-  const deleteInstrument = useApp((s) => s.deleteInstrument);
   const money = useMoney();
   const card = budget.instruments.find(
     (i) => i.id === id && i.deletedAt === null,
@@ -333,27 +332,19 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
           />
         </Section>
 
-        {asking ? (
-          <div className="cardpg__delete">
-            <Confirm
-              question={`Delete ${card.name}?`}
-              detail={`${entriesWord(fig.entries)} on it keep how they were paid, but lose this card.${fig.owed !== null && fig.owed.gt(0) ? ` It still owes ${money(fig.owed)}, which leaves Net worth.` : ""}`}
-              doText="Delete"
-              onKeep={() => setAsking(false)}
-              onDo={() => {
-                deleteInstrument(card.id);
-                onBack();
-              }}
-            />
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="link-btn link-btn--danger expense__delete cardpg__delete"
-            onClick={() => setAsking(true)}
-          >
-            Delete card or account
-          </button>
+        <button
+          type="button"
+          className="link-btn link-btn--danger expense__delete cardpg__delete"
+          onClick={() => setAsking(true)}
+        >
+          Delete card or account
+        </button>
+        {asking && (
+          <DeleteCardSheet
+            card={card}
+            onClose={() => setAsking(false)}
+            onDeleted={onBack}
+          />
         )}
       </div>
     </div>

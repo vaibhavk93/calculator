@@ -66,7 +66,7 @@ try {
     const t = await page.locator('.screen[aria-label="ICICI debit"]').innerText()
     check('debit card: no owed, no reminder', !t.includes('Owed') && !t.includes('Bill reminder'), t)
     await page.locator('.screen[aria-label="ICICI debit"]').getByRole('button', { name: 'Delete card or account' }).click()
-    await page.getByRole('button', { name: 'Delete', exact: true }).click(); await page.waitForTimeout(300)
+    await page.getByRole("button", { name: "Delete card", exact: true }).click(); await page.waitForTimeout(300)
     check('delete leaves to the list', (await page.locator('.screen[aria-label="ICICI debit"]').count()) === 0)
     await close()
   }
