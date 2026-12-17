@@ -40,7 +40,7 @@ const FIRST_ENTRIES = 120
 /** A day's heading band (F3-1): the day on the left, what was spent on the right. Opens the Day view. */
 function DayBand({ date, label, total, onOpen }: { date: string; label: string; total?: string; onOpen: (d: string) => void }) {
   return (
-    <button type="button" className="homeday budget__day tap-row" aria-label={`${dayTitle(date)}. See this day`} onClick={() => onOpen(date)}>
+    <button type="button" className="homeday budget__day tap-row" aria-label={`${dayTitle(date)}${total !== undefined ? `, spent ${total}` : ''}. See this day`} onClick={() => onOpen(date)}>
       <span className="homeday__name">{label}</span>
       {total !== undefined && <span className="mn homeday__total">{total}</span>}
     </button>
@@ -87,6 +87,9 @@ export function BudgetScreen() {
   // The monthly-limit sheet: from the first-run screen ('first': saving goes on to the first expense) or the floating Limit button ('edit').
   const [limitFor, setLimitFor] = useState<null | 'first' | 'edit'>(null)
   const [showAll, setShowAll] = useState(false)
+  // The bell page is a hub: a page opened from one of its rows goes back to it, and that row takes the focus again.
+  const [fromBell, setFromBell] = useState(false)
+  const [bellRow, setBellRow] = useState<string | null>(null)
 
   // Tapping the Budget tab while on it goes back to this month, on the home. Amounts hide again.
   useEffect(() => {
@@ -98,9 +101,22 @@ export function BudgetScreen() {
     setLimitFor(null)
     setShowAll(false)
     setHidden(true)
+    setFromBell(false)
+    setBellRow(null)
   }, [tabTap])
 
-  useBackHandler(page !== 'home', () => setPage('home'))
+  const back = () => {
+    if (fromBell && page !== 'notifications') {
+      setFromBell(false)
+      setPage('notifications')
+      return
+    }
+    setFromBell(false)
+    setBellRow(null)
+    setPage('home')
+  }
+  const viaBell = (row: string, go: () => void) => { setBellRow(row); setFromBell(true); go() }
+  useBackHandler(page !== 'home', back)
 
   // Worked out again only when the entries or the month change: opening a sheet or the month menu no longer re-adds the month.
   const s = useMemo(() => summarise(budget, month), [budget, month])
@@ -213,18 +229,18 @@ export function BudgetScreen() {
   )
   const pages = (
     <>
-      {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={() => setPage('home')} onManage={() => goManage('categories')} initialTab={open.tab} initialCategory={open.categoryId} onOpenDay={setDay} />}
-      {page === 'manage' && <ManageScreen onBack={() => setPage('home')} month={month} initialView={manageView} />}
-      {page === 'import' && <ImportScreen onBack={() => setPage('home')} />}
-      {page === 'bills' && <BillsScreen onBack={() => setPage('home')} />}
-      {page === 'rules' && <RulesScreen onBack={() => setPage('home')} />}
-      {page === 'inbox' && <InboxScreen onBack={() => setPage('home')} />}
-      {page === 'search' && <SearchScreen onBack={() => setPage('home')} />}
+      {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={back} onManage={() => goManage('categories')} initialTab={open.tab} initialCategory={open.categoryId} leaveFromCategory={fromBell} onOpenDay={setDay} />}
+      {page === 'manage' && <ManageScreen onBack={back} month={month} initialView={manageView} />}
+      {page === 'import' && <ImportScreen onBack={back} />}
+      {page === 'bills' && <BillsScreen onBack={back} />}
+      {page === 'rules' && <RulesScreen onBack={back} />}
+      {page === 'inbox' && <InboxScreen onBack={back} />}
+      {page === 'search' && <SearchScreen onBack={back} />}
       {page === 'networth' && (
         <div className="screen" role="dialog" aria-modal="true" aria-label="Net worth">
           <ScreenHeader
             title="Net worth"
-            onBack={() => setPage('home')}
+            onBack={back}
             icons={
               <button type="button" className="icon-btn" aria-label={hidden ? 'Show amounts' : 'Hide amounts'} title={hidden ? 'Show amounts' : 'Hide amounts'} onClick={() => setHidden((h) => !h)}>
                 <Icon name={hidden ? 'eyeOff' : 'eye'} />
@@ -236,10 +252,11 @@ export function BudgetScreen() {
       )}
       {page === 'notifications' && (
         <NotificationsScreen
-          onBack={() => setPage('home')}
-          onLimit={(id) => goSummary('summary', id === 'overall' ? null : id)}
-          onBills={() => setPage('bills')}
-          onInbox={() => setPage('inbox')}
+          onBack={back}
+          focusRow={bellRow}
+          onLimit={(id) => viaBell(`limit-${id}`, () => goSummary('summary', id === 'overall' ? null : id))}
+          onBills={(row) => viaBell(row, () => setPage('bills'))}
+          onInbox={() => viaBell('inbox', () => setPage('inbox'))}
         />
       )}
       {day !== null && <DayView date={day} onBack={() => setDay(null)} />}
@@ -339,11 +356,11 @@ export function BudgetScreen() {
           </div>
         </div>
       )}
-      <div className="homedays" role="list" aria-label={`Spending by day, ${monthLabel(month)}`}>
+      <div className="homedays" role="group" aria-label={`Spending by day, ${monthLabel(month)}`}>
         {gap && quietRows(gap)}
         {drawn.map((g) => (
           <Fragment key={g.date}>
-            <DayBand date={g.date} label={dayLabel(g.date, now)} total={money(g.spent)} onOpen={setDay} />
+            <DayBand date={g.date} label={dayLabel(g.date, now)} total={g.spends ? money(g.spent) : undefined} onOpen={setDay} />
             {g.entries.map((e) => <EntryRow key={e.id} e={e} plain onEdit={(id) => setSheet({ id })} />)}
           </Fragment>
         ))}

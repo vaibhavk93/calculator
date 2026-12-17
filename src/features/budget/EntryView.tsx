@@ -18,8 +18,9 @@ export function EntryView({ id, onClose, onEdit }: { id: string; onClose: () => 
   const remove = useApp((s) => s.deleteExpense)
   const money = useMoney()
   const [copying, setCopying] = useState(false)
-  useBackHandler(!copying, onClose)
   const e = budget.expenses.find((x) => x.id === id && x.deletedAt === null)
+  // A deleted entry draws nothing, so it must not hold Back either: the next Back would do nothing on screen.
+  useBackHandler(!copying && e !== undefined, onClose)
   const moves = useMemo(
     () => (e ? entryMoves(budget, e, dayKey(new Date()), { money, date: shortDate, month: monthLabel }) : null),
     // `money` changes only with the number settings; the budget decides the rest.

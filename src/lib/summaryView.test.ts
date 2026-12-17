@@ -56,6 +56,17 @@ describe('entryMoves', () => {
     expect(m.lines[2]).toMatch(/bill/)
     expect(m.ifDeleted).toContain('go down by ₹9000')
   })
+  it('names the right bill for a card charge in the open cycle, the cycle that closed last, and an older one', () => {
+    // Statement day 18, today 18 Dec (the bill closes at the end of the 18th): the last bill covers 19 Oct to 18 Nov.
+    const card = (id: string, date: string) => e(id, date, '100', { mode: 'credit', instrumentId: 'hdfc' })
+    const open = card('o', '2026-12-01')
+    const last = card('l', '2026-11-01')
+    const old = card('d', '2026-09-02')
+    const data = B([open, last, old])
+    expect(entryMoves(data, open, '2026-12-18', f).lines.at(-1)).toMatch(/^Adds to the next bill of /)
+    expect(entryMoves(data, last, '2026-12-18', f).lines.at(-1)).toMatch(/^Is part of the bill of .* that closed 2026-11-18, due 2026-12-05$/)
+    expect(entryMoves(data, old, '2026-12-18', f).lines.at(-1)).toMatch(/^Was on an earlier bill of /)
+  })
   it('says a card bill payment and money in are not spending', () => {
     const p = e('p', '2026-12-10', '5000', { settlement: 'cardBill', instrumentId: 'hdfc' })
     expect(entryMoves(B([p]), p, '2026-12-18', f).lines).toContain('Not counted as spending')

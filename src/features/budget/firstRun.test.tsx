@@ -3,7 +3,8 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { StoreProvider } from '../../components/StoreProvider'
-import { monthKey } from '../../lib/budget'
+import { dayKey, monthKey } from '../../lib/budget'
+import { dayTitle } from '../../lib/dayView'
 import { createAppStore, type AppStore } from '../../store/app'
 import { defaultPersisted, sanitizeSettings } from '../../store/persistence'
 import { DEFAULT_SETTINGS } from '../../store/types'
@@ -41,6 +42,9 @@ const remount = (store: AppStore) => {
   mount(store)
 }
 const text = () => document.body.textContent ?? ''
+/** Home's entry rows (the month by day, F3-1), and today's day band, whose name reads the day's total. */
+const rows = () => [...document.querySelectorAll<HTMLElement>('.budget__recent')]
+const todayBand = () => document.querySelector<HTMLElement>(`button.homeday[aria-label^="${dayTitle(dayKey(new Date()))},"]`)
 /** Clicks the last button called `name`: sheets are drawn after the screen, so the last one is the live one. */
 const press = (name: string) =>
   act(() => {
@@ -90,8 +94,10 @@ describe('F1-S01: the first-run screen', () => {
     store.getState().addExpense({ amount: '120', categoryId: null, mode: null, instrumentId: null, date: today(), note: 'Tea' })
     mount(store)
     expect(document.querySelector('section.firstrun')).toBeNull()
-    expect(text()).toContain('Tea')
-    expect(text()).toContain('Today') // the month by day (F3-1)
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]!.textContent).toContain('Tea')
+    expect(rows()[0]!.textContent).toContain('120')
+    expect(todayBand()?.getAttribute('aria-label')).toMatch(/, spent ₹120\. See this day$/)
   })
 
   it('does not show to someone who already set a limit', () => {
@@ -217,9 +223,10 @@ describe('F1-S03 and F1-S04: the first expense and the home after it', () => {
     expect(expenses).toHaveLength(1)
     expect(expenses[0]).toMatchObject({ amount: '1200', note: 'Blinkit', categoryId: null, deletedAt: null })
     expect(document.getElementById('exp-amount')).toBeNull() // back on the home
-    expect(text()).toContain('1,200')
-    expect(text()).toContain('Today')
-    expect(text()).toContain('Blinkit')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]!.textContent).toContain('Blinkit')
+    expect(rows()[0]!.textContent).toContain('1,200')
+    expect(todayBand()?.getAttribute('aria-label')).toMatch(/, spent ₹1,200\. See this day$/)
     // No limit, so nothing may imply that a remaining amount or a pace is known.
     expect(text()).not.toMatch(/\bleft\b/i)
     expect(text()).not.toContain('Monthly limit')
@@ -238,7 +245,9 @@ describe('F1-S03 and F1-S04: the first expense and the home after it', () => {
     press('Add expense')
     expect(store.getState().budget.expenses).toHaveLength(1)
     expect(text()).toContain('58,800 left')
-    expect(text()).toContain('Today')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]!.textContent).toContain('1,200')
+    expect(todayBand()?.getAttribute('aria-label')).toMatch(/, spent ₹1,200\. See this day$/)
   })
 
   it('an uncategorised first entry is allowed, and shown as uncategorised in the summary data', () => {

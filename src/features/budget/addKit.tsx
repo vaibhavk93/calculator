@@ -1,6 +1,10 @@
 import { useRef, type ReactNode } from 'react'
 import { D, evaluatePreview } from '../../engine'
+import { decimalComma } from '../../lib/decimalComma'
 import { cleanMoney } from './formKit'
+
+/** What a sum may hold: digits, a decimal point or comma, spaces, ₹, the operators and brackets. */
+const SUM_CHARS = /^[\d.,\s₹+\-−×÷*/()%]*$/
 
 /**
  * Pieces of the Add expense page (R3-1, boards F2-1b to F2-15): a sum in the amount box with four operator keys, and a row of
@@ -13,7 +17,18 @@ export const isSum = (text: string) => /[+×÷*/]/.test(text) || /[\d.)]\s*[-−
 /** What the amount box means: the text itself, or the result of the sum, rounded to paise. `shown` is true for a sum that worked out. */
 export function sumOf(text: string): { plain: string; shown: boolean; error: string | null } {
   if (!isSum(text)) return { plain: cleanMoney(text), shown: false, error: null }
-  const src = text.replace(/[₹,\s]/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+  // Only numbers and the four signs reach the calculator: its engine also reads constants, functions and "2e" as numbers,
+  // so "1e5+0" or "pi+1" would be saved as a made-up amount. Letters are refused with words (B-23).
+  if (!SUM_CHARS.test(text)) return { plain: cleanMoney(text), shown: false, error: 'Use only numbers and + − × ÷' }
+  const src = text
+    .replace(/[₹\s]/g, '')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/−/g, '-')
+    // Each number on its own: a comma typed as a decimal point ("12,50") is a decimal, grouping commas go (B-06).
+    .split(/([-+*/()%])/)
+    .map((part) => (/^[-+*/()%]?$/.test(part) ? part : decimalComma(part).replace(/,/g, '')))
+    .join('')
   const r = evaluatePreview(src, { angle: 'deg' })
   if (!r.ok) return { plain: cleanMoney(text), shown: false, error: r.message }
   return { plain: new D(r.value).toDecimalPlaces(2).toFixed(), shown: true, error: null }

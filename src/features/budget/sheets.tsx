@@ -160,7 +160,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
     if (!expense) amountRef.current?.focus()
   }, [expense])
 
-  const dirty = amount !== start.amount || amountText !== start.amount || date !== start.date || categoryId !== start.categoryId || mode !== start.mode || instrumentId !== start.instrumentId || note !== start.note || settlement !== start.settlement || refund !== start.refund || income !== start.income || repeat !== start.repeat || endsAfter || payments !== ''
+  const dirty = amount !== start.amount || amountText !== start.amount || date !== start.date || categoryId !== start.categoryId || mode !== start.mode || instrumentId !== start.instrumentId || note !== start.note || settlement !== start.settlement || refund !== start.refund || income !== start.income || repeat !== start.repeat || (repeat === 'custom' && (everyN !== start.every.n || everyUnit !== start.every.unit)) || endsAfter || payments !== ''
 
   const month = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : monthKey(new Date())
   const errors = validateExpense({ amount, date, categoryId, mode, instrumentId, settlement, income }, budget, new Date(), expense?.categoryId ?? null)
@@ -198,6 +198,10 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
       if (!expense && canRemember && remember && categoryId) addRule(rememberAs!, categoryId)
       done.current = true
       if (!expense) onSaved?.()
+      // A new entry from the Add page says so with Undo (board F2-12); the floating buttons rise with that bar. A message
+      // being reviewed (onSaved) has its own way back on its page.
+      const made = store.getState().budget.expenses[0]
+      if (!expense && !onSaved && made) store.getState().announceAdded(made.id)
       return onClose()
     }
     setStoreError(store.getState().notice?.text ?? 'Could not save this entry')

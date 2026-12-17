@@ -248,6 +248,7 @@ export function SpendSummary({
   onManage,
   initialTab = 'summary',
   initialCategory = null,
+  leaveFromCategory = false,
   onOpenDay,
 }: {
   month: string
@@ -256,6 +257,8 @@ export function SpendSummary({
   onManage: () => void
   initialTab?: SummaryTab
   initialCategory?: string | null
+  /** Opened on a category from the bell page: Back from that category leaves the Summary, back to the bell page. */
+  leaveFromCategory?: boolean
   /** Opens the Day view for a date (a screen the parent puts on top of this one). */
   onOpenDay: (date: string) => void
 }) {
@@ -290,6 +293,10 @@ export function SpendSummary({
   const leaveEntries = () => { setTab('summary'); setQuery(''); setCat(null); setDay(null); stopSelecting() }
   useBackHandler(inEntries && !selecting && catPage === null && reading === null, leaveEntries)
   const openEntry = (id: string) => setReading(id)
+  // An entry deleted from its edit page (or anywhere else) closes its read page, so Undo never brings the page back over
+  // whatever is on screen by then, and Back is not held by a page that draws nothing.
+  const readingLive = reading !== null && budget.expenses.some((x) => x.id === reading && x.deletedAt === null)
+  useEffect(() => { if (reading !== null && !readingLive) setReading(null) }, [reading, readingLive])
 
   const today = new Date()
   const everything = scopeKey(scope) === 'all'
@@ -683,11 +690,11 @@ export function SpendSummary({
     if (body && el) body.scrollTo({ top: body.scrollTop + el.getBoundingClientRect().top - body.getBoundingClientRect().top - (body.querySelector<HTMLElement>('.sumtabs')?.offsetHeight ?? 0), behavior: 'auto' })
   }
   const jumpTabs = tab === 'summary' && !empty && (
-    <div className="sumtabs" role="tablist" aria-label="Jump to a section">
+    <nav className="sumtabs" aria-label="Jump to a section">
       {jumps.map((j) => (
-        <button key={j.id} type="button" role="tab" id={`sumtab-${j.id}`} aria-selected={jump === j.id} className="sumtabs__tab" onClick={() => goJump(j.id)}>{j.label}</button>
+        <button key={j.id} type="button" id={`sumtab-${j.id}`} aria-current={jump === j.id ? true : undefined} className="sumtabs__tab" onClick={() => goJump(j.id)}>{j.label}</button>
       ))}
-    </div>
+    </nav>
   )
 
   return (
@@ -748,7 +755,11 @@ export function SpendSummary({
         <CategoryPage
           id={catPage}
           month={month}
-          onBack={() => setCatPage(budget.categories.find((c) => c.id === catPage)?.parentId ?? null)}
+          onBack={() => {
+            const up = budget.categories.find((c) => c.id === catPage)?.parentId ?? null
+            if (up === null && leaveFromCategory) onBack()
+            else setCatPage(up)
+          }}
           onOpenEntry={openEntry}
           onOpenDay={onOpenDay}
           onOpenCategory={setCatPage}

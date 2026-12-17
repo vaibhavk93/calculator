@@ -6,7 +6,7 @@ import { Sheet } from '../../components/Sheet'
 import { useApp } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
 import { PAYMENT_MODES, categoryName, dayKey, modeLabel, type BudgetData } from '../../lib/budget'
-import { dayGroups, dayLabel } from '../../lib/budgetHome'
+import { dayGroups, dayLabel, type DayGroup } from '../../lib/budgetHome'
 import { ENTRY_TYPES, NO_CATEGORY, NO_FILTERS, SORTS, activeCount, searchBudget, type BreakdownRow, type DayChoice, type SearchFilters } from '../../lib/budgetSearch'
 import { entriesWord } from '../../lib/format'
 import { EntryRow, shortDate, useMoney } from './SpendSummary'
@@ -160,6 +160,11 @@ export function SearchScreen({ onBack }: { onBack: () => void }) {
   const flat = f.sort === 'high' || f.sort === 'low'
   const rows = useShownRows(r.entries.length, `${needle}|${JSON.stringify(f)}`)
   const drawn = useMemo(() => (flat ? [] : dayGroups(r.entries, rows.shown)), [flat, r.entries, rows.shown])
+  // A day's figure follows the list's total (searchBudget): spending for spending, the plain sum when the Type filter is
+  // money in, a refund, a card bill or a transfer, so a filtered day never reads ₹0 beside entries that add up to more.
+  // With no Type filter, a day of only money in or refunds shows no figure, as on Home.
+  const dayFigure = (g: DayGroup): string | null =>
+    f.type === null || f.type === 'spend' ? (g.spends ? money(g.spent) : null) : `${f.type === 'income' || f.type === 'refund' ? '+' : ''}${money(g.sum)}`
   const words = chipWords(budget, f, now)
   const sortLabel = SORTS.find((s) => s.id === f.sort)!.label
   const editing = edit?.id ? budget.expenses.find((e) => e.id === edit.id) : undefined
@@ -238,14 +243,14 @@ export function SearchScreen({ onBack }: { onBack: () => void }) {
                 <Icon name="down" size={14} />
               </button>
             </div>
-            <div className="homedays" role="list" aria-label="Search results">
+            <div className="homedays" role="group" aria-label="Search results">
               {flat
                 ? r.entries.slice(0, rows.shown).map((e) => <EntryRow key={e.id} e={e} plain dated={dateWord(e.date, now)} onEdit={open} />)
                 : drawn.map((g) => (
                     <Fragment key={g.date}>
                       <div className="homeday homeday--static">
                         <span className="homeday__name">{g.date.slice(0, 4) === String(now.getFullYear()) ? dayLabel(g.date, now) : dateWord(g.date, now)}</span>
-                        <span className="mn homeday__total">{money(g.spent)}</span>
+                        {dayFigure(g) !== null && <span className="mn homeday__total">{dayFigure(g)}</span>}
                       </div>
                       {g.entries.map((e) => <EntryRow key={e.id} e={e} plain onEdit={open} />)}
                     </Fragment>

@@ -108,8 +108,11 @@ export function entryMoves(
     const b = cardBill(budget, inst.id, today)
     const name2 = instrumentLabel(inst)
     if (b && b.state !== 'noCycle') {
-      const open = b.openFrom !== null && e.date >= b.openFrom
-      lines.push(open ? `${refund ? 'Lowers' : 'Adds to'} the next bill of ${name2}${b.nextDueOn ? `, due ${f.date(b.nextDueOn)}` : ''}` : `${refund ? 'Lowers' : 'Is part of'} the bill of ${name2} that closed ${f.date(b.closedOn!)}${b.dueOn ? `, due ${f.date(b.dueOn)}` : ''}`)
+      // Three bands: the open cycle (the next bill), the cycle that closed last (that bill), or older (an earlier bill,
+      // whose dates this view does not hold, so none are named).
+      if (b.openFrom !== null && e.date >= b.openFrom) lines.push(`${refund ? 'Lowers' : 'Adds to'} the next bill of ${name2}${b.nextDueOn ? `, due ${f.date(b.nextDueOn)}` : ''}`)
+      else if (b.cycleFrom !== null && b.closedOn !== null && e.date >= b.cycleFrom && e.date <= b.closedOn) lines.push(`${refund ? 'Lowers' : 'Is part of'} the bill of ${name2} that closed ${f.date(b.closedOn)}${b.dueOn ? `, due ${f.date(b.dueOn)}` : ''}`)
+      else lines.push(`${refund ? 'Lowered' : 'Was on'} an earlier bill of ${name2}`)
     } else {
       lines.push(`${refund ? 'Lowers' : 'Adds to'} what you owe on ${name2}`)
     }

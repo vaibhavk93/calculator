@@ -45,7 +45,8 @@ const open = async (b = budget()) => {
 }
 const DV = (page) => page.locator('.screen[aria-label^="Day:"]')
 const openDay = async (page, label = 'Sat 14 Nov') => {
-  await page.getByRole('button', { name: new RegExp(`^${label}. See this day`) }).first().click()
+  // A Home day band's name also reads the day's total: "Sat 14 Nov, spent ₹1,200. See this day" (review 2026-12-17).
+  await page.getByRole('button', { name: new RegExp(`^${label}(, spent .*)?\\. See this day$`) }).first().click()
   await DV(page).waitFor()
 }
 const titles = (page) => DV(page).locator('.day__item .row__label').allInnerTexts()

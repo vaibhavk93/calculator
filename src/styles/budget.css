@@ -2434,7 +2434,7 @@ button.heat__cell:active {
   white-space: nowrap;
 }
 
-.sumtabs__tab[aria-selected='true'] {
+.sumtabs__tab[aria-current='true'] {
   border-bottom-color: var(--accent);
   color: var(--ink);
   font-weight: 600;
@@ -2620,13 +2620,3 @@ button.heat__cell:active {
   white-space: nowrap;
 }
 
-.catp__totals {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1);
-  padding: var(--s-3) var(--s-4) 0;
-}
-
-.catp__totals .budget__note {
-  margin: 0;
-}

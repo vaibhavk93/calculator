@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Icon } from '../../components/Icon'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { Section } from '../../components/Section'
@@ -30,14 +30,25 @@ function billName(budget: BudgetData, b: BellBill, titles: ReadonlyMap<string, s
  * The bell page (F3-7): limits that need a look, bills due in 3 days, bank messages to review. Each row opens the screen
  * that deals with it. Data: lib/bell.ts. A bill still showing on Home is not listed until it is moved here (F3-15/16).
  */
-export function NotificationsScreen({ onBack, onLimit, onBills, onInbox }: {
+export function NotificationsScreen({ onBack, onLimit, onBills, onInbox, focusRow = null }: {
   onBack: () => void
   /** A category id, or 'overall'. */
   onLimit: (id: string) => void
-  onBills: () => void
+  /** Gets the tapped row's key, so focus can return to it. */
+  onBills: (row: string) => void
   onInbox: () => void
+  /** The row that opened the page Back came from: it takes the focus when this page draws again. */
+  focusRow?: string | null
 }) {
   useBackHandler(true, onBack)
+  const body = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (focusRow === null) return
+    const row = Array.from(body.current?.querySelectorAll<HTMLElement>('[data-row]') ?? []).find((el) => el.dataset.row === focusRow)
+    row?.focus()
+    // Only when the page first draws: later changes to the list must not move the focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const budget = useApp((s) => s.budget)
   const reminders = useApp((s) => s.reminders)
   const cards = useApp((s) => s.cards)
@@ -56,7 +67,7 @@ export function NotificationsScreen({ onBack, onLimit, onBills, onInbox }: {
         ? `Reached its ${money(l.limit)} limit`
         : `Close to its ${money(l.limit)} limit · ${money(l.left)} left`
     return (
-      <button key={l.id} type="button" className="navrow tap-row" onClick={() => onLimit(l.id)}>
+      <button key={l.id} type="button" className="navrow tap-row" data-row={`limit-${l.id}`} onClick={() => onLimit(l.id)}>
         <span className="row__text">
           <span className={`row__label ${tone}`}>{l.name}</span>
           <span className={`row__hint ${tone}`}>{words}</span>
@@ -77,7 +88,7 @@ export function NotificationsScreen({ onBack, onLimit, onBills, onInbox }: {
         : `${dueIn(b.daysLeft)} · ${due}`
     const amount = b.amount
     return (
-      <button key={key} type="button" className="navrow tap-row" onClick={onBills}>
+      <button key={key} type="button" className="navrow tap-row" data-row={key} onClick={() => onBills(key)}>
         <span className="row__text">
           <span className="row__label">{billName(budget, b, titles)}</span>
           <span className={b.pastDue ? 'row__hint notif__close' : 'row__hint'}>{hint}</span>
@@ -91,7 +102,7 @@ export function NotificationsScreen({ onBack, onLimit, onBills, onInbox }: {
   return (
     <div className="screen" role="dialog" aria-modal="true" aria-label="Notifications">
       <ScreenHeader title="Notifications" onBack={onBack} />
-      <div className="screen__body">
+      <div className="screen__body" ref={body}>
         {empty && (
           <p className="budget__none notif__empty">Nothing needs a look.</p>
         )}
@@ -99,7 +110,7 @@ export function NotificationsScreen({ onBack, onLimit, onBills, onInbox }: {
         {bills.length > 0 && <Section title="Bills" count={bills.length}>{bills.map(billRow)}</Section>}
         {list.toReview > 0 && (
           <Section title="Bank messages" count={1}>
-            <button type="button" className="navrow tap-row" onClick={onInbox}>
+            <button type="button" className="navrow tap-row" data-row="inbox" onClick={onInbox}>
               <span className="row__text">
                 <span className="row__label">To review</span>
                 <span className="row__hint">{list.toReview} {list.toReview === 1 ? 'payment' : 'payments'} waiting</span>

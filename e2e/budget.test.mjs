@@ -189,7 +189,10 @@ T('FR02', 'POS', 'F1-S02 to F1-S04 a limit, then the first expense: stored once,
   await save(page)
   await page.locator('.sheet, .formpage').first().waitFor({ state: 'detached' })
   const t = await bodyText(page)
-  has(t, '58,800 left'); has(t, 'Today'); lacks(t, 'Getting started')
+  has(t, '58,800 left'); lacks(t, 'Getting started')
+  // The entry row itself, and today's day band reading the day's total (the strip's "Today" label is not proof of either).
+  eq(await page.locator('.budget__recent').count(), 1); has(await page.locator('.budget__recent').first().innerText(), '1,200')
+  ok(/, spent ₹1,200\. See this day$/.test(await page.locator('button.homeday').first().getAttribute('aria-label') ?? ''), 'today band reads the total')
   const d = await waitStored(page, (x) => x.budget.expenses.length === 1)
   eq(d.budget.expenses.length, 1); eq(d.budget.overall, '60000'); eq(d.settings.budgetStart, 'limit')
 })

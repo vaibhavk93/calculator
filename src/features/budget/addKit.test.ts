@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { validateAmount } from '../../lib/budget'
 import { cleanSum, insertAt, isSum, sumOf } from './addKit'
 
 describe('sumOf: a sum typed in the amount box', () => {
@@ -20,6 +21,19 @@ describe('sumOf: a sum typed in the amount box', () => {
     const r = sumOf('5 ÷ 0')
     expect(r.shown).toBe(false)
     expect(r.error).toMatch(/zero/i)
+  })
+  it('refuses letters, constants and functions with words instead of turning them into a number (B-23)', () => {
+    for (const t of ['1e5+0', 'pi+1', '2e+3', 'sin(90)+1']) {
+      const r = sumOf(t)
+      expect(r.shown).toBe(false)
+      expect(r.error).toBe('Use only numbers and + − × ÷')
+      expect(validateAmount(r.plain)).not.toBeNull()
+    }
+  })
+  it('reads a comma typed as a decimal point inside a sum, and grouping commas as before (B-06)', () => {
+    expect(sumOf('450+12,50')).toMatchObject({ plain: '462.5', shown: true })
+    expect(sumOf('12,50+3')).toMatchObject({ plain: '15.5', shown: true })
+    expect(sumOf('1,50,000 + 1,000')).toMatchObject({ plain: '151000', shown: true })
   })
   it('does not call a leading minus a sum', () => {
     expect(isSum('-5')).toBe(false)

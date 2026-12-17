@@ -12,6 +12,10 @@ export interface DayGroup {
   entries: BudgetExpense[]
   /** What was spent that day: plain spending only. A refund or money in has its own row with a plus and is not netted off. */
   spent: Dec
+  /** True when the day has at least one plain spending entry. A day of only money in or refunds shows no spent figure. */
+  spends: boolean
+  /** The plain sum of the day's amounts, whatever their kind: the day figure of a list filtered to money in, card bills or transfers. */
+  sum: Dec
 }
 
 /**
@@ -25,20 +29,24 @@ export function dayGroups(entries: readonly BudgetExpense[], upTo = Infinity): D
     const last = out[out.length - 1]
     if (n >= upTo && !(last && last.date === e.date)) break
     n++
-    const add = countsAsSpend(e) && e.refund !== true ? new D(e.amount) : new D(0)
+    const spend = countsAsSpend(e) && e.refund !== true
+    const add = spend ? new D(e.amount) : new D(0)
     if (last && last.date === e.date) {
       last.entries.push(e)
       last.spent = last.spent.plus(add)
-    } else out.push({ date: e.date, entries: [e], spent: add })
+      last.spends ||= spend
+      last.sum = last.sum.plus(e.amount)
+    } else out.push({ date: e.date, entries: [e], spent: add, spends: spend, sum: new D(e.amount) })
   }
   return out
 }
 
 const SHORT = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short' })
-/** "Today", "Yesterday", then "15 Dec". */
+/** "Today", "Yesterday", "Tomorrow" (the Add page's day chips make a next-day entry one tap away), then "15 Dec". */
 export function dayLabel(date: string, now: Date): string {
   if (date === dayKey(now)) return 'Today'
   if (date === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday'
+  if (date === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))) return 'Tomorrow'
   const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
   return SHORT.format(new Date(y, m - 1, d))
 }
@@ -78,7 +86,9 @@ export const GAP_DAYS = 3
 export function homeGap(entries: readonly BudgetExpense[], month: string, now: Date): HomeGap | null {
   if (month !== monthKey(now) || entries.length === 0) return null
   const today = dayKey(now)
-  const latest = entries[0]!.date
+  // The latest entry on or before today: an entry dated tomorrow says nothing about the days already gone.
+  const latest = entries.find((e) => e.date <= today)?.date
+  if (latest === undefined) return null
   const quietDays = daysBetween(latest, today)
   if (quietDays < GAP_DAYS) return null
   const quiet = Array.from({ length: GAP_DAYS }, (_, i) => addDays(today, -i))
@@ -87,7 +97,7 @@ export function homeGap(entries: readonly BudgetExpense[], month: string, now: D
     quiet,
     more,
     moreFrom: more > 0 ? addDays(latest, 1) : null,
-    daysWithEntries: new Set(entries.map((e) => e.date)).size,
+    daysWithEntries: new Set(entries.filter((e) => e.date <= today).map((e) => e.date)).size,
     gone: now.getDate(),
   }
 }
@@ -147,7 +157,7 @@ export function homeFigures(i: HomeInput, pace: { perDay: Dec; days: number } | 
   const perDay = pace.perDay.floor().gt(0) ? pace.perDay.floor() : pace.perDay
   if (i.gap) return { label, sub: `Across ${i.gap.daysWithEntries} ${i.gap.daysWithEntries === 1 ? 'day' : 'days'} of the ${i.gap.gone} gone by`, over: false, progress }
   if (i.entryCount === 0) return { label, sub: `${i.money(perDay)} a day if you spread it evenly`, over: false, progress }
-  if (pace.days === 1) return { label, sub: `${i.money(i.left)} left, Last day of the month`, over: false, progress }
+  if (pace.days === 1) return { label, sub: `${i.money(i.left)} left, last day of the month`, over: false, progress }
   return { label, sub: `${i.money(i.left)} left, ${i.money(perDay)} a day for the ${pace.days} days left`, over: false, progress }
 }
 

@@ -6,7 +6,7 @@ import { useBackHandler } from '../../components/useBackHandler'
 import { dotStyle } from '../../components/tint'
 import { entriesWord } from '../../lib/format'
 import { D } from '../../engine'
-import { monthLabel, categoryName, categoryTotal, dailyAverage, daysInMonth, limitState, monthKey, shiftMonth, sharePercent, summarise, type BudgetExpense } from '../../lib/budget'
+import { categoryName, categoryTotal, dailyAverage, daysInMonth, limitState, monthKey, shiftMonth, sharePercent, summarise, type BudgetExpense } from '../../lib/budget'
 import { limitTrack } from '../../lib/summaryView'
 import { Icon } from '../../components/Icon'
 import { Bar, DayHeader, EntryRow, FitHero, limitWords, startsDay, useMoney } from './SpendSummary'
@@ -97,11 +97,8 @@ export function CategoryPage({
           <div className="catp__tile"><span className="catp__tl">A day</span><span className="catp__tn">{avg ? money(avg.perDay) : money(new D(0))}</span></div>
           <div className="catp__tile"><span className="catp__tl">Last month{current ? `, ${throughDay} days` : ''}</span><span className="catp__tn">{money(last.total)}</span></div>
           <div className="catp__tile"><span className="catp__tl">Entries</span><span className="catp__tn">{entries.length}</span></div>
-        </div>
-
-        <div className="catp__totals">
-          <p className="budget__note">{name} · {money(here.total)} across {entriesWord(here.count)} in {monthLabel(month)}</p>
-          <p className="budget__note">{name} · {money(ever.total)} across {entriesWord(ever.count)} in all months</p>
+          {/* B-309: a trip's total over every month. The month's own total is the figure above, so it is not said again. */}
+          {ever.count > here.count && <div className="catp__tile"><span className="catp__tl">All months, {entriesWord(ever.count)}</span><span className="catp__tn">{money(ever.total)}</span></div>}
         </div>
 
         {kids.length > 0 && top && (

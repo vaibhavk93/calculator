@@ -53,7 +53,7 @@ describe('Summary, category page, entry page', () => {
     const head = q('.sumhead')!.textContent!
     expect(head).toContain('/ ₹60,000')
     expect(head).toContain('Fair share so far')
-    expect([...document.querySelectorAll('.sumtabs [role=tab]')].map((t) => t.textContent)).toEqual(['Category', 'Day', 'Paid with', 'Biggest'])
+    expect([...document.querySelectorAll('nav.sumtabs button')].map((t) => t.textContent)).toEqual(['Category', 'Day', 'Paid with', 'Biggest'])
     expect(q('#category')).not.toBeNull()
     expect(q('#biggest')).not.toBeNull()
   })

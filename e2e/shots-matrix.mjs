@@ -99,8 +99,8 @@ const SCREENS = [
   ['budget-search', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /^Search entries/ }).click() }],
   ['budget-summary-total', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary') }],
   // R3-5: the Summary scrolled to its Day and Biggest sections by the jump tabs, one category, one entry, every entry.
-  ['summary-day', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary'); await p.getByRole('tab', { name: 'Day' }).click() }],
-  ['summary-biggest', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary'); await p.getByRole('tab', { name: 'Biggest' }).click() }],
+  ['summary-day', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary'); await p.locator('.sumtabs').getByRole('button', { name: 'Day' }).click() }],
+  ['summary-biggest', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary'); await p.locator('.sumtabs').getByRole('button', { name: 'Biggest' }).click() }],
   ['budget-category', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary'); await p.locator('.spend__cat').first().evaluate((el) => el.click()) }], // a script click: a pointer click would scroll the page itself on a tall 200% header
   ['budget-entry', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary'); await p.locator('section[aria-label="Biggest spends"] .budget__main').first().evaluate((el) => el.click()) }],
   ['budget-every-entry', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Spending summary'); await p.getByRole('button', { name: 'All entries' }).click() }],

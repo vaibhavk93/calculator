@@ -106,6 +106,8 @@ T('SR04', 'Credit card lists by card; Type and Day and Sort work; a sorted-by-am
   await sheet(page).getByRole('button', { name: 'Clear' }).click()
   await apply(page, 'Money in')
   eq(await rows(page), ['Salary'], 'money in')
+  // The day figure follows the list's total, not plain spending: never ₹0 beside a ₹45,000 salary (review 2026-12-17).
+  eq(await SC(page).locator('.homeday__total').allInnerTexts(), ['+₹45,000'], 'money-in day figure')
   await SC(page).locator('.srch__chip').first().click()
   await sheet(page).getByRole('button', { name: 'Clear' }).click()
   await apply(page, 'Today')

@@ -279,6 +279,11 @@ export interface AppState {
   linkInboxToEntry: (itemId: string, entryId: string) => boolean
   /** Removes an entry; the snackbar offers Undo. */
   deleteExpense: (id: string) => void
+  /**
+   * Board F2-12: "Added ₹1,200" with Undo, after a new entry is saved from the Add page. Undo takes the entry back off
+   * (soft delete), stops the bill it started, if any, and puts the card's figures back.
+   */
+  announceAdded: (id: string) => void
   /** Remembers what is typed into a calculator (null forgets it). Keeps the newest MAX_DRAFTS. */
   setDraft: (toolId: string, values: Values | null) => void
   /**
@@ -1507,6 +1512,20 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           const b = get().budget
           set({ budget: { ...b, expenses: b.expenses.map((x) => (x.id === id ? { ...x, deletedAt: null } : x)) } })
           syncCardsMoved(b, [target], payment ? { instrumentId: target.instrumentId, amount: target.amount } : undefined)
+        })
+      },
+
+      announceAdded: (id) => {
+        const added = get().budget.expenses.find((x) => x.id === id && x.deletedAt === null)
+        if (!added) return
+        undoable(`Added ${rupees(new D(added.amount))}`, () => {
+          const b = get().budget
+          const cur = b.expenses.find((x) => x.id === id && x.deletedAt === null)
+          if (!cur) return
+          set({ budget: { ...b, expenses: b.expenses.map((x) => (x.id === id ? { ...x, deletedAt: deps.now() } : x)) } })
+          const bill = cur.recurringId ? liveBills(get().budget).find((i) => i.id === cur.recurringId) : undefined
+          if (bill) endBill(bill)
+          syncCardsMoved(b, [cur])
         })
       },
 

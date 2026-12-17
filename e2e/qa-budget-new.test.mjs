@@ -603,7 +603,8 @@ T('B-309', 'POS', 'trip total: a category chosen shows "Goa trip · ₹ across N
   await page.getByRole('button', { name: /^Travel/ }).first().click() // Travel's page lists Goa trip inside it (R3-5)
   await page.getByRole('button', { name: /^Goa trip/ }).first().click()
   const t = await page.locator('.screen[aria-label^="Category:"]').innerText()
-  has(t, 'Goa trip · ₹7,500.50 across 2 entries'); has(t, '₹15,500.50 across 3 entries in all months')
+  // The month's total is the page's big figure and its Entries tile; the all-months total is a tile of its own (review 2026-12-17).
+  has(t, '₹7,500.50'); has(await page.locator('.screen[aria-label^="Category:"] .catp__tiles').innerText(), 'All months, 3 entries\n₹15,500.50')
 })
 T('B-310', 'POS', 'bulk recategorise: tick two, Change category, move, Undo puts both back', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '100', { categoryId: 'c-food', note: 'a' }), exp('2026-11-04', '200', { categoryId: 'c-food', note: 'b' }), exp('2026-11-05', '300', { categoryId: 'c-food', note: 'c' })] }) })

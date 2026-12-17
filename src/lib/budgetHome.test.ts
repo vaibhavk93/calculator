@@ -19,6 +19,10 @@ describe('dayGroups', () => {
     expect(dayGroups([e('2026-12-18', '1'), e('2026-12-17', '3')], 1)).toHaveLength(1)
   })
   it('is empty for no entries', () => expect(dayGroups([])).toEqual([]))
+  it('says whether a day has spending, and keeps the plain sum of every kind for a filtered list', () => {
+    const g = dayGroups([e('2026-12-18', '45000', { income: true }), e('2026-12-17', '300', { refund: true }), e('2026-12-16', '5000', { settlement: 'cardBill' }), e('2026-12-16', '2000', { settlement: 'cardBill', note: 'b' }), e('2026-12-15', '90')])
+    expect(g.map((x) => [x.date, x.spends, x.sum.toFixed()])).toEqual([['2026-12-18', false, '45000'], ['2026-12-17', false, '300'], ['2026-12-16', false, '7000'], ['2026-12-15', true, '90']])
+  })
 })
 
 describe('dayLabel', () => {
@@ -29,6 +33,10 @@ describe('dayLabel', () => {
     expect(dayLabel('2026-12-15', NOW)).toMatch(/Dec/)
   })
   it('knows yesterday across a month edge', () => expect(dayLabel('2026-11-30', new Date(2026, 11, 1))).toBe('Yesterday'))
+  it('says Tomorrow for the next day, also across a month edge', () => {
+    expect(dayLabel('2026-12-19', NOW)).toBe('Tomorrow')
+    expect(dayLabel('2027-01-01', new Date(2026, 11, 31))).toBe('Tomorrow')
+  })
 })
 
 describe('homeGap (F3-5)', () => {
@@ -44,6 +52,13 @@ describe('homeGap (F3-5)', () => {
     expect(homeGap([e('2026-12-16', '5')], '2026-12', NOW)).toBeNull()
     expect(homeGap([e('2026-11-01', '5')], '2026-11', NOW)).toBeNull()
     expect(homeGap([], '2026-12', NOW)).toBeNull()
+  })
+  it('ignores an entry dated tomorrow: the quiet days still show, counted from the latest entry up to today', () => {
+    const g = homeGap([e('2026-12-19', '500'), e('2026-12-05', '2000')], '2026-12', NOW)!
+    expect(g.quiet).toEqual(['2026-12-18', '2026-12-17', '2026-12-16'])
+    expect(g.moreFrom).toBe('2026-12-06')
+    expect(g.daysWithEntries).toBe(1)
+    expect(homeGap([e('2026-12-19', '500')], '2026-12', NOW)).toBeNull()
   })
   it('three quiet days exactly: no "more" row', () => {
     const g = homeGap([e('2026-12-15', '5')], '2026-12', NOW)!
@@ -93,7 +108,7 @@ describe('homeFigures', () => {
   })
   it('last day says so', () => {
     const f = homeFigures({ ...base, now: new Date(2026, 11, 31), spent: new D(55800), limit: new D(60000), left: new D(4200) }, pace(4200, 1))
-    expect(f.sub).toBe('₹4200 left, Last day of the month')
+    expect(f.sub).toBe('₹4200 left, last day of the month')
   })
   it('after a gap counts days', () => {
     const gap = { quiet: [], more: 10, moreFrom: '2026-12-06', daysWithEntries: 3, gone: 18 }
