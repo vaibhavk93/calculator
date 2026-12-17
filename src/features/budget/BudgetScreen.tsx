@@ -24,6 +24,7 @@ import { InboxScreen } from './InboxScreen'
 import { NotificationsScreen } from './NotificationsScreen'
 import { OverallLimitSheet } from './limits'
 import { ManageScreen } from './ManageScreen'
+import { PaidWithPage } from './PaidWithPage'
 import { MonthMenu, type MenuTile } from './MonthMenu'
 import { PortfolioView } from './PortfolioScreen'
 import { RulesScreen } from './RulesScreen'
@@ -32,7 +33,7 @@ import { ExpenseSheet } from './sheets'
 import { EmptyState } from '../../components/EmptyState'
 import { EntryRow, FitHero, SpendSummary, limitWords, useMoney, type SummaryTab } from './SpendSummary'
 
-type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications' | 'networth' | 'search'
+type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications' | 'networth' | 'search' | 'paidwith'
 type SheetState = null | { id: string | null; date?: string }
 /** The most entries drawn at first: a month by day can be long, and the rest is one tap away. */
 const FIRST_ENTRIES = 120
@@ -90,6 +91,8 @@ export function BudgetScreen() {
   // The bell page is a hub: a page opened from one of its rows goes back to it, and that row takes the focus again.
   const [fromBell, setFromBell] = useState(false)
   const [bellRow, setBellRow] = useState<string | null>(null)
+  // Recurring opened from Paid with goes back to Paid with.
+  const [fromPaid, setFromPaid] = useState(false)
 
   // Tapping the Budget tab while on it goes back to this month, on the home. Amounts hide again.
   useEffect(() => {
@@ -103,6 +106,7 @@ export function BudgetScreen() {
     setHidden(true)
     setFromBell(false)
     setBellRow(null)
+    setFromPaid(false)
   }, [tabTap])
 
   const back = () => {
@@ -111,6 +115,12 @@ export function BudgetScreen() {
       setPage('notifications')
       return
     }
+    if (fromPaid && page !== 'paidwith') {
+      setFromPaid(false)
+      setPage('paidwith')
+      return
+    }
+    setFromPaid(false)
     setFromBell(false)
     setBellRow(null)
     setPage('home')
@@ -185,7 +195,7 @@ export function BudgetScreen() {
 
   const tiles: MenuTile[] = [
     { id: 'limits', label: 'Limits', sub: limitsSummary(s.lines, s.overall ? { spent: s.spent, limit: s.overall.limit } : null), icon: 'percent', onOpen: () => goManage('categories') },
-    { id: 'cards', label: 'Cards and accounts', sub: budget.instruments.filter((i) => i.deletedAt === null).length === 0 ? 'None yet' : `${budget.instruments.filter((i) => i.deletedAt === null).length} ways to pay`, icon: 'card', onOpen: () => goManage('cards') },
+    { id: 'cards', label: 'Cards and accounts', sub: budget.instruments.filter((i) => i.deletedAt === null).length === 0 ? 'None yet' : `${budget.instruments.filter((i) => i.deletedAt === null).length} ways to pay`, icon: 'card', onOpen: () => setPage('paidwith') },
     { id: 'recurring', label: 'Recurring', sub: bills.count > 0 ? `${bills.count} running · about ${money(bills.perMonth)} a month` : 'Bills and subscriptions', icon: 'calendar', onOpen: () => setPage('bills') },
     {
       id: 'messages',
@@ -231,6 +241,7 @@ export function BudgetScreen() {
     <>
       {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={back} onManage={() => goManage('categories')} initialTab={open.tab} initialCategory={open.categoryId} leaveFromCategory={fromBell} onOpenDay={setDay} />}
       {page === 'manage' && <ManageScreen onBack={back} month={month} initialView={manageView} />}
+      {page === 'paidwith' && <PaidWithPage month={month} onBack={back} onRecurring={() => { setFromPaid(true); setPage('bills') }} />}
       {page === 'import' && <ImportScreen onBack={back} />}
       {page === 'bills' && <BillsScreen onBack={back} />}
       {page === 'rules' && <RulesScreen onBack={back} />}
