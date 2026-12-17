@@ -5,6 +5,7 @@
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
 import { startApp, openApp, tab, overflowing, stored } from './lib.mjs'
+const dateBox = async (page) => { const d = page.locator('#exp-date'); if (!(await d.count())) await page.locator('#exp-day [role="radio"]', { hasText: 'A date' }).click(); return d } // the date box opens from the "A date…" chip (R3-1)
 
 // ------------------------------------------------------------------ tiny test runner
 const cases = []
@@ -122,7 +123,7 @@ async function fillExpense(page, f = {}) {
   const s = S(page)
   if (f.amount === undefined) await settle(page)
   if (f.amount !== undefined) await s.locator('#exp-amount').fill(f.amount)
-  if (f.date !== undefined) await s.locator('#exp-date').fill(f.date)
+  if (f.date !== undefined) await (await dateBox(page)).fill(f.date)
   if (f.settlement) await s.getByRole('radio', { name: f.settlement, exact: true }).click()
   if (f.cat !== undefined) await chooseCat(page, f.cat)
   if (f.mode !== undefined) { await ensureMore(page); await s.locator('#exp-mode .chip', { hasText: new RegExp('^' + f.mode + '$') }).click() }
@@ -256,17 +257,17 @@ for (const [id, label, o] of [['FR07', '360x640', { width: 360, height: 640 }], 
   })
 
 // ================================================================== 0b. Add expense: calm, and it keeps what you did
-T('AC01', 'UX', 'a new Add sheet does not show how it was paid: it waits inside More options', async (c) => {
+T('AC01', 'UX', 'a new Add page shows how it was paid on the page itself, with no More options box (boards F2-2, R3-1)', async (c) => {
   const { page } = await c.open({ budget: BASE({}) })
   await openAdd(page)
-  eq(await S(page).locator('#exp-mode').isVisible(), false)
-  eq(await S(page).locator('details.more').evaluate((e) => e.open), false)
+  eq(await S(page).locator('#exp-mode').isVisible(), true)
+  eq(await S(page).locator('details.more').count(), 0)
 })
 T('AC02', 'UX', 'picking how it was paid moves nothing above it (no jerk)', async (c) => {
   const { page } = await c.open({ budget: BASE({}) })
   await openAdd(page); await ensureMore(page)
   // position within the scrolled content, so Playwright scrolling a chip into view is not counted as movement
-  const y = async () => S(page).locator('#exp-note').evaluate((n) => { let t = n.getBoundingClientRect().top, e = n.parentElement; while (e) { t += e.scrollTop; e = e.parentElement } return Math.round(t) })
+  const y = async () => S(page).locator('#exp-cat').evaluate((n) => { let t = n.getBoundingClientRect().top, e = n.parentElement; while (e) { t += e.scrollTop; e = e.parentElement } return Math.round(t) })
   const before = await y()
   await S(page).locator('#exp-mode .chip', { hasText: /^UPI$/ }).click()
   eq(await y(), before, 'note moved')
@@ -280,7 +281,6 @@ T('AC03', 'UX', 'the accordion and the choices stay as they were after visiting 
   await S(page).locator('#exp-note').fill('Tea')
   await S(page).locator('#exp-cat .pill--more').click()
   await page.getByRole('button', { name: 'Back' }).first().click()
-  eq(await S(page).locator('details.more').evaluate((e) => e.open), true)
   eq(await S(page).locator('#exp-mode .chip[aria-pressed="true"]').allInnerTexts(), ['UPI'])
   eq(await S(page).locator('#exp-note').inputValue(), 'Tea')
 })
@@ -445,9 +445,9 @@ T('AM23', 'CORNER', 'two dots "1.2.3" never saves NaN or a wrong large number', 
 T('AM24', 'UX', 'amount: leaving it untouched says nothing; leaving it with a bad value shows the error, which clears when fixed', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page)
-  await S(page).locator('#exp-amount').focus(); await S(page).locator('#exp-date').focus()
+  await S(page).locator('#exp-amount').focus(); await (await dateBox(page)).focus()
   eq(await errs(page), [])
-  await S(page).locator('#exp-amount').fill('0'); await S(page).locator('#exp-date').focus()
+  await S(page).locator('#exp-amount').fill('0'); await (await dateBox(page)).focus()
   has((await errs(page)).join('|'), 'Enter an amount above zero')
   await S(page).locator('#exp-amount').fill('45')
   eq(await errs(page), [])
@@ -483,9 +483,9 @@ const dateCase = (id, type, title, input, expectErr, expectDate) =>
     const { page } = await c.open({ budget: BASE() })
     await openAdd(page)
     let typed = true
-    try { await S(page).locator('#exp-date').fill(input) } catch {
+    try { await (await dateBox(page)).fill(input) } catch {
       typed = false // Chrome refuses an impossible date: the box becomes empty, as when someone types 31 for February
-      await S(page).locator('#exp-date').evaluate((el, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) }, input)
+      await (await dateBox(page)).evaluate((el, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) }, input)
     }
     await S(page).locator('#exp-amount').fill('10')
     await save(page)
@@ -516,8 +516,8 @@ dateCase('DT10', 'CORNER', '31 Dec 2025 accepted (year end)', '2025-12-31', null
 T('DT11', 'POS', 'date starts as today (15 Nov 2026) and has a date picker', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page)
-  eq(await S(page).locator('#exp-date').inputValue(), '2026-11-15')
-  eq(await S(page).locator('#exp-date').getAttribute('type'), 'date')
+  eq(await (await dateBox(page)).inputValue(), '2026-11-15')
+  eq(await (await dateBox(page)).getAttribute('type'), 'date')
 })
 T('DT12', 'CORNER', 'year change: 31 Dec 2025 and 1 Jan 2026 land in the right months', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2025-12-31', '111'), exp('2026-01-01', '222')] }) })
@@ -541,7 +541,7 @@ T('DT14', 'UX', 'an entry dated last month is saved but not in this month\'s Rec
 T('DT15', 'UX', 'editing an entry: date shown as saved, not reset to today', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-03', '5')] }) })
   await page.getByRole('button', { name: /^Edit/ }).first().click()
-  eq(await S(page).locator('#exp-date').inputValue(), '2026-11-03')
+  eq(await (await dateBox(page)).inputValue(), '2026-11-03')
 })
 
 // ================================================================== D. note and pre-fill
@@ -637,7 +637,7 @@ T('CG05', 'CORNER', 'a category limited to December is not offered for a Novembe
   const { page } = await c.open({ budget: b })
   await openAdd(page)
   eq(await S(page).locator('#exp-cat .pill', { hasText: /^Travel$/ }).count(), 0, 'Travel offered in Nov')
-  await S(page).locator('#exp-date').fill('2026-12-05')
+  await (await dateBox(page)).fill('2026-12-05')
   eq(await S(page).locator('#exp-cat .pill', { hasText: /^Travel$/ }).count(), 1, 'Travel missing in Dec')
 })
 T('CG06', 'CORNER', 'editing an old entry whose category is not active that month keeps it, with a hint', async (c) => {
@@ -886,8 +886,8 @@ T('ST10', 'ERR', 'editing a credit card (any field) keeps its bill payments atta
 T('ST11', 'UX', 'switching an entry from Card bill to Spending shows category and mode and clears the card', async (c) => {
   const { page } = await c.open({ budget: SETT() })
   await page.getByRole('button', { name: /^Edit ₹2,000 Card bill payment/ }).click()
-  await S(page).getByRole('radio', { name: 'Spending' }).click()
-  has(await S(page).innerText(), 'Paid with')
+  await S(page).getByRole('radio', { name: 'Expense' }).click()
+  has(await S(page).innerText(), 'How was it paid')
 })
 // Deleting the bill payment and undoing it are two cases, not one, because `toCards` goes through
 // `openMore`, which waits for the snackbar to clear (it covers the More row). The snack lives 8s, so a

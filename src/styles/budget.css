@@ -1651,3 +1651,58 @@ button.heat__cell:active {
   border: 2px solid var(--header);
   box-sizing: content-box;
 }
+
+/* ---- Add expense page (R3-1): fields stack on the page itself, no panels; groups are chips ---- */
+.addx {
+  gap: var(--s-4);
+}
+
+.chip[aria-checked='true'] {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+
+.addx__sum {
+  margin: 0;
+  min-height: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.addx__sum:empty {
+  display: none;
+}
+
+.addx__every {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.addx__every .field {
+  flex: none;
+  width: 5rem;
+}
+
+/* The four operator keys ride above the keyboard, over the Add button, while the amount has the focus. */
+.sumkeys {
+  display: flex;
+  gap: var(--s-2);
+  padding-bottom: var(--s-2);
+}
+
+.sumkeys__key {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-md);
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 1.125rem;
+  color: var(--ink);
+}
+
+.sumkeys__key:active {
+  background: var(--key-op-pressed);
+}
+

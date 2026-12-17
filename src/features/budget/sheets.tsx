@@ -3,12 +3,10 @@ import { FormField, RequiredNote } from '../../components/FormField'
 import type { PickOption } from '../../components/PickerSelect'
 import { Icon } from '../../components/Icon'
 import { FormPage } from '../../components/FormPage'
-import { tintStyle } from '../../components/tint'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import {
   type PresetRepeat,
   type ExpenseDraft,
-  BILL_REPEATS,
   PAYMENT_MODES,
   UPI_DEFAULT_LABEL,
   activeCategories,
@@ -39,8 +37,10 @@ import { D } from '../../engine'
 import { firstDue, lastPaymentAt, looksMonthly, repeatWord } from '../../lib/recurring'
 import { formatCell } from '../../lib/toolFormat'
 import { shortDate } from '../../lib/tasks'
-import { Row, Segmented, Toggle } from '../settings/controls'
-import { MoneyInput, focusField } from './formKit'
+import { Row, Toggle } from '../settings/controls'
+import type { Every, EveryUnit } from '../../lib/memory'
+import { focusField } from './formKit'
+import { ChipChoice, SumKeys, cleanSum, insertAt, sumOf } from './addKit'
 import { InstrumentForm } from './InstrumentForm'
 import { PickTrigger, PickView } from './pick'
 
@@ -81,6 +81,11 @@ function screenHeading(): HTMLElement | null {
 /** How many past changes the edit sheet lists (newest first); the rest are summed up in one line. */
 const TRAIL_SHOWN = 3
 
+/** The rhythm chips of the Add page: just once, three named rhythms, or "Another rhythm" (every N days, weeks or months). */
+type RepeatChoice = 'none' | 'weekly' | 'monthly' | 'yearly' | 'custom'
+/** The most N can be per unit (spec gap 7); the store's sanitizer stays looser. */
+const EVERY_CAP: Record<EveryUnit, number> = { day: 365, week: 52, month: 60 }
+
 type View = { v: 'form' } | { v: 'category' } | { v: 'inst' } | { v: 'newInst'; add: AddChoice }
 
 /**
@@ -112,10 +117,16 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
       settlement: (expense?.settlement ?? prefill?.settlement ?? null) as Settlement | null,
       refund: expense?.refund ?? prefill?.refund ?? false,
       income: expense?.income ?? prefill?.income ?? false,
-      repeat: (startRepeat ?? 'none') as PresetRepeat | 'none',
+      repeat: (startRepeat === 'quarterly' || startRepeat === 'halfYearly' ? 'custom' : (startRepeat ?? 'none')) as RepeatChoice,
+      every: startRepeat === 'quarterly' ? { n: '3', unit: 'month' as EveryUnit } : startRepeat === 'halfYearly' ? { n: '6', unit: 'month' as EveryUnit } : { n: '2', unit: 'week' as EveryUnit },
     }
   })
-  const [amount, setAmount] = useState(start.amount)
+  const [amountText, setAmount] = useState(start.amount)
+  const sum = sumOf(amountText)
+  const amount = sum.plain
+  const [amountFocus, setAmountFocus] = useState(false)
+  const dayOf = (back: number) => { const d = new Date(); d.setDate(d.getDate() + back); return dayKey(d) }
+  const [dateOpen, setDateOpen] = useState(() => ![dayOf(0), dayOf(-1), dayOf(1)].includes(start.date))
   const [date, setDate] = useState(start.date)
   const [categoryId, setCategoryId] = useState<string | null>(start.categoryId)
   const [mode, setMode] = useState<PaymentModeId | null>(start.mode)
@@ -126,7 +137,10 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   const [settlement, setSettlement] = useState<Settlement | null>(start.settlement)
   const [refund, setRefund] = useState(start.refund)
   const [income, setIncome] = useState(start.income)
-  const [repeat, setRepeat] = useState<PresetRepeat | 'none'>(start.repeat)
+  const [repeat, setRepeat] = useState<RepeatChoice>(start.repeat)
+  const [everyN, setEveryN] = useState(start.every.n)
+  const [everyUnit, setEveryUnit] = useState<EveryUnit>(start.every.unit)
+  const [endsAfter, setEndsAfter] = useState(false)
   // "Number of payments" for a bill that ends: typed text, '' = never ends. Only used when Repeats is on.
   const [payments, setPayments] = useState('')
   const [view, setView] = useState<View>({ v: 'form' })
@@ -136,8 +150,6 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
   const [submitted, setSubmitted] = useState(false)
   const [storeError, setStoreError] = useState<string | null>(null)
   const [hintGone, setHintGone] = useState(false)
-  // The accordion keeps whatever the person did with it. It starts open only when editing an entry that already has something inside.
-  const [moreOpen, setMoreOpen] = useState(() => expense !== undefined && (start.mode !== null || start.instrumentId !== null || start.repeat !== 'none' || expense.recurringId !== undefined))
   const [remember, setRemember] = useState(false)
   const addRule = useApp((s) => s.addRule)
   const system = useApp((s) => s.settings.numberSystem)
@@ -148,7 +160,7 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
     if (!expense) amountRef.current?.focus()
   }, [expense])
 
-  const dirty = amount !== start.amount || date !== start.date || categoryId !== start.categoryId || mode !== start.mode || instrumentId !== start.instrumentId || note !== start.note || settlement !== start.settlement || refund !== start.refund || income !== start.income || repeat !== start.repeat || payments !== ''
+  const dirty = amount !== start.amount || amountText !== start.amount || date !== start.date || categoryId !== start.categoryId || mode !== start.mode || instrumentId !== start.instrumentId || note !== start.note || settlement !== start.settlement || refund !== start.refund || income !== start.income || repeat !== start.repeat || endsAfter || payments !== ''
 
   const month = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : monthKey(new Date())
   const errors = validateExpense({ amount, date, categoryId, mode, instrumentId, settlement, income }, budget, new Date(), expense?.categoryId ?? null)
@@ -173,13 +185,13 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
     const first = (['amount', 'date', 'category', 'paidWith'] as Field[]).find((f) => errors[f])
     if (first) {
       const target = first === 'paidWith' && mode === null && settlement === null ? 'exp-mode' : FIELD_ID[first]
-      // Paid with lives in the accordion: open it first, then move focus once it is on screen.
-      if (first === 'paidWith' && settlement === null) { setMoreOpen(true); window.setTimeout(() => focusField(target), 0); return }
-      return focusField(target)
+      if (first === 'date') setDateOpen(true)
+      return window.setTimeout(() => focusField(target), 0)
     }
     const draft = { amount, categoryId, mode, instrumentId, date, note: note.trim(), settlement, refund: settlement === null && !income && refund, income: settlement === null && income }
-    const rep = settlement === null && !refund && !income && repeat !== 'none' ? repeat : null
-    if (rep && !expense?.recurringId && paymentsError) { setMoreOpen(true); window.setTimeout(() => focusField('exp-payments'), 0); return }
+    const rep = settlement === null && !refund && !income && repeat !== 'none' ? cadence : null
+    if (settlement === null && !refund && !income && repeat === 'custom' && !expense?.recurringId && everyError) { setEveryTouched(true); return focusField('exp-every') }
+    if (rep && !expense?.recurringId && paymentsError) { window.setTimeout(() => focusField('exp-payments'), 0); return }
     const count = rep ? (cleanPaymentCount(payments) ?? null) : null
     if (expense ? update(expense.id, draft, rep, count) : add(draft, rep, count)) {
       // The entry is saved first; a rule that cannot be made (cap reached) says so in a notice but never loses the entry.
@@ -315,15 +327,22 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
       />
     ) : null
 
+  const topOf = (id: string | null) => (id === null ? null : budget.categories.find((c) => c.id === id)?.parentId ?? id)
+  const topId = topOf(categoryId)
+  const subs = topId === null ? [] : usable.filter((c) => c.parentId === topId)
   const catError = shown('category')
   const instError = shown('paidWith')
   const linked = expense?.recurringId ? (budget.recurring ?? []).find((r) => r.id === expense.recurringId && r.deletedAt === null) : undefined
-  const first = repeat !== 'none' && !errors.date ? firstDue(date, repeat, Date.now(), reminderTime) : null
+  const [everyTouched, setEveryTouched] = useState(false)
+  const everyNum = /^\d{1,3}$/.test(everyN) ? Number(everyN) : NaN
+  const everyError = repeat === 'custom' && !(everyNum >= 1 && everyNum <= EVERY_CAP[everyUnit]) ? `Use a whole number from 1 to ${EVERY_CAP[everyUnit]}` : undefined
+  const cadence: PresetRepeat | Every = repeat === 'custom' ? { n: Number.isFinite(everyNum) ? everyNum : 1, unit: everyUnit } : repeat === 'none' ? 'monthly' : repeat
+  const first = repeat !== 'none' && !errors.date && !everyError ? firstDue(date, cadence, Date.now(), reminderTime) : null
   const nextDue = first?.dueAt ?? null
   // The entry is payment 1, so a bill of N payments has N - 1 left from the next due date.
   const paymentCount = cleanPaymentCount(payments)
   const paymentsError = paymentCount === undefined || paymentCount === 1 ? 'Use a whole number from 2 to 600, or leave it empty' : undefined
-  const lastDate = first && typeof paymentCount === 'number' && paymentCount >= 2 ? lastPaymentAt(first.dueAt, repeat as PresetRepeat, first.anchorDay, paymentCount - 1) : null
+  const lastDate = first && typeof paymentCount === 'number' && paymentCount >= 2 ? lastPaymentAt(first.dueAt, cadence, first.anchorDay, paymentCount - 1) : null
   // A quiet guess from the person's own repeats. Never automatic: it only offers, and "Not now" is remembered for this note.
   const hintKey = note.trim().toLowerCase()
   const guess = !linked && !expense?.recurringId && settlement === null && !refund && !income && repeat === 'none' && !hintGone && hintKey !== '' && !dismissedHints.has(hintKey) ? looksMonthly(budget, { note, amount, date }, expense?.id ?? null) : null
@@ -338,189 +357,204 @@ export function ExpenseSheet({ expense, prefill, title, startRepeat, rememberAs,
       dirty={dirty}
       discardQuestion={income ? 'Discard this entry?' : 'Discard this expense?'}
       returnFocus={screenHeading}
-      footer={<button type="button" className="btn btn--primary" onClick={submit}>{expense ? 'Save changes' : refund ? 'Add refund' : income ? 'Add money in' : 'Add expense'}</button>}
+      footer={<>{amountFocus && <SumKeys onKey={(op) => { const r = insertAt(amountRef.current, amountText, op); setAmount(cleanSum(r.text)); window.setTimeout(() => amountRef.current?.setSelectionRange(r.at, r.at), 0) }} />}<button type="button" className="btn btn--primary" onClick={submit}>{expense ? 'Save changes' : refund ? 'Add refund' : income ? 'Add money in' : 'Add expense'}</button></>}
     >
-      <div className="save">
+      <div className="save addx">
         <RequiredNote />
         {storeError && <p className="ffield__error" role="alert">{storeError}</p>}
-        <div className="save__card" style={tintStyle(7)}>
-          <FormField label="Amount in rupees" htmlFor="exp-amount" required error={shown('amount')}>
-            <MoneyInput id="exp-amount" inputRef={amountRef} value={amount} onChange={setAmount} onBlur={touch('amount', amount !== start.amount)} invalid={!!shown('amount')} describedBy={shown('amount') ? 'exp-amount-msg' : undefined} />
-          </FormField>
-          <FormField label="Date" htmlFor="exp-date" required error={shown('date')}>
-            <input id="exp-date" className="field field--mono field--date" type="date" aria-required="true" value={date} onChange={(e) => setDate(e.target.value)} onBlur={touch('date', date !== start.date)} {...aria('date')} />
-          </FormField>
+
+        <div className="ffield">
+          <span className="ffield__label sr-only" id="exp-kind-label">What is this</span>
+          <ChipChoice<'spend' | 'refund' | 'income' | Settlement>
+            labelledBy="exp-kind-label"
+            value={settlement ?? (refund ? 'refund' : income ? 'income' : 'spend')}
+            onChange={chooseKind}
+            options={[{ value: 'spend', label: 'Expense' }, { value: 'income', label: 'Money in' }, { value: 'refund', label: 'Refund' }, { value: 'cardBill', label: 'Card bill' }, { value: 'transfer', label: 'Transfer' }]}
+          />
+          {refund && settlement === null && <p className="ffield__hint">Money that came back, such as a returned item. It lowers your spending. Use this when someone pays you back.</p>}
+          {income && settlement === null && <p className="ffield__hint">Money that came in, such as salary. It is not spending. Put where it came from in the note.</p>}
+          {settlement === 'cardBill' && <p className="ffield__hint">Paying off a credit card. Not counted as spending.</p>}
+          {settlement === 'transfer' && <p className="ffield__hint">Moving money between your own accounts. Not counted as spending. Sending money to another person is spending: use Expense.</p>}
         </div>
+
+        <FormField label="Amount in rupees" htmlFor="exp-amount" required error={shown('amount')}>
+          <div className="field-wrap">
+            <span className="field-unit" aria-hidden="true">₹</span>
+            <input
+              ref={amountRef}
+              id="exp-amount"
+              className="field field--mono"
+              inputMode="decimal"
+              autoComplete="off"
+              value={amountText}
+              aria-invalid={shown('amount') ? true : undefined}
+              aria-describedby={shown('amount') ? 'exp-amount-msg' : 'exp-amount-sum'}
+              onChange={(e) => setAmount(cleanSum(e.target.value))}
+              onFocus={() => setAmountFocus(true)}
+              onBlur={() => { setAmountFocus(false); touch('amount', amount !== start.amount)() }}
+            />
+          </div>
+          <p className="addx__sum" id="exp-amount-sum" role="status">
+            {sum.shown ? <span>= <span className="mono">{trailMoney(sum.plain)}</span></span> : sum.error ? <span className="ffield__error">{sum.error}</span> : null}
+          </p>
+        </FormField>
 
         {settlement === null && !income && (
-          <div className="save__card" style={tintStyle(7)}>
-            <div className="ffield" data-invalid={catError ? '' : undefined}>
-              <span className="ffield__label" id="exp-cat-label">Category</span>
-              <div className="chips" role="group" aria-labelledby="exp-cat-label" id="exp-cat" tabIndex={-1}>
-                {catPills.map((id) => (
-                  <button key={id} type="button" className="chip pill" aria-pressed={categoryId === id} onClick={() => chooseCategory(categoryId === id ? '' : id)}>{categoryName(budget, id)}</button>
-                ))}
-                <button type="button" className="chip pill pill--more" aria-haspopup="dialog" onClick={() => setView({ v: 'category' })}>
-                  <span>More</span>
-                  <Icon name="down" size={14} />
-                </button>
-              </div>
-              {catError ? (
-                <p className="ffield__error" id="exp-cat-msg" role="alert">{catError}</p>
-              ) : kept && keptMonths ? (
-                <p className="ffield__hint" id="exp-cat-msg">{kept.name} is {onlyForLabel(keptMonths)}. This entry keeps it.</p>
-              ) : categoryId === null ? (
-                <p className="ffield__hint" id="exp-cat-msg">Uncategorised until you pick one</p>
-              ) : null}
+          <div className="ffield" data-invalid={catError ? '' : undefined}>
+            <span className="ffield__label" id="exp-cat-label">Category</span>
+            <div className="chips" role="group" aria-labelledby="exp-cat-label" id="exp-cat" tabIndex={-1}>
+              {catPills.map((id) => (
+                <button key={id} type="button" className="chip pill" aria-pressed={categoryId === id} onClick={() => chooseCategory(categoryId === id ? '' : id)}>{categoryName(budget, id)}</button>
+              ))}
+              <button type="button" className="chip pill pill--more" aria-haspopup="dialog" onClick={() => setView({ v: 'category' })}>
+                <span>More</span>
+                <Icon name="down" size={14} />
+              </button>
+            </div>
+            {catError ? (
+              <p className="ffield__error" id="exp-cat-msg" role="alert">{catError}</p>
+            ) : kept && keptMonths ? (
+              <p className="ffield__hint" id="exp-cat-msg">{kept.name} is {onlyForLabel(keptMonths)}. This entry keeps it.</p>
+            ) : categoryId === null ? (
+              <p className="ffield__hint" id="exp-cat-msg">Uncategorised until you pick one</p>
+            ) : null}
+          </div>
+        )}
+
+        {settlement === null && !income && topId !== null && subs.length > 0 && (
+          <div className="ffield">
+            <span className="ffield__label" id="exp-sub-label">Inside {budget.categories.find((c) => c.id === topId)?.name}</span>
+            <div className="chips" role="group" aria-labelledby="exp-sub-label" id="exp-sub">
+              {subs.map((c) => (
+                <button key={c.id} type="button" className="chip pill" aria-pressed={categoryId === c.id} onClick={() => chooseCategory(categoryId === c.id ? topId : c.id)}>{c.name}</button>
+              ))}
             </div>
           </div>
         )}
 
-        {settlement === 'cardBill' && payMode !== null && kind !== null && (
-          <div className="save__card" style={tintStyle(7)}>
-            {pills ? (
-              <div className="ffield" data-invalid={instError ? '' : undefined}>
-                <span className="ffield__label" id="exp-inst-label">{payLabel}</span>
-                <div className="chips" role="group" aria-labelledby="exp-inst-label" id="exp-inst" tabIndex={-1}>
-                  {eligible.map((i) => (
-                    <button key={i.id} type="button" className="chip pill" aria-pressed={instrumentId === i.id} onClick={() => chooseInstrument(instrumentId === i.id ? '' : i.id)}>{instrumentLabel(i)}</button>
-                  ))}
-                  {adds.map((a) => (
-                    <button key={a.key} type="button" className="chip pill pill--add" onClick={() => setView({ v: 'newInst', add: a })}>{a.label}</button>
-                  ))}
-                </div>
-                {instError ? <p className="ffield__error" id="exp-inst-msg" role="alert">{instError}</p> : null}
-              </div>
-            ) : (
-              <FormField label={payLabel} htmlFor="exp-inst" error={instError} hint={payMode === 'upi' ? UPI_HINT : undefined}>
-                <PickTrigger
-                  id="exp-inst"
-                  label={payLabel}
-                  valueLabel={instrumentValueLabel}
-                  placeholder="None"
-                  invalid={!!instError}
-                  describedBy={instError || payMode === 'upi' ? 'exp-inst-msg' : undefined}
-                  onOpen={() => setView({ v: 'inst' })}
-                />
-              </FormField>
-            )}
+        {settlement === null && !income && (
+          <div className="ffield" data-invalid={instError && mode === null ? '' : undefined}>
+            <span className="ffield__label" id="exp-mode-label">How was it paid</span>
+            <div className="chips" role="group" aria-labelledby="exp-mode-label" id="exp-mode" tabIndex={-1}>
+              {PAYMENT_MODES.map((m) => (
+                <button key={m.id} type="button" className="chip pill" aria-pressed={mode === m.id} onClick={() => chooseMode(m.id)}>{m.label}</button>
+              ))}
+            </div>
+            {dropped && instrumentId === null ? <p className="ffield__hint" role="status">{dropped}</p> : null}
           </div>
+        )}
+
+        {payMode !== null && payMode !== 'cash' && kind !== null && (
+          pills ? (
+            <div className="ffield" data-invalid={instError ? '' : undefined}>
+              <span className="ffield__label" id="exp-inst-label">{payLabel}</span>
+              <div className="chips" role="group" aria-labelledby="exp-inst-label" id="exp-inst" tabIndex={-1}>
+                {eligible.map((i) => (
+                  <button key={i.id} type="button" className="chip pill" aria-pressed={instrumentId === i.id} onClick={() => chooseInstrument(instrumentId === i.id ? '' : i.id)}>{instrumentLabel(i)}</button>
+                ))}
+                {adds.map((a) => (
+                  <button key={a.key} type="button" className="chip pill pill--add" onClick={() => setView({ v: 'newInst', add: a })}>{a.label}</button>
+                ))}
+              </div>
+              {instError ? <p className="ffield__error" id="exp-inst-msg" role="alert">{instError}</p> : null}
+            </div>
+          ) : (
+            <FormField label={payLabel} htmlFor="exp-inst" error={instError} hint={payMode === 'upi' ? UPI_HINT : undefined}>
+              <PickTrigger
+                id="exp-inst"
+                label={payLabel}
+                valueLabel={instrumentValueLabel}
+                placeholder="None"
+                invalid={!!instError}
+                describedBy={instError || payMode === 'upi' ? 'exp-inst-msg' : undefined}
+                onOpen={() => setView({ v: 'inst' })}
+              />
+            </FormField>
+          )
         )}
         {instError && payMode === null && settlement === null && !income && <p className="ffield__error" id="exp-inst-msg" role="alert">{instError}</p>}
-
-        <div className="save__card" style={tintStyle(7)}>
-          <div className="ffield">
-            <span className="ffield__label" id="exp-kind-label">What is this</span>
-            <Segmented<'spend' | 'refund' | 'income' | Settlement>
-              label="What is this"
-              value={settlement ?? (refund ? 'refund' : income ? 'income' : 'spend')}
-              onChange={chooseKind}
-              options={[{ value: 'spend', label: 'Spending' }, { value: 'refund', label: 'Refund' }, { value: 'income', label: 'Money in' }, { value: 'cardBill', label: 'Card bill' }, { value: 'transfer', label: 'Transfer' }]}
-            />
-            {refund && settlement === null && <p className="ffield__hint">Money that came back, such as a returned item. It lowers your spending. Use this when someone pays you back.</p>}
-            {income && settlement === null && <p className="ffield__hint">Money that came in, such as salary. It is not spending. Put where it came from in the note.</p>}
-            {settlement === 'cardBill' && <p className="ffield__hint">Paying off a credit card. Not counted as spending.</p>}
-            {settlement === 'transfer' && <p className="ffield__hint">Moving money between your own accounts. Not counted as spending. Sending money to another person is spending: use Spending.</p>}
-          </div>
-        </div>
-
-        <div className="save__card" style={tintStyle(7)}>
-          <FormField label="Note" htmlFor="exp-note">
-            <input id="exp-note" className="field" value={note} maxLength={200} autoComplete="off" onChange={(e) => changeNote(e.target.value)} />
-          </FormField>
-        </div>
-
-        {settlement === null && (
-          <>
-            {guess && (
-              <div className="ffield">
-                <p className="ffield__hint" role="status">Looks like a monthly bill. Make it a bill?</p>
-                <div className="expense__guess">
-                  <button type="button" className="link-btn" onClick={() => { setRepeat('monthly'); setMoreOpen(true) }}>Make it a bill</button>
-                  <button type="button" className="link-btn" onClick={() => { dismissedHints.add(hintKey); setHintGone(true) }}>Not now</button>
-                </div>
-              </div>
-            )}
-            <details className="more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
-              <summary>More options</summary>
-              <div className="more__body">
-                {!income && (
-                  <>
-            <div className="ffield" data-invalid={instError && mode === null ? '' : undefined}>
-              <span className="ffield__label" id="exp-mode-label">Paid with</span>
-              <div className="chips" role="group" aria-labelledby="exp-mode-label" id="exp-mode" tabIndex={-1}>
-                {PAYMENT_MODES.map((m) => (
-                  <button key={m.id} type="button" className="chip pill" aria-pressed={mode === m.id} onClick={() => chooseMode(m.id)}>{m.label}</button>
-                ))}
-              </div>
-              {dropped && instrumentId === null ? <p className="ffield__hint" role="status">{dropped}</p> : null}
-            </div>
-
-                    {payMode !== null && payMode !== 'cash' && kind !== null && (<div>
-            {pills ? (
-              <div className="ffield" data-invalid={instError ? '' : undefined}>
-                <span className="ffield__label" id="exp-inst-label">{payLabel}</span>
-                <div className="chips" role="group" aria-labelledby="exp-inst-label" id="exp-inst" tabIndex={-1}>
-                  {eligible.map((i) => (
-                    <button key={i.id} type="button" className="chip pill" aria-pressed={instrumentId === i.id} onClick={() => chooseInstrument(instrumentId === i.id ? '' : i.id)}>{instrumentLabel(i)}</button>
-                  ))}
-                  {adds.map((a) => (
-                    <button key={a.key} type="button" className="chip pill pill--add" onClick={() => setView({ v: 'newInst', add: a })}>{a.label}</button>
-                  ))}
-                </div>
-                {instError ? <p className="ffield__error" id="exp-inst-msg" role="alert">{instError}</p> : null}
-              </div>
-            ) : (
-              <FormField label={payLabel} htmlFor="exp-inst" error={instError} hint={payMode === 'upi' ? UPI_HINT : undefined}>
-                <PickTrigger
-                  id="exp-inst"
-                  label={payLabel}
-                  valueLabel={instrumentValueLabel}
-                  placeholder="None"
-                  invalid={!!instError}
-                  describedBy={instError || payMode === 'upi' ? 'exp-inst-msg' : undefined}
-                  onOpen={() => setView({ v: 'inst' })}
-                />
-              </FormField>
-            )}
-          </div>)}
-                    {canRemember && (
-                      <Row label="Remember this merchant" hint={`Next time, "${rememberAs}" goes to ${categoryName(budget, categoryId!)}`}>
-                        <Toggle label={`Remember ${rememberAs} as ${categoryName(budget, categoryId!)}`} checked={remember} onChange={setRemember} />
-                      </Row>
-                    )}
-                  </>
-                )}
-                {refund ? null : linked ? (
-
-                  <p className="ffield__hint">This entry is part of a bill that repeats {repeatWord(linked)}. Change or stop it in Bills.</p>
-                ) : (
-                  <>
-                  <div className="ffield">
-                    <span className="ffield__label" id="exp-repeat-label">Repeats</span>
-                    <Segmented<PresetRepeat | 'none'>
-                      label="Repeats"
-                      value={repeat}
-                      onChange={setRepeat}
-                      options={[{ value: 'none', label: 'Never' }, ...BILL_REPEATS.map((r) => ({ value: r.id, label: r.label }))]}
-                    />
-                    <p className="ffield__hint" role="status">
-                      {repeat === 'none' || nextDue === null
-                        ? 'For a bill or subscription, such as rent or Netflix.'
-                        : `This entry counts as the first payment. Next due ${shortDate(nextDue)}: it shows in Due, and marking it paid adds the entry.`}
-                    </p>
-                  </div>
-                  {repeat !== 'none' && (
-                      <FormField label="Number of payments" htmlFor="exp-payments" error={payments !== '' || submitted ? paymentsError : undefined} hint={lastDate !== null ? `Last payment on ${shortDate(lastDate)}` : 'Counts this entry as the first. Leave empty if it never ends'}>
-                        <input id="exp-payments" className="field field--mono" inputMode="numeric" value={payments} autoComplete="off" onChange={(e) => setPayments(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-invalid={paymentsError && payments !== '' ? true : undefined} aria-describedby="exp-payments-msg" />
-                      </FormField>
-                  )}
-                  </>
-                )}
-              </div>
-            </details>
-          </>
+        {canRemember && (
+          <Row label="Remember this merchant" hint={`Next time, "${rememberAs}" goes to ${categoryName(budget, categoryId!)}`}>
+            <Toggle label={`Remember ${rememberAs} as ${categoryName(budget, categoryId!)}`} checked={remember} onChange={setRemember} />
+          </Row>
         )}
+
+        <div className="ffield" data-invalid={shown('date') ? '' : undefined}>
+          <span className="ffield__label" id="exp-day-label">Which day <span className="req" aria-hidden="true">*</span></span>
+          <ChipChoice<'today' | 'yesterday' | 'tomorrow' | 'date'>
+            id="exp-day"
+            labelledBy="exp-day-label"
+            value={dateOpen ? 'date' : date === dayOf(0) ? 'today' : date === dayOf(-1) ? 'yesterday' : date === dayOf(1) ? 'tomorrow' : 'date'}
+            onChange={(v) => { if (v === 'date') setDateOpen(true); else { setDateOpen(false); setDate(dayOf(v === 'today' ? 0 : v === 'yesterday' ? -1 : 1)) } }}
+            options={[{ value: 'today', label: 'Today' }, { value: 'yesterday', label: 'Yesterday' }, { value: 'tomorrow', label: 'Tomorrow' }, { value: 'date', label: 'A date…' }]}
+          />
+          {dateOpen && (
+            <input id="exp-date" className="field field--mono field--date" type="date" aria-label="Date" aria-required="true" value={date} onChange={(e) => setDate(e.target.value)} onBlur={touch('date', date !== start.date)} {...aria('date')} />
+          )}
+          {shown('date') ? <p className="ffield__error" id="exp-date-msg" role="alert">{shown('date')}</p> : null}
+        </div>
+
+        {settlement === null && !refund && (
+          linked ? (
+            <p className="ffield__hint">This entry is part of a bill that repeats {repeatWord(linked)}. Change or stop it in Bills.</p>
+          ) : !income ? (
+            <>
+              {guess && (
+                <div className="ffield">
+                  <p className="ffield__hint" role="status">Looks like a monthly bill. Make it a bill?</p>
+                  <div className="expense__guess">
+                    <button type="button" className="link-btn" onClick={() => setRepeat('monthly')}>Make it a bill</button>
+                    <button type="button" className="link-btn" onClick={() => { dismissedHints.add(hintKey); setHintGone(true) }}>Not now</button>
+                  </div>
+                </div>
+              )}
+              <div className="ffield">
+                <span className="ffield__label" id="exp-repeat-label">Does it repeat</span>
+                <ChipChoice<RepeatChoice>
+                  id="exp-repeat"
+                  labelledBy="exp-repeat-label"
+                  value={repeat}
+                  onChange={setRepeat}
+                  options={[{ value: 'none', label: 'Just once' }, { value: 'weekly', label: 'Every week' }, { value: 'monthly', label: 'Every month' }, { value: 'yearly', label: 'Every year' }, { value: 'custom', label: 'Another rhythm…' }]}
+                />
+                {repeat === 'custom' && (
+                  <div className="addx__every">
+                    <input id="exp-every" className="field field--mono" inputMode="numeric" aria-label="Every how many" autoComplete="off" value={everyN} onChange={(e) => setEveryN(e.target.value.replace(/\D/g, '').slice(0, 3))} onBlur={() => setEveryTouched(true)} aria-invalid={everyError && everyTouched ? true : undefined} aria-describedby="exp-every-msg" />
+                    <ChipChoice<EveryUnit>
+                      label="Unit"
+                      value={everyUnit}
+                      onChange={(u) => { setEveryUnit(u); setEveryTouched(true) }}
+                      options={[{ value: 'day', label: 'Days' }, { value: 'week', label: 'Weeks' }, { value: 'month', label: 'Months' }]}
+                    />
+                  </div>
+                )}
+                {everyError && everyTouched ? <p className="ffield__error" id="exp-every-msg" role="alert">{everyError}</p> : null}
+                {repeat !== 'none' && nextDue !== null && <p className="ffield__hint" role="status">{`This entry counts as the first payment. Next due ${shortDate(nextDue)}: it shows in Due, and marking it paid adds the entry.`}</p>}
+              </div>
+              {repeat !== 'none' && (
+                <div className="ffield">
+                  <span className="ffield__label" id="exp-ends-label">Ends</span>
+                  <ChipChoice<'never' | 'after'>
+                    id="exp-ends"
+                    labelledBy="exp-ends-label"
+                    value={endsAfter ? 'after' : 'never'}
+                    onChange={(v) => { setEndsAfter(v === 'after'); if (v === 'never') setPayments('') }}
+                    options={[{ value: 'never', label: 'Never' }, { value: 'after', label: 'After N payments' }]}
+                  />
+                  {endsAfter && (
+                    <FormField label="Number of payments" htmlFor="exp-payments" error={payments !== '' || submitted ? paymentsError : undefined} hint={lastDate !== null ? `Last payment on ${shortDate(lastDate)}` : 'Counts this entry as the first'}>
+                      <input id="exp-payments" className="field field--mono" inputMode="numeric" value={payments} autoComplete="off" onChange={(e) => setPayments(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-invalid={paymentsError && payments !== '' ? true : undefined} aria-describedby="exp-payments-msg" />
+                    </FormField>
+                  )}
+                </div>
+              )}
+            </>
+          ) : null
+        )}
+
+        <FormField label="Note" htmlFor="exp-note">
+          <input id="exp-note" className="field" value={note} maxLength={200} autoComplete="off" onChange={(e) => changeNote(e.target.value)} />
+        </FormField>
 
         {trail.length > 0 && (
           <div className="expense__trail" role="group" aria-label="Changes to this entry">

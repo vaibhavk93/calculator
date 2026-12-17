@@ -7,6 +7,7 @@ import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startApp, openApp, tab, overflowing, stored } from './lib.mjs'
+const dateBox = async (page) => { const d = page.locator('#exp-date'); if (!(await d.count())) await page.locator('#exp-day [role="radio"]', { hasText: 'A date' }).click(); return d } // the date box opens from the "A date…" chip (R3-1)
 
 const cases = []
 const T = (id, type, title, fn, opts = {}) => cases.push({ id, type, title, fn, ...opts })
@@ -102,7 +103,7 @@ const openMore = async (page) => { const d = S(page).locator('details.more'); if
 const fill = async (page, f = {}) => {
   const s = S(page)
   if (f.amount !== undefined) await s.locator('#exp-amount').fill(f.amount)
-  if (f.date !== undefined) await s.locator('#exp-date').fill(f.date)
+  if (f.date !== undefined) await (await dateBox(page)).fill(f.date)
   if (f.kind) { await settle(page); await s.getByRole('radio', { name: f.kind, exact: true }).click() }
   if (f.repeat) { await settle(page); await openMore(page); await s.getByRole('radio', { name: f.repeat, exact: true }).click() }
   if (f.cat !== undefined) await chooseCat(page, f.cat)
@@ -184,7 +185,7 @@ T('B-005', 'NEG', 'note longer than 200 characters is capped, not refused or los
 T('B-006', 'NEG', 'date cleared: plain message and the sheet stays', async (c) => {
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fill(page, { amount: '5' })
-  await S(page).locator('#exp-date').fill('')
+  await (await dateBox(page)).fill('')
   await save(page)
   has((await errs(page)).join('|'), 'Pick a date')
   eq(await S(page).count(), 1)
@@ -193,7 +194,7 @@ T('B-007', 'NEG', 'date far in the future and before the year 2000 are refused i
   const { page } = await c.open({ budget: BASE() })
   await openAdd(page); await fill(page, { amount: '5', date: '2030-01-01' }); await save(page)
   has((await errs(page)).join('|'), 'far future')
-  await S(page).locator('#exp-date').fill('1999-12-31'); await save(page)
+  await (await dateBox(page)).fill('1999-12-31'); await save(page)
   has((await errs(page)).join('|'), 'year 2000')
   eq(liveE(await budgetNow(page)).length, 0)
 })

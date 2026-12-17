@@ -3,6 +3,7 @@
 // Env: APP_URL=http://127.0.0.1:PORT/ uses an already served build.
 import { chromium } from 'playwright-core'
 import { startApp, openApp, stored } from './lib.mjs'
+const dateBox = async (page) => { const d = page.locator('#exp-date'); if (!(await d.count())) await page.locator('#exp-day [role="radio"]', { hasText: 'A date' }).click(); return d } // the date box opens from the "A date…" chip (R3-1)
 
 const NOW = new Date('2026-11-15T10:00:00+05:30').getTime()
 let n = 0
@@ -203,7 +204,7 @@ T('DV08', 'an empty day says so in plain words and Add starts on that date; dele
   eq(await DV(page).locator('.budget__hero').count(), 0, 'no hero on an empty day')
   await DV(page).getByRole('button', { name: 'Add expense' }).click()
   await page.locator('.sheet, .formpage').first().waitFor()
-  eq(await page.locator('#exp-date').inputValue(), DAY, 'date prefilled')
+  eq(await (await dateBox(page)).inputValue(), DAY, 'date prefilled')
   await close()
 })
 
@@ -252,7 +253,7 @@ T('DV11', 'Previous and Next day arrows step one day, and are disabled at the fi
   eq((await DV(page).locator('.budget__hero').innerText()).trim(), '₹77', 'that day total')
   // Back leaves the Day view in one tap whatever day it moved to; Add starts on the day shown.
   await DV(page).getByRole('button', { name: 'Add expense' }).click()
-  eq(await page.locator('#exp-date').inputValue(), '2026-11-13', 'Add uses the shown day')
+  eq(await (await dateBox(page)).inputValue(), '2026-11-13', 'Add uses the shown day')
   await page.locator('.formpage').getByRole('button', { name: 'Back', exact: true }).click()
   await DV(page).getByRole('button', { name: 'Back' }).click()
   eq(await DV(page).count(), 0, 'back is one tap')
