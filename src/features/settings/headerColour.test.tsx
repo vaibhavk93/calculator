@@ -87,12 +87,12 @@ describe('applyTheme: header variables', () => {
 })
 
 describe('Budget Home: coloured header block', () => {
-  it('holds the title, Net worth trend, Search and Bank messages (named, 44px class), and the month', () => {
+  it('holds the title, Net worth trend, Search and Notifications (named, 44px class), and the month', () => {
     mount(makeStore(), <BudgetScreen />)
     const block = document.querySelector('.hdrblock')!
     expect(block).not.toBeNull()
     expect(block.querySelector('h1')?.textContent).toBe('Budget')
-    for (const name of ['Net worth trend', 'Search entries', 'Bank messages', 'Previous month', 'Next month']) {
+    for (const name of ['Net worth trend', 'Search entries', 'Notifications', 'Previous month', 'Next month']) {
       const b = block.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
       expect(b, name).not.toBeNull()
       expect(b!.className).toContain('icon-btn')

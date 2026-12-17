@@ -1506,19 +1506,6 @@ button.heat__cell:active {
   position: relative;
 }
 
-/* A dot, not a number: the button's name says how many wait. */
-.hdrblock__dot {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--r-lg);
-  background: var(--header-ink);
-  border: 2px solid var(--header);
-  box-sizing: content-box;
-}
-
 /* Settings > Appearance, Header colour (F9-8): Theme default and seven colours, a tile each. */
 .hdrpick {
   display: grid;
@@ -1581,4 +1568,86 @@ button.heat__cell:active {
   flex: none;
   min-height: auto;
   overflow-y: visible;
+}
+
+/* Notifications page (F3-7): over a limit says so in the negative colour, close to it in the warn colour; the words say it too. */
+.notif__over {
+  color: var(--negative);
+}
+
+.notif__close {
+  color: var(--warn);
+}
+
+.notif__empty {
+  padding: var(--s-4) 18px;
+}
+
+/* The Home bill row (F3-15): a slim row, one tap target for the bill and a 44px close at the right. */
+.nudge {
+  flex: none;
+  padding-right: 0;
+}
+
+.nudge__open {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--s-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.nudge__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nudge__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.nudge__sub {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.nudge__icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.nudge__x {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ink-2);
+}
+
+/* The bell's count (F3-16): a small number on the header colour. */
+.hdrblock__count {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 1px;
+  border-radius: var(--r-lg);
+  background: var(--header-ink);
+  color: var(--header);
+  font-size: 0.625rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--header);
+  box-sizing: content-box;
 }

@@ -74,7 +74,7 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 |---|---|
 | R3-1 Add expense page: kind row (Expense, Money in, Refund), day chips, repeat choices, sum in the amount (P1-2, P6-3) | L |
 | R3-2 Home: header icons (Net worth, Search, bell), month menu, whole month by day, floating buttons, top figure as drawn; remove the switch and "More in Budget" once every link has a new home | L |
-| R3-3 Notifications page and the Home bill row (P3-4) | M |
+| R3-3 Notifications page and the Home bill row (P3-4) **Done 2026-12-17** | M |
 | R3-4 Search page, filter and sort, "Narrowed by" chips | L |
 | R3-5 Summary tabs, one category page, one entry read view | M |
 

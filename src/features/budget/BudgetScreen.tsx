@@ -7,7 +7,8 @@ import { Sheet } from '../../components/Sheet'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { useBackHandler } from '../../components/useBackHandler'
 import { D } from '../../engine'
-import { limitState, monthFlow, monthKey, monthLabel, monthShortLabel, needsAttention, paceLeft, summarise } from '../../lib/budget'
+import { dayKey, limitState, monthFlow, monthKey, monthLabel, monthShortLabel, needsAttention, paceLeft, summarise } from '../../lib/budget'
+import { bellList } from '../../lib/bell'
 import { pendingItems, recentlyAuto } from '../../lib/inbox'
 import { billTotals, liveBills } from '../../lib/recurring'
 import { jumpToSettingsSection } from '../../lib/settingsJump'
@@ -19,7 +20,9 @@ import { CaptureExplainer } from './CaptureExplainer'
 import { DayView } from './DayView'
 import { FirstRun, Unreadable } from './FirstRun'
 import { ImportScreen } from './ImportScreen'
+import { BillNudge } from './BillNudge'
 import { InboxScreen } from './InboxScreen'
+import { NotificationsScreen } from './NotificationsScreen'
 import { OverallLimitSheet } from './limits'
 import { ManageScreen } from './ManageScreen'
 import { PortfolioView } from './PortfolioScreen'
@@ -27,7 +30,7 @@ import { RulesScreen } from './RulesScreen'
 import { ExpenseSheet } from './sheets'
 import { Bar, DayHeader, EntryRow, FitHero, MonthNav, SpendSummary, limitWords, startsDay, useMoney, type SummaryTab } from './SpendSummary'
 
-type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox'
+type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications'
 type View = 'spending' | 'networth'
 type SheetState = null | { id: string | null }
 
@@ -77,6 +80,10 @@ export function BudgetScreen() {
   const bills = useMemo(() => billTotals(liveBills(budget)), [budget])
   const rules = (budget.rules ?? []).length
   const toReview = useMemo(() => pendingItems(budget).length, [budget])
+  const reminders = useApp((x) => x.reminders)
+  const savedCards = useApp((x) => x.cards)
+  // The bell's number: limits that need a look, bills due soon that are not on Home, and one for messages to review (lib/bell.ts).
+  const bellCount = useMemo(() => bellList({ budget, reminders, cards: savedCards, today: dayKey(new Date()) }).count, [budget, reminders, savedCards])
   // The hour is a dependency so an item that ages out of "recent" drops off on the next draw, not only on the next edit.
   const hour = Math.floor(Date.now() / 3_600_000)
   const autoRecent = useMemo(() => recentlyAuto(budget, Date.now()).length, [budget, hour])
@@ -135,6 +142,14 @@ export function BudgetScreen() {
       {page === 'bills' && <BillsScreen onBack={() => setPage('home')} />}
       {page === 'rules' && <RulesScreen onBack={() => setPage('home')} />}
       {page === 'inbox' && <InboxScreen onBack={() => setPage('home')} />}
+      {page === 'notifications' && (
+        <NotificationsScreen
+          onBack={() => setPage('home')}
+          onLimit={(id) => goSummary('summary', id === 'overall' ? null : id)}
+          onBills={() => setPage('bills')}
+          onInbox={() => setPage('inbox')}
+        />
+      )}
       {day !== null && <DayView date={day} onBack={() => setDay(null)} />}
     </>
   )
@@ -295,9 +310,9 @@ export function BudgetScreen() {
             <button type="button" className="icon-btn" aria-label="Search entries" title="Search entries" onClick={() => goSummary('entries')}>
               <Icon name="search" size={22} />
             </button>
-            <button type="button" className="icon-btn hdrblock__bell" aria-label={toReview > 0 ? `Bank messages, ${toReview} waiting` : 'Bank messages'} title="Bank messages" onClick={() => setPage('inbox')}>
+            <button type="button" className="icon-btn hdrblock__bell" aria-label={bellCount > 0 ? `Notifications, ${bellCount}` : 'Notifications'} title="Notifications" onClick={() => setPage('notifications')}>
               <Icon name="bell" size={22} />
-              {toReview > 0 && <i className="hdrblock__dot" aria-hidden="true" />}
+              {bellCount > 0 && <span className="hdrblock__count mn" aria-hidden="true">{bellCount > 9 ? '9+' : bellCount}</span>}
             </button>
           </header>
           {view === 'spending' && (
@@ -308,6 +323,7 @@ export function BudgetScreen() {
           {showHero && hero}
         </div>
       )}
+      {page === 'home' && view === 'spending' && <BillNudge onBill={() => setPage('bills')} onNotifications={() => setPage('notifications')} />}
       <div className="budget__seg">
         <Segmented<View>
           label="Budget view"

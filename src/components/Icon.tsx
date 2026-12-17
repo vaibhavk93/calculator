@@ -7,6 +7,7 @@ export type IconName =
   | 'clock'
   | 'search'
   | 'bell'
+  | 'card'
   | 'wrench'
   | 'noteDoc'
   | 'eye'
@@ -140,6 +141,12 @@ const PATHS: Record<IconName, ReactNode> = {
   trash: <path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13" />,
   check: <path d="M5 12.5l4.5 4.5L19 7" />,
   chevron: <path d="M9 5l7 7-7 7" />,
+  card: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20" />
+    </>
+  ),
   copy: (
     <>
       <rect x="9" y="9" width="11" height="11" rx="2" />
