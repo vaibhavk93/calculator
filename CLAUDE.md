@@ -101,7 +101,7 @@ engine  <-  lib  <-  store  <-  components  <-  features
 - A control's border is `var(--ink-3)`; `var(--line)` (1.3:1) is for separators only. See `docs/DESIGN-SYSTEM.md` section 9.
 - Tool ids and field ids never change: saved items store inputs by field id.
 - **Owner's rules of 2026-12-13 (details: `docs/DESIGN-SYSTEM.md` amendments, `docs/budget/26-build-plan.md`):**
-  - Tasks and forms are full pages, never bottom sheets. Inputs are boxed (1px `ink-3` border, `var(--r-md)`, 44px or taller).
+  - Long forms (Add card, adding a bill and the like) are full pages. Short forms, quick choices and confirms are bottom sheets that scroll and pin their main button (amended 2026-12-17 by owner decision Q1; until the follow-up says which existing forms go back to sheets, the app's current pages stay). Inputs are boxed (1px `ink-3` border, `var(--r-md)`, 44px or taller).
   - A slim row or toast inside a list has 12px above and below and never touches the band beside it.
   - A toast inside a screen stays 3 seconds with a progress bar on its lower border; when it ends it collapses (height, margins, opacity, 240 to 300 ms, ease-out) and everything below slides up. Content never jumps. With reduced motion nothing moves. Removing any row or section from a list uses the same collapse. The floating Add expense and Limit buttons rise with a bottom Undo toast (6 seconds, countdown bar) and drop back with it, together, using `transform` only.
   - "Close to the limit" is 75%; limit bars are four equal quarters.
