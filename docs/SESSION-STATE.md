@@ -4,6 +4,13 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## Phase 3 built, canvas reviews, decisions page (2026-12-16 to 17)
+
+**Last prompts (owner):** run Prompts A and B on all flows; revert the pop-ups-to-pages change; list the 100 review questions with screen ids; highlight what Prompt B changed; continue with Phase 3; mark changed screens on the canvas.
+**Done (branch `r1/phase1-data`):** R2-5 header colour (`250c61e`); Prompt A reviews of Flows 1 to 11 and Prompt B run B-2026-12-16-1 (25 items, 87 boards, canvas publish 34; `e15dc1c`); board ids and a marker on every changed board (`ec6f101`); Prompt C run C-2026-12-17-1 reverts the five pop-up-to-page boards (`2feac63`); decisions page with 110 questions (`1693af8`, https://claude.ai/artifact/8eEHbag5go2GDYiPYQPQY4); Phase 3 from Design R1: R3-3 notifications (`f359c54`), R3-1 Add expense (`184f2db`), R3-2 Home (`35208d9`), R3-4 Search (`91c0f83`), R3-5 Summary, category and entry pages (`5580e35`), review fixes for all 15 defects (`f996b9e`).
+**Verified:** unit tests, build, smoke 82/82, budget 134/134, dayview, search, notifications, portfolio, paidwith, phase3, phase3b, qa-cross pass; screenshots looked at per item.
+**Open:** the owner's answers to the 110 questions (they can change Phase 3 screens later); the app still has forms as pages while the canvas now shows five pop-ups (Q1 in the decisions page); the bell badge overlaps the bell at 200% font (R3-3); Home keeps the Needs attention panel the boards do not draw (D7) and the Add expense kind row also keeps Card bill and Transfer; qa-budget-new has about 25 old failures; untracked scratch folders docs/budget/canvas-lab*, canvas-live left by agents (not committed); canvas is over its file cap, so older versions of 103 boards live only in docs/budget/canvas-versions/.
+
 ## R2-1, R2-2 and the spec-gap fixes (2026-12-15 to 16)
 
 **Last prompts (owner):** start R2-1, then R2-2; review whether the 20 default answers are right (UX and scalability); fix all 8 "change now" items; scale review steps by risk from R2-2 on.
