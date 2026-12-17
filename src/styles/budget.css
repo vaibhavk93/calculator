@@ -2335,3 +2335,298 @@ button.heat__cell:active {
 .srch__foot .btn--primary {
   flex: 2 1 0;
 }
+
+/* ------------------------------------------------------------------ Summary, one category, one entry (R3-5, boards F4-1, F4-3, F4-4) */
+
+/* The total on the coloured block: "spent / limit", a bar with the fair-share mark, then "left" and the fair share. */
+.sumhead {
+  margin: 0;
+}
+
+.sumhead__big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2);
+  max-width: 100%;
+}
+
+.sumhead__of {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.25rem;
+  color: var(--header-ink-2);
+}
+
+.sumhead__bar {
+  position: relative;
+  align-self: stretch;
+  height: 10px;
+  margin-top: var(--s-2);
+  border-radius: var(--r-sm);
+  background: var(--header-ink-2);
+}
+
+.sumhead__bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-sm);
+  background: var(--header);
+  opacity: 0.55;
+}
+
+.sumhead__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-sm);
+  background: var(--header-ink);
+}
+
+.sumhead__mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--header-ink);
+}
+
+.sumhead__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+  align-self: stretch;
+  font-size: 0.8125rem;
+  color: var(--header-ink-2);
+}
+
+.hdrblock--over .sumhead__of,
+.hdrblock--over .sumhead__legend {
+  color: var(--header-over-ink-2);
+}
+
+/* The pinned jump tabs: one line at normal text size; at a large size they wrap to a second line rather than run off the side. */
+.sumtabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-4);
+  padding: 0 var(--s-4);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.sumtabs__tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.sumtabs__tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sumhead__all {
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+
+/* One category page (F4-3). */
+.catp__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-4) 0;
+}
+
+.catp__words {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.catp__words--over {
+  color: var(--negative);
+  font-weight: 600;
+}
+
+.catp__trackwrap {
+  padding: var(--s-3) var(--s-4) 0;
+}
+
+.catp__track {
+  position: relative;
+  height: 10px;
+  border-radius: var(--r-sm);
+  background: var(--line);
+}
+
+.catp__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-sm);
+  background: var(--dot, var(--ink-2));
+}
+
+.catp__track--over .catp__fill {
+  background: var(--negative);
+}
+
+.catp__tick {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--ink);
+}
+
+.catp__ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+}
+
+.catp__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+  gap: var(--s-3) var(--s-3);
+  padding: var(--s-4) var(--s-4) 0;
+}
+
+.catp__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.catp__tl {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.catp__tn {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.catp,
+.sumbody {
+  padding-bottom: calc(var(--s-6) + 116px + var(--safe-bottom));
+}
+
+/* One entry, read first (F4-4). */
+.entv__amount {
+  padding: var(--s-2) var(--s-4) var(--s-2);
+}
+
+.entv__big {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.entv__facts {
+  margin: 0;
+  padding: 0 var(--s-4);
+}
+
+.entv__fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.entv__k {
+  flex: none;
+  width: 6rem;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.entv__v {
+  flex: 1 1 10rem;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.entv__moves {
+  margin: 0;
+  padding: 0 var(--s-4);
+  list-style: none;
+}
+
+.entv__moves li {
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.entv__trail {
+  padding: 0 var(--s-4);
+}
+
+.entv__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-4) 0;
+}
+
+.entv__actions .btn {
+  flex: 1 1 auto;
+  min-width: max-content;
+  min-height: 48px;
+}
+
+.entv__del {
+  padding: var(--s-2) var(--s-4) 0;
+  margin: 0;
+}
+
+.screen__bar .link-btn {
+  white-space: nowrap;
+}
+
+.catp__ends > span {
+  white-space: nowrap;
+}
+
+.catp__totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-4) 0;
+}
+
+.catp__totals .budget__note {
+  margin: 0;
+}

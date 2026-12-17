@@ -76,7 +76,7 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 | R3-2 Home: header icons (Net worth, Search, bell), month menu, whole month by day, floating buttons, top figure as drawn; remove the switch and "More in Budget" once every link has a new home **Done 2026-12-17** | L |
 | R3-3 Notifications page and the Home bill row (P3-4) **Done 2026-12-17** | M |
 | R3-4 Search page, filter and sort, "Narrowed by" chips **Done 2026-12-17** | L |
-| R3-5 Summary tabs, one category page, one entry read view | M |
+| R3-5 Summary tabs, one category page, one entry read view **Done 2026-12-17** | M |
 
 ### Phase 4: cards and card bills
 

@@ -78,7 +78,7 @@ const toManage = async (page) => { await budgetGo(page, 'Categories and cards');
 const toCards = async (page) => { await toManage(page); await pageOf(page, 'Categories and cards').getByRole('radio', { name: 'Cards', exact: true }).click() }
 const toImport = async (page) => { await budgetGo(page, 'Add from bank messages'); await pageOf(page, 'Add from messages').waitFor() }
 const SUM = (page) => pageOf(page, 'Spending summary')
-const entriesTab = (page) => SUM(page).getByRole('radio', { name: 'Entries', exact: true }).click()
+const entriesTab = (page) => SUM(page).getByRole('button', { name: 'All entries', exact: true }).click()
 const chooseCat = async (page, name) => {
   await settle(page)
   const pill = S(page).locator('#exp-cat .pill:not(.pill--more)', { hasText: new RegExp('^' + name + '$') })
@@ -600,8 +600,9 @@ T('B-308', 'POS', 'card statement cycle is not offered for a card without a stat
 T('B-309', 'POS', 'trip total: a category chosen shows "Goa trip · ₹ across N entries" for the month and for all months', async (c) => {
   const { page } = await c.open({ budget: BASE({ expenses: [exp('2026-11-04', '5000', { categoryId: 'c-goa' }), exp('2026-11-05', '2500.50', { categoryId: 'c-goa' }), exp('2026-10-05', '8000', { categoryId: 'c-goa' })] }) })
   await toSummary(page)
+  await page.getByRole('button', { name: /^Travel/ }).first().click() // Travel's page lists Goa trip inside it (R3-5)
   await page.getByRole('button', { name: /^Goa trip/ }).first().click()
-  const t = await SUM(page).innerText()
+  const t = await page.locator('.screen[aria-label^="Category:"]').innerText()
   has(t, 'Goa trip · ₹7,500.50 across 2 entries'); has(t, '₹15,500.50 across 3 entries in all months')
 })
 T('B-310', 'POS', 'bulk recategorise: tick two, Change category, move, Undo puts both back', async (c) => {

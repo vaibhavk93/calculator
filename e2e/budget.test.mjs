@@ -97,7 +97,7 @@ const SUM = (page) => page.locator('.screen[aria-label="Spending summary"]')
 const MAN = (page) => page.locator('.screen[aria-label="Categories and cards"]')
 // Categories and cards is a two-state screen (design reference): the cards and accounts are on its Cards state.
 const toCards = async (page) => { await toManage(page); await MAN(page).getByRole('radio', { name: 'Cards', exact: true }).click() }
-const viewTab = (page, name) => SUM(page).getByRole('radio', { name, exact: true }).click()
+const viewTab = (page, name) => (name === 'Entries' ? SUM(page).getByRole('button', { name: 'All entries', exact: true }) : SUM(page).getByRole('button', { name: 'Back' })).click() // Summary's "All entries" row opens the Every entry page; Back returns (R3-5)
 const scopeBtn = (page) => SUM(page).locator('.spend__scope[aria-label^="Showing"]')
 const pickRow = (page, label) => page.locator('.pick__opt').filter({ has: page.locator('.pick__label', { hasText: new RegExp('^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) })
 const setScope = async (page, label) => { await scopeBtn(page).click(); await pickRow(page, label).first().click() }
@@ -844,7 +844,7 @@ T('ST06', 'POS', 'settlements are left out of every total: home, summary, by mod
   const b = SETT(); const want = sumC(spending(b, '2026-11'))
   const { page } = await c.open({ budget: b })
   eq(await heroText(page), inr(want)); await toSummary(page); eq(await totalOf(page), want)
-  const t = await SUM(page).innerText(); lacks(t.split('Biggest spends')[1] ?? '', 'Card bill payment')
+  const t = await SUM(page).innerText(); lacks(t.split('Biggest')[1] ?? '', 'Card bill payment')
   eq(await SUM(page).locator('section[aria-label="Biggest spends"] .budget__entry').count(), 2)
 })
 T('ST07', 'POS', 'card "Owes" = charges (credit + UPI via the card) minus bill payments', async (c) => {

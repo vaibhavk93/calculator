@@ -410,7 +410,7 @@ T('PF01', 'PERF', '20,000 expenses and 500 notes: boot, Budget, Spending summary
   const r = { boot: bootMs }
   r.budget = await timeIt(page, () => tab(page, 'Budget'), '.budget__hero')
   r.summary = await timeIt(page, () => budgetGo(page, 'Spending summary'), '.screen[aria-label="Spending summary"] .budget__hero')
-  r.entries = await timeIt(page, () => page.locator('.screen[aria-label="Spending summary"]').getByRole('radio', { name: 'Entries', exact: true }).click(), '.budget__entry')
+  r.entries = await timeIt(page, () => page.locator('.screen[aria-label="Spending summary"]').getByRole('button', { name: 'All entries', exact: true }).click(), '.budget__entry')
   const rows = await page.locator('.budget__entry').count()
   const scroll = await page.evaluate(async () => {
     const el = document.querySelector('.screen[aria-label="Spending summary"] .screen__body') || document.scrollingElement
@@ -485,7 +485,7 @@ T('PF04', 'RUNTIME', 'calculator: 30 rapid key presses and = taps never leave an
 T('A01', 'A11Y', 'screen-reader words for amounts: refund and "not counted as spending" are said, not only coloured', async (app) => {
   const { page } = await open(app, { data: fullData() })
   await tab(page, 'Budget'); await budgetGo(page, 'Spending summary'); await settle(page, 200)
-  await page.locator('.screen[aria-label="Spending summary"]').getByRole('radio', { name: 'Entries', exact: true }).click(); await settle(page, 200)
+  await page.locator('.screen[aria-label="Spending summary"]').getByRole('button', { name: 'All entries', exact: true }).click(); await settle(page, 200)
   const all = await page.evaluate(() => [...document.querySelectorAll('.screen[aria-label="Spending summary"] .budget__entry, .screen[aria-label="Spending summary"] .budget__entry *')].map((e) => (e.getAttribute('aria-label') || '') + ' ' + (e.className?.includes?.('sr-only') ? e.textContent : '')).join(' | ') + ' || ' + document.querySelector('.screen[aria-label="Spending summary"]').innerText)
   ok(/refund of/i.test(all) || /Refund/.test(all), 'no refund wording: ' + all.slice(0, 300))
   ok(/not counted as spending/i.test(all), 'no "not counted" wording for the card bill')

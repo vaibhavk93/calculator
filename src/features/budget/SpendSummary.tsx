@@ -50,6 +50,10 @@ import { ExportSheet } from './ExportSheet'
 import { ExpenseSheet } from './sheets'
 import { PickView } from './pick'
 import { DATE_LOCALE, dateFormat } from '../../lib/dateLocale'
+import { dayNames, fairShare, topDays } from '../../lib/summaryView'
+import { CategoryPage } from './CategoryPage'
+import { EntryView } from './EntryView'
+import { OverallLimitSheet } from './limits'
 
 export type SummaryTab = 'summary' | 'entries'
 
@@ -131,7 +135,7 @@ export function limitWords(state: LimitState, left: Dec, limit: Dec, money: (v: 
 }
 
 /** One entry: tap the row to edit it, the trash to remove it (the snack bar offers Undo). A bill payment or transfer says it is not spending. */
-function EntryRowView({ e, onEdit, select, plain, dated }: { e: BudgetExpense; onEdit: (id: string) => void; /** Budget home's plain row: signed amount on the right, no delete button. */ plain?: boolean; /** Plain row only: a date to show in the second line, for a list that is not grouped by day (Search sorted by amount). */ dated?: string; /** Set while picking several entries: the row becomes a tick box (a card bill or transfer has no category, so it cannot be ticked). */ select?: { checked: boolean; onToggle: () => void } }) {
+function EntryRowView({ e, onEdit, select, plain, dated, verb = 'Edit' }: { e: BudgetExpense; onEdit: (id: string) => void; /** The word a screen reader hears for tapping the row: "Edit" where the row opens the edit form, "Open" where it opens the entry page. */ verb?: 'Edit' | 'Open'; /** Budget home's plain row: signed amount on the right, no delete button. */ plain?: boolean; /** Plain row only: a date to show in the second line, for a list that is not grouped by day (Search sorted by amount). */ dated?: string; /** Set while picking several entries: the row becomes a tick box (a card bill or transfer has no category, so it cannot be ticked). */ select?: { checked: boolean; onToggle: () => void } }) {
   const budget = useApp((s) => s.budget)
   const remove = useApp((s) => s.deleteExpense)
   const money = useMoney()
@@ -151,7 +155,7 @@ function EntryRowView({ e, onEdit, select, plain, dated }: { e: BudgetExpense; o
     const meta = [dated ?? '', e.note || income ? name : '', refund ? 'Refund' : '', how, e.settlement ? 'Not counted as spending' : '', e.auto ? 'Auto-added' : ''].filter(Boolean).join(' · ')
     const sign = income || refund ? '+' : '' // F3-1: a spend is a plain figure; only money coming back carries a plus
     return (
-      <button type="button" className="budget__recent tap-row" aria-label={`Edit ${spoken}`} onClick={() => onEdit(e.id)}>
+      <button type="button" className="budget__recent tap-row" aria-label={`${verb} ${spoken}`} onClick={() => onEdit(e.id)}>
         <span className="row__text">
           <span className="row__label">{title}</span>
           <span className="row__hint">{meta}</span>
@@ -185,7 +189,7 @@ function EntryRowView({ e, onEdit, select, plain, dated }: { e: BudgetExpense; o
   }
   return (
     <div className="budget__entry">
-      <button type="button" className="budget__main tap-row" aria-label={`Edit ${spoken}`} onClick={() => onEdit(e.id)}>
+      <button type="button" className="budget__main tap-row" aria-label={`${verb} ${spoken}`} onClick={() => onEdit(e.id)}>
         <span className="budget__amt spend__amt">{money(refund ? amount.neg() : amount)}</span>
         <span className="row__label">{name}</span>
         <Icon name="chevron" size={18} className="tap-row__chev" />
@@ -205,7 +209,7 @@ type EntryRowProps = Parameters<typeof EntryRowView>[0]
  * entry's id, so an older copy does the same thing.
  */
 export const EntryRow = memo(EntryRowView, (a: EntryRowProps, b: EntryRowProps) =>
-  a.e === b.e && a.onEdit === b.onEdit && a.plain === b.plain && a.dated === b.dated && (a.select === undefined) === (b.select === undefined) && a.select?.checked === b.select?.checked)
+  a.e === b.e && a.onEdit === b.onEdit && a.verb === b.verb && a.plain === b.plain && a.dated === b.dated && (a.select === undefined) === (b.select === undefined) && a.select?.checked === b.select?.checked)
 
 /** The heading above one day's entries in a list: "Tue 4 Nov". Tapping it opens that day (DayView). */
 export function DayHeader({ date, onOpen }: { date: string; onOpen: (date: string) => void }) {
@@ -220,9 +224,9 @@ export function DayHeader({ date, onOpen }: { date: string; onOpen: (date: strin
 /** True when entry `i` is the first of its day in a list that is sorted by date, so a DayHeader goes above it. */
 export const startsDay = (list: BudgetExpense[], i: number) => i === 0 || list[i - 1]!.date !== list[i]!.date
 
-function Card({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+function Card({ title, count, children, id, label }: { title: string; count?: number; children: ReactNode; /** The anchor the jump tabs scroll to. */ id?: string; /** What a screen reader calls the section, when it is not the heading. */ label?: string }) {
   return (
-    <section className="sect" aria-label={title}>
+    <section className="sect" aria-label={label ?? title} id={id}>
       <h2 className="sect__head">
         <span>{title}</span>
         {count !== undefined && <span className="sect__count">{count}</span>}
@@ -258,8 +262,14 @@ export function SpendSummary({
   const budget = useApp((s) => s.budget)
   const money = useMoney()
   const [scope, setScope] = useState<Scope>({})
-  const [tab, setTab] = useState<SummaryTab>(initialTab)
-  const [cat, setCat] = useState<string | null>(initialCategory)
+  // A category asked for from Home or a bell row opens its own page (F4-3); the Entries view is "All entries" (F4-5).
+  const [tab, setTab] = useState<SummaryTab>(initialCategory ? 'summary' : initialTab)
+  const [catPage, setCatPage] = useState<string | null>(initialCategory)
+  // The entry read view (F4-4), the entry form for it, and the Add expense and Limit pages raised by the floating buttons.
+  const [reading, setReading] = useState<string | null>(null)
+  const [adding, setAdding] = useState<{ categoryId: string | null } | null>(null)
+  const [limiting, setLimiting] = useState(false)
+  const [cat, setCat] = useState<string | null>(null)
   const [day, setDay] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -274,7 +284,12 @@ export function SpendSummary({
   const recategorise = useApp((st) => st.recategorise)
   const addCategory = useApp((st) => st.addCategory)
   const stopSelecting = () => { setSelecting(false); setSel(new Set()); setSelNote(null) }
-  useBackHandler(selecting && !recat && editing === null, stopSelecting)
+  useBackHandler(selecting && !recat && editing === null && reading === null, stopSelecting)
+  // The Entries view is a page of its own on top of the Summary: Back returns to the Summary, not out of Budget.
+  const inEntries = tab === 'entries'
+  const leaveEntries = () => { setTab('summary'); setQuery(''); setCat(null); setDay(null); stopSelecting() }
+  useBackHandler(inEntries && !selecting && catPage === null && reading === null, leaveEntries)
+  const openEntry = (id: string) => setReading(id)
 
   const today = new Date()
   const everything = scopeKey(scope) === 'all'
@@ -332,8 +347,7 @@ export function SpendSummary({
   const startRecat = () => (chosen.length === 0 ? setSelNote('Tick at least one entry first') : setRecat(true))
 
   const showAll = () => { setScope({}); setCat(null); setDay(null) }
-  const drill = (id: string) => { setCat(id); setTab('entries') }
-  const pickDay = (date: string) => { setDay(date); setTab('entries') }
+  const drill = (id: string) => setCatPage(id)
   const changeMonth = (m: string) => { setDay(null); onMonth(m) }
 
   const header = (
@@ -343,12 +357,6 @@ export function SpendSummary({
           <span>{scopeLabel(budget, scope)}</span>
           <Icon name="down" size={14} />
         </button>
-        <Segmented<SummaryTab>
-          label="View"
-          value={tab}
-          onChange={setTab}
-          options={[{ value: 'summary', label: 'Summary' }, { value: 'entries', label: 'Entries' }]}
-        />
       </div>
       {cardDay !== null && (
         <div className="spend__cycle">
@@ -458,40 +466,51 @@ export function SpendSummary({
   const all = useMemo(() => (everything || !onSummary ? s : summarise(budget, month)), [everything, onSummary, s, budget, month])
   for (const p of all.lines) for (const c of [p, ...p.children]) if (c.limit) limitRows.push({ id: c.id, name: c.parentId ? `${p.name} › ${c.name}` : c.name, spent: c.spent, limit: c.limit, scope: c.limitScope })
 
-  // The total sits on the coloured header block (R2-5), under Back, the title and the month.
+  // The total sits on the coloured header block (R2-5), under Back, the title and the month. With a monthly limit it reads "spent / limit"
+  // on a bar whose mark is the fair share so far (F4-1).
+  const overall = everything && !cycle ? all.overall : null
+  const fair = overall ? fairShare(overall.limit, month, today) : null
+  const overallOver = overall ? overall.left.isNegative() : false
+  const barPct = overall ? Math.min(100, overall.pct) : 0
+  const markPct = overall && fair && !overall.limit.isZero() ? Math.min(100, fair.div(overall.limit).times(100).toNumber()) : null
   const totalBlock = (
-    <section className="sect" aria-label="Total">
+    <section className="sect sumhead" aria-label="Total">
       <div className="budget__sum">
         <span className="result__label">{!range && month === thisMonth ? 'Spent this month' : `Spent in ${monthWord}`}</span>
         {s.spent.isNegative() && <span className="budget__note">Refunds are more than what you spent</span>}
-        <FitHero text={money(s.spent)} />
+        <div className="sumhead__big">
+          <FitHero text={money(s.spent)} maxRem={overall ? 2 : 2.5} />
+          {overall && <span className="sumhead__of">/ {money(overall.limit)}</span>}
+        </div>
         {cmpText && <span className="budget__note">{cmpText}</span>}
         <span className="budget__note">
           {avg ? `${money(avg.perDay)} a day (${avg.days} ${avg.days === 1 ? 'day' : 'days'}) · ` : ''}
           {entriesWord(s.entries.length)}
         </span>
+        {overall && (
+          <>
+            <div className="sumhead__bar" role="img" aria-label={`Spent ${money(s.spent)} of a ${money(overall.limit)} limit${fair ? `. The mark is the fair share so far, ${money(fair)}` : ''}.`}>
+              <span className="sumhead__fill" style={{ width: `${barPct}%` }} />
+              {markPct !== null && <span className="sumhead__mark" style={{ left: `${markPct}%` }} />}
+            </div>
+            <div className="sumhead__legend">
+              <span>{overallOver ? `${money(overall.left.abs())} over` : `${money(overall.left)} left`}</span>
+              {fair && <span>Fair share so far {money(fair)}</span>}
+            </div>
+          </>
+        )}
       </div>
     </section>
   )
 
+  // The Day section: the heatmap, then the three heaviest days (tap one to open it).
+  const heavy = useMemo(() => (onSummary ? topDays(budget, s.entries, 3) : []), [onSummary, budget, s.entries])
+  const heaviest = heavy[0]?.total ?? new D(0)
+
   const summaryCards = (
     <>
-      <Card title="By category">
-        {ranked.map((c) => {
-          const kids = c.children.filter((k) => !k.spent.isZero()).sort((a, b) => b.spent.comparedTo(a.spent))
-          return (
-            <div key={c.id}>
-              {catRow(c, false)}
-              {kids.map((k) => catRow(k, true))}
-              {kids.length > 0 && !c.direct.isZero() && (
-                <div className="budget__row budget__row--plain spend__sub">
-                  <span className="row__label">No subcategory</span>
-                  <span className="budget__amt spend__amt">{money(c.direct)}</span>
-                </div>
-              )}
-            </div>
-          )
-        })}
+      <Card title="Category" label="By category" id="category">
+        {ranked.map((c) => <div key={c.id}>{catRow(c, false)}</div>)}
         {!s.uncategorised.isZero() && (
           <div className="budget__row budget__row--plain spend__cat" style={dotStyle(budget.categories, null)}>
             <span className="row__label spend__name"><span className="catdot" aria-hidden="true" />Uncategorised</span>
@@ -501,15 +520,35 @@ export function SpendSummary({
         {ranked.length === 0 && <p className="budget__none">Pick a category when you add an expense, and it shows up here.</p>}
       </Card>
 
-      <Card title="Biggest spends">
-        {topEntries(s.entries, 5).map((e) => <EntryRow key={e.id} e={e} onEdit={setEditing} />)}
-      </Card>
-
       {!cycle && (
-        <Card title="Day by day">
-          <Heatmap budget={budget} month={month} filter={scope} selected={day} onPick={pickDay} money={money} today={today} />
+        <Card title="Day" label="Day by day" id="day">
+          <Heatmap budget={budget} month={month} filter={scope} selected={day} onPick={(d) => onOpenDay(d)} money={money} today={today} />
+          {heavy.map((d) => {
+            const pct = s.spent.gt(0) ? sharePercent(d.total, s.spent) : 0
+            return (
+              <button key={d.date} type="button" className="budget__row tap-row" aria-label={`${dayTitle(d.date)}, ${money(d.total)}, ${pct} percent of the month. See this day`} onClick={() => onOpenDay(d.date)}>
+                <span className="row__label">{dayTitle(d.date)}</span>
+                <span className="budget__amt spend__amt">{money(d.total)} {s.spent.gt(0) && <span className="spend__pct">{pct === 0 ? 'under 1%' : `${pct}%`}</span>}</span>
+                <Bar pct={heaviest.isZero() ? 0 : d.total.div(heaviest).times(100).toNumber()} />
+                <span className="budget__note">{dayNames(d)}</span>
+              </button>
+            )
+          })}
         </Card>
       )}
+
+      <Card title="Paid with" id="paid">
+        <PaidWithTree budget={budget} month={month} scope={eff} onPick={({ cycleDay: _cycle, ...f }) => { setScope(f); setCat(null); setDay(null); setTab('entries') }} />
+      </Card>
+
+      <Card title="Biggest" label="Biggest spends" id="biggest">
+        {topEntries(s.entries, 5).map((e) => <EntryRow key={e.id} e={e} onEdit={openEntry} verb="Open" />)}
+      </Card>
+
+      <button type="button" className="budget__row tap-row sumhead__all" onClick={() => setTab('entries')}>
+        <span className="row__label">All entries</span>
+        <Icon name="chevron" size={18} className="tap-row__chev" />
+      </button>
 
       <Card title={cycle ? 'Last 6 cycles' : 'Last 6 months'}>
         {newestFirst.map((t) => (
@@ -519,10 +558,6 @@ export function SpendSummary({
             <Bar pct={peak.isZero() ? 0 : t.spent.div(peak).times(100).toNumber()} />
           </div>
         ))}
-      </Card>
-
-      <Card title="Paid with">
-        <PaidWithTree budget={budget} month={month} scope={eff} onPick={({ cycleDay: _cycle, ...f }) => { setScope(f); setCat(null); setDay(null); setTab('entries') }} />
       </Card>
 
       {scope.instrumentId === undefined && s.byInstrument.length > 0 && (
@@ -587,7 +622,7 @@ export function SpendSummary({
         {found.slice(0, foundRows.shown).map((e, i, shown) => (
           <Fragment key={e.id}>
             {startsDay(shown, i) && <DayHeader date={e.date} onOpen={onOpenDay} />}
-            <EntryRow e={e} onEdit={setEditing} select={rowSelect(e)} />
+            <EntryRow e={e} onEdit={openEntry} verb="Open" select={rowSelect(e)} />
           </Fragment>
         ))}
         <MoreRows shown={foundRows.shown} total={Math.min(found.length, SEARCH_SHOWN)} onMore={foundRows.more} />
@@ -613,7 +648,7 @@ export function SpendSummary({
         {entries.slice(0, entryRows.shown).map((e, i) => (
           <Fragment key={e.id}>
             {startsDay(entries, i) && <DayHeader date={e.date} onOpen={onOpenDay} />}
-            <EntryRow e={e} onEdit={setEditing} select={rowSelect(e)} />
+            <EntryRow e={e} onEdit={openEntry} verb="Open" select={rowSelect(e)} />
           </Fragment>
         ))}
         <MoreRows shown={entryRows.shown} total={entries.length} onMore={entryRows.more} />
@@ -621,22 +656,70 @@ export function SpendSummary({
     </section>
   )
 
+  // The jump tabs (F4-1) scroll to a section; the one in view is the selected tab.
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [jump, setJump] = useState('category')
+  const jumps = [
+    { id: 'category', label: 'Category' },
+    ...(cycle ? [] : [{ id: 'day', label: 'Day' }]),
+    { id: 'paid', label: 'Paid with' },
+    { id: 'biggest', label: 'Biggest' },
+  ]
+  const onBodyScroll = () => {
+    const body = bodyRef.current
+    if (!body || tab !== 'summary') return
+    const edge = body.getBoundingClientRect().top + (body.querySelector<HTMLElement>('.sumtabs')?.offsetHeight ?? 44) + 8
+    let cur = jumps[0]!.id
+    for (const j of jumps) {
+      const el = body.querySelector<HTMLElement>(`#${j.id}`)
+      if (el && el.getBoundingClientRect().top <= edge) cur = j.id
+    }
+    setJump((p) => (p === cur ? p : cur))
+  }
+  const goJump = (id: string) => {
+    setJump(id)
+    const body = bodyRef.current
+    const el = body?.querySelector<HTMLElement>(`#${id}`)
+    if (body && el) body.scrollTo({ top: body.scrollTop + el.getBoundingClientRect().top - body.getBoundingClientRect().top - (body.querySelector<HTMLElement>('.sumtabs')?.offsetHeight ?? 0), behavior: 'auto' })
+  }
+  const jumpTabs = tab === 'summary' && !empty && (
+    <div className="sumtabs" role="tablist" aria-label="Jump to a section">
+      {jumps.map((j) => (
+        <button key={j.id} type="button" role="tab" id={`sumtab-${j.id}`} aria-selected={jump === j.id} className="sumtabs__tab" onClick={() => goJump(j.id)}>{j.label}</button>
+      ))}
+    </div>
+  )
+
   return (
-    <div className="screen" role="dialog" aria-modal="true" aria-label="Spending summary">
-      <div className="hdrblock">
-        <ScreenHeader title="Spending summary" onBack={onBack} />
+    <div className={`screen${overallOver && tab === 'summary' ? ' screen--over' : ''}`} role="dialog" aria-modal="true" aria-label="Spending summary">
+      <div className={overallOver && tab === 'summary' && !found && !empty ? 'hdrblock hdrblock--over' : 'hdrblock'}>
+        <ScreenHeader title={inEntries ? 'Every entry' : 'Summary'} onBack={inEntries ? leaveEntries : onBack} />
         <div className="hdrblock__month">
           <MonthNav month={month} onMonth={changeMonth} />
         </div>
-        {tab === 'summary' && !found && !empty && totalBlock}
       </div>
-      <div className="screen__body">
+      <div className={tab === 'summary' ? 'screen__body sumbody' : 'screen__body'} ref={bodyRef} onScroll={onBodyScroll}>
+        {/* The figure scrolls away with the page, so a tall header (large text, a banner above) never squeezes the list; the jump tabs stay pinned. */}
+        {tab === 'summary' && !found && !empty && <div className={overallOver ? 'hdrblock hdrblock--over sumhead__wrap' : 'hdrblock sumhead__wrap'}>{totalBlock}</div>}
         {header}
+        {jumpTabs}
         <div className="sections">
           {found ? searchResults : (empty ?? (tab === 'summary' ? summaryCards : entryList))}
         </div>
         <button type="button" className="link-btn" onClick={() => setExporting(true)}>Export expenses as a spreadsheet</button>
       </div>
+      {tab === 'summary' && !selecting && (
+        <div className="budget__fabs lifts-with-snack">
+          <button type="button" className="fab fab--sec" aria-label={all.overall ? 'Edit the monthly limit' : 'Set a monthly limit'} onClick={() => setLimiting(true)}>
+            <Icon name="percent" size={18} />
+            <span>Limit</span>
+          </button>
+          <button type="button" className="fab fab--pri" onClick={() => setAdding({ categoryId: null })}>
+            <Icon name="plus" size={18} />
+            <span>Add expense</span>
+          </button>
+        </div>
+      )}
       {selecting && !recat && (
         <div className="spend__bulk" role="group" aria-label="Change category of the ticked entries">
           <p className="budget__note" role="status">{selNote ?? `${chosen.length} of ${tickable.length} selected`}</p>
@@ -661,7 +744,22 @@ export function SpendSummary({
       )}
       {exporting && <ExportSheet onClose={() => setExporting(false)} />}
       {picking && <FilterSheet budget={budget} value={scope} onPick={setScope} onClose={() => setPicking(false)} />}
+      {catPage !== null && (
+        <CategoryPage
+          id={catPage}
+          month={month}
+          onBack={() => setCatPage(budget.categories.find((c) => c.id === catPage)?.parentId ?? null)}
+          onOpenEntry={openEntry}
+          onOpenDay={onOpenDay}
+          onOpenCategory={setCatPage}
+          onAdd={(categoryId) => setAdding({ categoryId })}
+          onManage={onManage}
+        />
+      )}
+      {reading !== null && <EntryView id={reading} onClose={() => setReading(null)} onEdit={setEditing} />}
       {editing !== null && <ExpenseSheet expense={budget.expenses.find((e) => e.id === editing)} onClose={() => setEditing(null)} />}
+      {adding !== null && <ExpenseSheet prefill={{ amount: '', note: '', categoryId: adding.categoryId }} onClose={() => setAdding(null)} />}
+      {limiting && <OverallLimitSheet month={month} onClose={() => setLimiting(false)} />}
     </div>
   )
 }
