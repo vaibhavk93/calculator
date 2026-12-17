@@ -131,7 +131,7 @@ export function limitWords(state: LimitState, left: Dec, limit: Dec, money: (v: 
 }
 
 /** One entry: tap the row to edit it, the trash to remove it (the snack bar offers Undo). A bill payment or transfer says it is not spending. */
-function EntryRowView({ e, onEdit, select, plain }: { e: BudgetExpense; onEdit: (id: string) => void; /** Budget home's plain row: signed amount on the right, no delete button. */ plain?: boolean; /** Set while picking several entries: the row becomes a tick box (a card bill or transfer has no category, so it cannot be ticked). */ select?: { checked: boolean; onToggle: () => void } }) {
+function EntryRowView({ e, onEdit, select, plain, dated }: { e: BudgetExpense; onEdit: (id: string) => void; /** Budget home's plain row: signed amount on the right, no delete button. */ plain?: boolean; /** Plain row only: a date to show in the second line, for a list that is not grouped by day (Search sorted by amount). */ dated?: string; /** Set while picking several entries: the row becomes a tick box (a card bill or transfer has no category, so it cannot be ticked). */ select?: { checked: boolean; onToggle: () => void } }) {
   const budget = useApp((s) => s.budget)
   const remove = useApp((s) => s.deleteExpense)
   const money = useMoney()
@@ -148,7 +148,7 @@ function EntryRowView({ e, onEdit, select, plain }: { e: BudgetExpense; onEdit: 
     // Money in is the only green figure, and its meta line says "Money in" too, so colour is never the only signal.
     const title = e.note || name
     // No date here: Recent entries sit under a day heading (DayHeader).
-    const meta = [e.note || income ? name : '', refund ? 'Refund' : '', how, e.settlement ? 'Not counted as spending' : '', e.auto ? 'Auto-added' : ''].filter(Boolean).join(' · ')
+    const meta = [dated ?? '', e.note || income ? name : '', refund ? 'Refund' : '', how, e.settlement ? 'Not counted as spending' : '', e.auto ? 'Auto-added' : ''].filter(Boolean).join(' · ')
     const sign = income || refund ? '+' : '' // F3-1: a spend is a plain figure; only money coming back carries a plus
     return (
       <button type="button" className="budget__recent tap-row" aria-label={`Edit ${spoken}`} onClick={() => onEdit(e.id)}>
@@ -205,7 +205,7 @@ type EntryRowProps = Parameters<typeof EntryRowView>[0]
  * entry's id, so an older copy does the same thing.
  */
 export const EntryRow = memo(EntryRowView, (a: EntryRowProps, b: EntryRowProps) =>
-  a.e === b.e && a.onEdit === b.onEdit && a.plain === b.plain && (a.select === undefined) === (b.select === undefined) && a.select?.checked === b.select?.checked)
+  a.e === b.e && a.onEdit === b.onEdit && a.plain === b.plain && a.dated === b.dated && (a.select === undefined) === (b.select === undefined) && a.select?.checked === b.select?.checked)
 
 /** The heading above one day's entries in a list: "Tue 4 Nov". Tapping it opens that day (DayView). */
 export function DayHeader({ date, onOpen }: { date: string; onOpen: (date: string) => void }) {

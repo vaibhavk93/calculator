@@ -2102,3 +2102,236 @@ button.heat__cell:active {
   background: var(--key-op-pressed);
 }
 
+
+/* ---- Search page (R3-4, boards F4-7 to F4-10): a boxed field, a row of filter chips, a ring and a day-by-day list ---- */
+.srch__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4) var(--s-2);
+}
+
+.srch__box {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 46px;
+  padding: 0 var(--s-1) 0 var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+}
+
+.srch__box:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.srch__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  outline: none;
+}
+
+.srch__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.srch__clear {
+  flex: none;
+}
+
+/* One line that scrolls sideways, so four chips never wrap into a block at a large font. */
+.srch__chips {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  margin: 0 calc(var(--s-4) * -1);
+  padding: 0 var(--s-4) var(--s-1);
+  scrollbar-width: none;
+}
+
+.srch__chips::-webkit-scrollbar {
+  display: none;
+}
+
+.srch__chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  white-space: nowrap;
+}
+
+.srch__narrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.srch__nlabel {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.srch__sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-1) var(--s-4) var(--s-1);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.srch__count {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.srch__sort {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  text-decoration: none;
+}
+
+.srch__break {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-3) var(--s-4) var(--s-1);
+}
+
+.srch__ring {
+  position: relative;
+  flex: none;
+  width: min(6rem, 32vw);
+  height: min(6rem, 32vw);
+}
+
+.srch__ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.srch__ringtotal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.srch__ringtotal[data-fits='false'] {
+  visibility: hidden;
+}
+
+.srch__legend {
+  flex: 1 1 11rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.srch__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 32px;
+  font-size: 0.875rem;
+}
+
+.srch__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-sm);
+}
+
+.srch__lname {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.srch__lamt {
+  flex: none;
+}
+
+.srch__lpct {
+  flex: none;
+  width: 2.5rem;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.srch__none {
+  padding-top: var(--s-5);
+}
+
+.srch__noneicon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  color: var(--ink-2);
+}
+
+.srch__btns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  align-self: stretch;
+}
+
+.srch__btns .btn {
+  width: 100%;
+}
+
+.srch__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-2) 0 var(--s-3);
+}
+
+.srch__glabel {
+  margin: 0 0 var(--s-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.srch__date {
+  max-width: 14rem;
+}
+
+.srch__foot {
+  display: flex;
+  gap: var(--s-3);
+}
+
+.srch__foot .btn {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.srch__foot .btn--primary {
+  flex: 2 1 0;
+}

@@ -27,11 +27,12 @@ import { ManageScreen } from './ManageScreen'
 import { MonthMenu, type MenuTile } from './MonthMenu'
 import { PortfolioView } from './PortfolioScreen'
 import { RulesScreen } from './RulesScreen'
+import { SearchScreen } from './SearchScreen'
 import { ExpenseSheet } from './sheets'
 import { EmptyState } from '../../components/EmptyState'
 import { EntryRow, FitHero, SpendSummary, limitWords, useMoney, type SummaryTab } from './SpendSummary'
 
-type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications' | 'networth'
+type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications' | 'networth' | 'search'
 type SheetState = null | { id: string | null; date?: string }
 /** The most entries drawn at first: a month by day can be long, and the rest is one tap away. */
 const FIRST_ENTRIES = 120
@@ -218,6 +219,7 @@ export function BudgetScreen() {
       {page === 'bills' && <BillsScreen onBack={() => setPage('home')} />}
       {page === 'rules' && <RulesScreen onBack={() => setPage('home')} />}
       {page === 'inbox' && <InboxScreen onBack={() => setPage('home')} />}
+      {page === 'search' && <SearchScreen onBack={() => setPage('home')} />}
       {page === 'networth' && (
         <div className="screen" role="dialog" aria-modal="true" aria-label="Net worth">
           <ScreenHeader
@@ -368,7 +370,7 @@ export function BudgetScreen() {
               <button type="button" className="icon-btn" aria-label="Net worth" title="Net worth" onClick={() => setPage('networth')}>
                 <Icon name="trend" size={22} />
               </button>
-              <button type="button" className="icon-btn" aria-label="Search entries" title="Search entries" onClick={() => goSummary('entries')}>
+              <button type="button" className="icon-btn" aria-label="Search entries" title="Search entries" onClick={() => setPage('search')}>
                 <Icon name="search" size={22} />
               </button>
               <button type="button" className="icon-btn hdrblock__bell" aria-label={bellCount > 0 ? `Notifications, ${bellCount}` : 'Notifications'} title="Notifications" onClick={() => setPage('notifications')}>
