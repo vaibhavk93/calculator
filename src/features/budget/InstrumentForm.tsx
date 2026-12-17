@@ -4,13 +4,13 @@ import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { tintStyle } from '../../components/tint'
 import type { Dec } from '../../engine'
+import { CARD_BILL_LEAD_DAYS } from '../../lib/cardBill'
+import { bankFor, banksFor, cardFor, cardsForBank, fillFromCard, type CatalogKind } from '../../lib/cardCatalog'
 import { cardBillFor } from '../../lib/recurring'
 import { formatCell } from '../../lib/toolFormat'
-import { Row, Toggle } from '../settings/controls'
 import {
   ACCOUNT_TYPES,
   INSTRUMENT_KINDS,
-  KNOWN_BANKS,
   MAX_REWARD_NOTE,
   NETWORKS,
   cardCostIn,
@@ -26,15 +26,19 @@ import {
 import { Confirm, MoneyInput, focusField } from './formKit'
 import { PickTrigger, PickView } from './pick'
 
-const OTHER_BANK = '__other__'
-const MORE_FIELDS: (keyof InstrumentErrors)[] = ['variant', 'holder', 'statementDay', 'dueDay', 'creditLimit', 'annualFee', 'accountType', 'upiHandle', 'rewardNote']
-const ORDER: (keyof InstrumentErrors)[] = ['kind', 'name', 'bank', 'last4', ...MORE_FIELDS]
+const OTHER = '__other__'
+/** Edit only (the Add page stays short). */
+const MORE_FIELDS: (keyof InstrumentErrors)[] = ['variant', 'holder', 'annualFee', 'accountType', 'upiHandle', 'rewardNote']
+const ORDER: (keyof InstrumentErrors)[] = ['kind', 'name', 'bank', 'last4', 'creditLimit', 'dueDay', 'statementDay', 'openingOwed', ...MORE_FIELDS]
+/** The reminder lead chips (Q58: one set of choices, four of them). null means no reminder. */
+const LEADS = [{ days: 0, label: 'On the day' }, { days: 1, label: '1 day' }, { days: 3, label: '3 days' }, { days: 5, label: '5 days' }] as const
 
 const kindName = (k: InstrumentKind) => INSTRUMENT_KINDS.find((x) => x.id === k)!.label
 
 /**
- * Add a card, account or wallet, or change one. Always shown: type, name, bank, last four, network. Everything else is under
- * "More details". Calc stores only the last four digits, never a full number. It is a full page (FormPage), used from the
+ * Add a card, account or wallet, or change one (F6-3 to F6-3i, F10-8). A credit card asks, in the order drawn: bank, card (only when the
+ * bank has a checked list), name, network, last four, limit, due day, statement day, "Owed on this card now" and the bill reminder lead.
+ * Holder, fee, UPI and notes sit under "More details" on Edit only. Calc stores only the last four digits, never a full number. It is a full page (FormPage), used from the
  * Manage screen and, swapped in for the expense form, from Add expense (`onSaved` gets the new id).
  */
 export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSaved, returnFocus }: {
@@ -51,9 +55,11 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
   const system = useApp((s) => s.settings.numberSystem)
   const decimals = useApp((s) => s.settings.decimals)
   const money = (v: Dec) => formatCell(v, 'money', { system, decimals })
+  const reminders = useApp((s) => s.reminders)
   const store = useAppStore()
   const { addInstrument, updateInstrument, deleteInstrument } = store.getState()
   const cur = id === null ? undefined : budget.instruments.find((i) => i.id === id && i.deletedAt === null)
+  const bill = cur ? cardBillFor(budget, cur.id) : undefined
   const [start] = useState(() => ({
     kind: (cur?.kind ?? initialKind ?? null) as InstrumentKind | null,
     name: cur?.name ?? '',
@@ -62,6 +68,7 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
     last4: cur?.last4 ?? '',
     variant: cur?.variant ?? '',
     holder: cur?.holder ?? '',
+    openingOwed: cur?.openingOwed ?? '',
     statementDay: cur?.statementDay == null ? '' : String(cur.statementDay),
     dueDay: cur?.dueDay == null ? '' : String(cur.dueDay),
     creditLimit: cur?.creditLimit ?? '',
@@ -69,13 +76,15 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
     upiHandle: cur?.upiHandle ?? '',
     accountType: (cur?.accountType ?? null) as AccountType | null,
     rewardNote: cur?.rewardNote ?? '',
-    /** "Remind me about this card's bill": a monthly reminder in Due on the due day. Credit cards only. */
-    remind: cur ? cardBillFor(budget, cur.id) !== undefined : false,
+    /** Days before the due date the bill reminder rings (0 = on the day); null = no reminder. Credit cards only. Adding starts at 3. */
+    lead: (cur ? (bill && !bill.paused ? (reminders.find((r) => r.cardId === bill.cardId)?.leadDays ?? CARD_BILL_LEAD_DAYS) : null) : CARD_BILL_LEAD_DAYS) as number | null,
   }))
   const [f, setF] = useState(start)
   const set = <K extends keyof typeof start>(k: K, v: (typeof start)[K]) => setF((x) => ({ ...x, [k]: v }))
-  const [bankOther, setBankOther] = useState(() => start.bank !== '' && !(KNOWN_BANKS as readonly string[]).includes(start.bank))
-  const [view, setView] = useState<'form' | 'bank'>('form')
+  const [bankOther, setBankOther] = useState(() => start.bank !== '' && bankFor(start.bank) === null)
+  /** Card picked from the bank's checked list: 'other' = "My card isn't listed", a card id = a listed card, null = not chosen yet. */
+  const [cardChoice, setCardChoice] = useState<string | null>(() => (start.variant && cardFor(start.bank, start.variant) ? cardFor(start.bank, start.variant)!.id : null))
+  const [view, setView] = useState<'form' | 'bank' | 'card'>('form')
   const [moreOpen, setMoreOpen] = useState(false)
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [submitted, setSubmitted] = useState(false)
@@ -91,16 +100,16 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }))
   const aria = (k: keyof InstrumentErrors, hint = false) => ({ 'aria-invalid': shown(k) ? (true as const) : undefined, 'aria-describedby': shown(k) || hint ? `inst-${k}-msg` : undefined })
 
-  const wantsRemind = kind === 'credit' && f.remind
-  const remindError = wantsRemind && !f.dueDay.trim() ? 'Add the due day above first' : undefined
+  const catalogKind: CatalogKind | null = kind === 'credit' || kind === 'debit' || kind === 'bank' ? kind : null
+  const bankEntry = bankOther ? null : bankFor(f.bank)
+  const listed = isCard && bankEntry ? cardsForBank(bankEntry.id) : []
+  /** The reminder needs a due day: the chips appear once a valid one is typed. */
+  const dueOk = f.dueDay.trim() !== '' && !errors.dueDay
+  const lead = kind === 'credit' && dueOk ? f.lead : null
 
   const save = () => {
     setSubmitted(true)
     const first = ORDER.find((k) => errors[k])
-    if (!first && remindError) {
-      setMoreOpen(true)
-      return void setTimeout(() => focusField('inst-dueDay'), 0)
-    }
     if (first) {
       if (MORE_FIELDS.includes(first)) {
         setMoreOpen(true)
@@ -108,16 +117,21 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
       }
       return focusField(`inst-${first}`)
     }
-    const clean = { ...draft, kind: kind!, statementDay: f.statementDay.trim() || null, dueDay: f.dueDay.trim() || null, creditLimit: draft.creditLimit || null, annualFee: f.annualFee.trim() || null }
+    const clean = { ...draft, kind: kind!, openingOwed: kind === 'credit' ? f.openingOwed.trim() || null : null, statementDay: f.statementDay.trim() || null, dueDay: f.dueDay.trim() || null, creditLimit: draft.creditLimit || null, annualFee: f.annualFee.trim() || null }
     if (cur) {
       if (updateInstrument(cur.id, clean)) {
-        if (kind === 'credit' && f.remind !== start.remind) store.getState().setCardBillReminder(cur.id, f.remind)
+        if (kind === 'credit') {
+          const existing = cardBillFor(store.getState().budget, cur.id)
+          if (!existing && lead !== null) store.getState().setCardBillReminder(cur.id, true, lead)
+          else if (existing && lead === null && f.lead !== start.lead) store.getState().setCardBillReminder(cur.id, false)
+          else if (existing && lead !== null && lead !== start.lead) store.getState().setCardBillLead(cur.id, lead)
+        }
         return onClose()
       }
     } else {
       const newId = addInstrument(clean)
       if (newId !== null) {
-        if (wantsRemind) store.getState().setCardBillReminder(newId, true)
+        if (lead !== null) store.getState().setCardBillReminder(newId, true, lead)
         onSaved?.(newId)
         return onClose()
       }
@@ -126,23 +140,46 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
   }
 
   if (view === 'bank') {
+    const bankOptions = [...(catalogKind ? banksFor(catalogKind) : []).map((b) => ({ value: b.name, label: b.name })), { value: OTHER, label: "My bank isn't listed" }]
     return (
       <PickView
-        title="Bank"
-        value={bankOther ? OTHER_BANK : f.bank}
-        options={[...KNOWN_BANKS.map((b) => ({ value: b, label: b })), { value: OTHER_BANK, label: 'Other (type the name)' }, { value: '', label: 'No bank' }]}
+        title="Choose a bank"
+        value={bankOther ? OTHER : bankEntry?.name ?? ''}
+        options={bankOptions}
         onBack={() => setView('form')}
         onPick={(v) => {
-          setBankOther(v === OTHER_BANK)
-          set('bank', v === OTHER_BANK ? (bankOther ? f.bank : '') : v)
+          const other = v === OTHER
+          if (other !== bankOther || v !== f.bank) setCardChoice(null)
+          setBankOther(other)
+          set('bank', other ? (bankOther ? f.bank : '') : v)
+          setView('form')
+        }}
+      />
+    )
+  }
+  if (view === 'card' && bankEntry) {
+    return (
+      <PickView
+        title={`Choose your ${bankEntry.short} card`}
+        value={cardChoice ?? ''}
+        options={[...listed.map((c) => ({ value: c.id, label: c.name })), { value: OTHER, label: "My card isn't listed" }]}
+        onBack={() => setView('form')}
+        onPick={(v) => {
+          const card = listed.find((c) => c.id === v)
+          setCardChoice(v)
+          if (card) {
+            const fill = fillFromCard(bankEntry, card)
+            setF((x) => ({ ...x, name: fill.name, variant: fill.variant, network: fill.network ?? x.network }))
+          } else set('variant', '')
           setView('form')
         }}
       />
     )
   }
 
-  const bankLabel = bankOther ? 'Other' : f.bank || undefined
-  const last4Label = kind === 'bank' ? 'Account number, last 4 digits (optional)' : 'Last 4 digits (optional)'
+  const bankLabel = bankOther ? (f.bank.trim() || "My bank isn't listed") : f.bank || undefined
+  const cardLabel = cardChoice === OTHER ? "My card isn't listed" : listed.find((c) => c.id === cardChoice)?.name
+  const last4Label = kind === 'bank' ? 'Last 4 digits of the account number (optional)' : 'Last 4 digits (optional)'
   const title = cur ? 'Edit card or account' : kind ? `Add ${kindName(kind).toLowerCase()}` : 'Add a card or account'
 
   return (
@@ -160,7 +197,7 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
         <div className="save__card" style={tintStyle(7)}>
           <div className="ffield" data-invalid={shown('kind') ? '' : undefined}>
             <span className="ffield__label" id="inst-kind-label">
-              Type<span className="req" aria-hidden="true"> *</span><span className="sr-only"> (required)</span>
+              {cur ? 'Type' : 'What are you adding?'}<span className="req" aria-hidden="true"> *</span><span className="sr-only"> (required)</span>
             </span>
             <div className="chips" role="group" aria-labelledby="inst-kind-label" id="inst-kind" tabIndex={-1}>
               {INSTRUMENT_KINDS.map((k) => (
@@ -169,17 +206,24 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
             </div>
             {shown('kind') && <p className="ffield__error" id="inst-kind-msg" role="alert">{shown('kind')}</p>}
           </div>
-          <FormField label="Name" htmlFor="inst-name" required error={shown('name')} hint="For example Tata Neo or HDFC Salary">
-            <input id="inst-name" className="field" value={f.name} maxLength={40} placeholder="e.g. Tata Neo" autoComplete="off" spellCheck={false} aria-required="true" onChange={(e) => set('name', e.target.value)} onBlur={touch('name')} {...aria('name', true)} />
-          </FormField>
-          <FormField label="Bank (optional)" htmlFor="inst-bank" error={bankOther ? undefined : shown('bank')}>
-            <PickTrigger id="inst-bank" label="Bank" valueLabel={bankLabel} placeholder="Choose a bank" onOpen={() => setView('bank')} />
-          </FormField>
-          {bankOther && (
+          {kind !== 'wallet' && (
+            <FormField label="Bank" htmlFor="inst-bank" error={bankOther ? undefined : shown('bank')}>
+              <PickTrigger id="inst-bank" label="Bank" valueLabel={bankLabel} placeholder="Choose your bank" onOpen={() => setView('bank')} />
+            </FormField>
+          )}
+          {kind !== 'wallet' && bankOther && (
             <FormField label="Bank name" htmlFor="inst-bank-other" error={shown('bank')}>
               <input id="inst-bank-other" className="field" value={f.bank} maxLength={40} autoComplete="off" spellCheck={false} onChange={(e) => set('bank', e.target.value)} onBlur={touch('bank')} {...aria('bank')} aria-describedby={shown('bank') ? 'inst-bank-other-msg' : undefined} />
             </FormField>
           )}
+          {listed.length > 0 && (
+            <FormField label="Card" htmlFor="inst-card">
+              <PickTrigger id="inst-card" label="Card" valueLabel={cardLabel} placeholder="Choose your card" onOpen={() => setView('card')} />
+            </FormField>
+          )}
+          <FormField label={listed.length > 0 && cardChoice !== null && cardChoice !== OTHER ? 'Name it' : listed.length > 0 && cardChoice === OTHER ? 'Name of the card' : 'Name'} htmlFor="inst-name" required error={shown('name')}>
+            <input id="inst-name" className="field" value={f.name} maxLength={40} placeholder="e.g. Tata Neo" autoComplete="off" spellCheck={false} aria-required="true" onChange={(e) => set('name', e.target.value)} onBlur={touch('name')} {...aria('name')} />
+          </FormField>
           {isCard && (
             <div className="ffield">
               <span className="ffield__label" id="inst-network-label">Network (optional)</span>
@@ -188,14 +232,40 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
                   <button key={n.id} type="button" className="chip" aria-pressed={f.network === n.id} onClick={() => set('network', f.network === n.id ? null : n.id)}>{n.label}</button>
                 ))}
               </div>
-              {kind === 'credit' && <p className="ffield__hint">Only a RuPay credit card can pay by UPI</p>}
             </div>
           )}
-          <FormField label={last4Label} htmlFor="inst-last4" error={shown('last4')} hint="Never type the full number">
+          <FormField label={last4Label} htmlFor="inst-last4" error={shown('last4')} hint="Calc keeps only the last four, never a full number">
             <input id="inst-last4" className="field field--mono" inputMode="numeric" value={f.last4} autoComplete="off" onChange={(e) => set('last4', e.target.value.replace(/\D/g, '').slice(0, 16))} onBlur={touch('last4')} {...aria('last4', true)} />
           </FormField>
 
-          {kind !== null && (
+          {kind === 'credit' && (
+            <>
+              <FormField label="Credit limit in rupees (optional)" htmlFor="inst-creditLimit" error={shown('creditLimit')}>
+                <MoneyInput id="inst-creditLimit" value={f.creditLimit} onChange={(v) => set('creditLimit', v)} invalid={!!shown('creditLimit')} describedBy={shown('creditLimit') ? 'inst-creditLimit-msg' : undefined} onBlur={touch('creditLimit')} />
+              </FormField>
+              <FormField label="Payment due day (optional)" htmlFor="inst-dueDay" error={shown('dueDay')}>
+                <input id="inst-dueDay" className="field field--mono" inputMode="numeric" placeholder="1 to 31" value={f.dueDay} autoComplete="off" onChange={(e) => set('dueDay', e.target.value.replace(/\D/g, '').slice(0, 2))} onBlur={touch('dueDay')} {...aria('dueDay')} />
+              </FormField>
+              <FormField label="Statement day (optional)" htmlFor="inst-statementDay" error={shown('statementDay')} hint={f.statementDay.trim() === '' ? 'Add the statement day to see each bill' : undefined}>
+                <input id="inst-statementDay" className="field field--mono" inputMode="numeric" placeholder="1 to 31" value={f.statementDay} autoComplete="off" onChange={(e) => set('statementDay', e.target.value.replace(/\D/g, '').slice(0, 2))} onBlur={touch('statementDay')} {...aria('statementDay', f.statementDay.trim() === '')} />
+              </FormField>
+              <FormField label="Owed on this card now (optional)" htmlFor="inst-openingOwed" error={shown('openingOwed')}>
+                <MoneyInput id="inst-openingOwed" value={f.openingOwed} onChange={(v) => set('openingOwed', v)} invalid={!!shown('openingOwed')} describedBy={shown('openingOwed') ? 'inst-openingOwed-msg' : undefined} onBlur={touch('openingOwed')} />
+              </FormField>
+              {dueOk && (
+                <div className="ffield">
+                  <span className="ffield__label" id="inst-lead-label">Remind me before the due date</span>
+                  <div className="chips" role="group" aria-labelledby="inst-lead-label" id="inst-lead">
+                    {LEADS.map((l) => (
+                      <button key={l.days} type="button" className="chip" aria-pressed={f.lead === l.days} onClick={() => set('lead', f.lead === l.days ? null : l.days)}>{l.label}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {cur && kind !== null && (
             <details className="more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
               <summary>More details</summary>
               <div className="more__body">
@@ -207,29 +277,10 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
                     <FormField label="Name on card (optional)" htmlFor="inst-holder" error={shown('holder')}>
                       <input id="inst-holder" className="field" value={f.holder} maxLength={40} autoComplete="off" onChange={(e) => set('holder', e.target.value)} onBlur={touch('holder')} {...aria('holder')} />
                     </FormField>
-                  </>
-                )}
-                {kind === 'credit' && (
-                  <>
-                    <FormField label="Statement day (optional)" htmlFor="inst-statementDay" error={shown('statementDay')} hint="Day of the month, 1 to 31">
-                      <input id="inst-statementDay" className="field field--mono" inputMode="numeric" value={f.statementDay} autoComplete="off" onChange={(e) => set('statementDay', e.target.value.replace(/\D/g, '').slice(0, 2))} onBlur={touch('statementDay')} {...aria('statementDay', true)} />
-                    </FormField>
-                    <FormField label="Due day (optional)" htmlFor="inst-dueDay" error={shown('dueDay')} hint="Day of the month, 1 to 31">
-                      <input id="inst-dueDay" className="field field--mono" inputMode="numeric" value={f.dueDay} autoComplete="off" onChange={(e) => set('dueDay', e.target.value.replace(/\D/g, '').slice(0, 2))} onBlur={touch('dueDay')} {...aria('dueDay', true)} />
-                    </FormField>
-                    <Row label="Remind me about this card's bill" hint="A reminder in Due on the due day, every month">
-                      <Toggle label="Remind me about this card's bill" checked={f.remind} onChange={(v) => set('remind', v)} />
-                    </Row>
-                    {submitted && remindError && <p className="ffield__error" role="alert">{remindError}</p>}
-                    <FormField label="Credit limit in rupees (optional)" htmlFor="inst-creditLimit" error={shown('creditLimit')}>
-                      <MoneyInput id="inst-creditLimit" value={f.creditLimit} onChange={(v) => set('creditLimit', v)} invalid={!!shown('creditLimit')} describedBy={shown('creditLimit') ? 'inst-creditLimit-msg' : undefined} onBlur={touch('creditLimit')} />
+                    <FormField label="Annual fee in rupees (optional)" htmlFor="inst-annualFee" error={shown('annualFee')}>
+                      <MoneyInput id="inst-annualFee" value={f.annualFee} onChange={(v) => set('annualFee', v)} invalid={!!shown('annualFee')} describedBy={shown('annualFee') ? 'inst-annualFee-msg' : undefined} onBlur={touch('annualFee')} />
                     </FormField>
                   </>
-                )}
-                {isCard && (
-                  <FormField label="Annual fee in rupees (optional)" htmlFor="inst-annualFee" error={shown('annualFee')}>
-                    <MoneyInput id="inst-annualFee" value={f.annualFee} onChange={(v) => set('annualFee', v)} invalid={!!shown('annualFee')} describedBy={shown('annualFee') ? 'inst-annualFee-msg' : undefined} onBlur={touch('annualFee')} />
-                  </FormField>
                 )}
                 {kind === 'bank' && (
                   <div className="ffield">
@@ -247,8 +298,8 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
                   </FormField>
                 )}
                 {isCard && (
-                  <FormField label="Reward notes (optional)" htmlFor="inst-rewardNote" error={shown('rewardNote')} hint="Your own notes. Calc never assumes reward rates.">
-                    <textarea id="inst-rewardNote" className="field" rows={2} value={f.rewardNote} maxLength={MAX_REWARD_NOTE} onChange={(e) => set('rewardNote', e.target.value)} onBlur={touch('rewardNote')} {...aria('rewardNote', true)} />
+                  <FormField label="Reward notes (optional)" htmlFor="inst-rewardNote" error={shown('rewardNote')}>
+                    <textarea id="inst-rewardNote" className="field" rows={2} value={f.rewardNote} maxLength={MAX_REWARD_NOTE} onChange={(e) => set('rewardNote', e.target.value)} onBlur={touch('rewardNote')} {...aria('rewardNote')} />
                   </FormField>
                 )}
               </div>

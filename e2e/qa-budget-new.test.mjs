@@ -688,10 +688,9 @@ T('B-403', 'POS', 'card cost: annual fee plus fee/interest category entries for 
 T('B-404', 'POS', 'card bill reminder from the card form makes a Due reminder and a "Card bill reminders" row; it never adds an expense', async (c) => {
   const { page } = await c.open({ budget: BASE() }); await toCards(page)
   await pageOf(page, 'Categories and cards').locator('.navrow', { hasText: 'Tata Neo' }).click()
-  await S(page).locator('summary', { hasText: 'More details' }).click()
-  const sw = S(page).getByRole('switch', { name: /Remind me about this card's bill/ })
-  ok(await sw.count() === 1, 'no reminder switch in the card form')
-  await sw.click(); await S(page).getByRole('button', { name: 'Save', exact: true }).click()
+  const chip = S(page).locator('#inst-lead .chip', { hasText: '3 days' })
+  ok(await chip.count() === 1, 'no reminder lead chips in the card form')
+  await chip.click(); await S(page).getByRole('button', { name: 'Save', exact: true }).click()
   await S(page).waitFor({ state: 'detached' })
   eq(liveE(await budgetNow(page)).length, 0)
   const d = await stored(page)
