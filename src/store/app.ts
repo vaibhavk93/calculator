@@ -166,6 +166,11 @@ export interface CardBillPaymentDraft {
   note?: string
   /** The person confirmed "Add anyway" after a twin was found. */
   allowTwin?: boolean
+  /**
+   * More than the bill was paid and the extra is fees or interest (R4-4, "Fees or interest"): one charge on the card for `amount`,
+   * dated `date` (the statement day), saved in the same step so owed lands at 0 and one Undo takes both back.
+   */
+  fees?: { amount: string; date: string }
 }
 /** `twinId`: the same payment looks recorded already (no notice is set; the page asks "Add anyway?"). */
 export type PayCardBillResult = { ok: true; entryId: string } | { ok: false; error: string; twinId?: string }
@@ -1261,10 +1266,17 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           if (twin) return { ok: false, twinId: twin.id, error: `Already recorded: ${rupees(new D(twin.amount))} on ${billDayWords(twin.date)}` }
         }
         const entry: BudgetExpense = { id: deps.newId(), date: e.date, amount: e.amount, categoryId: null, mode: null, instrumentId, note: e.note, deletedAt: null, settlement: 'cardBill', ...(paidFrom ? { paidFrom } : {}) }
+        let fee: BudgetExpense | null = null
+        if (d.fees) {
+          if (budget.expenses.length + 1 >= MAX_EXPENSES) return refuse(`You can keep up to ${MAX_EXPENSES} entries.`)
+          const f = checkedExpense({ amount: d.fees.amount, date: d.fees.date, categoryId: null, mode: 'credit', instrumentId, note: 'Fees or interest' })
+          if (typeof f === 'string') return refuse(f)
+          fee = { id: deps.newId(), date: f.date, amount: f.amount, categoryId: null, mode: 'credit', instrumentId, note: f.note, deletedAt: null }
+        }
         // The bank message about this same payment is resolved by it, so approving it later cannot add a second entry.
         const msg = findCardBillMessage(budget, { instrumentId, amount: e.amount, date: e.date, paidFrom })
         const linked = msg ? { ...msg, status: 'approved' as const, entryId: entry.id, resolvedAt: now } : null
-        const next: BudgetData = { ...budget, expenses: [entry, ...budget.expenses], ...(msg && linked ? { inbox: (budget.inbox ?? []).map((i) => (i === msg ? linked : i)) } : {}) }
+        const next: BudgetData = { ...budget, expenses: fee ? [entry, fee, ...budget.expenses] : [entry, ...budget.expenses], ...(msg && linked ? { inbox: (budget.inbox ?? []).map((i) => (i === msg ? linked : i)) } : {}) }
         const moved = cardBillReminderPatch(budget, next, instrumentId, e.amount)
         const after = cardBill(next, instrumentId, dayKey(today))
         const text =
@@ -1281,7 +1293,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
             // The reminder and its card go back exactly as they were, unless something changed them since (a snooze): then the rule decides.
             const untouched = moved && reminders.includes(moved.newRem) && (!moved.newCard || cards.includes(moved.newCard))
             set({
-              budget: { ...b, expenses: b.expenses.filter((x) => x.id !== entry.id), ...(inbox ? { inbox } : {}) },
+              budget: { ...b, expenses: b.expenses.filter((x) => x.id !== entry.id && x.id !== fee?.id), ...(inbox ? { inbox } : {}) },
               ...(moved && untouched ? { reminders: reminders.map((r) => (r === moved.newRem ? moved.oldRem : r)), cards: moved.oldCard ? cards.map((c) => (c === moved.newCard ? moved.oldCard! : c)) : cards } : {}),
             })
             if (!untouched) syncCardBillReminder(instrumentId, b)

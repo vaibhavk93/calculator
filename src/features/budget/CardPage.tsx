@@ -13,30 +13,14 @@ import {
   monthKey,
   networkLabel,
 } from "../../lib/budget";
-import { cardPageFigures, cardKeyPoints } from "../../lib/cardPage";
+import { cardPageFigures, cardKeyPoints, dueWords, leadWords } from "../../lib/cardPage";
 import { entriesWord, ordinalDay } from "../../lib/format";
 import { cardBillFor } from "../../lib/recurring";
 import { DayView } from "./DayView";
+import { CardBillPage } from "./CardBillPage";
 import { InstrumentForm } from "./InstrumentForm";
 import { Confirm } from "./formKit";
 import { SpendSummary, shortDate, useMoney } from "./SpendSummary";
-
-const dueWords = (days: number, overdue: boolean) =>
-  overdue
-    ? days === 1
-      ? "1 day overdue"
-      : `${days} days overdue`
-    : days === 0
-      ? "today"
-      : days === 1
-        ? "tomorrow"
-        : `in ${days} days`;
-const leadWords = (n: number) =>
-  n === 0
-    ? "On the due day"
-    : n === 1
-      ? "1 day before the due day"
-      : `${n} days before the due day`;
 
 /**
  * A card or account's own page (F10-8d, F10-8e): what it owes, when the bill is due, credit used, the bill reminder switch, key points,
@@ -52,7 +36,7 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
   const card = budget.instruments.find(
     (i) => i.id === id && i.deletedAt === null,
   );
-  const [view, setView] = useState<"page" | "edit" | "entries">("page");
+  const [view, setView] = useState<"page" | "edit" | "entries" | "bill">("page");
   const [day, setDay] = useState<string | null>(null);
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [asking, setAsking] = useState(false);
@@ -139,6 +123,14 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
         id={card.id}
         onClose={() => setView("page")}
         returnFocus={() => screenRef.current}
+      />
+    );
+  if (view === "bill")
+    return (
+      <CardBillPage
+        id={card.id}
+        onBack={() => setView("page")}
+        onEdit={() => setView("edit")}
       />
     );
   if (view === "entries") {
@@ -290,6 +282,23 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
                 }}
               />
             </SettingRow>
+          </Section>
+        )}
+
+        {credit && (
+          <Section>
+            <Row
+              label="Bill and payments"
+              hint={
+                card.statementDay == null
+                  ? "Add the statement day to see each bill"
+                  : "This bill, what is owed, payments"
+              }
+              value={<Icon name="chevron" size={18} />}
+              onClick={() =>
+                card.statementDay == null ? setView("edit") : setView("bill")
+              }
+            />
           </Section>
         )}
 

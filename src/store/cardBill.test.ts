@@ -62,6 +62,18 @@ describe('D2 rows (17-card-bill-flow.md section 8), store side', () => {
     expect(get().snack).toMatchObject({ text: 'Bill paid. Next due 5 Feb', canUndo: true })
   })
 
+  it('R4-4 fees: the extra becomes one charge on the card dated the statement day; one Undo takes both back', () => {
+    const { get, cc, bill } = setup()
+    const before = get().budget.expenses.length
+    const r = get().payCardBill(P(cc, '9500', '2026-12-20', { fees: { amount: '500', date: '2026-12-18' } }))
+    expect(r.ok).toBe(true)
+    expect(get().budget.expenses.length).toBe(before + 2)
+    expect(get().budget.expenses.find((e) => e.note === 'Fees or interest')).toMatchObject({ amount: '500', date: '2026-12-18', mode: 'credit', instrumentId: cc })
+    expect(bill()!.owed.toFixed()).toBe('0')
+    get().undoRemoval()
+    expect(get().budget.expenses.length).toBe(before)
+  })
+
   it('2 part payment: reminder stays on 5 Jan and still rings on 2 Jan 09:00', () => {
     const { get, cc, rem } = setup()
     get().payCardBill(P(cc, '4000'))

@@ -154,3 +154,21 @@ export function cardKeyPoints(
     mostSpent: top ? { name: top.name, amount: top.spent } : null,
   };
 }
+
+/** "Name · bank · last 4" (Q56): the bank only when the name does not already say it, the last four only when there are four. */
+export function cardTitle(card: Pick<PayInstrument, "name" | "bank" | "last4">): string {
+  const name = card.name.trim();
+  const bank = card.bank.trim();
+  const hasBank = bank === "" || name.toLowerCase().includes(bank.toLowerCase());
+  return [name, hasBank ? "" : bank, card.last4].filter(Boolean).join(" · ");
+}
+
+/** "in 5 days", "today", "tomorrow", "2 days overdue": how far a due date is (F10-8d, F6-5). */
+export const dueWords = (days: number, overdue: boolean): string =>
+  overdue
+    ? days === 1 ? "1 day overdue" : `${days} days overdue`
+    : days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+
+/** The reminder lead, in words ("3 days before the due day"). */
+export const leadWords = (n: number): string =>
+  n === 0 ? "On the due day" : n === 1 ? "1 day before the due day" : `${n} days before the due day`;
