@@ -22,7 +22,7 @@
   "18": "agree",
   "19": "agree",
   "20": "agree",
-  "21": "agree",
+  "21": "disagree",
   "22": "agree",
   "23": "agree",
   "24": "agree",
@@ -112,5 +112,8 @@
   "108": "agree",
   "109": "agree",
   "110": "agree"
+ },
+ "changes_after": {
+  "21": "2026-12-18: the owner does NOT want the Home \"Needs attention\" panel removed, in R1 or R2. In R2 the panel is to be redesigned and made better (it is the cream-coloured section on Home), not dropped."
  }
 }

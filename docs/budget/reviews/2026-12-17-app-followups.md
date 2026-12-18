@@ -10,7 +10,7 @@ Written by the canvas apply run B-2026-12-17-1 (batch 1: across all flows, Flows
 - Q16 (D2-4): Add expense asks only the rhythm and the end (F2-3 already does); autopay and due date stay on the recurring bill form (F7-2).
 - Q17 (D2-5): the save-failed message on Add expense stays until the next tap or edit; it has no 6 second timer. Nothing typed is lost.
 - Q20 (D2-8): '+ Card' inside Add expense opens the full Add card page (F6-3) and Back returns to Add expense with the new card chosen. F2-14 is dropped. The 'You already have' duplicate list from F2-14 must be on the Add card page.
-- Q21 (D3-1): drop the Home panel for limits that need a look and keep the bell with a dot; amend decision D7 in docs/budget/26-build-plan.md. A card bill still shows on Home (F3-15). The panel was drawn on no board, so no board changed.
+- Q21 (D3-1) CHANGED 18 Dec: the owner keeps the Home panel and wants it redesigned better in R2 (not removed). Old text: drop the Home panel for limits that need a look and keep the bell with a dot; amend decision D7 in docs/budget/26-build-plan.md. A card bill still shows on Home (F3-15). The panel was drawn on no board, so no board changed.
 - Q22 (D3-2, also): the bell shows a dot only; the screen reader says 'Notifications, N need a look' with the real count.
 - Q4 (D-X4, also): sample data is one set: 4412 HDFC account, 9007 ICICI account, Tata Neo card 7731 with a ₹9,000 bill, Amazon Pay card 3380, HDFC Regalia 5528, today Fri 18 Dec, day 18 total ₹10,200, nine categories (three with a limit, six without). Test fixtures and seed data should match.
 

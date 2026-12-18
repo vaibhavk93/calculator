@@ -7,3 +7,7 @@ The owner agreed with my recommendation on **every question except Q5**. They na
 - **Every other question:** the recommendation in `docs/budget/reviews/2026-12-17-decisions.json` and `2026-12-17-decisions-for-owner.md` is the answer.
 
 Machine-readable: `2026-12-17-owner-answers.json` (question number to agree or disagree).
+
+## Changed on 2026-12-18
+- **Q21 (D3-1, Home "Needs attention" panel): disagree.** Keep the panel, in R1 and in R2. In R2 it is to be redesigned and made better, not removed. The bell stays as well (decision D7: keep both).
+- **Months:** calendar months, the 1st to the 30th or 31st. No payday option.
