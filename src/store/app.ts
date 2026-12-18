@@ -407,11 +407,12 @@ export interface AppState {
   deleteRule: (id: string) => void
   /** Adds a holding with its first value (a day, today at most). Returns false (and says why) when something is not right. */
   addHolding: (d: { name: string; kind: HoldingKind; amount: string; date: string }) => boolean
-  /** A new dated value for a holding. A value on a day that already has one REPLACES it. History is never edited any other way. */
+  /** A new dated value for a holding. A value on a day that already has one REPLACES it, with Undo. History is never edited any other way. */
   updateHoldingValue: (id: string, d: { amount: string; date: string }) => boolean
   /**
    * "Update N values": every listed holding gets a value on `date` in one save, all or nothing. Unchanged amounts are saved too, so
-   * they are re-dated. Returns false (and says why) when any one is not right; then nothing changes.
+   * they are re-dated. Returns false (and says why) when any one is not right; then nothing changes. When it replaced a day's value,
+   * the snackbar offers Undo, which puts back every holding it wrote.
    */
   updateHoldingValues: (updates: readonly ValueUpdate[], date: string) => boolean
   /** Corrects the amount of one past value (the one on `date`). Undoable. */
@@ -1958,13 +1959,22 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         if (first) return fail(first)
         const values = withValue(h.values, { date: d.date, amount: cleanHoldingAmount(d.amount) })
         set({ portfolio: portfolio.map((x) => (x.id === id ? { ...x, values } : x)), notice: null })
+        // Replacing a day's value throws the old one away: that is a delete, so it can be undone.
+        if (h.values.some((v) => v.date === d.date)) undoable('Value replaced', () => restoreValues(id, values, h.values))
         return true
       },
 
       updateHoldingValues: (updates, date) => {
-        const r = applyValueUpdates(get().portfolio, updates, date, dayText(deps.now()))
+        const before = get().portfolio
+        const r = applyValueUpdates(before, updates, date, dayText(deps.now()))
         if (!r.ok) return fail(r.error)
         set({ portfolio: r.portfolio, notice: null })
+        const wrote = updates.map((u) => ({ id: u.id, values: r.portfolio.find((x) => x.id === u.id)!.values, old: before.find((x) => x.id === u.id)!.values }))
+        const replaced = wrote.filter((w) => w.old.some((v) => v.date === date)).length
+        if (replaced > 0) {
+          const n = updates.length
+          undoable(`Saved ${n} ${n === 1 ? 'value' : 'values'}, ${replaced} replaced`, () => { for (const w of wrote) restoreValues(w.id, w.values, w.old) })
+        }
         return true
       },
 

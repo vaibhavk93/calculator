@@ -1,7 +1,9 @@
 // Portfolio P1, in a real browser. Run: node e2e/portfolio.test.mjs
 // Empty state, six holdings of mixed ages, hidden amounts, update sheet (same-day replace), add sheet and its errors, delete with Undo,
 // reload keeps data, backup export then restore into a fresh app, Budget off hides the entry, 360px dark and light and 200% font
-// with no sideways overflow. Screenshots go to e2e/shots/portfolio-*.png (look at them).
+// with no sideways overflow. Phase 6 review: Card bills from Budget (and focus back on the row), the ₹0 line, Past values bars, Edit's
+// lock, the total after remove and Undo, the Update day rule and its toast, crore amounts at 200% never split.
+// Screenshots go to e2e/shots/portfolio-*.png (look at them).
 import { startApp, openApp, tab, overflowing, stored } from './lib.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 
@@ -107,7 +109,15 @@ try {
     await u.page.fill('#uv-o2', ''); await save.click(); await settle(u.page, 200)
     check(/Enter an amount above zero/.test(await u.page.locator('.formpage').innerText()), 'an empty box is refused in words, nothing saved')
     check((await stateHoldings(u.page)).find((x) => x.id === 'o1').values.length === 1, 'nothing was written by the refused save')
-    await u.page.fill('#uv-o2', '210000'); await save.click(); await settle(u.page, 300)
+    await u.page.fill('#uv-o2', '210000')
+    // A day before the newest value in the list would only invent past values: refused in words (Phase 6 review).
+    await u.page.locator('.formpage .link-btn', { hasText: 'Change' }).click(); await settle(u.page, 150)
+    await u.page.fill('#uv-date', ist(80)); await save.click(); await settle(u.page, 200)
+    check(/Pick a day on or after \d{1,2} [A-Z][a-z]{2}/.test(await u.page.locator('.formpage').innerText()), 'a day before the newest value in the list is refused in words')
+    check((await stateHoldings(u.page)).find((x) => x.id === 'o1').values.length === 1, 'and nothing was written')
+    await u.page.fill('#uv-date', TODAY)
+    await save.click(); await settle(u.page, 300)
+    check(/Saved 3 values/.test(await u.page.locator(`${NW} .toast`).innerText().catch(() => '')), 'back on Net worth: a "Saved 3 values" toast (F11-3e)')
     const sv = await stateHoldings(u.page)
     const lastOf = (id) => sv.find((x) => x.id === id).values.at(-1)
     check(lastOf('o1').amount === '435000' && lastOf('o1').date === TODAY, 'changed value saved, dated today')
@@ -177,16 +187,23 @@ try {
   h = (await stateHoldings(page)).find((x) => x.name === 'Car loan')
   check(h && h.kind === 'loan' && h.values[0].amount === '450000' && h.deletedAt === null, 'stored cleanly (plain amount, kind loan)')
 
-  // delete + undo
+  // delete + undo: the total and the own and owe columns move with it
+  const figures = async () => ({ hero: await page.locator(`${NW} .budget__hero`).innerText(), cols: (await page.locator(`${NW} .networth__col2 .budget__amt`).allInnerTexts()).join('|') })
+  let f = await figures()
+  check(f.hero === '−₹17,85,000' && f.cols === '₹24,65,000|₹42,50,000', `before remove: total −₹17,85,000, own ₹24,65,000, owe ₹42,50,000 (${JSON.stringify(f)})`)
   await page.locator('.tap-row', { hasText: 'EPF' }).click(); await settle(page, 300)
   await page.locator('.formpage .link-btn--danger', { hasText: 'Remove from net worth' }).click(); await settle(page, 300)
   t = await text(page)
   check(!/EPF/.test(t), 'removed row is gone from the list')
+  f = await figures()
+  check(f.hero === '−₹23,95,000' && f.cols === '₹18,55,000|₹42,50,000', `after remove: total −₹23,95,000 and own ₹18,55,000 (${JSON.stringify(f)})`)
   await shot(page, 'removed-snack')
   check((await page.locator('.snack').innerText()).includes('Removed "EPF"'), 'a message says what was removed')
   await page.locator('.snack button', { hasText: 'Undo' }).click(); await settle(page, 300)
   t = await text(page)
   check(/EPF/.test(t), 'Undo brings it back')
+  f = await figures()
+  check(f.hero === '−₹17,85,000' && f.cols === '₹24,65,000|₹42,50,000', `after Undo: the total and both columns are back (${JSON.stringify(f)})`)
   h = (await stateHoldings(page)).find((x) => x.id === 'h5')
   check(h.deletedAt === null && h.values.length === 1, 'and in storage, with its history')
 
@@ -224,6 +241,91 @@ try {
   await c.close()
   check(o.errors.length === 0, `no console errors in the whole flow ${o.errors.join('|')}`)
   await o.close()
+
+  // ---- Card bills from Budget (Step 6.7): one live card counted once, a typed Card due flagged, a deleted card gone; Back lands on its row
+  {
+    const inst = (o) => ({ rewardNote: '', deletedAt: null, network: 'visa', bank: 'HDFC', last4: '4412', statementDay: 2, dueDay: 5, creditLimit: '150000', kind: 'credit', ...o })
+    const ex = (id, amount, instrumentId) => ({ id, date: TODAY, amount, categoryId: 'k1', mode: 'credit', instrumentId, note: id, deletedAt: null })
+    const cardBudget = { ...budget, instruments: [inst({ id: 'cc1', name: 'HDFC Regalia' }), inst({ id: 'cc2', name: 'Gone card', last4: '9999', deletedAt: Date.now() - 86_400_000 })], expenses: [ex('x1', '38000', 'cc1'), ex('x2', '9000', 'cc2')] }
+    const cb = await openApp(app, { data: { ...data([hold('b1', 'HDFC Savings', 'bank', 1, '100000'), hold('c1', 'Old card', 'card_debt', 3, '20000')]), budget: cardBudget }, font: 100 })
+    await toPortfolio(cb.page); await showAmounts(cb.page); await settle(cb.page)
+    const ct = await text(cb.page)
+    const group = cb.page.locator(`${NW} .networth__cat[aria-label="Card bills"]`)
+    check((await group.locator('.networth__count').innerText()) === '2' && (await group.locator('.networth__cathead > .budget__amt').innerText()) === '−₹58,000', 'Card bills: 2 (the card once, the typed due once), −₹58,000')
+    check(/from Budget · match it to your statement/.test(ct) && /typed by you · updated/.test(ct) && /Typed by you and from Budget both count/.test(ct), 'Card bills: from Budget note, typed by you note, both-count note')
+    check(!/Gone card/.test(ct) && !/9,000/.test(ct), 'a deleted card is not listed')
+    check((await cb.page.locator(`${NW} .networth__col2 .budget__amt`).allInnerTexts()).join('|') === '₹1,00,000|₹58,000', 'You owe counts the card bill and the typed due')
+    check((await cb.page.locator(`${NW} [data-card="cc1"]`).getAttribute('aria-label')).includes('₹38,000'), 'the card bill row says its amount to a screen reader')
+    await shot(cb.page, 'card-bills')
+    await cb.page.locator(`${NW} [data-card="cc1"]`).click(); await settle(cb.page, 400)
+    check(/HDFC Regalia/.test(await cb.page.locator('.screen').last().innerText()), 'tapping the card bill opens the card')
+    await cb.page.locator('.screen').last().getByRole('button', { name: 'Back' }).first().click(); await settle(cb.page, 400)
+    check(await cb.page.evaluate(() => document.activeElement?.getAttribute('data-card') === 'cc1'), `Back lands on Net worth with the focus on that card bill row (${await cb.page.evaluate(() => document.activeElement?.tagName + ' ' + (document.activeElement?.getAttribute('aria-label') ?? ''))})`)
+    check(cb.errors.length === 0, `card bills: no console errors ${cb.errors.join('|')}`)
+    await cb.close()
+  }
+
+  // ---- the ₹0 line (Step 6.8, F11-3c), Past values bars (F11-7) and Edit's locked own or owe (F11-6)
+  {
+    const z = await openApp(app, { data: data([hold('b1', 'Bank', 'bank', 1, '100000', [{ date: ist(100), amount: '100000' }]), hold('l1', 'Home loan', 'home_loan', 1, '300000', [{ date: ist(70), amount: '320000' }])]), font: 100 })
+    await toPortfolio(z.page); await showAmounts(z.page); await settle(z.page)
+    check((await z.page.locator(`${NW} .networth__zeroline`).count()) === 1 && (await z.page.locator(`${NW} .networth__zerolabel`).innerText()) === 'Line is ₹0', 'below zero: the ₹0 line, labelled "Line is ₹0"')
+    const under = await z.page.locator(`${NW} .networth__bar--under`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+    check(under.length > 0 && under.every((x) => x > 0), `the months below zero hang under the line with a height (${under.join(',')})`)
+    await shot(z.page, 'zero-line')
+    await z.close()
+
+    const pv = await openApp(app, { data: data([hold('a1', 'Axis Bluechip', 'mutual_funds', 2, '540000', [{ date: ist(160), amount: '300000' }, { date: ist(100), amount: '350000' }, { date: ist(70), amount: '420000' }, { date: ist(40), amount: '500000' }])], {}, 'light'), font: 100, width: 412 })
+    await toPortfolio(pv.page); await showAmounts(pv.page); await settle(pv.page)
+    await pv.page.locator('.tap-row', { hasText: 'Axis Bluechip' }).click(); await settle(pv.page, 300)
+    await pv.page.locator('.formpage .link-btn', { hasText: 'See all 5' }).click(); await settle(pv.page, 300)
+    const bars = await pv.page.locator('.nwpast__chart .networth__bar').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { h: r.height, x: Math.round(r.left) } }))
+    check(bars.length === 5 && bars.every((b) => b.h > 0), `Past values: five bars, each with a height (${bars.map((b) => b.h).join(',')})`)
+    check(new Set(bars.map((b) => b.x)).size === 5 && bars.every((b, i) => i === 0 || b.x > bars[i - 1].x), 'Past values: the bars stand side by side, oldest first')
+    check(bars[4].h > bars[0].h, 'Past values: the latest (larger) value has the taller bar')
+    const monthsY = await pv.page.locator('.nwpast__chart .networth__month').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))
+    check(new Set(monthsY).size === 1, 'Past values: the month labels sit on one line')
+    await shot(pv.page, 'past-values-light')
+    await pv.page.locator('.formpage').last().getByRole('button', { name: 'Back' }).first().click(); await settle(pv.page, 300)
+    await pv.page.locator('.formpage .tap-row', { hasText: 'Edit name or type' }).click(); await settle(pv.page, 300)
+    const sides = await pv.page.locator('.formpage .nwside__opt').evaluateAll((els) => els.map((e) => `${e.textContent}:${e.getAttribute('aria-checked')}:${e.disabled}`))
+    check(sides.join('|') === 'I own:true:false|I owe:false:true', `Edit: own or owe is locked, I own chosen, I owe disabled (${sides.join('|')})`)
+    check(/can't switch to I owe/.test(await pv.page.locator('.formpage').last().innerText()), 'Edit: the lock says why in words')
+    check(pv.errors.length === 0, `past values: no console errors ${pv.errors.join('|')}`)
+    await pv.close()
+  }
+
+  // ---- 200% font, crore-sized amounts: a number is never split across lines
+  {
+    const big = [
+      hold('g1', 'HDFC Savings', 'bank', 2, '12345678', [{ date: ist(120), amount: '12000000' }, { date: ist(90), amount: '12100000' }, { date: ist(60), amount: '12200000' }]),
+      hold('g2', 'Mirae Asset', 'mutual_funds', 3, '1234567'),
+      hold('g3', 'Home loan', 'home_loan', 4, '23456789'),
+    ]
+    const g = await openApp(app, { data: data(big), font: 200 })
+    await toPortfolio(g.page); await showAmounts(g.page); await settle(g.page, 300)
+    const oneLine = (sel) => (typeof sel === 'string' ? g.page.locator(sel) : sel).evaluateAll((els) => els.map((e) => { const cs = getComputedStyle(e); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5; return { t: e.textContent, ok: e.getBoundingClientRect().height < lh * 1.5 && e.scrollWidth <= e.clientWidth + 1 } }))
+    const heads = await oneLine(`${NW} .networth__cathead > .budget__amt`)
+    check(heads.length >= 3 && heads.every((x) => x.ok), `200%: every group total is on one line (${heads.map((x) => `${x.t}:${x.ok}`).join(' ')})`)
+    const rowsAmt = await oneLine(`${NW} .networth__row > .budget__amt`)
+    check(rowsAmt.every((x) => x.ok), `200%: every row amount is on one line (${rowsAmt.map((x) => `${x.t}:${x.ok}`).join(' ')})`)
+    check((await overflowing(g.page)).length === 0, '200%: no sideways overflow on Net worth')
+    await shot(g.page, 'crore-200')
+    await g.page.locator('.tap-row', { hasText: 'HDFC Savings' }).click(); await settle(g.page, 400)
+    const hero = await oneLine('.formpage .nwhold__amt')
+    check(hero.length === 1 && hero[0].ok, `200%: the holding's big figure is on one line (${hero.map((x) => x.t).join()})`)
+    const recent = await oneLine('.formpage .nwpast > .budget__amt')
+    check(recent.length === 3 && recent.every((x) => x.ok), `200%: the past values are each on one line (${recent.map((x) => `${x.t}:${x.ok}`).join(' ')})`)
+    await shot(g.page, 'crore-200-holding')
+    await g.page.locator('.formpage .link-btn', { hasText: 'See all 4' }).click(); await settle(g.page, 400)
+    const all = await oneLine(g.page.locator('.formpage').last().locator('.nwpast > .budget__amt'))
+    const pvHero = await oneLine(g.page.locator('.formpage').last().locator('.nwhold__amt'))
+    check(all.length === 4 && all.every((x) => x.ok) && pvHero.every((x) => x.ok), `200%: Past values, the big figure and every row on one line (${all.map((x) => `${x.t}:${x.ok}`).join(' ')})`)
+    check((await overflowing(g.page)).length === 0, '200%: no sideways overflow on Past values')
+    await shot(g.page, 'crore-200-past')
+    check(g.errors.length === 0, `200%: no console errors ${g.errors.join('|')}`)
+    await g.close()
+  }
 
   // ---- Budget off hides the entry
   const off = await openApp(app, { data: data(SAMPLE, { modules: { budget: false, notes: true } }), font: 100 })

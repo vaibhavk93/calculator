@@ -39,6 +39,11 @@ describe('R1-6 words', () => {
 })
 
 describe('applyValueUpdates (Update N values, all or nothing)', () => {
+  it('refuses a day before a listed holding\'s latest value: that would invent a past value', () => {
+    const r = applyValueUpdates([h('a', [['2026-11-01', '100']]), h('b', [['2026-12-01', '200']])], [{ id: 'a', amount: '1' }, { id: 'b', amount: '2' }], '2026-11-20', TODAY)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.id).toBe('b')
+  })
   const base = [h('a', [['2026-11-01', '100']]), h('b', [['2026-12-01', '200']], { kind: 'home_loan' }), h('gone', [['2026-11-01', '5']], { deletedAt: 1 })]
 
   it('every listed holding gets a value on the day; an unchanged amount is re-dated; others are untouched', () => {

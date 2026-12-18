@@ -9,7 +9,7 @@ import { TYPE_NAME, cleanHoldingAmount, cleanHoldingName, typeChip, validateHold
 import { dayText } from '../../lib/tasks'
 import { ChipChoice } from './addKit'
 import { MoneyInput, focusField } from './formKit'
-import { useMoney } from './SpendSummary'
+import { FitHero, useMoney } from './SpendSummary'
 
 /**
  * The Net worth forms (R1 boards F11-2, F11-2b, F11-5, F11-6, F11-7): Add, one holding, Edit name or type, Past values.
@@ -211,7 +211,9 @@ export function HoldingPage({ id, onClose, returnFocus }: { id: string; onClose:
   const amountError = submitted || touched ? validateHoldingAmount(amount) : null
   const dateError = submitted ? validateValueDay(date, today) : null
   const replaces = holding.values.some((v) => v.date === date)
-  const delta = deltaWords(start, amount, money)
+  // A day before the current value goes into past values: the current value (and the total) stay, so no change is shown.
+  const older = date < last.date
+  const delta = older ? null : deltaWords(start, amount, money)
   const recent = [...holding.values].reverse().slice(0, 3)
   const shownAmount = (v: string) => (owe ? owed(money(new D(v)), false) : money(new D(v)))
 
@@ -234,14 +236,14 @@ export function HoldingPage({ id, onClose, returnFocus }: { id: string; onClose:
           {storeError && <p className="ffield__error" role="alert">{storeError}</p>}
           <div className="nwhold">
             <span className="budget__note">{TYPE_NAME[holding.kind]}{owe ? ', you owe this' : ''}</span>
-            <span className="nwhold__amt budget__amt">{shownAmount(last.amount)}</span>
+            <FitHero text={shownAmount(last.amount)} maxRem={1.75} className="nwhold__amt" />
             <span className="budget__note">Updated {dayShort(last.date, today)}</span>
           </div>
           <FormField label="New value" htmlFor="pfu-amount" required error={amountError}>
             <MoneyInput id="pfu-amount" value={amount} onChange={setAmount} onBlur={() => setTouched(true)} invalid={!!amountError} describedBy={amountError ? 'pfu-amount-msg' : undefined} />
           </FormField>
           {delta && <p className="budget__note uv__delta">{delta}</p>}
-          <AsOf id="pfu-date" date={date} today={today} onChange={setDate} error={dateError} note={replaces ? 'This day already has a value. Saving replaces it' : undefined} />
+          <AsOf id="pfu-date" date={date} today={today} onChange={setDate} error={dateError} note={replaces ? 'This day already has a value. Saving replaces it' : older ? 'Older than the current value, so it is saved as a past value' : undefined} />
           <h2 className="group__title">Past values <span className="networth__count">{holding.values.length}</span></h2>
           <div className="group">
             {recent.map((v) => (
@@ -295,19 +297,23 @@ export function PastValuesPage({ holding, onClose }: { holding: Holding; onClose
       <div className="nwform">
         <div className="nwhold">
           <span className="budget__note">{holding.name} · {TYPE_NAME[holding.kind]}</span>
-          <span className="nwhold__amt budget__amt">{shownAmount(last.amount)}</span>
+          <FitHero text={shownAmount(last.amount)} maxRem={1.75} className="nwhold__amt" />
         </div>
         {values.length > 1 && (
           <>
             <div className="networth__trend nwpast__chart" role="img" aria-label={`Values from ${dayShort(bars[0]!.date, today)} to ${dayShort(last.date, today)}: ${bars.map((v) => `${dayShort(v.date, today)} ${money(new D(v.amount))}`).join(', ')}`}>
-              {bars.map((v, i) => (
-                <span key={v.date} className="networth__col">
-                  <span className="networth__well">
-                    <span className={`networth__bar${i === bars.length - 1 ? ' networth__bar--now' : ''}`} style={{ height: `${Math.max(4, peak.isZero() ? 0 : new D(v.amount).div(peak).times(100).toNumber())}%` }} />
+              <div className="networth__plot">
+                {bars.map((v, i) => (
+                  <span key={v.date} className="networth__col">
+                    <span className="networth__well networth__well--up networth__well--full">
+                      <span className={`networth__bar${i === bars.length - 1 ? ' networth__bar--now' : ''}`} style={{ height: `${Math.max(4, peak.isZero() ? 0 : new D(v.amount).div(peak).times(100).toNumber())}%` }} />
+                    </span>
                   </span>
-                  <span className="networth__month">{i === 0 || i === bars.length - 1 ? month(v.date) : ''}</span>
-                </span>
-              ))}
+                ))}
+              </div>
+              <div className="networth__months" aria-hidden="true">
+                {bars.map((v, i) => <span key={v.date} className="networth__month">{i === 0 || i === bars.length - 1 ? month(v.date) : ''}</span>)}
+              </div>
             </div>
             <p className="networth__since">
               <span className={`budget__amt${tone(net)}`}>{words(net)}</span> since {dayShort(first.date, today)} · {values.length} values

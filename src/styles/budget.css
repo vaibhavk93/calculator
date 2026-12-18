@@ -1261,6 +1261,15 @@ button.heat__cell:active {
 }
 
 /* The zero line: halves meet in the middle of the plot; each half's tallest bar fills its half. */
+/* Names the zero line for the eye (F11-3c): small, under the plot, at the right. */
+.networth__zerolabel {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  text-align: right;
+}
+
 .networth__zeroline {
   position: absolute;
   left: 0;
@@ -1291,8 +1300,9 @@ button.heat__cell:active {
 
 .networth__cathead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-1) var(--s-3);
   min-height: 44px;
   padding: var(--s-2) var(--s-4);
   background: var(--surface);
@@ -1309,6 +1319,14 @@ button.heat__cell:active {
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 500;
+}
+
+/* A number is never split: when the name and the total do not fit on one line, the total drops under the name, at the right. */
+.networth__cathead > .budget__amt,
+.nwpast > .budget__amt {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .networth__row {
@@ -1342,6 +1360,11 @@ button.heat__cell:active {
   display: inline-block;
   margin-right: 4px;
   vertical-align: -2px;
+}
+
+/* The "Saved N values" toast sits just above the foot button (F11-3e); the slim row brings its own margins. */
+.networth__toast {
+  flex: none;
 }
 
 .networth > .budget__add {
@@ -4184,11 +4207,11 @@ button.pw__row:active {
 
 .nwhold__amt {
   font-size: 1.75rem;
-  font-weight: 500;
 }
 
 .nwpast {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);

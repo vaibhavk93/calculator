@@ -111,6 +111,7 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 | Step 6.6 (was P6-10) First visit page; Remove with Undo toast | S  **Done 2026-12-18** |
 | Step 6.7 (was P6-11) Card bills group under What you owe, from Step 1.7 | M  **Done 2026-12-18** |
 | Step 6.8 (was P6-12) Chart with a ₹0 line (red below), went-down state, no caption | S  **Done 2026-12-18** |
+| Phase 6 review fixes: Past values chart drawn again (bars had no height); money never split at 200% (group totals, holding and past values); Update values refuses a day before the newest value in the list and warns per row when the day already has a value; a backdated value on one holding shows no change; a failed save shows the store's reason and redraws the list so Try again works; "Saved N values" toast (F11-3e); rows say their amount to a screen reader; Back from a card bill's card puts the focus on its row; "Line is ₹0" label (F11-3c); replacing a day's value is undoable (one or batch); e2e checks the totals after remove and Undo, Card bills, the ₹0 line, Past values bars, Edit's lock and crore amounts at 200% | M  **Done 2026-12-18** |
 
 ### Phase 7: limits, repair, settings
 

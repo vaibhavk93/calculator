@@ -364,6 +364,20 @@ describe('R1-6 store actions: Update N values, correct or remove one past value'
     expect(get().portfolio).toEqual(before)
   })
 
+  it('replacing a day that already has a value can be undone (single and batch); a new day raises no Undo', () => {
+    const { get } = setup([h('a', [['2026-10-01', '100'], [TODAY, '120']]), h('b', [['2026-10-01', '50']])])
+    expect(get().updateHoldingValue('b', { amount: '60', date: TODAY })).toBe(true)
+    expect(get().snack).toBeNull()
+    expect(get().updateHoldingValue('a', { amount: '130', date: TODAY })).toBe(true)
+    expect(get().snack?.canUndo).toBe(true)
+    get().undoRemoval()
+    expect(get().portfolio[0]!.values).toEqual([{ date: '2026-10-01', amount: '100' }, { date: TODAY, amount: '120' }])
+    expect(get().updateHoldingValues([{ id: 'a', amount: '140' }, { id: 'b', amount: '70' }], TODAY)).toBe(true)
+    expect(get().snack?.canUndo).toBe(true)
+    get().undoRemoval()
+    expect(get().portfolio.map((x) => x.values.at(-1)!.amount)).toEqual(['120', '60'])
+  })
+
   it('correctHoldingValue changes one past amount; Undo puts it back', () => {
     const { get } = setup([h('a', [['2026-10-01', '100'], ['2026-11-01', '300']])])
     expect(get().correctHoldingValue('a', '2026-10-01', '1,50,000')).toBe(true)

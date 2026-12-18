@@ -68,7 +68,7 @@ export function useMoney() {
  * The big figure at the top of a Budget page. It shrinks to fit its line, like the calculator's answer, so a money
  * number is never broken across two lines at a large system font. 2rem down to 1rem; below that it scrolls sideways.
  */
-export function FitHero({ text, negative, positive, maxRem = 2.5 }: { text: string; negative?: boolean; /** Green: only for a total that is clearly good (Net worth above zero). */ positive?: boolean; /** The largest size it starts from, in rem. Home's figure sits beside " / limit", so it starts smaller. */ maxRem?: number }) {
+export function FitHero({ text, negative, positive, maxRem = 2.5, className }: { text: string; negative?: boolean; /** Green: only for a total that is clearly good (Net worth above zero). */ positive?: boolean; /** The largest size it starts from, in rem. Home's figure sits beside " / limit", so it starts smaller. */ maxRem?: number; /** Extra classes (a page's own size or spacing). */ className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const readRem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const [rem, setRem] = useState(readRem)
@@ -85,7 +85,8 @@ export function FitHero({ text, negative, positive, maxRem = 2.5 }: { text: stri
     return () => ro.disconnect()
   }, [])
   useFitText(ref, `${text}|${width}`, undefined, rem * maxRem, rem)
-  return <span ref={ref} className={negative ? 'budget__hero budget__hero--negative' : positive ? 'budget__hero budget__hero--positive' : 'budget__hero'}>{text}</span>
+  const base = negative ? 'budget__hero budget__hero--negative' : positive ? 'budget__hero budget__hero--positive' : 'budget__hero'
+  return <span ref={ref} className={className ? `${base} ${className}` : base}>{text}</span>
 }
 
 const SHORT = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short' })

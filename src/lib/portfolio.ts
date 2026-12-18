@@ -168,7 +168,8 @@ export type ValueUpdatesResult = { ok: true; portfolio: Holding[] } | { ok: fals
 /**
  * "Update N values": every listed holding gets a value on `date`, all or nothing. An amount equal to the current one is saved too,
  * so it is re-dated ("the rest are saved as checked today"). A value already on `date` is replaced. Fails, changing nothing, on an
- * empty list, a bad day, a repeated id, a holding that is missing or deleted, or a bad amount; `id` names the holding at fault.
+ * empty list, a bad day, a day before a holding's latest value, a repeated id, a holding that is missing or deleted, or a bad
+ * amount; `id` names the holding at fault.
  */
 export function applyValueUpdates(portfolio: readonly Holding[], updates: readonly ValueUpdate[], date: string, today: string): ValueUpdatesResult {
   if (updates.length === 0) return { ok: false, id: null, error: 'Nothing to save' }
@@ -179,6 +180,9 @@ export function applyValueUpdates(portfolio: readonly Holding[], updates: readon
     if (next.has(u.id)) return { ok: false, id: u.id, error: 'Each holding can be updated once at a time' }
     const h = portfolio.find((x) => x.id === u.id && x.deletedAt === null)
     if (!h) return { ok: false, id: u.id, error: 'That holding is no longer here' }
+    // A day before its current value would invent a past value and leave the current one as it was.
+    const latest = h.values.reduce((a, v) => (v.date > a ? v.date : a), '')
+    if (date < latest) return { ok: false, id: u.id, error: 'Pick a day on or after its latest value' }
     const bad = typeof u.amount === 'string' ? validateHoldingAmount(u.amount) : 'Enter an amount above zero'
     if (bad) return { ok: false, id: u.id, error: bad }
     next.set(u.id, withValue(h.values, { date, amount: cleanHoldingAmount(u.amount) }))

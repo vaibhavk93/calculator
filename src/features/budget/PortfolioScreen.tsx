@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FormField } from '../../components/FormField'
 import { Icon } from '../../components/Icon'
 import { FormPage } from '../../components/FormPage'
+import { Toast } from '../../components/Toast'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { D, type Dec } from '../../engine'
 import { changeSinceLastUpdate, isLiability, latestValue, monthlySeries, netWorthParts, splitForNetWorth } from '../../engine/investments/portfolio'
@@ -34,12 +35,27 @@ const pctOf = (part: Dec, whole: Dec): number => (whole.isZero() ? 0 : part.div(
  * The region fills the screen: the list scrolls and the one main button stays at the foot ("Update N values" while any value is
  * older than a month, otherwise "Add to net worth").
  */
-export function PortfolioView({ hidden, onOpenCard }: { hidden: boolean; /** Opens that card's page (a Card bills row). */ onOpenCard?: (instrumentId: string) => void }) {
+export function PortfolioView({ hidden, onOpenCard, focusCard = null }: {
+  hidden: boolean
+  /** Opens that card's page (a Card bills row). */
+  onOpenCard?: (instrumentId: string) => void
+  /** Back from a card opened here: that card's bill row takes the focus again (or the region, when the row has gone). */
+  focusCard?: string | null
+}) {
   const portfolio = useApp((s) => s.portfolio)
   const budget = useApp((s) => s.budget)
   const money = useMoney()
   const [sheet, setSheet] = useState<SheetState>(null)
+  const [saved, setSaved] = useState<{ id: number; n: number } | null>(null)
   const regionRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (focusCard === null) return
+    const region = regionRef.current
+    const row = Array.from(region?.querySelectorAll<HTMLElement>('[data-card]') ?? []).find((el) => el.dataset.card === focusCard)
+    ;(row ?? region)?.focus()
+    // Only when the page first draws: later changes to the list must not move the focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const today = dayText(Date.now())
   const live = portfolio.filter((h) => h.deletedAt === null)
@@ -51,7 +67,7 @@ export function PortfolioView({ hidden, onOpenCard }: { hidden: boolean; /** Ope
     <>
       {sheet?.kind === 'add' && <AddHoldingPage preset={sheet.preset} onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
       {sheet?.kind === 'holding' && <HoldingPage id={sheet.id} onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
-      {sheet?.kind === 'update' && <UpdateValuesPage onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
+      {sheet?.kind === 'update' && <UpdateValuesPage onClose={() => setSheet(null)} onSaved={(n) => setSaved({ id: Date.now(), n })} returnFocus={() => regionRef.current} />}
     </>
   )
 
@@ -93,7 +109,7 @@ export function PortfolioView({ hidden, onOpenCard }: { hidden: boolean; /** Ope
   const sinceWhen = since ? dayShort(since.lastUpdate, today) : ''
   const open = (id: string) => () => setSheet({ kind: 'holding', id })
   const rows = (kinds: readonly HoldingKind[]) =>
-    holdings.filter((h) => kinds.includes(h.kind)).map((h) => <HoldingRow key={h.id} h={h} today={today} shown={shown} onOpen={open(h.id)} />)
+    holdings.filter((h) => kinds.includes(h.kind)).map((h) => <HoldingRow key={h.id} h={h} today={today} shown={shown} hidden={hidden} onOpen={open(h.id)} />)
   const loanKinds = split.loans.byKind.map((r) => r.kind)
 
   return (
@@ -146,7 +162,7 @@ export function PortfolioView({ hidden, onOpenCard }: { hidden: boolean; /** Ope
         )}
         {(split.typedCardDues.count > 0 || cardLines.length > 0) && (
           <TypeGroup name="Card bills" count={split.typedCardDues.count + cardLines.length} total={owed(shown(split.typedCardDues.total.plus(parts.cardBills)), hidden)}>
-            {cardLines.map((l) => <CardBillRow key={l.instrumentId} line={l} shown={shown} onOpen={onOpenCard ? () => onOpenCard(l.instrumentId) : undefined} />)}
+            {cardLines.map((l) => <CardBillRow key={l.instrumentId} line={l} shown={shown} hidden={hidden} onOpen={onOpenCard ? () => onOpenCard(l.instrumentId) : undefined} />)}
             {rows(['card_debt'])}
             {split.typedCardDues.count > 0 && cardLines.length > 0 && <p className="budget__note networth__gap">Typed by you and from Budget both count. Remove yours if it is the same bill.</p>}
           </TypeGroup>
@@ -157,6 +173,11 @@ export function PortfolioView({ hidden, onOpenCard }: { hidden: boolean; /** Ope
           </div>
         )}
       </div>
+      {saved && (
+        <div className="networth__toast">
+          <Toast id={saved.id} text={`Saved ${saved.n} ${saved.n === 1 ? 'value' : 'values'}`} onDone={() => setSaved(null)} />
+        </div>
+      )}
       <div className="formpage__foot">
         {old.length > 0 ? (
           <button type="button" className="btn btn--primary" onClick={() => setSheet({ kind: 'update' })}>Update {old.length} {old.length === 1 ? 'value' : 'values'}</button>
@@ -206,12 +227,14 @@ function TrendChart({ months, peak, money }: { months: readonly { month: string;
       <div className="networth__months" aria-hidden="true">
         {months.map((m) => <span key={m.month} className="networth__month">{MONTH.format(new Date(`${m.month}-15T00:00:00`))}</span>)}
       </div>
+      {/* Not a caption: it names the line for the eye. The spoken label already says which months are below zero. */}
+      {zero && <span className="networth__zerolabel" aria-hidden="true">Line is ₹0</span>}
     </div>
   )
 }
 
 /** One credit card's bill, worked out from Budget (never typed). It says so, and opens the card. */
-function CardBillRow({ line, shown, onOpen }: { line: CardBillLine; shown: (v: Dec) => string; onOpen?: () => void }) {
+function CardBillRow({ line, shown, hidden, onOpen }: { line: CardBillLine; shown: (v: Dec) => string; hidden: boolean; onOpen?: () => void }) {
   const name = line.last4 ? `${line.name} ${line.last4}` : line.name
   const body = (
     <>
@@ -223,9 +246,9 @@ function CardBillRow({ line, shown, onOpen }: { line: CardBillLine; shown: (v: D
       {onOpen && <Icon name="chevron" size={16} className="networth__go" />}
     </>
   )
-  const aria = `${name}. Card bill from Budget, you owe this. Match it to your statement`
+  const aria = `${name}. Card bill from Budget, ${hidden ? 'amount hidden' : shown(line.owed)}, you owe this. Match it to your statement`
   return onOpen ? (
-    <button type="button" className="networth__row tap-row" aria-label={aria} onClick={onOpen}>{body}</button>
+    <button type="button" className="networth__row tap-row" aria-label={aria} data-card={line.instrumentId} onClick={onOpen}>{body}</button>
   ) : (
     <div className="networth__row" aria-label={aria}>{body}</div>
   )
@@ -254,7 +277,7 @@ function TypeGroup({ name, count, total, children }: { name: string; count: numb
   )
 }
 
-function HoldingRow({ h, today, shown, onOpen }: { h: Holding; today: string; shown: (v: Dec) => string; onOpen: () => void }) {
+function HoldingRow({ h, today, shown, hidden, onOpen }: { h: Holding; today: string; shown: (v: Dec) => string; hidden: boolean; onOpen: () => void }) {
   const v = latestValue(h)
   if (!v) return null
   const old = isOld(v.date, today)
@@ -264,7 +287,7 @@ function HoldingRow({ h, today, shown, onOpen }: { h: Holding; today: string; sh
   const lead = h.kind === 'card_debt' ? `${TYPED_BY_YOU} · ` : owe && h.name.trim().toLowerCase() !== TYPE_NAME[h.kind].toLowerCase() ? `${TYPE_NAME[h.kind]} · ` : ''
   const amount = shown(new D(v.amount))
   return (
-    <button type="button" className="networth__row tap-row" aria-label={`Update value of ${h.name}. ${TYPE_NAME[h.kind]}${owe ? ', you owe this' : ''}. ${words}`} onClick={onOpen}>
+    <button type="button" className="networth__row tap-row" aria-label={`Update value of ${h.name}. ${TYPE_NAME[h.kind]}, ${hidden ? 'amount hidden' : amount}${owe ? ', you owe this' : ''}. ${words}`} onClick={onOpen}>
       <span className="row__text">
         <span className="row__label">{h.name}</span>
         <span className={`row__hint networth__age${old ? ' networth__age--old' : ''}`}>{old && <Icon name="clock" size={14} />}{lead}{words}</span>
@@ -278,33 +301,47 @@ function HoldingRow({ h, today, shown, onOpen }: { h: Holding; today: string; sh
 /**
  * "Update N values" (boards F11-4, F11-4b): every value older than a month, one box each, pre-filled with the value it has.
  * Save writes all of them on the chosen day in one go (updateHoldingValues); a box left alone is saved as "checked today".
- * All or nothing: when the save fails, nothing was written and what was typed stays.
+ * The day can go back, but not before the newest value in the list: each saved value then becomes that holding's current one, so
+ * the change shown under a box is the change the total gets. All or nothing: when the save fails, nothing was written, what was
+ * typed stays, the store's reason is shown, and the list is drawn again from the holdings still here, so Try again can work.
  */
-function UpdateValuesPage({ onClose, returnFocus }: { onClose: () => void; returnFocus: () => HTMLElement | null }) {
+function UpdateValuesPage({ onClose, onSaved, returnFocus }: { onClose: () => void; onSaved: (n: number) => void; returnFocus: () => HTMLElement | null }) {
   const portfolio = useApp((s) => s.portfolio)
   const money = useMoney()
   const store = useAppStore()
   const today = dayText(Date.now())
-  // The list is fixed when the page opens: saving moves a holding out of "old", and the page closes on success anyway.
-  const [list] = useState(() => oldValues(portfolio.filter((h) => h.deletedAt === null), today))
+  // The list is fixed when the page opens (saving moves a holding out of "old"), and drawn again only after a failed save.
+  const [list, setList] = useState(() => oldValues(portfolio.filter((h) => h.deletedAt === null), today))
   const [start] = useState(() => Object.fromEntries(list.map((h) => [h.id, latestValue(h)?.amount ?? ''])))
   const [amounts, setAmounts] = useState<Record<string, string>>(start)
   const [date, setDate] = useState(today)
   const [pickDate, setPickDate] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
   const dirty = date !== today || list.some((h) => amounts[h.id] !== start[h.id])
+  // The newest current value in the list: a day before it would only add a past value to that holding.
+  const earliest = list.reduce((a, h) => { const d = latestValue(h)?.date ?? ''; return d > a ? d : a }, '')
+  const dayRule = (d: string) => validateValueDay(d, today) ?? (d < earliest ? `Pick a day on or after ${dayShort(earliest, today)}` : null)
 
   const rowError = (id: string) => (submitted ? validateHoldingAmount(amounts[id] ?? '') : null)
-  const dateError = submitted ? validateValueDay(date, today) : null
+  const dateError = submitted ? dayRule(date) : null
 
   const save = () => {
     setSubmitted(true)
     const bad = list.find((h) => validateHoldingAmount(amounts[h.id] ?? ''))
     if (bad) return focusField(`uv-${bad.id}`)
-    if (validateValueDay(date, today)) return focusField('uv-date')
-    if (store.getState().updateHoldingValues(list.map((h) => ({ id: h.id, amount: amounts[h.id] ?? '' })), date)) return onClose()
-    setFailed(true)
+    if (dayRule(date)) return focusField('uv-date')
+    const replaced = list.some((h) => h.values.some((v) => v.date === date))
+    if (store.getState().updateHoldingValues(list.map((h) => ({ id: h.id, amount: amounts[h.id] ?? '' })), date)) {
+      // A save that replaced a day's value raises the Undo bar instead (the store); this note would only repeat it.
+      if (!replaced) onSaved(list.length)
+      return onClose()
+    }
+    setFailed(store.getState().notice?.text ?? 'Something went wrong')
+    const live = new Map(store.getState().portfolio.filter((h) => h.deletedAt === null).map((h) => [h.id, h]))
+    const next = list.flatMap((h) => live.get(h.id) ?? [])
+    if (next.length === 0) return onClose()
+    setList(next)
   }
 
   return (
@@ -321,7 +358,7 @@ function UpdateValuesPage({ onClose, returnFocus }: { onClose: () => void; retur
         {failed && (
           <div className="uv__fail" role="alert">
             <p className="ffield__error uv__failhead">Couldn't save</p>
-            <p className="budget__note">Nothing was saved. Your entries are still here.</p>
+            <p className="budget__note">{failed}. Nothing was saved. Your entries are still here.</p>
           </div>
         )}
         <p className="budget__note">Change what moved. The rest are saved as checked today.</p>
@@ -331,19 +368,21 @@ function UpdateValuesPage({ onClose, returnFocus }: { onClose: () => void; retur
         </div>
         {(pickDate || dateError) && (
           <FormField label="As of" htmlFor="uv-date" error={dateError} hint="The day these values are from">
-            <input id="uv-date" className="field field--mono field--date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateError ? true : undefined} aria-describedby="uv-date-msg" />
+            <input id="uv-date" className="field field--mono field--date" type="date" min={earliest || undefined} max={today} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateError ? true : undefined} aria-describedby="uv-date-msg" />
           </FormField>
         )}
         {list.map((h) => {
           const v = latestValue(h)!
           const err = rowError(h.id)
           const delta = deltaWords(start[h.id] ?? '', amounts[h.id] ?? '', money)
+          const replaces = h.values.some((x) => x.date === date)
           return (
             <div key={h.id} className="uv__row">
               <FormField label={h.name} htmlFor={`uv-${h.id}`} hint={`${TYPE_NAME[h.kind]} · was ${money(new D(v.amount))} on ${dayShort(v.date, today)}`} error={err}>
                 <MoneyInput id={`uv-${h.id}`} value={amounts[h.id] ?? ''} onChange={(x) => setAmounts((a) => ({ ...a, [h.id]: x }))} invalid={!!err} describedBy={`uv-${h.id}-msg`} />
               </FormField>
               {delta && <p className="budget__note uv__delta">{delta}</p>}
+              {replaces && <p className="budget__note uv__delta">This day already has a value. Saving replaces it</p>}
             </div>
           )
         })}

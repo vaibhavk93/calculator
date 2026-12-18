@@ -95,6 +95,8 @@ export function BudgetScreen() {
   const [fromPaid, setFromPaid] = useState(false)
   /** A card opened from a Net worth card bill row: the card page shows on top of Paid with, and Back returns to Net worth. */
   const [netWorthCard, setNetWorthCard] = useState<string | null>(null)
+  /** Back from that card: its bill row on Net worth takes the focus again, so a screen reader does not start from the top. */
+  const [netWorthFocus, setNetWorthFocus] = useState<string | null>(null)
 
   // Tapping the Budget tab while on it goes back to this month, on the home. Amounts hide again.
   useEffect(() => {
@@ -110,10 +112,12 @@ export function BudgetScreen() {
     setBellRow(null)
     setFromPaid(false)
     setNetWorthCard(null)
+    setNetWorthFocus(null)
   }, [tabTap])
 
   const back = () => {
     if (netWorthCard !== null && page === 'paidwith') {
+      setNetWorthFocus(netWorthCard)
       setNetWorthCard(null)
       setPage('networth')
       return
@@ -131,6 +135,7 @@ export function BudgetScreen() {
     setFromPaid(false)
     setFromBell(false)
     setBellRow(null)
+    setNetWorthFocus(null)
     setPage('home')
   }
   const viaBell = (row: string, go: () => void) => { setBellRow(row); setFromBell(true); go() }
@@ -266,7 +271,7 @@ export function BudgetScreen() {
               </button>
             }
           />
-          <PortfolioView hidden={hidden} onOpenCard={(id) => { setNetWorthCard(id); setPage('paidwith') }} />
+          <PortfolioView hidden={hidden} onOpenCard={(id) => { setNetWorthCard(id); setPage('paidwith') }} focusCard={netWorthFocus} />
         </div>
       )}
       {page === 'notifications' && (
