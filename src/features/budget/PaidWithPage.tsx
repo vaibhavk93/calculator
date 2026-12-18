@@ -31,7 +31,7 @@ import { shortDate, useMoney } from './SpendSummary'
 type View =
   | null
   | { k: 'manage' }
-  | { k: 'card'; id: string; from: 'page' | 'manage' }
+  | { k: 'card'; id: string; from: 'page' | 'manage' | 'out' }
   | { k: 'bill'; id: string }
   | { k: 'edit'; id: string }
   | { k: 'add'; kind?: InstrumentKind; from: 'page' | 'manage' }
@@ -49,14 +49,14 @@ const ADD_CHIPS: { kind: InstrumentKind; label: string }[] = [
  * wallet and cash, then "Card bills" (a row per credit card, opening its bill), then the way into Recurring. "Manage" lists the cards
  * and accounts themselves. Names: "Paid with" is the way, "Paid from" the account (Q3). Spending and bills come from lib/paidWith.ts.
  */
-export function PaidWithPage({ month = monthKey(new Date()), onBack, onRecurring }: { month?: string; onBack: () => void; onRecurring: () => void }) {
+export function PaidWithPage({ month = monthKey(new Date()), onBack, onRecurring, initialCard = null }: { month?: string; onBack: () => void; onRecurring: () => void; /** Opens on this card's page; Back from it leaves the whole page (Net worth's card bill rows). */ initialCard?: string | null }) {
   useBackHandler(true, onBack)
   const budget = useApp((s) => s.budget)
   const reminders = useApp((s) => s.reminders)
   const reminderTime = useApp((s) => s.settings.reminderTime)
   const money = useMoney()
   const screenRef = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState<View>(null)
+  const [view, setView] = useState<View>(initialCard ? { k: 'card', id: initialCard, from: 'out' } : null)
   const [adding, setAdding] = useState(false)
   const today = dayKey(new Date())
   const live = budget.instruments.filter((i) => i.deletedAt === null)
@@ -195,7 +195,7 @@ export function PaidWithPage({ month = monthKey(new Date()), onBack, onRecurring
         <MethodsPage month={month} onBack={close} onCard={(id) => setView({ k: 'card', id, from: 'manage' })} onAdd={() => setView({ k: 'add', from: 'manage' })} />
       )}
       {adding && <ExpenseSheet onClose={() => setAdding(false)} />}
-      {view?.k === 'card' && <CardPage id={view.id} onBack={() => setView(view.from === 'manage' ? { k: 'manage' } : null)} returnFocus={() => screenRef.current} />}
+      {view?.k === 'card' && <CardPage id={view.id} onBack={() => (view.from === 'out' ? onBack() : setView(view.from === 'manage' ? { k: 'manage' } : null))} returnFocus={() => screenRef.current} />}
       {view?.k === 'bill' && <CardBillPage id={view.id} onBack={close} onEdit={() => setView({ k: 'edit', id: view.id })} returnFocus={() => screenRef.current} />}
       {view?.k === 'edit' && <InstrumentForm id={view.id} onClose={() => setView({ k: 'bill', id: view.id })} returnFocus={() => screenRef.current} />}
       {view?.k === 'add' && (

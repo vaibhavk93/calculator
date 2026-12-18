@@ -93,6 +93,8 @@ export function BudgetScreen() {
   const [bellRow, setBellRow] = useState<string | null>(null)
   // Recurring opened from Paid with goes back to Paid with.
   const [fromPaid, setFromPaid] = useState(false)
+  /** A card opened from a Net worth card bill row: the card page shows on top of Paid with, and Back returns to Net worth. */
+  const [netWorthCard, setNetWorthCard] = useState<string | null>(null)
 
   // Tapping the Budget tab while on it goes back to this month, on the home. Amounts hide again.
   useEffect(() => {
@@ -107,9 +109,15 @@ export function BudgetScreen() {
     setFromBell(false)
     setBellRow(null)
     setFromPaid(false)
+    setNetWorthCard(null)
   }, [tabTap])
 
   const back = () => {
+    if (netWorthCard !== null && page === 'paidwith') {
+      setNetWorthCard(null)
+      setPage('networth')
+      return
+    }
     if (fromBell && page !== 'notifications') {
       setFromBell(false)
       setPage('notifications')
@@ -241,7 +249,7 @@ export function BudgetScreen() {
     <>
       {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={back} onManage={() => goManage('categories')} initialTab={open.tab} initialCategory={open.categoryId} leaveFromCategory={fromBell} onOpenDay={setDay} />}
       {page === 'manage' && <ManageScreen onBack={back} month={month} initialView={manageView} />}
-      {page === 'paidwith' && <PaidWithPage month={month} onBack={back} onRecurring={() => { setFromPaid(true); setPage('bills') }} />}
+      {page === 'paidwith' && <PaidWithPage month={month} onBack={back} initialCard={netWorthCard} onRecurring={() => { setFromPaid(true); setPage('bills') }} />}
       {page === 'import' && <ImportScreen onBack={back} />}
       {page === 'bills' && <BillsScreen onBack={back} month={month} />}
       {page === 'rules' && <RulesScreen onBack={back} />}
@@ -258,7 +266,7 @@ export function BudgetScreen() {
               </button>
             }
           />
-          <PortfolioView hidden={hidden} />
+          <PortfolioView hidden={hidden} onOpenCard={(id) => { setNetWorthCard(id); setPage('paidwith') }} />
         </div>
       )}
       {page === 'notifications' && (

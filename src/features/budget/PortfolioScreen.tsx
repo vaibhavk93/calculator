@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { FormField } from '../../components/FormField'
 import { Icon } from '../../components/Icon'
 import { FormPage } from '../../components/FormPage'
@@ -7,7 +7,7 @@ import { D, type Dec } from '../../engine'
 import { changeSinceLastUpdate, isLiability, latestValue, monthlySeries, netWorthParts, splitForNetWorth } from '../../engine/investments/portfolio'
 import { KIND_LABEL, TYPED_BY_YOU, TYPE_NAME, isOld, validateHoldingAmount, validateValueDay, type Holding, type HoldingKind } from '../../lib/portfolio'
 import { dayText } from '../../lib/tasks'
-import { monthShortLabel } from '../../lib/budget'
+import { monthShortLabel, netWorthCardBills, type CardBillLine } from '../../lib/budget'
 import { DATE_LOCALE } from '../../lib/dateLocale'
 import { MoneyInput, focusField } from './formKit'
 import { AddHoldingPage, HoldingPage, dayShort, dayShortYear, deltaWords, owed } from './NetWorthForms'
@@ -34,14 +34,17 @@ const pctOf = (part: Dec, whole: Dec): number => (whole.isZero() ? 0 : part.div(
  * The region fills the screen: the list scrolls and the one main button stays at the foot ("Update N values" while any value is
  * older than a month, otherwise "Add to net worth").
  */
-export function PortfolioView({ hidden }: { hidden: boolean }) {
+export function PortfolioView({ hidden, onOpenCard }: { hidden: boolean; /** Opens that card's page (a Card bills row). */ onOpenCard?: (instrumentId: string) => void }) {
   const portfolio = useApp((s) => s.portfolio)
+  const budget = useApp((s) => s.budget)
   const money = useMoney()
   const [sheet, setSheet] = useState<SheetState>(null)
   const regionRef = useRef<HTMLDivElement>(null)
 
   const today = dayText(Date.now())
   const live = portfolio.filter((h) => h.deletedAt === null)
+  // Card bills come from Budget, one per live credit card that owes something; never typed, never stored.
+  const cardLines = useMemo(() => netWorthCardBills(budget), [budget])
   const shown = (v: Dec) => (hidden ? HIDDEN : money(v))
 
   const sheets = (
@@ -52,7 +55,7 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
     </>
   )
 
-  if (live.length === 0) {
+  if (live.length === 0 && cardLines.length === 0) {
     return (
       <div className="networth" role="region" aria-label="Net worth" ref={regionRef} tabIndex={-1}>
         <div className="networth__scroll nwfirst">
@@ -74,12 +77,15 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
     )
   }
 
-  const parts = netWorthParts(live, [])
+  const parts = netWorthParts(live, cardLines.map((l) => l.owed))
   const total = parts.total
   const old = oldValues(live, today)
   const split = splitForNetWorth(live)
   const names = new Map(live.map((h) => [h.id, h.name]))
-  const months = monthlySeries(live, today).filter((m) => m.included > 0)
+  // The newest month is today's: its bar carries the card bills too, so it matches the total above.
+  const months = monthlySeries(live, today)
+    .filter((m) => m.included > 0)
+    .map((m) => (m.month === today.slice(0, 7) ? { ...m, total: m.total.minus(parts.cardBills) } : m))
   const peak = months.reduce((a, m) => (m.total.abs().gt(a) ? m.total.abs() : a), new D(0))
   const holdings = [...live].sort((a, b) => (latestValue(b)?.date ?? '').localeCompare(latestValue(a)?.date ?? '') || a.name.localeCompare(b.name))
   const negative = !hidden && total.isNegative()
@@ -119,22 +125,10 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
           </div>
         </div>
 
-        {months.length > 1 && !hidden && (
+        {months.length > 0 && !hidden && (
           <>
             <h2 className="group__title">Last 6 months</h2>
-            <div className="networth__trend" role="img" aria-label={`Net worth by month: ${months.map((m) => `${monthShortLabel(m.month)} ${money(m.total)}`).join(', ')}`}>
-              {months.map((m, i) => (
-                <span key={m.month} className="networth__col">
-                  <span className="networth__well">
-                    <span
-                      className={`networth__bar${m.total.isNegative() ? ' networth__bar--negative' : i === months.length - 1 ? ' networth__bar--now' : ''}`}
-                      style={{ height: `${Math.max(4, pctOf(m.total.abs(), peak))}%` }}
-                    />
-                  </span>
-                  <span className="networth__month">{MONTH.format(new Date(`${m.month}-15T00:00:00`))}</span>
-                </span>
-              ))}
-            </div>
+            <TrendChart months={months} peak={peak} money={money} />
             {months.map((m) => {
               const left = m.excluded.map((id) => names.get(id)).filter((n): n is string => !!n)
               return left.length > 0 && <p key={m.month} className="budget__note networth__gap">Leaves out {left.length > 2 ? `${left.length} holdings` : left.join(' and ')} in {monthShortLabel(m.month)}: no value yet</p>
@@ -146,12 +140,16 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
         {split.own.map((r) => (
           <TypeGroup key={r.kind} name={KIND_LABEL[r.kind]} count={r.count} total={shown(r.total)}>{rows([r.kind])}</TypeGroup>
         ))}
-        {(split.loans.count > 0 || split.typedCardDues.count > 0) && <h2 className="group__title">What you owe</h2>}
+        {(split.loans.count > 0 || split.typedCardDues.count > 0 || cardLines.length > 0) && <h2 className="group__title">What you owe</h2>}
         {split.loans.count > 0 && (
           <TypeGroup name="Loans" count={split.loans.count} total={owed(shown(split.loans.total), hidden)}>{rows(loanKinds)}</TypeGroup>
         )}
-        {split.typedCardDues.count > 0 && (
-          <TypeGroup name="Card bills" count={split.typedCardDues.count} total={owed(shown(split.typedCardDues.total), hidden)}>{rows(['card_debt'])}</TypeGroup>
+        {(split.typedCardDues.count > 0 || cardLines.length > 0) && (
+          <TypeGroup name="Card bills" count={split.typedCardDues.count + cardLines.length} total={owed(shown(split.typedCardDues.total.plus(parts.cardBills)), hidden)}>
+            {cardLines.map((l) => <CardBillRow key={l.instrumentId} line={l} shown={shown} onOpen={onOpenCard ? () => onOpenCard(l.instrumentId) : undefined} />)}
+            {rows(['card_debt'])}
+            {split.typedCardDues.count > 0 && cardLines.length > 0 && <p className="budget__note networth__gap">Typed by you and from Budget both count. Remove yours if it is the same bill.</p>}
+          </TypeGroup>
         )}
         {old.length > 0 && (
           <div className="networth__more">
@@ -168,6 +166,68 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
       </div>
       {sheets}
     </div>
+  )
+}
+
+/**
+ * The trend chart. With every month above ₹0 it is plain bars from one baseline; the moment any month is ₹0 or less it gets a ₹0 line:
+ * months above rise from it in the accent colour, months below hang under it in red. No caption: the meaning is the spoken label.
+ */
+function TrendChart({ months, peak, money }: { months: readonly { month: string; total: Dec }[]; peak: Dec; money: (v: Dec) => string }) {
+  const zero = months.some((m) => !m.total.gt(0))
+  const last = months[months.length - 1]!
+  const below = months.filter((m) => !m.total.gt(0))
+  const label = zero
+    ? `Net worth by month: ${months.map((m) => `${monthShortLabel(m.month)} ${m.total.isNegative() ? `${money(m.total.abs())} below zero` : m.total.isZero() ? 'zero' : money(m.total)}`).join(', ')}. ${below.length} of ${months.length} months at or below zero.`
+    : `Net worth by month: ${months.map((m) => `${monthShortLabel(m.month)} ${money(m.total)}`).join(', ')}. Now ${money(last.total)}.`
+  return (
+    <div className={`networth__trend${zero ? ' networth__trend--zero' : ''}`} role="img" aria-label={label}>
+      <div className="networth__plot">
+        {zero && <span className="networth__zeroline" aria-hidden="true" />}
+        {months.map((m, i) => {
+          const h = `${Math.max(4, pctOf(m.total.abs(), peak))}%`
+          const neg = m.total.isNegative()
+          return (
+            <span key={m.month} className="networth__col">
+              {zero ? (
+                <>
+                  <span className="networth__well networth__well--up">{m.total.gt(0) && <span className="networth__bar networth__bar--above" style={{ height: h }} />}</span>
+                  <span className="networth__well networth__well--down">{neg && <span className="networth__bar networth__bar--negative networth__bar--under" style={{ height: h }} />}</span>
+                </>
+              ) : (
+                <span className="networth__well networth__well--up networth__well--full">
+                  <span className={`networth__bar${i === months.length - 1 ? ' networth__bar--now' : ''}`} style={{ height: h }} />
+                </span>
+              )}
+            </span>
+          )
+        })}
+      </div>
+      <div className="networth__months" aria-hidden="true">
+        {months.map((m) => <span key={m.month} className="networth__month">{MONTH.format(new Date(`${m.month}-15T00:00:00`))}</span>)}
+      </div>
+    </div>
+  )
+}
+
+/** One credit card's bill, worked out from Budget (never typed). It says so, and opens the card. */
+function CardBillRow({ line, shown, onOpen }: { line: CardBillLine; shown: (v: Dec) => string; onOpen?: () => void }) {
+  const name = line.last4 ? `${line.name} ${line.last4}` : line.name
+  const body = (
+    <>
+      <span className="row__text">
+        <span className="row__label">{line.name}</span>
+        <span className="row__hint">from Budget · match it to your statement</span>
+      </span>
+      <span className="budget__amt">{owed(shown(line.owed), false)}</span>
+      {onOpen && <Icon name="chevron" size={16} className="networth__go" />}
+    </>
+  )
+  const aria = `${name}. Card bill from Budget, you owe this. Match it to your statement`
+  return onOpen ? (
+    <button type="button" className="networth__row tap-row" aria-label={aria} onClick={onOpen}>{body}</button>
+  ) : (
+    <div className="networth__row" aria-label={aria}>{body}</div>
   )
 }
 

@@ -1198,26 +1198,42 @@ button.heat__cell:active {
 }
 
 .networth__trend {
+  margin: 0 var(--s-4);
+}
+
+.networth__plot {
+  position: relative;
   display: flex;
   gap: var(--s-2);
   height: 96px;
-  margin: 0 var(--s-4);
+}
+
+.networth__months {
+  display: flex;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
 }
 
 .networth__col {
   flex: 1 1 0;
   min-width: 0;
+  max-width: 4rem;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: var(--s-1);
 }
 
 .networth__well {
   flex: 1;
   min-height: 0;
   display: flex;
+}
+
+.networth__well--up {
   align-items: flex-end;
+}
+
+.networth__well--down {
+  align-items: flex-start;
 }
 
 .networth__bar {
@@ -1231,12 +1247,33 @@ button.heat__cell:active {
   background: var(--ink);
 }
 
+.networth__bar--above {
+  background: var(--accent-fill);
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+}
+
 .networth__bar--negative {
   background: var(--negative);
 }
 
+.networth__bar--under {
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+}
+
+/* The zero line: halves meet in the middle of the plot; each half's tallest bar fills its half. */
+.networth__zeroline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--ink-2);
+}
+
 .networth__month {
-  flex: none;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 4rem;
   font-size: 0.75rem;
   color: var(--ink-2);
   text-align: center;

@@ -24,7 +24,7 @@ describe('Portfolio lives inside Budget, nowhere else', () => {
     const budget = read('features/budget/BudgetScreen.tsx')
     expect(budget).toMatch(/aria-label="Net worth" title="Net worth" onClick=\{\(\) => setPage\('networth'\)\}/)
     expect(budget).not.toMatch(/value: 'networth'|Budget view/)
-    expect(budget).toMatch(/<PortfolioView hidden=\{hidden\} \/>/)
+    expect(budget).toMatch(/<PortfolioView hidden=\{hidden\} onOpenCard=\{[^\n]*\} \/>/)
     expect(budget).not.toMatch(/'Portfolio'|>Portfolio</)
   })
 })
