@@ -53,7 +53,8 @@ export function agoText(from: number, now: number): string {
 }
 
 /** One row of the Not an expense list (R1 board F7-5e): what it is in words, and the one thing the button does. */
-export type NotExpenseAct = 'markPaid' | 'addRefund' | 'addIncome' | 'add'
+/** `leave`: only left out ("Not a spend"); money that came in from your own account is never saved as spending. */
+export type NotExpenseAct = 'markPaid' | 'addRefund' | 'addIncome' | 'add' | 'leave'
 export interface NotExpenseView { title: string; act: NotExpenseAct; actLabel: string; icon: 'card' | 'swap' | 'receipt' | 'down' }
 
 const bankWord = (bank: string | null | undefined): string => (bank ?? '').replace(/\s+bank$/i, '').trim()
@@ -63,6 +64,7 @@ export function notExpenseView(c: Pick<Candidate, 'kind' | 'nature' | 'txn' | 'm
   if (c.kind === 'cardBill' || c.txn === 'cardBill') return { title: `${bankWord(c.bank) || 'Credit'} card bill`, act: 'markPaid', actLabel: 'Mark paid', icon: 'card' }
   if (c.txn === 'refund') return { title: named ? `Refund · ${named}` : 'Refund', act: 'addRefund', actLabel: 'Add refund', icon: 'swap' }
   if (c.direction === 'in' && c.txn !== 'selfTransfer' && c.ownKind !== 'selfTransfer') return { title: named || (c.txn === 'deposit' ? 'Deposit' : 'Money in'), act: 'addIncome', actLabel: 'Add income', icon: 'down' }
+  if (c.direction === 'in') return { title: 'Self transfer', act: 'leave', actLabel: 'Not a spend', icon: 'swap' }
   if (c.txn === 'atm') return { title: 'ATM withdrawal', act: 'add', actLabel: 'Add', icon: 'receipt' }
   if (c.txn === 'selfTransfer' || c.ownKind === 'selfTransfer') return { title: 'Self transfer', act: 'add', actLabel: 'Add', icon: 'swap' }
   return { title: named || (c.txn === 'deposit' ? 'Deposit' : 'Your own money'), act: 'add', actLabel: 'Add', icon: 'swap' }

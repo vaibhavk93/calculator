@@ -7,6 +7,8 @@ import { createAppStore } from '../../store/app'
 import { defaultPersisted } from '../../store/persistence'
 import { starterBudget } from '../../store/types'
 import type { Candidate } from '../../lib/smsParse'
+import type { InboxItem } from '../../lib/inbox'
+import { payeeKey } from '../../lib/payeeKey'
 import { ReviewPaymentsPage } from './ReviewPaymentsPage'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -27,11 +29,12 @@ afterEach(() => {
 
 const cand = (id: string, o: Partial<Candidate> = {}): Candidate => ({ id, date: '2026-12-14', amount: '180', merchant: 'Ramesh K', kind: 'spend', mode: 'upi', instrumentId: null, bank: 'HDFC', last4: '4412', source: null, categoryId: null, duplicateOfExisting: false, nature: 'spend', mergedFrom: 1, ...o }) as Candidate
 
-const mount = (queue: Candidate[], onClose = () => {}) => {
+const mount = (queue: Candidate[], onClose = () => {}, prep?: (store: ReturnType<typeof createAppStore>) => void) => {
   const b = starterBudget()
   const data = defaultPersisted()
   const card = { id: 'card1', name: 'HDFC Regalia', kind: 'credit' as const, bank: 'HDFC', last4: '4412', deletedAt: null }
   const store = createAppStore({ ...data, budget: { ...b, instruments: [card as never] } }, { now: () => NOW, newId: (() => { let k = 0; return () => `id${++k}` })() })
+  prep?.(store)
   host = document.createElement('div')
   host.className = 'app'
   const body = document.createElement('div')
@@ -132,5 +135,108 @@ describe('Review payments (Step 5.3)', () => {
     mount([cand('p1'), cand('p2')])
     click('Not an expense')
     expect(text()).not.toContain('Also ignore future messages from')
+  })
+})
+
+const waiting = (id: string, o: Partial<InboxItem> = {}): InboxItem => ({ id, date: '2026-12-13', amount: '75.00', merchant: 'Shop', kind: 'spend', mode: 'upi', instrumentId: null, last4: '4412', bank: 'HDFC Bank', sender: 'HDFCBK', categoryId: null, why: '', person: false, status: 'pending', at: NOW, ...o })
+const withWaiting = (store: ReturnType<typeof createAppStore>) => store.getState().commitDrain({ items: [waiting('w1'), waiting('w2', { sender: 'ICICIB', bank: 'ICICI Bank', last4: '9999' })], entries: [], seen: [], ackIds: [], held: 0 })
+const inboxIds = (store: ReturnType<typeof createAppStore>) => (store.getState().budget.inbox ?? []).map((i) => i.id).sort()
+
+describe('Phase 5 review fixes', () => {
+  it('ignoring the sender, then "This payee only", puts back the waiting payments it cleared; no second Undo', () => {
+    const store = mount([cand('p1', { sender: 'HDFCBK' }), cand('p2')], undefined, withWaiting)
+    click('Not an expense')
+    click('HDFCBK')
+    expect(inboxIds(store)).toEqual(['w2'])
+    expect(store.getState().snack).toBeNull()
+    click('This payee only')
+    expect(store.getState().settings.smsIgnored).toEqual([])
+    expect(inboxIds(store)).toEqual(['w1', 'w2'])
+  })
+
+  it('the page Undo after moving on still stops ignoring the sender and puts the waiting payments back', () => {
+    const store = mount([cand('p1', { sender: 'HDFCBK' }), cand('p2'), cand('p3')], undefined, withWaiting)
+    click('Not an expense')
+    click('HDFCBK')
+    click('Skip')
+    expect(store.getState().settings.smsIgnored).toHaveLength(1)
+    click('Undo')
+    expect(store.getState().settings.smsIgnored).toEqual([])
+    expect(inboxIds(store)).toEqual(['w1', 'w2'])
+    expect(store.getState().budget.smsSeen ?? []).not.toContain('p1')
+  })
+
+  it('"Mark as my own" is undone in full by the one page Undo: the payee is not learned as your own', () => {
+    const store = mount([cand('p1', { merchant: 'Vaibhav K' }), cand('p2')])
+    click('My own account')
+    click('Mark as my own')
+    const key = payeeKey('Vaibhav K')!
+    expect((store.getState().budget.payeeKinds ?? []).some((k) => k.key === key)).toBe(true)
+    expect(store.getState().snack).toBeNull()
+    click('Undo')
+    expect((store.getState().budget.payeeKinds ?? []).some((k) => k.key === key)).toBe(false)
+    expect(store.getState().budget.smsSeen ?? []).not.toContain('p1')
+  })
+
+  it('a card bill naming a card that is not saved is never paid against the only saved card', () => {
+    mount([cand('b1', { kind: 'cardBill', merchant: '', amount: '12400', instrumentId: null, last4: '1234' })])
+    expect(text()).toContain('Pick the card')
+    expect((btn('Mark bill paid') as HTMLButtonElement).disabled).toBe(true)
+    click('HDFC Regalia ••4412')
+    expect((btn('Mark bill paid') as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('digits of your own saved bank account name no card: the only saved card is still offered', () => {
+    mount([cand('b1', { kind: 'cardBill', merchant: '', amount: '12400', instrumentId: null, last4: '1234' })], undefined, (st) => {
+      const b = st.getState().budget
+      st.setState({ budget: { ...b, instruments: [...b.instruments, { id: 'bank1', name: 'HDFC', kind: 'bank', bank: 'HDFC', last4: '1234', deletedAt: null } as never] } })
+    })
+    expect(text()).not.toContain('Pick the card')
+    expect((btn('Mark bill paid') as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('Undo of a bill paid from Review brings the message back and does not count it as paid', () => {
+    const store = mount([cand('b1', { kind: 'cardBill', merchant: '', amount: '12400', instrumentId: null })])
+    click('Mark bill paid')
+    click('Mark ₹12,400 as paid')
+    expect(store.getState().budget.smsSeen).toContain('b1')
+    act(() => store.getState().undoRemoval())
+    expect(store.getState().budget.expenses.filter((e) => e.settlement === 'cardBill' && e.deletedAt === null)).toHaveLength(0)
+    expect(store.getState().budget.smsSeen ?? []).not.toContain('b1')
+    expect(text()).not.toContain('Bill paid')
+  })
+
+  it('a category chosen for a shop is learned; Undo forgets it again; a person is never learned', () => {
+    const store = mount([cand('p1', { merchant: 'Blinkit' }), cand('p2', { merchant: 'Ramesh K' })])
+    const food = store.getState().budget.categories.find((c) => c.name === 'Food')!
+    click('Shop')
+    click('Food')
+    click('Add')
+    expect(store.getState().budget.learned ?? []).toEqual([expect.objectContaining({ key: payeeKey('Blinkit'), categoryId: food.id })])
+    click('Undo')
+    expect(store.getState().budget.learned ?? []).toEqual([])
+    click('Food')
+    click('Add')
+    click('Person')
+    click('Food')
+    click('Add')
+    expect((store.getState().budget.learned ?? []).map((l) => l.key)).toEqual([payeeKey('Blinkit')])
+  })
+
+  it('the progress bar says the same number the screen shows', () => {
+    mount([cand('p1'), cand('p2')])
+    expect(document.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('1')
+  })
+
+  it('"+ New" category opens the category picker, not a form sheet, and picks what was added', () => {
+    const store = mount([cand('p1', { merchant: 'Blinkit' })])
+    click('+ New')
+    expect(document.querySelector('[role="listbox"][aria-label="Category"]')).not.toBeNull()
+    const input = document.getElementById('pick-add-name') as HTMLInputElement
+    act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Snacks'); input.dispatchEvent(new Event('input', { bubbles: true })) })
+    act(() => { input.form!.requestSubmit() })
+    const made = store.getState().budget.categories.find((c) => c.name === 'Snacks')!
+    expect(made).toBeDefined()
+    expect(btn('Snacks')!.getAttribute('aria-pressed') ?? btn('Snacks')!.getAttribute('aria-checked')).toBe('true')
   })
 })

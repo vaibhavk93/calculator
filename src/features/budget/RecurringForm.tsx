@@ -268,7 +268,7 @@ export function RecurringForm({ id, name, varies, onClose, returnFocus }: {
             />
             {ends && (
               <div className="rec__left"><FormField label={editing ? 'Payments left' : 'Number of payments'} htmlFor="bill-left" error={submitted || left !== start.left ? leftError : undefined}>
-                <input id="bill-left" className="field field--mono" inputMode="numeric" value={left} autoComplete="off" onChange={(e) => setLeft(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-invalid={leftError && (submitted || left !== start.left) ? true : undefined} aria-describedby="bill-left-msg" />
+                <input id="bill-left" className="field field--mono" inputMode="numeric" value={left} autoComplete="off" onChange={(e) => setLeft(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-invalid={leftError && (submitted || left !== start.left) ? true : undefined} aria-describedby={leftError && (submitted || left !== start.left) ? 'bill-left-msg' : undefined} />
               </FormField></div>
             )}
           </div>

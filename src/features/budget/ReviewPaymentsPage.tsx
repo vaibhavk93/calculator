@@ -1,9 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { FormField } from '../../components/FormField'
 import { FormPage } from '../../components/FormPage'
 import { Icon } from '../../components/Icon'
 import { Row, Section } from '../../components/Section'
-import { Sheet } from '../../components/Sheet'
 import { Toast } from '../../components/Toast'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { D } from '../../engine'
@@ -11,13 +9,15 @@ import { categoryFor } from '../../lib/importGroups'
 import { isPerson } from '../../lib/inbox'
 import { billDayWords, cardBill } from '../../lib/cardBill'
 import { MONEY_KINDS, WHO_KINDS, billCards, moneyKindOf, reviewKindOf, summarise, type MoneyKind, type Outcome, type OutcomeKind, type WhoKind } from '../../lib/messageReview'
-import { countsAsSpend, dayKey, instrumentLabel, modeLabel, categoryName } from '../../lib/budget'
+import { countsAsSpend, dayKey, instrumentLabel, modeLabel, categoryName, validateCategoryName } from '../../lib/budget'
 import { payeeKey } from '../../lib/payeeKey'
 import { plural } from '../../lib/format'
 import { seenIdsOf, type Candidate } from '../../lib/smsParse'
 import { senderRule, type IgnoreRule } from '../../lib/smsIgnore'
 import { ChipChoice } from './addKit'
 import { MarkPaidSheet } from './CardBillPage'
+import { categoryPickOptions } from './formKit'
+import { PickView } from './pick'
 import { shortDate, useMoney } from './SpendSummary'
 
 const UNDO_MS = 6000
@@ -34,11 +34,10 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
   const store = useAppStore()
   const markSeen = useApp((s) => s.markSmsSeen)
   const unmarkSeen = useApp((s) => s.unmarkSmsSeen)
-  const markSelf = useApp((s) => s.markPayeeSelf)
+  const markSelf = useApp((s) => s.markPayeeSelfQuiet)
   const addCategory = useApp((s) => s.addCategory)
   const toast = useApp((s) => s.toast)
-  const addIgnore = useApp((s) => s.addIgnore)
-  const removeIgnore = useApp((s) => s.removeIgnore)
+  const addIgnore = useApp((s) => s.addIgnoreQuiet)
   const money = useMoney()
   const today = dayKey(new Date())
 
@@ -55,9 +54,11 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
   const [newCat, setNewCat] = useState(false)
   const [undo, setUndo] = useState<{ id: number; text: string; run: () => void } | null>(null)
   // After "Not an expense": offer to drop future messages from the same sender (board F7-3e). Nothing is ignored until a chip is chosen.
-  const [offer, setOffer] = useState<{ rule: IgnoreRule; sender: boolean } | null>(null)
-  const offerRef = useRef(offer)
-  offerRef.current = offer
+  const [offer, setOffer] = useState<{ id: string; rule: IgnoreRule; sender: boolean } | null>(null)
+  // What puts back an ignore chosen from the offer (the rule and the waiting payments it cleared), by the payment it was offered on.
+  // Kept apart from `offer`, which goes with the next answer, so the page Undo can still reach it after Skip.
+  const unignore = useRef(new Map<string, () => void>())
+  const stopIgnoring = (id: string) => { const run = unignore.current.get(id); unignore.current.delete(id); run?.() }
 
   const c = items[i]
   const done = c === undefined
@@ -79,18 +80,18 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
   const finish = (cand: Candidate, kindOf: OutcomeKind, text: string | null, undoRun: () => void) => {
     record({ id: cand.id, kind: kindOf, amount: kindOf === 'added' ? cand.amount : undefined })
     const at = i
-    if (text) setUndo({ id: Date.now(), text, run: () => { undoRun(); const o = offerRef.current; if (o?.sender) removeIgnore(o.rule.key); setOffer(null); setOutcomes((all) => all.filter((x) => x.id !== cand.id)); setI(at); setDetails(false) } })
+    if (text) setUndo({ id: Date.now(), text, run: () => { undoRun(); stopIgnoring(cand.id); setOffer(null); setOutcomes((all) => all.filter((x) => x.id !== cand.id)); setI(at); setDetails(false) } })
     next()
   }
 
   const skip = () => { if (c) { record({ id: c.id, kind: 'skipped' }); next() } }
-  /** Handled with nothing added: remembered so it does not come back; Undo takes it off the handled list. */
-  const leaveOut = (text: string, extra?: () => void) => {
+  /** Handled with nothing added: remembered so it does not come back; Undo takes it off the handled list (and puts back what `extra` changed). */
+  const leaveOut = (text: string, extra?: () => (() => void) | null) => {
     if (!c) return
     const ids = seenIdsOf(c)
     markSeen(ids)
-    extra?.()
-    finish(c, 'notExpense', text, () => unmarkSeen(ids))
+    const putBack = extra?.() ?? null
+    finish(c, 'notExpense', text, () => { unmarkSeen(ids); putBack?.() })
   }
   /** "Not an expense", then the chance to ignore the sender too. */
   const notAnExpense = () => {
@@ -98,16 +99,21 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
     const rule = senderRule(c.sender)
     const fresh = rule !== null && !(store.getState().settings.smsIgnored ?? []).some((r) => r.key === rule.key)
     leaveOut('Marked as not an expense. It will not show again.')
-    if (rule && fresh) setOffer({ rule, sender: false })
+    if (rule && fresh) setOffer({ id: c.id, rule, sender: false })
   }
+  // One Undo only: the ignore is quiet (no snackbar), and "This payee only" or the page Undo puts back the rule and the waiting payments.
   const chooseIgnore = (sender: boolean) => {
     if (!offer || offer.sender === sender) return
-    if (sender) { if (addIgnore(offer.rule) === null) return } else removeIgnore(offer.rule.key)
+    if (sender) {
+      const restore = addIgnore(offer.rule)
+      if (restore === null) return
+      unignore.current.set(offer.id, restore)
+    } else stopIgnoring(offer.id)
     setOffer({ ...offer, sender })
   }
-  const addDraft = (draft: Parameters<typeof addFromMessages>[0][number]['draft'], text: string) => {
+  const addDraft = (draft: Parameters<typeof addFromMessages>[0][number]['draft'], text: string, learn: string | null = null) => {
     if (!c) return
-    const r = addFromMessages([{ draft, seen: seenIdsOf(c) }])
+    const r = addFromMessages([{ draft, seen: seenIdsOf(c), learn }])
     if (r.added === 0) return toast('Could not add this. Skip it for now.')
     finish(c, 'added', text, r.undo)
   }
@@ -129,16 +135,24 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
   const cards = c && kindOfItem === 'cardBill' ? billCards(c, budget.instruments) : []
   const allCredit = budget.instruments.filter((x) => x.deletedAt === null && x.kind === 'credit')
   const cardChoices = cards.length > 0 ? cards : allCredit
-  const cardNow = c ? (cards.length === 1 ? cards[0]! : allCredit.find((x) => x.id === card[c.id]) ?? (allCredit.length === 1 ? allCredit[0]! : undefined)) : undefined
+  // The only saved credit card is assumed only when the message names no card: digits that match no saved card never pay another card.
+  // Digits of your own saved bank account, debit card or wallet are the account it was paid from ("debited from A/c XX1234 towards
+  // Credit Card XX4412" keeps 1234), so they name no card.
+  const tail = c?.last4 ?? ''
+  const payer = !!tail && budget.instruments.some((x) => x.deletedAt === null && x.kind !== 'credit' && (x.id === c?.instrumentId || (!!x.last4 && (x.last4 === tail || x.last4.endsWith(tail) || tail.endsWith(x.last4)))))
+  const named = !!tail && cards.length === 0 && !payer
+  const cardNow = c ? (cards.length === 1 ? cards[0]! : cardChoices.find((x) => x.id === card[c.id]) ?? (allCredit.length === 1 && !named ? allCredit[0]! : undefined)) : undefined
   const billNow = cardNow ? cardBill(budget, cardNow.id, today) : null
 
   const addPayment = () => {
     if (!c) return
     if (whoNow === 'own') {
       const key = payeeKey(c.merchant)
-      return leaveOut('Marked as your own account', () => { if (key !== null) markSelf(key, true) })
+      return leaveOut('Marked as your own account', () => (key !== null ? markSelf(key, true) : null))
     }
-    addDraft({ amount: c.amount, categoryId: catNow, mode: c.mode, instrumentId: c.instrumentId, date: c.date, note: c.merchant || (c.bank ? `${c.bank} payment` : 'Bank payment') }, `Added ${amount}`)
+    // A shop or a bill teaches Calc its category; a person never does.
+    const learn = whoNow === 'shop' || whoNow === 'bill' ? c.merchant || null : null
+    addDraft({ amount: c.amount, categoryId: catNow, mode: c.mode, instrumentId: c.instrumentId, date: c.date, note: c.merchant || (c.bank ? `${c.bank} payment` : 'Bank payment') }, `Added ${amount}`, learn)
   }
   const addMoneyIn = () => {
     if (!c) return
@@ -153,7 +167,7 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
         <span className="rev__plbl">Needs a look</span>
         <span className="rev__pn">{done ? items.length : i + 1} of {items.length}</span>
       </div>
-      <div className="rev__track" role="progressbar" aria-label="Review progress" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done ? items.length : i}>
+      <div className="rev__track" role="progressbar" aria-label="Review progress" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done ? items.length : i + 1}>
         <i style={{ transform: `scaleX(${items.length === 0 ? 1 : (done ? items.length : i + 1) / items.length})` }} />
       </div>
     </div>
@@ -167,18 +181,20 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
       </div>
     </div>
   )
+  // A bill paid here whose payment was undone since (its own Undo) is not paid: it counts as skipped, so it can be reviewed again.
+  const counted = outcomes.map((o): Outcome => (o.kind === 'billPaid' && o.entryId && !budget.expenses.some((e) => e.id === o.entryId && e.deletedAt === null) ? { id: o.id, kind: 'skipped' } : o))
   const toastEl = undo && <Toast text={undo.text} id={undo.id} durationMs={UNDO_MS} action={{ label: 'Undo', run: undo.run }} onDone={() => setUndo(null)} />
 
   // ---- All reviewed (F7-3d)
   if (done) {
-    const s = summarise(outcomes)
-    const skipped = items.filter((x) => outcomes.find((o) => o.id === x.id)?.kind === 'skipped')
+    const s = summarise(counted)
+    const skipped = items.filter((x) => counted.find((o) => o.id === x.id)?.kind === 'skipped')
     return (
       <FormPage title="Review payments" onClose={onClose} footer={
         <>
           <button type="button" className="btn btn--primary" onClick={onClose}>Done</button>
           {skipped.length > 0 && (
-            <button type="button" className="btn" onClick={() => { setOutcomes((all) => all.filter((o) => o.kind !== 'skipped')); setItems(skipped); setI(0); setUndo(null) }}>
+            <button type="button" className="btn" onClick={() => { setOutcomes(counted.filter((o) => o.kind !== 'skipped')); setItems(skipped); setI(0); setUndo(null) }}>
               Review the {skipped.length} skipped
             </button>
           )}
@@ -277,7 +293,8 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
               <Row label="Counted as" value="Bill paid, not an expense" />
             </Section>
           )}
-          {kindOfItem === 'cardBill' && !cardNow && allCredit.length > 1 && (
+          {kindOfItem === 'cardBill' && named && allCredit.length > 0 && !cardNow && <p className="ffield__hint">No saved card ends in {c.last4}. Pick the card, or add it in Cards and accounts.</p>}
+          {kindOfItem === 'cardBill' && !cardNow && cardChoices.length > 0 && (named || cardChoices.length > 1) && (
             <Group label="Which card?">
               <ChipChoice<string> label="Which card?" value={null} onChange={(v) => setCard((m) => ({ ...m, [c.id]: v }))} options={cardChoices.map((x) => ({ value: x.id, label: instrumentLabel(x) }))} />
             </Group>
@@ -306,10 +323,23 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
           bill={billNow}
           initial={{ amount: c.amount, date: c.date }}
           onClose={() => setPaying(false)}
-          onPaid={() => { const ids = seenIdsOf(c); markSeen(ids); record({ id: c.id, kind: 'billPaid' }); next() }}
+          seen={seenIdsOf(c)}
+          onPaid={(_amount, entryId) => { record({ id: c.id, kind: 'billPaid', entryId }); next() }}
         />
       )}
-      {newCat && <NewCategorySheet onClose={() => setNewCat(false)} onAdd={(n) => { const id = addCategory(n); if (id) setCat((m) => ({ ...m, [c.id]: id })); return id !== null }} />}
+      {newCat && (
+        <PickView
+          title="Category"
+          options={categoryPickOptions(budget)}
+          value={catNow ?? ''}
+          onBack={() => setNewCat(false)}
+          onPick={(v) => { setCat((m) => ({ ...m, [c.id]: v === '' ? null : v })); setNewCat(false) }}
+          onAddName={(n) => addCategory(n)}
+          validateAdd={(n) => validateCategoryName(n, budget, null)}
+          addLabel="Add category"
+          startAdding
+        />
+      )}
     </>
   )
 }
@@ -320,22 +350,5 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
       <span className="ffield__label">{label}</span>
       {children}
     </div>
-  )
-}
-
-function NewCategorySheet({ onAdd, onClose }: { onAdd: (name: string) => boolean; onClose: () => void }) {
-  const [name, setName] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const go = () => {
-    if (!name.trim()) return setError('Type a name')
-    if (onAdd(name)) onClose()
-    else setError('Could not add this category')
-  }
-  return (
-    <Sheet title="New category" onClose={onClose} footer={<button type="button" className="btn btn--primary" onClick={go}>Add category</button>}>
-      <FormField label="Name" htmlFor="rev-newcat" required error={error ?? undefined}>
-        <input id="rev-newcat" className="field" value={name} maxLength={40} autoFocus onChange={(e) => { setName(e.target.value); setError(null) }} onKeyDown={(e) => { if (e.key === 'Enter') go() }} />
-      </FormField>
-    </Sheet>
   )
 }

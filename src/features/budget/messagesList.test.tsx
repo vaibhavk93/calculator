@@ -30,8 +30,8 @@ const MSGS = [
 ]
 
 const BILL = { id: 'm3', address: 'VM-HDFCBK', date: NOW, body: 'Rs.12,345.00 debited from a/c **1234 towards HDFC Credit Card bill payment on 02-11-26 via BILLDESK' }
-const mount = (capture: boolean, ignored: object[] = [], withBill = false) => {
-  localStorage.setItem('vkcalc.test.smsscan', JSON.stringify(withBill ? [...MSGS, BILL] : MSGS))
+const mount = (capture: boolean, ignored: object[] = [], withBill = false, msgs?: object[]) => {
+  localStorage.setItem('vkcalc.test.smsscan', JSON.stringify(msgs ?? (withBill ? [...MSGS, BILL] : MSGS)))
   const b = starterBudget()
   const data = defaultPersisted()
   data.settings = { ...data.settings, smsCapture: capture, smsIgnored: ignored as never }
@@ -127,5 +127,41 @@ describe('Add from messages (Step 5.2)', () => {
     expect(store.getState().settings.smsIgnored).toEqual([])
     act(() => btn('Undo')!.click())
     expect(store.getState().settings.smsIgnored.map((r) => r.key)).toEqual(['sender:ICICIB'])
+  })
+})
+
+describe('Add from messages: Phase 5 review fixes', () => {
+  const SELF_IN = { id: 'r1', address: 'VM-HDFCBK', date: NOW, body: 'Rs.8000.00 credited to A/c XXXXXX1234 on 05-11-26 by NEFT from SELF. Ref No N123456789012.' }
+  const SWEEP_IN = { id: 'r2', address: 'VM-HDFCBK', date: NOW, body: 'Rs 15,000.00 credited to a/c XX1234 on 05-11-26 by Sweep-in from your Flexi Deposit' }
+  const openNot = () => act(() => [...document.querySelectorAll<HTMLElement>('button.chip')].find((b) => b.textContent?.startsWith('Not an expense'))!.click())
+
+  it('Ignore on a money-in row takes every money-in row from that sender off the list', async () => {
+    mount(true, [], false, [...MSGS, SELF_IN, SWEEP_IN])
+    await flush()
+    openNot()
+    expect(text()).toContain('Add income')
+    act(() => document.querySelector<HTMLElement>('button[aria-label^="More for"]')!.click())
+    act(() => btn('Ignore this card or sender')!.click())
+    act(() => btn('Ignore this sender')!.click())
+    expect(document.querySelector('section[aria-label="Not an expense"]')).toBeNull()
+    expect(text()).not.toContain('Add income')
+  })
+
+  it('money in from your own account offers only "Not a spend", which saves nothing', async () => {
+    const store = mount(true, [], false, [...MSGS, SELF_IN])
+    await flush()
+    openNot()
+    const go = document.querySelector<HTMLElement>('section[aria-label="Not an expense"] .msg__go')!
+    expect(go.textContent).toBe('Not a spend')
+    act(() => go.click())
+    expect(store.getState().budget.expenses.filter((e) => e.id !== 'old')).toHaveLength(0)
+    expect(store.getState().budget.smsSeen?.length ?? 0).toBeGreaterThan(0)
+  })
+
+  it('"Add N recognised" teaches Calc the category of each shop', async () => {
+    const store = mount(true)
+    await flush()
+    act(() => [...document.querySelectorAll<HTMLElement>('button')].find((b) => /^Add \d/.test(b.textContent?.trim() ?? ''))!.click())
+    expect((store.getState().budget.learned ?? []).map((l) => l.categoryId)).toContain('c-food')
   })
 })

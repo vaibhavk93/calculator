@@ -61,4 +61,23 @@ describe('Step 5.1 addBill', () => {
     expect(get().budget.recurring![0]!.deletedAt).toBeNull()
     expect(get().reminders).toHaveLength(1)
   })
+  it('an autopay bill due today adds exactly one entry for today, and counts it once (review fix)', () => {
+    const { get } = setup()
+    expect(get().addBill({ ...bill, date: '2026-12-13', remaining: 3, autopay: true })).toBe(true)
+    get().addDueBills()
+    const b = get().budget.recurring![0]!
+    const mine = get().budget.expenses.filter((e) => e.recurringId === b.id)
+    expect(mine.map((e) => e.date)).toEqual(['2026-12-13'])
+    expect(b.remaining).toBe(2)
+    get().addDueBills()
+    expect(get().budget.expenses.filter((e) => e.recurringId === b.id)).toHaveLength(1)
+    expect(get().budget.recurring![0]!.remaining).toBe(2)
+  })
+  it('an autopay bill due today that ends after 1 payment still leaves its one entry (review fix)', () => {
+    const { get } = setup()
+    expect(get().addBill({ ...bill, date: '2026-12-13', remaining: 1, autopay: true })).toBe(true)
+    const id = get().budget.recurring![0]!.id
+    get().addDueBills()
+    expect(get().budget.expenses.filter((e) => e.recurringId === id).map((e) => e.date)).toEqual(['2026-12-13'])
+  })
 })

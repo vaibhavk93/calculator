@@ -88,7 +88,7 @@ function RulePage({ onClose }: { onClose: () => void }) {
               spellCheck={false}
               aria-required="true"
               aria-invalid={textError ? true : undefined}
-              aria-describedby="rule-text-msg"
+              aria-describedby={textError ? 'rule-text-msg' : undefined}
               onChange={(e) => setText(e.target.value)}
             />
           </FormField>

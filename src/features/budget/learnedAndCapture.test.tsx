@@ -83,6 +83,17 @@ describe('Learned payees (Step 5.4, boards F7-7 and F7-7b)', () => {
     expect(document.querySelector('.sheet')).toBeNull()
   })
 
+  it('the merchant box points at its message only while there is one', () => {
+    mount(() => <RulesScreen onBack={() => {}} />)
+    click('Set a category for a shop')
+    const input = document.getElementById('rule-text') as HTMLInputElement
+    expect(input.getAttribute('aria-describedby')).toBeNull()
+    click('Add rule')
+    const ref = input.getAttribute('aria-describedby')
+    expect(ref).toBe('rule-text-msg')
+    expect(document.getElementById(ref!)).not.toBeNull()
+  })
+
   it('Set a category for a shop is a page that refuses a short word in plain words, then saves the rule', () => {
     const store = mount(() => <RulesScreen onBack={() => {}} />)
     click('Set a category for a shop')
@@ -103,11 +114,21 @@ describe('Capture explainer (Step 5.4, boards F7-6 and F7-6b)', () => {
     const port = memorySmsQueue([], 'prompt')
     const store = mount(() => <CaptureExplainer onClose={() => {}} />, { port })
     const t = text()
-    for (const w of ['Stop typing every payment', 'Stays on this phone', 'Encrypted, never sent', 'Only bank senders', 'Chats and OTPs ignored', 'You decide', 'Turn off any time', 'No bank login', 'Next, Android asks once']) expect(t).toContain(w)
+    for (const w of ['Stop typing every payment', 'Stays on this phone', 'Encrypted', 'not backed up', 'never sent anywhere', 'Only bank senders', 'Chats never read', 'OTPs and offers never become entries', 'You decide', 'Each one needs a tap', 'Turn off any time', 'Delete captured messages', 'masked', 'No bank login', 'Next, Android asks once']) expect(t).toContain(w)
+    // No claim the rules contradict: OTPs from bank senders do reach the encrypted queue, they are only never turned into entries.
+    expect(t).not.toContain('OTPs ignored')
     expect(document.querySelector('.screen[aria-label="Capture bank messages"]')).not.toBeNull()
     expect(document.querySelector('.sheet')).toBeNull()
     click('Not now, I will type them')
     expect(store.getState().settings.smsCapture).toBeFalsy()
+  })
+
+  it('"You decide" says what auto-add does when it is on, never "each one needs a tap"', () => {
+    const port = memorySmsQueue([], 'prompt')
+    const store = mount(() => <CaptureExplainer onClose={() => {}} />, { port })
+    act(() => store.getState().updateSettings({ smsMode: 'auto' }))
+    expect(text()).not.toContain('Each one needs a tap')
+    expect(text()).toContain('Sure ones are added')
   })
 
   it('Turn on asks Android once, turns capture on', async () => {

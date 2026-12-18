@@ -43,7 +43,8 @@ export const WHO_KINDS: readonly { id: WhoKind; label: string }[] = [
 ]
 
 export type OutcomeKind = 'added' | 'notExpense' | 'billPaid' | 'skipped'
-export interface Outcome { id: string; kind: OutcomeKind; amount?: string }
+/** `entryId`: the payment a card bill was marked paid with, so an Undo of that payment takes the outcome back too. */
+export interface Outcome { id: string; kind: OutcomeKind; amount?: string; entryId?: string }
 
 /** The Done page: how many of each, and what the added ones came to. */
 export function summarise(outcomes: readonly Outcome[]): { total: number; added: number; addedTotal: Dec; notExpense: number; billPaid: number; skipped: number } {

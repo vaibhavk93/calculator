@@ -303,6 +303,7 @@ export function MarkPaidSheet({
   bill,
   onClose,
   initial,
+  seen,
   onPaid,
 }: {
   card: PayInstrument;
@@ -310,8 +311,10 @@ export function MarkPaidSheet({
   onClose: () => void;
   /** What a bank message said was paid: the box and the day start with it (Step 5.3). The person can change both. */
   initial?: { amount: string; date: string };
-  /** The payment was saved (called just before `onClose`). */
-  onPaid?: (amount: string) => void;
+  /** The bank message ids this payment settles: marked handled with it, and its Undo shows them again. */
+  seen?: string[];
+  /** The payment was saved (called just before `onClose`) as the entry `entryId`. */
+  onPaid?: (amount: string, entryId: string) => void;
 }) {
   const budget = useApp((s) => s.budget);
   const pay = useApp((s) => s.payCardBill);
@@ -362,12 +365,13 @@ export function MarkPaidSheet({
       date,
       paidFrom,
       allowTwin,
+      ...(seen && seen.length > 0 ? { seen } : {}),
       ...(asks && extra === "fees"
         ? { fees: { amount: excess.toString(), date: bill.closedOn ?? date } }
         : {}),
     });
     if (res.ok) {
-      onPaid?.(amount);
+      onPaid?.(amount, res.entryId);
       return onClose();
     }
     if (res.twinId) setTwin(res.error);

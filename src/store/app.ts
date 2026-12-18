@@ -176,6 +176,8 @@ export interface CardBillPaymentDraft {
    * dated `date` (the statement day), saved in the same step so owed lands at 0 and one Undo takes both back.
    */
   fees?: { amount: string; date: string }
+  /** The bank message ids this payment settles (Review payments): marked handled in the same step, and the Undo shows them again. */
+  seen?: string[]
 }
 /** `twinId`: the same payment looks recorded already (no notice is set; the page asks "Add anyway?"). */
 export type PayCardBillResult = { ok: true; entryId: string } | { ok: false; error: string; twinId?: string }
@@ -315,8 +317,10 @@ export interface AppState {
   /**
    * "Add N recognised" on Add from messages: each draft becomes its own entry and its messages are remembered as handled. No snackbar: the screen shows its own
    * 6-second Undo row and calls `undo`, which removes exactly these entries and makes their messages show up again.
+   * `learn` is the payee key of a shop or service (never a person): the category chosen for it is learned, as approving from To review does,
+   * and `undo` puts what was learned back.
    */
-  addFromMessages: (items: { draft: ExpenseDraft; seen: string[] }[]) => { added: number; undo: () => void }
+  addFromMessages: (items: { draft: ExpenseDraft; seen: string[]; learn?: string | null }[]) => { added: number; undo: () => void }
   /** Puts what the phone-side queue held into the Inbox (lib/inbox.ts planDrain). The caller must persist BEFORE it acks the queue. */
   commitDrain: (plan: DrainPlan) => void
   /**
@@ -354,11 +358,18 @@ export interface AppState {
    * Read it back with `payeeKindFor(budget.payeeKinds, payeeKey(merchant))` ('self' | 'person' | 'merchant' | null).
    */
   markPayeeSelf: (payeeKey: string, isSelf: boolean) => boolean
+  /** markPayeeSelf without its snackbar, for a page that shows its own Undo: returns what puts it back, or null when the key is not a payee key. */
+  markPayeeSelfQuiet: (payeeKey: string, isSelf: boolean) => (() => void) | null
   /**
    * Ignores a card or sender from now on (lib/smsIgnore.ts) and clears what already waits in the Inbox from it. Returns how many waiting items
    * were cleared, or null (and says why) when the list is full. The snackbar offers Undo.
    */
   addIgnore: (rule: IgnoreRule) => number | null
+  /**
+   * addIgnore without its snackbar, for a page that shows its own Undo (Review payments): returns what puts back both the rule and the
+   * waiting items it cleared, or null (and says why) when the list is full.
+   */
+  addIgnoreQuiet: (rule: IgnoreRule) => (() => void) | null
   /** Stops ignoring a card or sender (its key). Messages dropped while it was ignored are gone for good. */
   removeIgnore: (key: string) => void
   /** A monthly limit for one category, or null to remove it. */
@@ -651,6 +662,36 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       set({ ...patch, snack: { id: snackId, text, canUndo: true } })
     }
 
+    /** Ignores a card or sender and clears what waits from it. Returns how many were cleared and what puts both back, or null when the list is full. */
+    const applyIgnore = (rule: IgnoreRule): { cleared: number; restore: () => void } | null => {
+      const { settings, budget } = get()
+      const list = withRule(settings.smsIgnored, rule)
+      if (!list) return (fail(`You can ignore up to ${MAX_IGNORED} cards and senders. Stop ignoring one first.`), null)
+      const hit = (i: InboxItem) => i.status === 'pending' && isIgnored([rule], i)
+      const gone = (budget.inbox ?? []).filter(hit)
+      const cleared = new Set(gone.map((i) => i.id))
+      set({ settings: { ...settings, smsIgnored: list }, budget: { ...budget, inbox: (budget.inbox ?? []).filter((i) => !cleared.has(i.id)) } })
+      let undone = false
+      const restore = () => {
+        if (undone) return
+        undone = true
+        const s = get()
+        const back = gone.filter((g) => !(s.budget.inbox ?? []).some((i) => i.id === g.id))
+        set({ settings: { ...s.settings, smsIgnored: s.settings.smsIgnored.filter((r) => r.key !== rule.key) }, budget: { ...s.budget, inbox: [...back, ...(s.budget.inbox ?? [])].slice(0, 300) } })
+      }
+      return { cleared: cleared.size, restore }
+    }
+    /** Learns a payee as your own account (or someone else) and re-reads the Inbox. Returns what puts both back, or null for a bad key. */
+    const applyPayeeKind = (key: string, isSelf: boolean): (() => void) | null => {
+      const before = get().budget
+      if (payeeKey(key) !== key) return null
+      set({ budget: reclassify({ ...before, payeeKinds: withPayeeKind(before.payeeKinds, key, isSelf ? 'self' : 'person', deps.now()) }) })
+      return () => {
+        const { payeeKinds: _k, inbox: _i, ...rest } = get().budget
+        set({ budget: { ...rest, ...(before.payeeKinds ? { payeeKinds: before.payeeKinds } : {}), ...(before.inbox ? { inbox: before.inbox } : {}) } })
+      }
+    }
+
     /** Auto-add switches itself off when 2 or more of the last 10 entries it added were undone or changed (docs/SMS-INBOX-PLAN.md). Says why. */
     const tripIfDrifting = (): string => {
       const { budget, settings } = get()
@@ -718,7 +759,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       if (liveBills(get().budget).length >= MAX_RECURRING) return (fail(`You can keep up to ${MAX_RECURRING} bills.`), null)
       const { dueAt, anchorDay, lead, ...fields } = d
       const id = deps.newId()
-      const item: RecurringItem = { id, ...fields, ...(fields.kind === 'bill' ? { addedThrough: dayKey(new Date(deps.now())) } : {}), cardId: null, deletedAt: null }
+      const item: RecurringItem = { id, ...fields, ...(fields.kind === 'bill' ? { addedThrough: fields.addedThrough ?? dayKey(new Date(deps.now())) } : {}), cardId: null, deletedAt: null }
       const cardId = armBill(item, dueAt, anchorDay, lead)
       if (cardId === null) return null
       const { budget } = get()
@@ -1194,7 +1235,9 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         if (payBad) return fail(payBad)
         const rhythm = cadenceFields(d.repeat)
         const dueAt = atTime(parseDay(d.date)!, settings.reminderTime)
-        const id = makeBill({ kind: 'bill', title, amount: toPlain(parseNum(d.amount)!), ...rhythm, categoryId: d.categoryId, mode: d.mode, instrumentId: d.instrumentId, ...(d.remaining !== null ? { remaining: d.remaining } : {}), ...(d.varies ? { varies: true as const } : {}), ...(d.autopay ? { autopay: true as const } : {}), dueAt, anchorDay: new Date(dueAt).getDate() })
+        // No first entry exists yet, so today itself is still to be looked at: an autopay bill due today adds today's entry.
+        const addedThrough = dayKey(new Date(startOfDay(deps.now()) - 43_200_000))
+        const id = makeBill({ kind: 'bill', title, addedThrough, amount: toPlain(parseNum(d.amount)!), ...rhythm, categoryId: d.categoryId, mode: d.mode, instrumentId: d.instrumentId, ...(d.remaining !== null ? { remaining: d.remaining } : {}), ...(d.varies ? { varies: true as const } : {}), ...(d.autopay ? { autopay: true as const } : {}), dueAt, anchorDay: new Date(dueAt).getDate() })
         if (id === null) return false
         const made = liveBills(get().budget).find((i) => i.id === id)
         // Undo takes the bill and its reminder away again (the same ending as Stop, without its own message).
@@ -1345,6 +1388,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           }
         }
         const oldCard = budget.instruments.find((i) => i.id === instrumentId)!
+        const seenIds = (d.seen ?? []).filter((id) => !(budget.smsSeen ?? []).includes(id))
         const instruments = card === oldCard ? budget.instruments : budget.instruments.map((i) => (i === oldCard ? card : i))
         // The bank message about this same payment is resolved by it, so approving it later cannot add a second entry.
         const msg = findCardBillMessage(budget, { instrumentId, amount: e.amount, date: e.date, paidFrom })
@@ -1355,6 +1399,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
           instruments,
           ...(newCategory ? { categories: [...budget.categories, newCategory] } : {}),
           ...(msg && linked ? { inbox: (budget.inbox ?? []).map((i) => (i === msg ? linked : i)) } : {}),
+          ...(seenIds.length > 0 ? { smsSeen: [...new Set([...seenIds, ...(budget.smsSeen ?? [])])].slice(0, 5000) } : {}),
         }
         const moved = cardBillReminderPatch(budget, next, instrumentId, e.amount)
         const after = cardBill(next, instrumentId, dayKey(today))
@@ -1376,7 +1421,13 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
             const expensesBack = b.expenses.filter((x) => x.id !== entry.id && x.id !== fee?.id)
             const dropCategory = newCategory !== null && !expensesBack.some((x) => x.categoryId === newCategory!.id)
             set({
-              budget: { ...b, expenses: expensesBack, instruments: instrumentsBack, ...(dropCategory ? { categories: b.categories.filter((c) => c.id !== newCategory!.id) } : {}), ...(inbox ? { inbox } : {}) },
+              budget: {
+                ...b, expenses: expensesBack, instruments: instrumentsBack,
+                ...(dropCategory ? { categories: b.categories.filter((c) => c.id !== newCategory!.id) } : {}),
+                ...(inbox ? { inbox } : {}),
+                // The bank message this payment settled shows up again, so it can be recorded from the message.
+                ...(seenIds.length > 0 ? { smsSeen: (b.smsSeen ?? []).filter((id) => !seenIds.includes(id)) } : {}),
+              },
               ...(moved && untouched ? { reminders: reminders.map((r) => (r === moved.newRem ? moved.oldRem : r)), cards: moved.oldCard ? cards.map((c) => (c === moved.newCard ? moved.oldCard! : c)) : cards } : {}),
             })
             if (!untouched) syncCardBillReminder(instrumentId, b)
@@ -1437,15 +1488,25 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       addFromMessages: (items) => {
         const made = new Set<string>()
         const seen = new Set<string>()
-        for (const { draft, seen: ids } of items) {
+        const learnedBefore = get().budget.learned
+        let learned = learnedBefore
+        const at = deps.now()
+        for (const { draft, seen: ids, learn } of items) {
           if (!get().addExpense(draft)) continue
-          made.add(get().budget.expenses[0]!.id)
+          const entry = get().budget.expenses[0]!
+          made.add(entry.id)
           for (const id of ids) seen.add(id)
+          // The category chosen for a shop or service is learned, as approving from To review does (people are never learned).
+          const key = learn ? payeeKey(learn) : null
+          if (key && entry.categoryId && countsAsSpend(entry) && !entry.refund) learned = recordConfirm(learned, key, entry.categoryId, at)
         }
         if (seen.size > 0) get().markSmsSeen([...seen])
+        const taught = learned !== learnedBefore
+        if (taught) set({ budget: resuggest({ ...get().budget, learned }) })
         const undo = () => {
           const b = get().budget
-          set({ budget: { ...b, expenses: b.expenses.filter((e) => !made.has(e.id)), smsSeen: (b.smsSeen ?? []).filter((id) => !seen.has(id)) } })
+          const next = { ...b, expenses: b.expenses.filter((e) => !made.has(e.id)), smsSeen: (b.smsSeen ?? []).filter((id) => !seen.has(id)) }
+          set({ budget: taught ? resuggest({ ...next, learned: learnedBefore }) : next })
           syncCardsMoved(b, b.expenses.filter((e) => made.has(e.id)))
         }
         return { added: made.size, undo }
@@ -1593,19 +1654,13 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       },
 
       addIgnore: (rule) => {
-        const { settings, budget } = get()
-        const list = withRule(settings.smsIgnored, rule)
-        if (!list) return (fail(`You can ignore up to ${MAX_IGNORED} cards and senders. Stop ignoring one first.`), null)
-        const hit = (i: InboxItem) => i.status === 'pending' && isIgnored([rule], i)
-        const cleared = new Set((budget.inbox ?? []).filter(hit).map((i) => i.id))
-        set({ settings: { ...settings, smsIgnored: list }, budget: { ...budget, inbox: (budget.inbox ?? []).filter((i) => !cleared.has(i.id)) } })
-        const gone = (budget.inbox ?? []).filter((i) => cleared.has(i.id))
-        undoable(`Ignoring ${rule.label}`, () => {
-          const s = get()
-          set({ settings: { ...s.settings, smsIgnored: s.settings.smsIgnored.filter((r) => r.key !== rule.key) }, budget: { ...s.budget, inbox: [...gone, ...(s.budget.inbox ?? [])].slice(0, 300) } })
-        })
-        return cleared.size
+        const done = applyIgnore(rule)
+        if (!done) return null
+        undoable(`Ignoring ${rule.label}`, done.restore)
+        return done.cleared
       },
+
+      addIgnoreQuiet: (rule) => applyIgnore(rule)?.restore ?? null,
 
       removeIgnore: (key) => {
         const { settings } = get()
@@ -1626,16 +1681,13 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
       },
 
       markPayeeSelf: (key, isSelf) => {
-        const { budget } = get()
-        if (payeeKey(key) !== key) return false
-        const before = budget
-        set({ budget: reclassify({ ...budget, payeeKinds: withPayeeKind(budget.payeeKinds, key, isSelf ? 'self' : 'person', deps.now()) }) })
-        undoable(isSelf ? 'Marked as your own account' : 'Marked as someone else', () => {
-          const { payeeKinds: _k, inbox: _i, ...rest } = get().budget
-          set({ budget: { ...rest, ...(before.payeeKinds ? { payeeKinds: before.payeeKinds } : {}), ...(before.inbox ? { inbox: before.inbox } : {}) } })
-        })
+        const restore = applyPayeeKind(key, isSelf)
+        if (!restore) return false
+        undoable(isSelf ? 'Marked as your own account' : 'Marked as someone else', restore)
         return true
       },
+
+      markPayeeSelfQuiet: (key, isSelf) => applyPayeeKind(key, isSelf),
 
       deleteExpense: (id) => {
         const { budget } = get()

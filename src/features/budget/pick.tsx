@@ -38,7 +38,7 @@ export function PickTrigger({ id, label, valueLabel, placeholder = 'Choose', onO
  * sheet). The back arrow and the X both return to the form. One tap on a row picks it. `extra` rows (such as "+ Add bank account")
  * come last; `onAddName` adds a plain name typed into a small form.
  */
-export function PickView({ title, options, value, onPick, onBack, extra, onAddName, validateAdd, addLabel = 'Add new' }: {
+export function PickView({ title, options, value, onPick, onBack, extra, onAddName, validateAdd, addLabel = 'Add new', startAdding = false }: {
   title: string
   options: PickOption[]
   value: string
@@ -49,9 +49,11 @@ export function PickView({ title, options, value, onPick, onBack, extra, onAddNa
   onAddName?: (name: string) => string | null
   validateAdd?: (name: string) => string | null
   addLabel?: string
+  /** Opens with the new-name box ready (a "+ New" chip), the list still there to pick from. */
+  startAdding?: boolean
 }) {
   const [q, setQ] = useState('')
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(startAdding && !!onAddName)
   const [newName, setNewName] = useState('')
   const [addError, setAddError] = useState<string | null>(null)
   const shown = useMemo(() => {

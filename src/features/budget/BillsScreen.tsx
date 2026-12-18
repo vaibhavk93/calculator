@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Collapse } from '../../components/Collapse'
 import { Icon } from '../../components/Icon'
 import { ScreenHeader } from '../../components/ScreenHeader'
@@ -54,6 +54,17 @@ export function BillsScreen({ onBack, month }: { onBack: () => void; month?: str
   // A stopped bill collapses out of its list instead of vanishing (everything below slides up); Undo before that puts it back.
   const [ghosts, setGhosts] = useState<BillLine[]>([])
   const screenRef = useRef<HTMLDivElement>(null)
+  // Focus never drops to the page when the panel's buttons are swapped or removed: asking goes to Keep it, Keep it back to the bill,
+  // Stop to the next bill (or the one before, or the page).
+  const keepRef = useRef<HTMLButtonElement>(null)
+  const [focusRow, setFocusRow] = useState<string | null>(null)
+  useEffect(() => { if (asking) keepRef.current?.focus() }, [asking])
+  useEffect(() => {
+    if (focusRow === null) return
+    const row = [...(screenRef.current?.querySelectorAll<HTMLElement>('[data-bill-row]') ?? [])].find((r) => r.dataset.billRow === focusRow)
+    ;(row ?? screenRef.current)?.focus()
+    setFocusRow(null)
+  }, [focusRow])
 
   const now = Date.now()
   const shownMonth = month ?? monthKey(new Date(now))
@@ -115,8 +126,13 @@ export function BillsScreen({ onBack, month }: { onBack: () => void; month?: str
     if (rem) store.getState().toast(`Resumed ${i.title} · next entry ${dayMonth(rem.dueAt)}`)
   }
   const stopIt = (l: BillLine) => {
+    const rows = [...(screenRef.current?.querySelectorAll<HTMLElement>('[data-bill-row]') ?? [])].map((r) => r.dataset.billRow!)
+    const live = rows.filter((id) => id === l.item.id || bills.some((b) => b.id === id))
+    const at = live.indexOf(l.item.id)
+    const nextRow = live[at + 1] ?? live[at - 1] ?? null
     setAsking(null)
     setOpen(null)
+    setFocusRow(nextRow ?? '')
     setGhosts((g) => [...g.filter((x) => x.item.id !== l.item.id), l])
     stop(l.item.id)
   }
@@ -128,7 +144,7 @@ export function BillsScreen({ onBack, month }: { onBack: () => void; month?: str
     const ghost = !bills.some((b) => b.id === i.id)
     const body = (
       <div className="rec__item" key={i.id}>
-        <button type="button" className="rec__row tap-row" aria-expanded={isOpen} aria-label={`${i.title}, ${subOf(l)}`} onClick={() => { setAsking(null); setOpen(isOpen ? null : i.id) }}>
+        <button type="button" className="rec__row tap-row" data-bill-row={i.id} aria-expanded={isOpen} aria-label={`${i.title}, ${subOf(l)}`} onClick={() => { setAsking(null); setOpen(isOpen ? null : i.id) }}>
           <span className="rec__date mn" aria-hidden="true">
             <b>{l.dueAt === undefined ? '' : new Date(l.dueAt).getDate()}</b>
             <i>{l.dueAt === undefined ? '' : MONTH_SHORT.format(l.dueAt)}</i>
@@ -148,7 +164,7 @@ export function BillsScreen({ onBack, month }: { onBack: () => void; month?: str
               <>
                 <p className="rec__ask" role="alert"><b>Stop {i.title}?</b> Its reminder and future entries stop. Entries already added stay.</p>
                 <div className="rec__acts">
-                  <button type="button" className="btn" onClick={() => setAsking(null)}>Keep it</button>
+                  <button type="button" className="btn" ref={keepRef} onClick={() => { setAsking(null); setFocusRow(i.id) }}>Keep it</button>
                   <button type="button" className="btn btn--danger" onClick={() => stopIt(l)}>Stop</button>
                 </div>
               </>

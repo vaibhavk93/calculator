@@ -8,11 +8,16 @@ import { drainNow, smsPort } from '../../store/smsRuntime'
 
 type Stage = 'explain' | 'denied' | 'web'
 
-const TILES: readonly { icon: IconName; title: string; hint: string }[] = [
-  { icon: 'lock', title: 'Stays on this phone', hint: 'Encrypted, never sent' },
-  { icon: 'filter', title: 'Only bank senders', hint: 'Chats and OTPs ignored' },
-  { icon: 'check', title: 'You decide', hint: 'Each one needs a tap' },
-  { icon: 'eyeOff', title: 'Turn off any time', hint: 'And delete what it holds' },
+/**
+ * The prominent disclosure Play asks for (docs/PLAY-SMS-POLICY.md row 4). Every line must stay true to docs/SMS-CAPTURE.md: bank
+ * senders' OTPs do reach the phone's encrypted queue (the receiver does not filter them), so the claim is that they never become
+ * entries; "You decide" follows the Settings choice, since auto-add adds the confident ones without a tap.
+ */
+const tilesFor = (auto: boolean): readonly { icon: IconName; title: string; hint: string }[] => [
+  { icon: 'lock', title: 'Stays on this phone', hint: 'Encrypted, not backed up, never sent anywhere' },
+  { icon: 'filter', title: 'Only bank senders', hint: 'Chats never read. OTPs and offers never become entries' },
+  { icon: 'check', title: 'You decide', hint: auto ? 'Sure ones are added, with Undo. The rest wait for a tap' : 'Each one needs a tap' },
+  { icon: 'eyeOff', title: 'Turn off any time', hint: 'Delete captured messages in Settings' },
 ]
 
 /** A full page drawn where it is opened (Settings, Budget): header with Back, the body, and the main actions pinned below. */
@@ -44,6 +49,7 @@ const Steps = ({ items }: { items: string[] }) => (
 export function CaptureExplainer({ onClose }: { onClose: () => void }) {
   const update = useApp((s) => s.updateSettings)
   const toast = useApp((s) => s.toast)
+  const auto = useApp((s) => s.settings.smsMode === 'auto')
   const [stage, setStage] = useState<Stage>(smsPort() ? 'explain' : 'web')
   const [busy, setBusy] = useState(false)
   const [still, setStill] = useState(false)
@@ -137,7 +143,7 @@ export function CaptureExplainer({ onClose }: { onClose: () => void }) {
           </span>
         </div>
         <ul className="cx__tiles">
-          {TILES.map((t) => (
+          {tilesFor(auto).map((t) => (
             <li key={t.title} className="cx__tile">
               <Icon name={t.icon} size={22} />
               <b>{t.title}</b>
@@ -145,7 +151,8 @@ export function CaptureExplainer({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ul>
-        <p className="cx__next">No bank login. Next, Android asks once. Choose Allow.</p>
+        <p className="cx__next">No bank login. Any text kept to improve the reader is masked.</p>
+        <p className="cx__next">Next, Android asks once. Choose Allow.</p>
       </div>
     </CapturePage>
   )

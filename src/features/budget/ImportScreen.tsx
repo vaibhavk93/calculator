@@ -263,7 +263,8 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
   }
 
   const addTicked = () => {
-    const r = addFromMessages(ticked.map((c) => ({ draft: draftOf(c), seen: seenIdsOf(c) })))
+    // Each shop's category is learned, as approving from To review does; a person never is.
+    const r = addFromMessages(ticked.map((c) => ({ draft: draftOf(c), seen: seenIdsOf(c), learn: isPerson(c.mode, c.merchant, '') ? null : c.merchant || null })))
     if (r.added === 0) return toast('Could not add these. Open one and try again.')
     const total = r.added === ticked.length ? ` · ${money(tickedTotal)}` : ''
     setSessionAdded((a) => ({ n: a.n + r.added, total: a.total.plus(r.added === ticked.length ? tickedTotal : 0) }))
@@ -343,6 +344,8 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
   const addNot = (c: Candidate) => {
     const v = notExpenseView(c)
     if (v.act === 'markPaid') return openReview(c)
+    // Money that came in from your own account is never saved as spending: it is only left out.
+    if (v.act === 'leave') return skip(c, 'Left out. It will not show again.')
     const base = draftOf(c)
     const draft = v.act === 'addRefund' ? { ...base, categoryId: null, instrumentId: c.instrumentId, note: c.merchant || 'Refund', refund: true }
       : v.act === 'addIncome' ? { ...base, categoryId: null, mode: null, instrumentId: c.instrumentId, note: c.merchant || 'Income', income: true }
@@ -599,7 +602,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
           onClose={() => setMore(null)}
         />
       )}
-      {ignoring && <IgnoreSheet target={ignoring} onClose={() => setIgnoring(null)} onDone={(rule) => setResult((r) => (r ? { ...r, found: r.found.filter((c) => !isIgnored([rule], c)) } : r))} />}
+      {ignoring && <IgnoreSheet target={ignoring} onClose={() => setIgnoring(null)} onDone={(rule) => setResult((r) => (r ? { ...r, found: r.found.filter((c) => !isIgnored([rule], c)), own: r.own.filter((c) => !isIgnored([rule], c)) } : r))} />}
       {logOpen && <LogSheet onClose={() => setLogOpen(false)} />}
     </div>
   )

@@ -49,4 +49,11 @@ describe('notExpenseView', () => {
     expect(notExpenseView({ ...b, txn: 'atm' })).toMatchObject({ title: 'ATM withdrawal', act: 'add' })
     expect(notExpenseView({ ...b, txn: 'income', merchant: 'Acme', direction: 'in' })).toMatchObject({ title: 'Acme', act: 'addIncome', actLabel: 'Add income' })
   })
+  it('money in from your own account is never offered as a plain spend (review fix)', () => {
+    for (const v of [notExpenseView({ ...b, txn: 'selfTransfer', direction: 'in' }), notExpenseView({ ...b, txn: 'spend', ownKind: 'selfTransfer', direction: 'in' })]) {
+      expect(v.act).toBe('leave')
+      expect(v.actLabel).toBe('Not a spend')
+    }
+    expect(notExpenseView({ ...b, txn: 'selfTransfer', direction: 'out' }).act).toBe('add')
+  })
 })
