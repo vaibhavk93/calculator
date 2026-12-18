@@ -401,9 +401,9 @@ export function BudgetScreen() {
               <button type="button" className="icon-btn" aria-label="Search entries" title="Search entries" onClick={() => setPage('search')}>
                 <Icon name="search" size={22} />
               </button>
-              <button type="button" className="icon-btn hdrblock__bell" aria-label={bellCount > 0 ? `Notifications, ${bellCount}` : 'Notifications'} title="Notifications" onClick={() => setPage('notifications')}>
+              <button type="button" className="icon-btn hdrblock__bell" aria-label={bellCount > 0 ? `Notifications, ${bellCount} need a look` : 'Notifications'} title="Notifications" onClick={() => setPage('notifications')}>
                 <Icon name="bell" size={22} />
-                {bellCount > 0 && <span className="hdrblock__count mn" aria-hidden="true">{bellCount > 9 ? '9+' : bellCount}</span>}
+                {bellCount > 0 && <span className="hdrblock__count mn" aria-hidden="true">{bellCount > 99 ? '99+' : bellCount}</span>}
               </button>
               <button type="button" className="budget__mo" aria-label="Choose month and limits" aria-haspopup="dialog" onClick={() => setMenu(true)}>
                 <span className="budget__month">{monthShortLabel(month)}</span>

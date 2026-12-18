@@ -45,6 +45,14 @@ try {
     ok((await p.locator('.nudge').innerText()).includes('HDFC Regalia ••4412 bill due in 3 days'), `${name}: row names the card and days`)
     const x = await p.locator('.nudge__x').boundingBox()
     ok(x.width >= 44 && x.height >= 44, `${name}: the cross is 44px`)
+    const bell = p.getByRole('button', { name: /^Notifications, \d+ need a look$/ })
+    ok(await bell.count() === 1, `${name}: the bell says how many need a look`)
+    const geo = await p.evaluate(() => {
+      const b = document.querySelector('.hdrblock__bell'), g = b.querySelector('svg').getBoundingClientRect(), c = b.querySelector('.hdrblock__count').getBoundingClientRect(), r = b.getBoundingClientRect()
+      return { overlapX: Math.min(g.right, c.right) - Math.max(g.left, c.left), overlapY: Math.min(g.bottom, c.bottom) - Math.max(g.top, c.top), bw: r.width, bh: r.height }
+    })
+    ok(geo.overlapY <= 4, `${name}: the count sits on the bell's corner, not over it (${JSON.stringify(geo)})`)
+    ok(geo.bw >= 44 && geo.bh >= 44, `${name}: the bell target is 44px`)
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}-home-nudge.png` })
     await p.locator('.nudge__x').click()
     await p.locator('.toast').waitFor()

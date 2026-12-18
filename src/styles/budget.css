@@ -1982,22 +1982,25 @@ button.heat__cell:active {
 
 /* The bell's count (F3-16): a small number on the header colour. */
 .hdrblock__count {
+  /* Anchored to the bell glyph's top-right corner and grows up and to the right, never back over the bell, at any font size. */
   position: absolute;
-  top: 5px;
-  right: 3px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 1px;
+  left: calc(50% + 5px);
+  bottom: calc(50% + 8px);
+  min-width: 1.4em;
+  height: 1.4em;
+  padding: 0 0.2em;
   border-radius: var(--r-lg);
   background: var(--header-ink);
   color: var(--header);
-  font-size: 0.625rem;
+  font-size: min(0.625rem, 14px);
+  line-height: 1;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 2px solid var(--header);
   box-sizing: content-box;
+  pointer-events: none;
 }
 
 /* ---- Add expense page (R3-1): fields stack on the page itself, no panels; groups are chips ---- */
