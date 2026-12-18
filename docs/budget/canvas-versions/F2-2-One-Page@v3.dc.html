@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add expense · one page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ph{width:390px;height:1148px;box-sizing:border-box;background:#081020;color:#F0F5FE;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.pad{padding-left:18px;padding-right:18px}
+.grow{flex:1;min-width:0}
+.meta{font-size:12px;color:#999FA8}
+.lbl{font-size:13px;color:#B8BEC8}
+.scroll{flex:1;min-height:0;overflow:hidden}
+h1.t{margin:0;font-size:19px;font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;padding:15px 18px 6px}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:#B8BEC8;font-size:18px;display:flex;align-items:center;justify-content:flex-end}
+.bk{min-width:44px;min-height:44px;border:0;background:none;color:#B8BEC8;font-size:17px;display:flex;align-items:center;text-decoration:none}
+.field{background:#10596A;padding:15px 18px 13px;color:#FFFFFF}
+.flbl{font-size:12px;color:#BFE6EE}
+.fbig{font:500 40px/1.02 'IBM Plex Mono',monospace;letter-spacing:-0.01em;margin-top:3px;color:#FFFFFF}
+.fsub{font-size:13px;color:#BFE6EE;margin-top:6px}
+.days{display:flex;gap:2px;align-items:flex-end;height:28px;margin-top:12px}
+.days i{flex:1;background:rgba(255,255,255,0.22);border-radius:2px;display:block;height:100%}
+.days i[data-s="1"]{background:rgba(255,255,255,0.55)}
+.days i[data-s="2"]{background:#FFFFFF}
+.days i[data-f="1"]{background:rgba(255,255,255,0.10)}
+.dlbl{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:#BFE6EE}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;padding:11px 18px 0}
+.tile{flex:1 1 auto;min-width:96px;box-sizing:border-box;background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:8px 9px}
+.tlbl{font-size:11px;color:#999FA8;line-height:1.25}
+.tnum{font:500 18px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.sec{display:flex;align-items:baseline;gap:9px;padding:28px 18px 8px}
+.sec h2{margin:0;font-size:16px;font-weight:600;color:#F0F5FE;line-height:1.3}
+.rw{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:46px;padding:13px 18px;box-sizing:border-box;border:0;background:none;color:#F0F5FE;font:inherit;text-align:left;text-decoration:none}
+.rw.col{flex-direction:column;align-items:stretch;gap:4px}
+.amt{flex:none;font:500 15px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.pct{flex:none;width:34px;text-align:right;font:400 12px 'IBM Plex Mono',monospace;color:#999FA8}
+.bar{height:5px;background:#192334;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:#1F7E91}
+.bar>i.warn{background:#F2B966}
+.bar>i.over{background:#EA6660}
+.trk{position:relative;height:10px;background:#192334;border-radius:4px;overflow:hidden}
+.fil{position:absolute;left:0;top:0;bottom:0;background:#1F7E91}
+.fil.over{background:#EA6660}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F0F5FE}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #59E4F3;border-radius:10px;background:#59E4F3;color:#001E2B;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.btn.off{background:none;border:1px solid #999FA8;color:#999FA8}
+.btn2{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #999FA8;border-radius:10px;background:none;color:#F0F5FE;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.btn2.bad{color:#EA6660;border-color:#EA6660}
+.fab{position:absolute;right:16px;bottom:68px;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 17px;box-sizing:border-box;border:1px solid #59E4F3;border-radius:20px;background:#59E4F3;color:#001E2B;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.pgrp{padding:11px 18px 0}
+.pglbl{display:flex;align-items:baseline;gap:8px;font-size:12px;color:#999FA8;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 13px;box-sizing:border-box;border:1px solid #999FA8;border-radius:20px;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.chip[aria-pressed="true"]{background:#10192A;color:#F0F5FE;border-color:#1F7E91;border-width:2px;padding:0 12px;font-weight:500}
+.chip.new{color:#59E4F3;border-color:#1F7E91;border-style:dashed}
+.chip.off{color:#999FA8;border-color:#999FA8}
+.chip .k{font-family:'IBM Plex Mono',monospace;color:#999FA8;font-size:11px}
+.chips.scr{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+.chips.scr::-webkit-scrollbar{display:none}
+.chips.scr .chip{flex:none;white-space:nowrap;scroll-snap-align:start}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:11px 18px 0}
+.key{min-height:44px;border:1px solid #999FA8;border-radius:10px;background:#10192A;color:#F0F5FE;font:500 17px 'IBM Plex Mono',monospace}
+.key.s{font:400 13px 'IBM Plex Sans',sans-serif;color:#B8BEC8}
+.inp{width:100%;min-height:46px;box-sizing:border-box;border:1px solid #999FA8;border-radius:10px;background:#10192A;color:#F0F5FE;font:400 15px 'IBM Plex Sans',sans-serif;padding:0 12px}
+.inp.big{min-height:56px;font:500 30px 'IBM Plex Mono',monospace}
+.inp.bad{border-color:#F2B966;border-width:2px}
+.err{display:flex;gap:7px;align-items:flex-start;font-size:13px;color:#F2B966;padding:6px 18px 0;margin:0}
+.alert{display:flex;gap:8px;align-items:flex-start;border:1px solid #F2B966;border-radius:10px;padding:9px 11px;margin:0 18px;background:#10192A;color:#F0F5FE;font-size:13px}
+.snack{display:flex;align-items:center;gap:12px;background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:9px 11px;margin:0 18px;font-size:13px}
+.undo{flex:none;border:0;background:none;color:#59E4F3;font:600 13px 'IBM Plex Sans',sans-serif;min-height:44px;padding:0 4px}
+.blk{background:#192334;border-radius:4px;display:block}
+.seg{display:flex;gap:0;margin:0 18px;border:1px solid #999FA8;border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;border-right:1px solid #999FA8;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif}
+.seg button:last-child{border-right:0}
+.seg button[aria-selected="true"]{background:#10192A;color:#F0F5FE;font-weight:500}
+.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 18px}
+.hm span{height:28px;border-radius:4px;background:#10192A;display:block}
+.hm span[data-b="1"]{background:none}
+.hm span[data-l="1"]{background:#192334}
+.hm span[data-l="2"]{background:#1F7E91;opacity:0.45}
+.hm span[data-l="3"]{background:#1F7E91;opacity:0.72}
+.hm span[data-l="4"]{background:#1F7E91}
+.hm span[data-f="1"]{background:none;border:1px solid #2C3648}
+.scrim{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,0.55)}
+.sht{position:absolute;left:0;right:0;bottom:0;background:#081020;border-top:1px solid #2C3648;border-radius:20px 20px 0 0;padding-bottom:14px;max-height:92%;box-sizing:border-box;overflow:hidden}
+.tabs{display:flex;border-top:1px solid #2C3648;background:#10192A;margin-top:auto}
+.tab{flex:1;min-height:56px;border:0;background:none;color:#999FA8;font:400 11px 'IBM Plex Sans',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tab[aria-current="page"]{color:#59E4F3}
+.tab svg{width:19px;height:19px}
+
+.hdl{width:34px;height:4px;border-radius:4px;background:#999FA8;margin:8px auto 0}
+.req{color:#EA6660;font-weight:600}
+@keyframes msgin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.err,.alert{animation:msgin 260ms ease-out}
+@media (prefers-reduced-motion:reduce){.err,.alert{animation:none}}
+</style>
+</helmet>
+
+
+<div class="ph">
+  <div class="pad" style="padding-top:16px;padding-bottom:2px;display:flex;align-items:baseline;gap:8px">
+    <h1 class="t grow">Budget</h1><span class="lbl">This month</span>
+  </div>
+  <div style="padding:14px 18px 10px"><span class="meta">Left to spend · ₹20,100 spent of ₹60,000</span></div>
+  <nav class="tabs" aria-label="Main"><button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.6"></rect><path d="M8 8h8M8 12h8M8 16h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>Calculate</button><button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L4 17l3 3 5.1-5.1a4 4 0 0 0 5.6-5.6l-2.3 2.3-2-2 2.3-2.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path></svg>Tools</button><button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="1.6"></rect><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>Notes</button><button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"></circle><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>Due</button><button class="tab" type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"></rect><path d="M3 10h18" stroke="currentColor" stroke-width="1.6"></path></svg>Budget</button></nav>
+  <div class="scrim" style="background:rgba(0,0,0,0.55)"></div>
+  <div class="sht" style="padding-bottom:0;max-height:none;top:68px;display:flex;flex-direction:column">
+    <div class="hdl" aria-hidden="true"></div>
+    <div class="hd" style="padding-top:9px;padding-bottom:4px">
+      <h1 class="t grow">Add expense</h1>
+      <button class="x" type="button" aria-label="Close">✕</button>
+    </div><div class="pgrp" style="padding:4px 18px 0"><div class="chips"><button class="chip" type="button" aria-pressed="true">Expense</button><button class="chip" type="button" aria-pressed="false">Money in</button><button class="chip" type="button" aria-pressed="false">Refund</button></div></div>
+    <div class="pad" style="padding-top:2px">
+      <label class="meta" for="a1">Amount <span class="req" aria-hidden="true">*</span></label>
+      <div data-sec="amount" style="position:relative;margin-top:4px"><span class="mn" aria-hidden="true" style="position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;font-size:30px;font-weight:500;color:#B8BEC8">₹</span><input class="inp big mn" id="a1" inputmode="numeric" value="1,200" aria-required="true" aria-label="Amount in rupees" style="padding-left:38px"></div>
+    </div>
+    <div class="pgrp" style="padding:12px 18px 0"><div class="pglbl"><span class="grow">Category <span class="req" aria-hidden="true">*</span></span></div><div class="chips scr"><button class="chip new" type="button"><span aria-hidden="true">+</span> New</button><button class="chip" type="button" aria-pressed="true">Groceries</button><button class="chip" type="button" aria-pressed="false">Food</button><button class="chip" type="button" aria-pressed="false">Transport</button><button class="chip" type="button" aria-pressed="false">Shopping</button><button class="chip" type="button" aria-pressed="false">Bills</button><button class="chip" type="button" aria-pressed="false">Health</button><button class="chip" type="button" aria-pressed="false">Rent</button><button class="chip" type="button" aria-pressed="false">Fun</button><button class="chip" type="button" aria-pressed="false">Subscriptions</button></div></div>
+    <div class="pgrp" style="padding:12px 18px 0"><div class="pglbl"><span class="grow">Inside Groceries</span></div><div class="chips"><button class="chip" type="button" aria-pressed="true">Vegetables</button><button class="chip" type="button" aria-pressed="false">Milk &amp; eggs</button><button class="chip" type="button" aria-pressed="false">Household</button><button class="chip new" type="button"><span aria-hidden="true">+</span> New</button></div></div>
+    <div class="pgrp" style="padding:12px 18px 0"><div class="pglbl"><span class="grow">How was it paid <span class="req" aria-hidden="true">*</span></span></div><div class="chips"><button class="chip" type="button" aria-pressed="true">UPI</button><button class="chip" type="button" aria-pressed="false">Cash</button><button class="chip" type="button" aria-pressed="false">Card</button><button class="chip" type="button" aria-pressed="false">Net banking</button><button class="chip" type="button" aria-pressed="false">Wallet</button><button class="chip new" type="button"><span aria-hidden="true">+</span> Way</button></div></div>
+    <div class="pgrp" style="padding:12px 18px 0"><div class="pglbl"><span class="grow">From which account or card</span></div><div class="chips"><button class="chip" type="button" aria-pressed="true">HDFC · 4412</button><button class="chip" type="button" aria-pressed="false">ICICI · 9007</button><button class="chip" type="button" aria-pressed="false">Tata Neo · credit</button><button class="chip off" type="button">7 more…</button><button class="chip new" type="button"><span aria-hidden="true">+</span> Card</button></div></div>
+    <div class="pgrp" style="padding:12px 18px 0"><div class="pglbl"><span class="grow">Which day <span class="req" aria-hidden="true">*</span></span></div><div class="chips"><button class="chip" type="button" aria-pressed="true">Today</button><button class="chip" type="button" aria-pressed="false">Yesterday</button><button class="chip" type="button" aria-pressed="false">Tomorrow</button><button class="chip" type="button" aria-pressed="false">A date…</button></div></div>
+    <div class="pgrp" style="padding:12px 18px 0"><div class="pglbl"><span class="grow">Does it repeat <span class="req" aria-hidden="true">*</span></span></div><div class="chips"><button class="chip" type="button" aria-pressed="true">Just once</button><button class="chip" type="button" aria-pressed="false">Every week</button><button class="chip" type="button" aria-pressed="false">Every month</button><button class="chip" type="button" aria-pressed="false">Every year</button><button class="chip off" type="button">Another rhythm…</button></div></div>
+    <div class="pad" style="padding-top:12px">
+      <label class="meta" for="n1">Notes</label>
+      <input class="inp" id="n1" type="text" value="Blinkit" style="margin-top:4px">
+    </div>
+    <div aria-hidden="true" class="pad" style="visibility:hidden;margin-top:auto;padding-top:12px;padding-bottom:14px">
+      <span class="btn" href="F2-12-Saved.dc.html">Add expense</span>
+    </div>
+    <div class="pad" style="position: absolute; left: 0; right: 0; top: 700px; z-index: 3; background: #081020; border-top: 1px solid #2C3648; padding-top: 12px; padding-bottom: 14px">
+      <a class="btn" href="F2-12-Saved.dc.html">Add expense</a>
+    </div>
+  </div>
+</div>
+  <div aria-hidden="true" style="position:absolute;left:0;right:0;top:844px;border-top:1px dashed #999FA8;pointer-events:none"><span style="position:absolute;right:8px;top:-8px;background:#081020;color:#999FA8;font:400 10px 'IBM Plex Sans',sans-serif;padding:0 6px">the button stays pinned while the sheet scrolls, everything above is one screen ↑</span></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1148}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

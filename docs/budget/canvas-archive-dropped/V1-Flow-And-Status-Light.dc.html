@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flows and design status, light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bd{width:1240px;height:1300px;box-sizing:border-box;padding:28px 36px;background:#FAFCFE;color:#111B28;font:400 14px/1.4 "IBM Plex Sans",sans-serif;overflow:hidden}
+.t1{margin:0 0 6px;font-size:28px;font-weight:600;line-height:1.2}
+.t2{margin:26px 0 8px;font-size:16px;font-weight:600;line-height:1.3}
+.sm{font-size:13px;color:#4A5666}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.4;margin-top:14px}
+.tb th{text-align:left;font-weight:600;color:#4A5666;padding:6px 12px 6px 0;border-bottom:1px solid #DADEE5}
+.tb td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid #DADEE5}
+.s{color:#4A5666}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;border:1px solid #5B6777;font-size:12px;color:#111B28}
+.tag.c{border-color:#6B4200;color:#6B4200}
+.tag.t{border-color:#045E8C;color:#045E8C}
+.tag.u{color:#4A5666}
+.cols{display:flex;gap:28px}
+.cols>div{flex:1}
+.ln{border-bottom:1px solid #DADEE5;padding:8px 0;font-size:13px;line-height:1.4;color:#111B28}
+</style>
+</helmet>
+<div class="bd">
+<div class="t1">Flows and design status</div>
+<div class="sm">What is settled, what changed in review, what is still open. We go through each row, then mark it settled.</div>
+<table class="tb">
+<colgroup><col style="width:170px"><col style="width:200px"><col style="width:100px"><col style="width:420px"><col style="width:314px"></colgroup>
+<tr><th>Flow</th><th>Boards</th><th>Status</th><th>What changed since approval</th><th>To decide</th></tr>
+<tr><td><b>1 Start</b></td><td class="mono s">F1-1b, F1-2, F1-2b, F1-4</td><td><span class="tag c">Changed</span></td><td class="s">Own keypad removed (phone keyboard). Button text plain. Filled cards for what can be done now. Privacy line removed.</td><td>Is "Skip" on the limit sheet enough, or should it be a link?</td></tr><tr><td><b>2 Add an expense</b></td><td class="mono s">F2-1b, F2-2, F2-3, F2-8, F2-9, F2-11 to F2-14</td><td><span class="tag c">Changed</span></td><td class="s">Operator row removed. Button pinned to the bottom. Button text plain. Repeat and pay pickers still shown inline.</td><td>Put sub-category, repeat and paid with in one accordion? Remove the over-months row?</td></tr><tr><td><b>3 Home, every state</b></td><td class="mono s">F3-1 to F3-6</td><td><span class="tag c">Changed</span></td><td class="s">Gap screen notice shortened. Rationale lines removed. Month names and dashes removed.</td><td>Settled unless you want changes.</td></tr><tr><td><b>4 Read the month</b></td><td class="mono s">F4-1 to F4-6</td><td><span class="tag t">Text only</span></td><td class="s">Month names and dashes removed from copy. Nothing structural changed.</td><td>Settled unless you want changes.</td></tr><tr><td><b>5 Limits</b></td><td class="mono s">F5-1, F5-3</td><td><span class="tag c">Changed</span></td><td class="s">Limit-too-low is now the limit sheet with the error above the button. Button text plain. Month names removed.</td><td>Settled unless you want changes.</td></tr><tr><td><b>6 Cards and accounts</b></td><td class="mono s">F6-1 to F6-4</td><td><span class="tag c">Changed</span></td><td class="s">Empty-state sales pitch removed. Dashes removed. Button text plain.</td><td>Settled unless you want changes.</td></tr><tr><td><b>7 Entered for you</b></td><td class="mono s">F7-1 to F7-4</td><td><span class="tag c">Changed</span></td><td class="s">Message-access screen cut to one line and the steps. Dashes removed. Button text plain.</td><td>Settled unless you want changes.</td></tr><tr><td><b>8 Repair</b></td><td class="mono s">F8-1 to F8-4</td><td><span class="tag c">Changed</span></td><td class="s">Undo-failed screen now shows only the error. Month names and dashes removed. Button text plain.</td><td>Row that says what a change moves: keep it or not?</td></tr><tr><td><b>9 Themes</b></td><td class="mono s">F9-1 to F9-6</td><td><span class="tag u">Unchanged</span></td><td class="s">Nothing since approval.</td><td>Settled.</td></tr>
+</table>
+<div class="cols">
+<div><div class="t2">Open for Q&amp;A</div><div class="ln">Duplicate category: highlight the existing pill instead of a popup. Not drawn yet.</div><div class="ln">Sub-category as its own step after category. Not drawn yet.</div><div class="ln">Plain headings in flows 3 to 8, such as "What put it over", "What this change does" and "What goes with it": keep or cut? Needs your pick.</div><div class="ln">Copy pass: one voice, conversational or exact. Needs your pick.</div><div class="ln">Duplicate check on add: window removed from the boards. Decide whether the app asks at all.</div><div class="ln">Sample names such as shops and cards: keep as sample data or replace with generic names.</div></div>
+<div><div class="t2">Where the app stands</div><div class="ln">Start flow: first run, optional limit, first expense, skip. Built in the app.</div><div class="ln">Add expense sheet: paid with, card and repeat sit in one More options accordion. Nothing appears on its own. Built in the app.</div><div class="ln">Boards and app now differ on the over-months row and the amount keyboard. App follows the phone keyboard.</div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

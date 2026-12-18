@@ -1,0 +1,89 @@
+{
+ "note": "B-2026-12-17-3 new boards: add each entry to project/canvas.json boards and append the keys to order. Positions free at 17 Dec (80 px gap checked).",
+ "boards": {
+  "F7-2b-Add-Recurring-Rhythm.dc.html": {
+   "x": 3000,
+   "y": 8664,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F7-2b · Another rhythm"
+  },
+  "F7-2b-Add-Recurring-Rhythm-Light.dc.html": {
+   "x": 3470,
+   "y": 8664,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F7-2b · Another rhythm · light"
+  },
+  "F7-2c-Add-Recurring-Amount-Varies.dc.html": {
+   "x": 4000,
+   "y": 8664,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F7-2c · Amount varies"
+  },
+  "F7-2c-Add-Recurring-Amount-Varies-Light.dc.html": {
+   "x": 4470,
+   "y": 8664,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F7-2c · Amount varies · light"
+  },
+  "F8-3b-Delete-Undo-Failed.dc.html": {
+   "x": 1000,
+   "y": 12226,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F8-3b · The undo of a delete failed"
+  },
+  "F8-3b-Delete-Undo-Failed-Light.dc.html": {
+   "x": 1470,
+   "y": 12226,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F8-3b · The undo of a delete failed · light"
+  },
+  "F8-5b-Export-Saved.dc.html": {
+   "x": 1000,
+   "y": 14354,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F8-5b · Export saved"
+  },
+  "F8-5b-Export-Saved-Light.dc.html": {
+   "x": 1470,
+   "y": 14354,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F8-5b · Export saved · light"
+  },
+  "F8-5c-Export-Failed.dc.html": {
+   "x": 2000,
+   "y": 14354,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F8-5c · Export failed"
+  },
+  "F8-5c-Export-Failed-Light.dc.html": {
+   "x": 2470,
+   "y": 14354,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F8-5c · Export failed · light"
+  },
+  "F8-5d-Export-No-Entries.dc.html": {
+   "x": 3000,
+   "y": 14354,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F8-5d · Export, no entries"
+  },
+  "F8-5d-Export-No-Entries-Light.dc.html": {
+   "x": 3470,
+   "y": 14354,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F8-5d · Export, no entries · light"
+  }
+ }
+}

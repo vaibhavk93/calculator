@@ -91,9 +91,10 @@ The biggest pieces of work: the bank messages screens (Flow 7), card bills (Flow
 | To build | "Narrowed by" chips and "Nothing matches" with ways out | `F4-5`, `F4-10` | S |
 | Differs | One category: design has its own page (limit, a day, last month, sub-categories). App opens the Entries list for that category (not fully checked in code) | `F4-3`; `SpendSummary.tsx` | M |
 | Differs | One entry: design opens a read view with the card's bill cycle, then Edit. App opens the edit form straight away | `F4-4`; `BudgetScreen.tsx` `EntryRow` | M |
-| Differs | One day: design has "See the week"; app has Add expense and Add a note | `F4-2`; `DayView.tsx` | S |
+| Differs | One day: design dropped "See the week" on 17 Dec (no week screen); app has Add expense and Add a note | `F4-2`; `DayView.tsx` | S |
 | App only | Statement cycle view (Calendar month or Statement cycle) | `SpendSummary.tsx` | S |
 | App only | Last 6 months on Summary; compare with last month | `SpendSummary.tsx` | S |
+| App only | Summary extras kept in the app and not drawn, by owner decision (17 Dec, Q40): statement-cycle view, last 6 months, compare with last month. Nothing to draw before release | `SpendSummary.tsx` | S |
 
 ### Flow 5: limits
 

@@ -1,0 +1,170 @@
+{
+ "F10-9b-Reminders-Quiet-Off.dc.html": {
+  "x": 5000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-9b · Reminders, quiet hours off"
+ },
+ "F10-9b-Reminders-Quiet-Off-Light.dc.html": {
+  "x": 5470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-9b · Reminders, quiet hours off · light"
+ },
+ "F10-9c-Reminders-Quiet-Note.dc.html": {
+  "x": 6000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-9c · Reminders, 09:00 inside quiet hours"
+ },
+ "F10-9c-Reminders-Quiet-Note-Light.dc.html": {
+  "x": 6470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-9c · Reminders, 09:00 inside quiet hours · light"
+ },
+ "F10-9d-Reminders-Test-Sent.dc.html": {
+  "x": 7000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-9d · Reminders, test sent"
+ },
+ "F10-9d-Reminders-Test-Sent-Light.dc.html": {
+  "x": 7470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-9d · Reminders, test sent · light"
+ },
+ "F10-12-Numbers.dc.html": {
+  "x": 8000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-12 · 5 Numbers"
+ },
+ "F10-12-Numbers-Light.dc.html": {
+  "x": 8470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-12 · 5 Numbers · light"
+ },
+ "F10-13-Privacy.dc.html": {
+  "x": 9000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-13 · 6 Privacy"
+ },
+ "F10-13-Privacy-Light.dc.html": {
+  "x": 9470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-13 · 6 Privacy · light"
+ },
+ "F10-10a-Backup-First-Use.dc.html": {
+  "x": 10000,
+  "y": 17956,
+  "w": 390,
+  "h": 912,
+  "title": "● NEW F10-10a · 3 Backup, first use"
+ },
+ "F10-10a-Backup-First-Use-Light.dc.html": {
+  "x": 10470,
+  "y": 17956,
+  "w": 390,
+  "h": 912,
+  "title": "● NEW F10-10a · 3 Backup, first use · light"
+ },
+ "F10-10b-Backup-Wrong-Passphrase.dc.html": {
+  "x": 11000,
+  "y": 17956,
+  "w": 390,
+  "h": 912,
+  "title": "● NEW F10-10b · 3 Backup, wrong passphrase"
+ },
+ "F10-10b-Backup-Wrong-Passphrase-Light.dc.html": {
+  "x": 11470,
+  "y": 17956,
+  "w": 390,
+  "h": 912,
+  "title": "● NEW F10-10b · 3 Backup, wrong passphrase · light"
+ },
+ "F10-10c-Backup-Locked.dc.html": {
+  "x": 12000,
+  "y": 17956,
+  "w": 390,
+  "h": 912,
+  "title": "● NEW F10-10c · 3 Backup, with a passphrase"
+ },
+ "F10-10c-Backup-Locked-Light.dc.html": {
+  "x": 12470,
+  "y": 17956,
+  "w": 390,
+  "h": 912,
+  "title": "● NEW F10-10c · 3 Backup, with a passphrase · light"
+ },
+ "F10-11a-Messages-Deleted.dc.html": {
+  "x": 13000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-11a · 4 Bank messages, deleted (Undo)"
+ },
+ "F10-11a-Messages-Deleted-Light.dc.html": {
+  "x": 13470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-11a · 4 Bank messages, deleted (Undo) · light"
+ },
+ "F10-11b-Payee.dc.html": {
+  "x": 14000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-11b · 4 A learned payee"
+ },
+ "F10-11b-Payee-Light.dc.html": {
+  "x": 14470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-11b · 4 A learned payee · light"
+ },
+ "F10-11c-Auto-Add-On.dc.html": {
+  "x": 15000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-11c · 4 Bank messages, Auto-add on"
+ },
+ "F10-11c-Auto-Add-On-Light.dc.html": {
+  "x": 15470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-11c · 4 Bank messages, Auto-add on · light"
+ },
+ "F10-11d-Auto-Add-Switched-Off.dc.html": {
+  "x": 16000,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-11d · 4 Bank messages, Auto-add switched itself off"
+ },
+ "F10-11d-Auto-Add-Switched-Off-Light.dc.html": {
+  "x": 16470,
+  "y": 17956,
+  "w": 390,
+  "h": 844,
+  "title": "● NEW F10-11d · 4 Bank messages, Auto-add switched itself off · light"
+ }
+}

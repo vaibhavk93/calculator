@@ -1,0 +1,142 @@
+{
+ "F1-2c-Limit-One-Category-First-Run.dc.html": {
+  "h": 920,
+  "w": 390,
+  "x": 1000,
+  "y": -24048,
+  "title": "● NEW F1-2c · A limit for one category, first run"
+ },
+ "F1-2c-Limit-One-Category-First-Run-Light.dc.html": {
+  "h": 920,
+  "w": 390,
+  "x": 1470,
+  "y": -24048,
+  "title": "● NEW F1-2c · A limit for one category, first run · light"
+ },
+ "F1-2d-Limit-Error.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 2000,
+  "y": -24048,
+  "title": "● NEW F1-2d · Monthly limit, an error"
+ },
+ "F1-2d-Limit-Error-Light.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 2470,
+  "y": -24048,
+  "title": "● NEW F1-2d · Monthly limit, an error · light"
+ },
+ "F1-2e-Pick-Category-Limit.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 3000,
+  "y": -24048,
+  "title": "● NEW F1-2e · Which category, pick one (limit)"
+ },
+ "F1-2e-Pick-Category-Limit-Light.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 3470,
+  "y": -24048,
+  "title": "● NEW F1-2e · Which category, pick one (limit) · light"
+ },
+ "F1-2f-Pick-Category-First-Run.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 4000,
+  "y": -24048,
+  "title": "● NEW F1-2f · Which category, pick one (first run)"
+ },
+ "F1-2f-Pick-Category-First-Run-Light.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 4470,
+  "y": -24048,
+  "title": "● NEW F1-2f · Which category, pick one (first run) · light"
+ },
+ "F2-16-Pick-Category.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 2000,
+  "y": -21120,
+  "title": "● NEW F2-16 · All categories, pick one"
+ },
+ "F2-16-Pick-Category-Light.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 2470,
+  "y": -21120,
+  "title": "● NEW F2-16 · All categories, pick one · light"
+ },
+ "F2-17-Add-Cash.dc.html": {
+  "h": 1148,
+  "w": 390,
+  "x": 3000,
+  "y": -21120,
+  "title": "● NEW F2-17 · Add expense, paid in cash"
+ },
+ "F2-17-Add-Cash-Light.dc.html": {
+  "h": 1148,
+  "w": 390,
+  "x": 3470,
+  "y": -21120,
+  "title": "● NEW F2-17 · Add expense, paid in cash · light"
+ },
+ "F2-18-Add-Sum-Unfinished.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 4000,
+  "y": -21120,
+  "title": "● NEW F2-18 · The sum is unfinished"
+ },
+ "F2-18-Add-Sum-Unfinished-Light.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 4470,
+  "y": -21120,
+  "title": "● NEW F2-18 · The sum is unfinished · light"
+ },
+ "F3-17-Home-Close-To-Limit.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 2000,
+  "y": -16068,
+  "title": "● NEW F3-17 · Home · close to the limit (75%)"
+ },
+ "F3-17-Home-Close-To-Limit-Light.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 2470,
+  "y": -16068,
+  "title": "● NEW F3-17 · Home · close to the limit (75%) · light"
+ },
+ "F3-18-Home-Past-Month.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 3000,
+  "y": -16068,
+  "title": "● NEW F3-18 · Home · a past month"
+ },
+ "F3-18-Home-Past-Month-Light.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 3470,
+  "y": -16068,
+  "title": "● NEW F3-18 · Home · a past month · light"
+ },
+ "F3-19-Home-Header-200.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 1000,
+  "y": -14050,
+  "title": "● NEW F3-19 · Home header at 200% font (check)"
+ },
+ "F3-19-Home-Header-200-Light.dc.html": {
+  "h": 844,
+  "w": 390,
+  "x": 1470,
+  "y": -14050,
+  "title": "● NEW F3-19 · Home header at 200% font (check) · light"
+ }
+}

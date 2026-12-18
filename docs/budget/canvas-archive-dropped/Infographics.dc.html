@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Infographic kit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd { width: 1240px; height: 900px; box-sizing: border-box; padding: 26px 36px; background: #081020;
+  color: #F0F5FE; font: 400 14px/1.45 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.t1 { margin: 0 0 4px; font-size: 28px; font-weight: 600; line-height: 1.2; }
+.lede { margin: 0 0 18px; font-size: 14px; color: #B8BEC8; max-width: 100ch; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { background: #10192A; border: 1px solid #2C3648; border-radius: 10px; padding: 16px; }
+.t2 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
+.sm { font-size: 12px; color: #B8BEC8; line-height: 1.4; }
+.why { font-size: 12px; color: #B8BEC8; margin: 8px 0 0; }
+.demo { margin: 12px 0 8px; }
+.track { position: relative; height: 10px; background: #192334; border-radius: 4px; overflow: hidden; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; background: #1F7E91; }
+.fillover { position: absolute; left: 0; top: 0; bottom: 0; background: #EA6660; }
+.tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #F0F5FE; }
+.hm { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.hm span { aspect-ratio: 1; border-radius: 4px; background: #10192A; border: 1px solid #192334; display: block; }
+.hm span[data-l="1"] { background: #192334; border-color: #192334; }
+.hm span[data-l="2"] { background: #1F7E91; opacity: 0.45; border-color: transparent; }
+.hm span[data-l="3"] { background: #1F7E91; opacity: 0.72; border-color: transparent; }
+.hm span[data-l="4"] { background: #1F7E91; border-color: transparent; }
+.cols { display: flex; gap: 6px; align-items: flex-end; height: 70px; }
+.cols i { flex: 1; background: #192334; border-radius: 4px; display: block; }
+.cols i[data-now="1"] { background: #1F7E91; }
+.row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.grow { flex: 1; min-width: 0; }
+.bar { height: 6px; background: #192334; border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: #1F7E91; }
+.rej { margin-top: 16px; background: #10192A; border: 1px solid #2C3648; border-radius: 10px; padding: 14px 16px; }
+.rejgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 24px; margin-top: 8px; }
+.rejrow { font-size: 12px; color: #B8BEC8; border-bottom: 1px solid #2C3648; padding: 5px 0; }
+.rejrow b { color: #F0F5FE; font-weight: 600; }
+.legend { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+.legend i { width: 11px; height: 11px; border-radius: 4px; display: block; }
+</style>
+</helmet>
+
+<div class="bd">
+  <h1 class="t1">Infographic kit</h1>
+  <p class="lede">
+    Six pictures, each earning its place because it shows something a number cannot. One hue throughout:
+    a picture never carries good or bad, and every one is paired with its figures in text, so removing the
+    graphic loses nothing. All amounts are sample data.
+  </p>
+
+  <div class="grid">
+
+    <div class="card">
+      <h2 class="t2">1 · Pace bar</h2>
+      <p class="sm">Spent, the pace you need, and the limit on one linear track.</p>
+      <div class="demo">
+        <div class="track" role="img" aria-label="Spent 20,100 rupees of 60,000. The day 18 pace mark is at 34,839 rupees.">
+          <span class="fill" style="width: 33.5%;"></span>
+          <span class="tick" style="left: 58%;"></span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 5px;">
+          <span class="sm">Spent</span><span class="sm">Pace</span><span class="sm">Limit</span>
+        </div>
+      </div>
+      <p class="why"><b>Why this and not a ring:</b> people judge length far more accurately than angle
+      (Cleveland &amp; McGill 1984), and the bullet graph was designed to replace dials (Few 2006).</p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">2 · Over the limit</h2>
+      <p class="sm">The track runs past the limit, so going over is visible rather than simply full.</p>
+      <div class="demo">
+        <div class="track" role="img" aria-label="Spent 8,100 rupees against an 8,000 rupee limit, on a track that runs to 10,000.">
+          <span class="fillover" style="width: 81%;"></span>
+          <span class="tick" style="left: 80%;"></span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 5px;">
+          <span class="sm mn">₹0</span><span class="sm">Limit ₹8,000</span><span class="sm mn">₹10,000</span>
+        </div>
+      </div>
+      <p class="why"><b>Rule:</b> the red is never alone, "over by ₹100" sits beside it, so the
+      meaning survives greyscale and colour blindness.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">3 · Last seven days</h2>
+      <p class="sm">Shape, not totals: was yesterday unusual?</p>
+      <div class="demo">
+        <div class="cols" role="img" aria-label="Seven days ending today, with today the tallest at 10,200 rupees.">
+          <i style="height: 14px;"></i><i style="height: 6px;"></i><i style="height: 28px;"></i>
+          <i style="height: 20px;"></i><i style="height: 6px;"></i><i style="height: 9px;"></i>
+          <i style="height: 70px;" data-now="1"></i>
+        </div>
+      </div>
+      <p class="why"><b>Rule:</b> no axis, no gridlines, and the one fact worth saying is written under it
+      ("today is ₹10,200, your biggest day").</p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">4 · Day-by-day heatmap</h2>
+      <p class="sm">Where the month was heavy, and where nothing was logged at all.</p>
+      <div class="demo">
+        <div class="hm" role="img" aria-label="A month grid. Each cell is a day, labelled with its date and amount.">
+          <span data-l="0"></span><span data-l="0"></span><span data-l="0"></span><span data-l="1"></span><span data-l="0"></span><span data-l="1"></span><span data-l="0"></span>
+          <span data-l="0"></span><span data-l="0"></span><span data-l="1"></span><span data-l="2"></span><span data-l="0"></span><span data-l="2"></span><span data-l="1"></span>
+          <span data-l="1"></span><span data-l="4"></span><span data-l="0"></span><span data-l="0"></span><span data-l="0"></span><span data-l="0"></span><span data-l="0"></span>
+        </div>
+        <div class="legend">
+          <span class="sm">Nothing</span>
+          <i style="background: #10192A; border: 1px solid #192334;"></i>
+          <i style="background: #192334;"></i>
+          <i style="background: #1F7E91; opacity: 0.45;"></i>
+          <i style="background: #1F7E91; opacity: 0.72;"></i>
+          <i style="background: #1F7E91;"></i>
+          <span class="sm mn">₹10,200</span>
+        </div>
+      </div>
+      <p class="why"><b>Rules:</b> one hue in lightness steps, never hue steps; a legend with real amounts;
+      every cell labelled with its date and amount; and a list view for anyone who cannot use the grid.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">5 · Ranked categories, with the change</h2>
+      <p class="sm">Where it went, and whether that is unusual for you.</p>
+      <div class="demo">
+        <div class="row"><span class="grow">Shopping</span><span class="mn">₹9,000</span><span class="sm mn">45%</span></div>
+        <div class="bar" aria-hidden="true"><i style="width: 45%;"></i></div>
+        <p class="sm" style="margin: 4px 0 10px;">₹6,200 more than the same days last month</p>
+        <div class="row"><span class="grow">Food</span><span class="mn">₹8,100</span><span class="sm mn">40%</span></div>
+        <div class="bar" aria-hidden="true"><i style="width: 40%;"></i></div>
+        <p class="sm" style="margin: 4px 0 0;">₹3,900 less than the same days last month</p>
+      </div>
+      <p class="why"><b>Why the comparison:</b> a field experiment found a spending figure framed against
+      the user's own past changed behaviour where a raw total did not (JFQA, 2025). Treated here as a
+      hypothesis, not a promise.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">6 · Six months</h2>
+      <p class="sm">Is this month normal? Columns, with the current one marked and still incomplete.</p>
+      <div class="demo">
+        <div class="cols" role="img" aria-label="Six months: This month 44,100, This month 39,800, This month 61,200, This month 47,500, This month 48,600, This month 20,100 so far.">
+          <i style="height: 50px;"></i><i style="height: 45px;"></i><i style="height: 70px;"></i>
+          <i style="height: 54px;"></i><i style="height: 56px;"></i><i style="height: 23px;" data-now="1"></i>
+        </div>
+        <p class="sm" style="margin: 6px 0 0;">Aug · Sep · Oct · Nov · Dec · <b>Jan so far</b></p>
+      </div>
+      <p class="why"><b>Rule:</b> the current month is marked as partial in words. A half month drawn next
+      to five whole ones is the easiest chart in this app to misread.</p>
+    </div>
+
+  </div>
+
+  <div class="rej">
+    <h2 class="t2">Rejected, and why</h2>
+    <div class="rejgrid">
+      <div class="rejrow"><b>Pie and donut</b>, small slices disappear, and reading rests on angle and arc.</div>
+      <div class="rejrow"><b>Ring or dial</b>, the Copilot-style gauge; angle is read less accurately than length.</div>
+      <div class="rejrow"><b>Sankey</b>, impressive, unreadable on 390px, and needs flows this app does not model.</div>
+      <div class="rejrow"><b>Treemap</b>, area is the weakest encoding of the four tested.</div>
+      <div class="rejrow"><b>Counting-up numbers</b>, a figure you have to wait for is a figure you cannot read.</div>
+      <div class="rejrow"><b>Category colour as identity</b>, eight hues would collide with "good" and "bad"; names and icons instead.</div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

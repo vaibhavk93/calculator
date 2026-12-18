@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What was missing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bd{width:1240px;height:1400px;box-sizing:border-box;padding:24px 32px;background:#081020;color:#F0F5FE;font:400 14px/1.45 'IBM Plex Sans',system-ui,sans-serif;overflow:hidden}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.t1{margin:0 0 4px;font-size:26px;font-weight:600;line-height:1.2}
+.lede{margin:0 0 16px;font-size:14px;color:#B8BEC8;max-width:120ch}
+.grid{display:grid;gap:14px}
+.card{background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:14px}
+.t2{margin:0 0 3px;font-size:15px;font-weight:600}
+.sm{font-size:12px;color:#B8BEC8;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:600;color:#B8BEC8;border-bottom:1px solid #2C3648;padding:5px 9px 5px 0;vertical-align:bottom}
+td{border-bottom:1px solid #192334;padding:5px 9px 5px 0;vertical-align:top;color:#F0F5FE}
+td.q{color:#B8BEC8}
+.ok{color:#5AC576}
+.no{color:#F2B966}
+.pill{display:inline-block;border:1px solid #2C3648;border-radius:20px;padding:1px 8px;font-size:11px;color:#B8BEC8}
+.flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.step{border:1px solid #2C3648;border-radius:10px;padding:6px 9px;font-size:12px;background:#10192A}
+.step b{display:block;font-size:12px;font-weight:600}
+.step span{color:#999FA8;font-size:11px}
+.arr{color:#999FA8;font-size:13px}
+</style>
+</helmet>
+
+
+<div class="bd">
+  <h1 class="t1">What was missing, and what closes it</h1>
+  <p class="lede">
+    Twenty-two gaps, found by walking each flow end to end and asking what the next tap would do. Fifteen are
+    “high”: a route a person would take that had no screen at the end of it, or a figure that would have
+    been wrong. Every one of them is now drawn. Three things are still open and sit at the bottom, they are
+    decisions, not drawings.
+  </p>
+  <table>
+    <tr><th style="width:26px">#</th><th style="width:250px">What was missing</th><th style="width:270px">How it showed</th>
+    <th style="width:290px">What it breaks</th><th style="width:130px">Now on</th><th style="width:48px">Weight</th></tr>
+    <tr><td class="mn">1</td><td><b>You had to scroll to the bottom of the home to add anything</b></td><td class="q">“Add expense” was the last row of a column that grows all month</td><td class="q">The one action done daily was the hardest to reach, and got harder the more you used the app</td><td class="mn" style="white-space:nowrap">F3-1 to F3-6</td><td class="no">high</td></tr><tr><td class="mn">2</td><td><b>Four category pills and “More…”. No sub-category, no payment type, no bank</b></td><td class="q">Add was one screen of two fields and a shrug</td><td class="q">“Paid with” and the bill cycle depended on data nothing collected</td><td class="mn" style="white-space:nowrap">F2-2 to F2-6</td><td class="no">high</td></tr><tr><td class="mn">3</td><td><b>No way to make a category while adding one</b></td><td class="q">“More…” led to a list that could not grow</td><td class="q">You abandon the entry, or file it under the wrong thing for ever</td><td class="mn" style="white-space:nowrap">F2-8</td><td class="no">high</td></tr><tr><td class="mn">4</td><td><b>An EMI would have counted in full</b></td><td class="q">Nothing distinguished ₹42,000 once from ₹7,000 × 6</td><td class="q">One appliance overstates a month by ₹35,000 and the limit is meaningless</td><td class="mn" style="white-space:nowrap">F2-5</td><td class="no">high</td></tr><tr><td class="mn">5</td><td><b>No entry detail anywhere, so no edit, no duplicate, no delete</b></td><td class="q">Rows were buttons that led nowhere</td><td class="q">A typo was permanent; “every delete is undoable” had nothing to delete from</td><td class="mn" style="white-space:nowrap">F4-4, F8-1, F8-2</td><td class="no">high</td></tr><tr><td class="mn">6</td><td><b>The day grid invited a tap and answered nothing</b></td><td class="q">“Tap a day to see it” was written under a grid with no destination</td><td class="q">The clearest invitation on the screen was a dead end</td><td class="mn" style="white-space:nowrap">F4-2</td><td class="no">high</td></tr><tr><td class="mn">7</td><td><b>No category detail</b></td><td class="q">Sub-categories had nowhere to be read even once collected</td><td class="q">A whole level of the data was write-only</td><td class="mn" style="white-space:nowrap">F4-3</td><td class="no">high</td></tr><tr><td class="mn">8</td><td><b>No search</b></td><td class="q">An entry from this month was unreachable by any route</td><td class="q">The app held six months and showed one</td><td class="mn" style="white-space:nowrap">F4-5</td><td class="no">high</td></tr><tr><td class="mn">9</td><td><b>No month picker</b></td><td class="q">Only the current month existed</td><td class="q">Last month, and every closed month, was unreachable</td><td class="mn" style="white-space:nowrap">month pill, every home</td><td class="no">high</td></tr><tr><td class="mn">10</td><td><b>No limits screen</b></td><td class="q">Limits appeared only when one was nearly broken</td><td class="q">A category with no limit was invisible until it hurt</td><td class="mn" style="white-space:nowrap">F5-1</td><td class="no">high</td></tr><tr><td class="mn">11</td><td><b>Setting a limit had no evidence behind it</b></td><td class="q">An empty field and a guess</td><td class="q">A limit you guessed is a limit you resent on day 12</td><td class="mn" style="white-space:nowrap">F5-2</td><td class="q">mid</td></tr><tr><td class="mn">12</td><td><b>Cards and accounts could not be added or managed</b></td><td class="q">“Paid with” listed instruments nothing could create</td><td class="q">The whole payment layer rested on data with no way in</td><td class="mn" style="white-space:nowrap">F6-2, F6-3</td><td class="no">high</td></tr><tr><td class="mn">13</td><td><b>A closed card would orphan its past entries</b></td><td class="q">Nothing said what deleting one does</td><td class="q">23 true entries become “unknown”</td><td class="mn" style="white-space:nowrap">F6-2, put away</td><td class="q">mid</td></tr><tr><td class="mn">14</td><td><b>Standing items and EMIs were in no screen</b></td><td class="q">₹36,400 of a ₹60,000 month is decided before it starts, and nothing said so</td><td class="q">Day one of a month is the most useful moment and it was blank</td><td class="mn" style="white-space:nowrap">F7-1, F7-2</td><td class="no">high</td></tr><tr><td class="mn">15</td><td><b>SMS capture is built in code and had no design at all</b></td><td class="q">A queue, a parser, a reader log and a masking scheme, with no screen</td><td class="q">The riskiest feature in the app was the least designed</td><td class="mn" style="white-space:nowrap">F7-3, F7-4</td><td class="no">high</td></tr><tr><td class="mn">16</td><td><b>The month turning over was never drawn</b></td><td class="q">What carries and what does not was undecided</td><td class="q">An underspend silently read as credit is how a budget stops meaning anything</td><td class="mn" style="white-space:nowrap">F8-4</td><td class="q">mid</td></tr><tr><td class="mn">17</td><td><b>A This month spend is a This month bill, and nothing reconciled the two</b></td><td class="q">Two true dates, no screen holding both</td><td class="q">Either the month is wrong or the bill is</td><td class="mn" style="white-space:nowrap">F2-6, F6-1, F8-4</td><td class="q">mid</td></tr><tr><td class="mn">18</td><td><b>No first run</b></td><td class="q">A limit and six categories appeared from nowhere</td><td class="q">Every screen assumed set-up that no screen performed</td><td class="mn" style="white-space:nowrap">F1-1 to F1-3</td><td class="no">high</td></tr><tr><td class="mn">19</td><td><b>Three buttons reading “Add”, “Add”, “Copy” with no labels</b></td><td class="q">Your own reading of the light components sheet</td><td class="q">States of one button looked like duplicate buttons</td><td class="mn" style="white-space:nowrap">L24 fixed, F9-6</td><td class="q">mid</td></tr><tr><td class="mn">20</td><td><b>Graphite and Marigold had no board and no field value</b></td><td class="q">Only Aurora was ever drawn</td><td class="q">Two of the three themes were unproven</td><td class="mn" style="white-space:nowrap">F9-1 to F9-4</td><td class="no">high</td></tr><tr><td class="mn">21</td><td><b>An accent-filled button on a white ground is 1.5:1</b></td><td class="q">Measured, not noticed: citron on white, marigold on cream</td><td class="q">The primary button had no visible edge in two of six themes</td><td class="mn" style="white-space:nowrap">use --accent-edge</td><td class="no">high</td></tr><tr><td class="mn">22</td><td><b>Nothing said what moves</b></td><td class="q">No motion anywhere in the brief or the boards</td><td class="q">Motion gets added last, by reflex, and is the first thing that feels cheap</td><td class="mn" style="white-space:nowrap">U4</td><td class="q">mid</td></tr>
+  </table>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:14px">
+    <div class="card">
+      <h2 class="t2">Still open, your call, not a drawing</h2>
+      <p class="sm" style="margin-top:5px">
+        <b>Money coming in.</b> The message queue already separates 3 credits from 26 spends. A refund that reduces a
+        category and a salary that is not spending at all are two different things, and I will not guess which the app
+        models.<br><br>
+        <b>Splitting one spend.</b> A ₹4,100 Big Bazaar bill is groceries and household. Worth it only if you
+        would use it; it costs a step on the one screen that has to stay fast.<br><br>
+        <b>Export and backup.</b> Nothing leaves the phone today, including on purpose. A new phone is currently a
+        fresh start.
+      </p>
+    </div>
+    <div class="card">
+      <h2 class="t2">Found by measuring, not by looking</h2>
+      <p class="sm" style="margin-top:5px">
+        Gap 21 is the one worth dwelling on. An accent-filled button looks right in every screenshot and is
+        <span class="mn">1.5:1</span> against white. It is invisible to the eye that drew it and obvious to a
+        two-line contrast function.<br><br>
+        <b>33 pairs were computed this pass</b>, across six themes: every text pair clears 4.5:1, every control edge
+        and bar clears 3:1. The fix was already in the codebase, <span class="mn">--accent-edge</span> exists
+        for exactly this and the boards were not using it.
+      </p>
+    </div>
+    <div class="card">
+      <h2 class="t2">What I did not change</h2>
+      <p class="sm" style="margin-top:5px">
+        The five tabs stay as they are: whether Money replaces Budget and Due is still an open decision (D3), and
+        every board here assumes the five that exist today.<br><br>
+        The 80% warning line is still unanswered (D2); nothing on these boards depends on it.<br><br>
+        The ceiling rule (a track ending at <span class="mn">1.25×</span> the limit) and the gap rule (7 silent
+        days, or fewer than 3 logged) are still proposals. Every board that uses them says so, and both are one
+        constant each.
+      </p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

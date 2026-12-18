@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Every state, and what is owed in code</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bd{width:1240px;height:1520px;box-sizing:border-box;padding:24px 32px;background:#081020;color:#F0F5FE;font:400 14px/1.45 'IBM Plex Sans',system-ui,sans-serif;overflow:hidden}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.t1{margin:0 0 4px;font-size:26px;font-weight:600;line-height:1.2}
+.lede{margin:0 0 16px;font-size:14px;color:#B8BEC8;max-width:120ch}
+.grid{display:grid;gap:14px}
+.card{background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:14px}
+.t2{margin:0 0 3px;font-size:15px;font-weight:600}
+.sm{font-size:12px;color:#B8BEC8;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:600;color:#B8BEC8;border-bottom:1px solid #2C3648;padding:5px 9px 5px 0;vertical-align:bottom}
+td{border-bottom:1px solid #192334;padding:5px 9px 5px 0;vertical-align:top;color:#F0F5FE}
+td.q{color:#B8BEC8}
+.ok{color:#5AC576}
+.no{color:#F2B966}
+.pill{display:inline-block;border:1px solid #2C3648;border-radius:20px;padding:1px 8px;font-size:11px;color:#B8BEC8}
+.flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.step{border:1px solid #2C3648;border-radius:10px;padding:6px 9px;font-size:12px;background:#10192A}
+.step b{display:block;font-size:12px;font-weight:600}
+.step span{color:#999FA8;font-size:11px}
+.arr{color:#999FA8;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 13px;box-sizing:border-box;border:1px solid #999FA8;border-radius:20px;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif}
+.chip.sel{background:#10192A;color:#F0F5FE;border-color:#1F7E91;border-width:2px;padding:0 12px;font-weight:500}
+.chip.dim{color:#999FA8;border-color:#2C3648}
+.chip.new{color:#59E4F3;border-color:#1F7E91;border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.fabx{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 17px;border:1px solid #59E4F3;border-radius:20px;background:#59E4F3;color:#001E2B;font:600 14px 'IBM Plex Sans',sans-serif}
+.bars{display:flex;gap:5px;align-items:flex-end;height:58px}
+.bars i{flex:1;background:#192334;border-radius:4px;display:block}
+.bars i.now{background:#1F7E91}
+.trk{position:relative;height:10px;background:#192334;border-radius:4px;overflow:hidden}
+.fil{position:absolute;left:0;top:0;bottom:0;background:#1F7E91}
+.fil.over{position:absolute;background:#EA6660}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F0F5FE}
+.strip{display:flex;gap:2px;align-items:flex-end;height:28px;background:#10596A;padding:7px;border-radius:6px}
+.strip i{flex:1;background:rgba(255,255,255,0.22);border-radius:2px;display:block;height:100%}
+.strip i.hi{background:#FFFFFF}
+.strip i.fu{background:rgba(255,255,255,0.10)}
+</style>
+</helmet>
+
+
+<div class="bd">
+  <h1 class="t1">Every state, and what is owed in code</h1>
+  <p class="lede">
+    Fourteen states against eight flows. A dash means the state <b>cannot arise</b> there, not that it was skipped:
+    a flow with no stored figure has no “not read yet”, and a screen that writes nothing cannot have a
+    failed write. An F board is new this pass; an L board is one of the twenty-four Ledger boards above, still
+    correct and not redrawn.
+  </p>
+  <table><tr><th style="width:190px">State</th><th>Start</th><th>Add</th><th>Home</th><th>Read</th><th>Limits</th><th>Cards</th><th>Automatic</th><th>Repair</th></tr><tr><td><b>Not read yet</b></td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F3-2</td><td class=" mn">L19</td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td></tr><tr><td><b>Nothing at all</b></td><td class=" mn">F1-1</td><td class=" mn">F2-9</td><td class=" mn">F3-3</td><td class=" mn">L17</td><td class=" mn">F5-1</td><td class=" mn">F6-4</td><td class=" mn">F7-1</td><td class="q mn">, </td></tr><tr><td><b>Only a few days in</b></td><td class=" mn">F1-4</td><td class="q mn">, </td><td class=" mn">F3-4</td><td class="q mn">, </td><td class=" mn">F5-2</td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td></tr><tr><td><b>The ordinary case</b></td><td class=" mn">F1-3</td><td class=" mn">F2-7</td><td class=" mn">F3-1</td><td class=" mn">F4-1</td><td class=" mn">F5-1</td><td class=" mn">F6-1</td><td class=" mn">F7-1</td><td class=" mn">F8-1</td></tr><tr><td><b>Just past a boundary</b></td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F3-6</td><td class=" mn">F4-3</td><td class=" mn">F5-1</td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td></tr><tr><td><b>Far past it</b></td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">L9</td><td class="q mn">, </td><td class=" mn">L9</td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td></tr><tr><td><b>The record has holes</b></td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F3-5</td><td class=" mn">L18</td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F7-3</td><td class="q mn">, </td></tr><tr><td><b>What you typed is refused</b></td><td class=" mn">F1-2</td><td class=" mn">F2-9</td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F5-2</td><td class=" mn">F6-3</td><td class=" mn">F7-2</td><td class=" mn">F8-1</td></tr><tr><td><b>Two readings, both valid</b></td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F5-3</td><td class=" mn">F2-8</td><td class=" mn">F7-3</td><td class="q mn">, </td></tr><tr><td><b>The write failed</b></td><td class="q mn">, </td><td class=" mn">F2-11</td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F8-3</td></tr><tr><td><b>Android refused permission</b></td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F7-4</td><td class="q mn">, </td></tr><tr><td><b>A period ended</b></td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F8-4</td><td class="q mn">, </td><td class=" mn">F5-3</td><td class=" mn">F6-1</td><td class=" mn">F7-1</td><td class=" mn">F8-4</td></tr><tr><td><b>Aurora light</b></td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F9-5</td><td class=" mn">L11</td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F9-6</td></tr><tr><td><b>Graphite and Marigold</b></td><td class="q mn">, </td><td class="q mn">, </td><td class=" mn">F9-1 to F9-4</td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td><td class="q mn">, </td></tr></table>
+
+  <div class="grid" style="grid-template-columns:1fr 1fr 1.1fr;gap:14px;margin-top:14px">
+    <div class="card">
+      <h2 class="t2">One new token, six values</h2>
+      <p class="sm" style="margin-top:5px"><span class="mn">--accent-field</span>, the deeper tone the one full-bleed
+      accent block is painted in. It is never the accent itself.</p>
+      <table style="margin-top:8px">
+        <tr><th>Theme</th><th>Dark</th><th>vs page</th><th>Light</th><th>vs page</th></tr>
+        <tr><td>Aurora</td><td class="mn">#10596A</td><td class="mn">2.41</td><td class="mn">#056190</td><td class="mn">6.55</td></tr>
+        <tr><td>Graphite</td><td class="mn">#515908</td><td class="mn">2.62</td><td class="mn">#434602</td><td class="mn">9.93</td></tr>
+        <tr><td>Marigold</td><td class="mn">#804407</td><td class="mn">2.53</td><td class="mn">#6E3702</td><td class="mn">9.12</td></tr>
+      </table>
+      <p class="sm" style="margin-top:8px">
+        White on all six clears <span class="mn">6.7:1</span>; the quiet label on it clears
+        <span class="mn">5.2:1</span>. The three dark values were chosen to sit at the same separation from their page
+        as Aurora’s already-shipped value, so the three themes feel like one app rather than three.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        A field is a surface, not a control, so 3:1 does not bind it, but matching the three to each other
+        does.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">A token that exists and was not being used</h2>
+      <p class="sm" style="margin-top:5px">
+        <span class="mn">--accent-edge</span> is already in <span class="mn">theme.ts</span>, with a comment
+        explaining it exists because an accent fill can be under 3:1 on a light page. The boards were drawing the
+        primary button with a border of <span class="mn">--accent-fill</span>.
+      </p>
+      <table style="margin-top:8px">
+        <tr><th>Theme, light</th><th>fill vs page</th><th>edge vs page</th></tr>
+        <tr><td>Graphite</td><td class="no mn">1.50</td><td class="ok mn">7.21</td></tr>
+        <tr><td>Marigold</td><td class="no mn">1.84</td><td class="ok mn">7.30</td></tr>
+        <tr><td>Aurora</td><td class="ok mn">6.55</td><td class="ok mn">6.55</td></tr>
+      </table>
+      <p class="sm" style="margin-top:8px">
+        Citron on white and marigold on cream are invisible as an outline. Every <span class="mn">.btn</span> and
+        <span class="mn">.fab</span> on these boards now takes its border from the edge token, which costs nothing in
+        the four themes where the two values are the same.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        My error, not a rule’s: the token and its reason were already written down.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">Owed in code, in the order I would do it</h2>
+      <table style="margin-top:7px">
+        <tr><th>What</th><th>Where</th></tr>
+        <tr><td><b>--accent-field</b>, six values</td><td class="q mn">src/lib/theme.ts</td></tr>
+        <tr><td><b>.btn and .fab take --accent-edge</b></td><td class="q mn">components/*.css</td></tr>
+        <tr><td><b>Floating add</b> + 66px reserved in the column</td><td class="q mn">features/budget</td></tr>
+        <tr><td><b>The four-step pill cascade</b>, and a group that cannot apply being absent</td><td class="q mn">features/budget/Add*</td></tr>
+        <tr><td><b>Sub-category</b> on the entry, with no limit of its own</td><td class="q mn">engine + store</td></tr>
+        <tr><td><b>Payment type and instrument</b>, 4 digits only</td><td class="q mn">store</td></tr>
+        <tr><td><b>EMI</b>: the month takes one instalment, Due takes the rest</td><td class="q mn">engine</td></tr>
+        <tr><td><b>Cycle and due day</b> → which bill a spend lands on</td><td class="q mn">engine</td></tr>
+        <tr><td><b>Ceiling</b>: track ends at max(limit × 1.25, spend); no pace once over</td><td class="q mn">engine</td></tr>
+        <tr><td><b>Gap rule</b>: 7 silent days or under 3 logged → derived figures stop</td><td class="q mn">engine</td></tr>
+        <tr><td><b>Duplicate check</b>: same amount, name, day and instrument within the hour</td><td class="q mn">store</td></tr>
+        <tr><td><b>Put away</b> a card without orphaning its entries</td><td class="q mn">store</td></tr>
+        <tr><td><b>Standing items</b> + a varying one kept out of every total</td><td class="q mn">engine + store</td></tr>
+        <tr><td><b>Five transitions</b> and the reduced-motion branch</td><td class="q mn">global.css</td></tr>
+      </table>
+      <p class="sm" style="margin-top:8px">
+        Field ids never change, so every new field is additive and every entry saved before today stays valid with
+        its new fields empty.
+      </p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:13px;border-color:#F2B966">
+    <h2 class="t2">Not verified</h2>
+    <p class="sm" style="margin-top:5px">
+      <b>Nothing here has been rendered.</b> Every height is computed by hand against 844px; a board that overflows
+      would clip silently in the canvas. <b>200% system font and 360px width are undrawn and unmeasured</b> on all 54
+      new boards, the pill rules say what should happen at 200% (one pill a row, wrapping, nothing truncated)
+      and that claim is untested. The six-theme contrast figures above <i>were</i> computed, and are the only numbers
+      on this board that come from a measurement rather than a decision. No code has been written: every row of
+      “owed” is still owed, and the app on your phone is unchanged.
+    </p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

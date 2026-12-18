@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three ways to group a list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bd{width:1240px;height:880px;box-sizing:border-box;padding:24px 32px;background:#081020;color:#F0F5FE;font:400 14px/1.45 'IBM Plex Sans',system-ui,sans-serif;overflow:hidden}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.t1{margin:0 0 4px;font-size:26px;font-weight:600;line-height:1.2}
+.lede{margin:0 0 16px;font-size:14px;color:#B8BEC8;max-width:120ch}
+.grid{display:grid;gap:14px}
+.card{background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:14px}
+.t2{margin:0 0 3px;font-size:15px;font-weight:600}
+.sm{font-size:12px;color:#B8BEC8;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:600;color:#B8BEC8;border-bottom:1px solid #2C3648;padding:5px 9px 5px 0;vertical-align:bottom}
+td{border-bottom:1px solid #192334;padding:5px 9px 5px 0;vertical-align:top;color:#F0F5FE}
+td.q{color:#B8BEC8}
+.ok{color:#5AC576}
+.no{color:#F2B966}
+.pill{display:inline-block;border:1px solid #2C3648;border-radius:20px;padding:1px 8px;font-size:11px;color:#B8BEC8}
+.flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.step{border:1px solid #2C3648;border-radius:10px;padding:6px 9px;font-size:12px;background:#10192A}
+.step b{display:block;font-size:12px;font-weight:600}
+.step span{color:#999FA8;font-size:11px}
+.arr{color:#999FA8;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 13px;box-sizing:border-box;border:1px solid #999FA8;border-radius:20px;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif}
+.chip.sel{background:#10192A;color:#F0F5FE;border-color:#1F7E91;border-width:2px;padding:0 12px;font-weight:500}
+.chip.dim{color:#999FA8;border-color:#2C3648}
+.chip.new{color:#59E4F3;border-color:#1F7E91;border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.fabx{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 17px;border:1px solid #59E4F3;border-radius:20px;background:#59E4F3;color:#001E2B;font:600 14px 'IBM Plex Sans',sans-serif}
+.bars{display:flex;gap:5px;align-items:flex-end;height:58px}
+.bars i{flex:1;background:#192334;border-radius:4px;display:block}
+.bars i.now{background:#1F7E91}
+.trk{position:relative;height:10px;background:#192334;border-radius:4px;overflow:hidden}
+.fil{position:absolute;left:0;top:0;bottom:0;background:#1F7E91}
+.fil.over{position:absolute;background:#EA6660}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F0F5FE}
+.strip{display:flex;gap:2px;align-items:flex-end;height:28px;background:#10596A;padding:7px;border-radius:6px}
+.strip i{flex:1;background:rgba(255,255,255,0.22);border-radius:2px;display:block;height:100%}
+.strip i.hi{background:#FFFFFF}
+.strip i.fu{background:rgba(255,255,255,0.10)}
+</style>
+</helmet>
+
+
+<div class="bd">
+  <h1 class="t1">Too many lines, three ways out, and the one chosen</h1>
+  <p class="lede">
+    The home had a hairline under every row, a rule above every heading and a border on every tile: on a screen
+    with six rows that is nine lines competing with the content. Three approaches were built as working boards
+    (<b>X-A</b>, <b>X-B</b>, <b>X-C</b>, beside the home) and judged on how they behave with two rows and with
+    twenty, not on how they look with six.
+  </p>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:14px">
+    <div class="card" style="border-color:#1F7E91">
+      <div style="display:flex;align-items:baseline;gap:8px"><span class="pill" style="border-color:#1F7E91;color:#59E4F3">A · chosen</span><h2 class="t2 grow">Space only</h2></div>
+      <p class="sm" style="margin-top:8px">
+        <b>No row rules at all.</b> Rows get 13px of padding instead of 9, headings get 28px above them. The only
+        line left on the screen is the one above the tab bar, which is a real edge between the app and the system.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>Why it wins:</b> whitespace does not accumulate. Twenty entries is twenty rows of air; twenty entries in
+        B is a box with nineteen internal rules, and in C the section rules creep back toward where we started.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>What it costs:</b> the row boundary is no longer drawn, so it has to be carried by rhythm, a 15px
+        name, a 12px line under it in ink-3, and the amount in a right-hand column. If the copy ever stops having
+        two lines, the rhythm goes and the rule has to come back.
+      </p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:baseline;gap:8px"><span class="pill">B</span><h2 class="t2 grow">One quiet container per group</h2></div>
+      <p class="sm" style="margin-top:8px">
+        Each section becomes a surface with a 10px radius and one border; rows inside have no rules.
+        <b>Fewer lines than today</b>, and the grouping is unmistakable.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>Why not:</b> it trades lines for boxes, and boxes are worse. A long list becomes one tall enclosure that
+        scrolls past its own edges, so the container stops reading as a group. The design system already says cards
+        are the lazy answer, and the tiles are the one exception it has earned.
+      </p>
+      <p class="sm" style="margin-top:8px">It also makes the <b>field at the top</b> fight with the containers below it: two kinds of enclosure on one screen.</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:baseline;gap:8px"><span class="pill">C</span><h2 class="t2 grow">A rule between sections only</h2></div>
+      <p class="sm" style="margin-top:8px">
+        Rows lose their rules; each heading keeps one hairline above it. <b>Nine lines become two.</b> The smallest
+        change from where we are.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>Why not:</b> it is A with a line added back. Once the row rules are gone the heading already wins on
+        size, weight and full-ink colour, and the remaining rule reads as decoration. On a screen with five
+        sections it is five lines again.
+      </p>
+      <p class="sm" style="margin-top:8px">C is the right answer <b>only</b> if a section ever has to start without a heading, which none of them do.</p>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr;gap:14px;margin-top:14px">
+    <div class="card">
+      <h2 class="t2">On the separator colour</h2>
+      <p class="sm" style="margin-top:6px">
+        The ask was for subtler, more neutral separators. Worth being precise: <span class="mn">--line</span> is
+        already the quietest value the contrast rules allow, <span class="mn">#2C3648</span> is
+        <span class="mn">1.56:1</span> against the dark ground, <span class="mn">#DADEE5</span> is
+        <span class="mn">1.33:1</span> against the light one. Pushing either further makes it invisible in light,
+        where it still has a job above the tab bar.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        <b>So the fix was the count, not the colour.</b> On the settled home: <b>nine lines down to one</b>. The
+        same change applied to 85 boards.
+      </p>
+    </div>
+    <div class="card" style="border-color:#F2B966">
+      <h2 class="t2">Found while measuring this</h2>
+      <p class="sm" style="margin-top:6px">
+        The stat tiles were silently stacking two-over-one on every home. Cause: <span class="mn">.tile</span> was
+        not <span class="mn">border-box</span>, so a <span class="mn">96px</span> minimum was really
+        <span class="mn">116px</span>, and three of those plus gaps needed <span class="mn">360px</span> of
+        <span class="mn">354</span>. It came in with the fix that made the row wrap at 200% font, a fix for
+        large text that broke normal text.
+      </p>
+      <p class="sm" style="margin-top:8px">
+        Fixed on <b>108 boards</b>. Nothing on screen said anything was wrong; it took measuring the tile positions
+        to see it.
+      </p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

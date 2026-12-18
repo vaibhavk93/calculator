@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backup, first use</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ph{width:390px;height:912px;box-sizing:border-box;background:#081020;color:#F0F5FE;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.pad{padding-left:18px;padding-right:18px}
+.grow{flex:1;min-width:0}
+.meta{font-size:12px;color:#999FA8}
+.lbl{font-size:13px;color:#B8BEC8}
+.scroll{flex:1;min-height:0;overflow:hidden}
+h1.t{margin:0;font-size:19px;font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;padding:15px 18px 6px}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:#B8BEC8;font-size:18px;display:flex;align-items:center;justify-content:flex-end}
+.bk{min-width:44px;min-height:44px;border:0;background:none;color:#B8BEC8;font-size:17px;display:flex;align-items:center;text-decoration:none}
+.field{background:#10596A;padding:15px 18px 13px;color:#FFFFFF}
+.flbl{font-size:12px;color:#BFE6EE}
+.fbig{font:500 40px/1.02 'IBM Plex Mono',monospace;letter-spacing:-0.01em;margin-top:3px;color:#FFFFFF}
+.fsub{font-size:13px;color:#BFE6EE;margin-top:6px}
+.days{display:flex;gap:2px;align-items:flex-end;height:28px;margin-top:12px}
+.days i{flex:1;background:rgba(255,255,255,0.22);border-radius:2px;display:block;height:100%}
+.days i[data-s="1"]{background:rgba(255,255,255,0.55)}
+.days i[data-s="2"]{background:#FFFFFF}
+.days i[data-f="1"]{background:rgba(255,255,255,0.10)}
+.dlbl{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:#BFE6EE}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;padding:11px 18px 0}
+.tile{flex:1 1 auto;min-width:96px;box-sizing:border-box;background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:8px 9px}
+.tlbl{font-size:11px;color:#999FA8;line-height:1.25}
+.tnum{font:500 18px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.sec{display:flex;align-items:baseline;gap:9px;padding:28px 18px 8px}
+.sec h2{margin:0;font-size:16px;font-weight:600;color:#F0F5FE;line-height:1.3}
+.rw{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:46px;padding:13px 18px;box-sizing:border-box;border:0;background:none;color:#F0F5FE;font:inherit;text-align:left;text-decoration:none}
+.rw.col{flex-direction:column;align-items:stretch;gap:4px}
+.amt{flex:none;font:500 15px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.pct{flex:none;width:34px;text-align:right;font:400 12px 'IBM Plex Mono',monospace;color:#999FA8}
+.bar{height:5px;background:#192334;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:#1F7E91}
+.bar>i.warn{background:#F2B966}
+.bar>i.over{background:#EA6660}
+.trk{position:relative;height:10px;background:#192334;border-radius:4px;overflow:hidden}
+.fil{position:absolute;left:0;top:0;bottom:0;background:#1F7E91}
+.fil.over{background:#EA6660}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F0F5FE}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #59E4F3;border-radius:10px;background:#59E4F3;color:#001E2B;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.btn.off{background:none;border:1px solid #999FA8;color:#999FA8}
+.btn2{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;box-sizing:border-box;border:1px solid #999FA8;border-radius:10px;background:none;color:#F0F5FE;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.btn2.bad{color:#EA6660;border-color:#EA6660}
+.fab{position:absolute;right:16px;bottom:68px;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 17px;box-sizing:border-box;border:1px solid #59E4F3;border-radius:20px;background:#59E4F3;color:#001E2B;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.pgrp{padding:11px 18px 0}
+.pglbl{display:flex;align-items:baseline;gap:8px;font-size:12px;color:#999FA8;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 13px;box-sizing:border-box;border:1px solid #999FA8;border-radius:20px;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif;text-decoration:none}
+.chip[aria-pressed="true"]{background:#10192A;color:#F0F5FE;border-color:#1F7E91;border-width:2px;padding:0 12px;font-weight:500}
+.chip.new{color:#59E4F3;border-color:#1F7E91;border-style:dashed}
+.chip.off{color:#999FA8;border-color:#2C3648}
+.chip .k{font-size:16px;font-weight:600;color:#F0F5FE;padding:17px 18px 7px;margin-top:5px;border-top:1px solid #2C3648;line-height:1.3}
+.chips.scr{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
+.chips.scr::-webkit-scrollbar{display:none}
+.chips.scr .chip{flex:none;white-space:nowrap}
+.chip.two{width:152px;min-height:56px;border-radius:10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 14px}
+.chip.two[aria-pressed="true"]{padding:0 13px}
+.chip.two .meta{font-size:12px}
+.chip.two.sm{width:128px}
+.chip.two.new .meta{color:inherit;opacity:.8}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:11px 18px 0}
+.key{min-height:44px;border:1px solid #999FA8;border-radius:10px;background:#10192A;color:#F0F5FE;font:500 17px 'IBM Plex Mono',monospace}
+.key.s{font:400 13px 'IBM Plex Sans',sans-serif;color:#B8BEC8}
+.inp{width:100%;min-height:46px;box-sizing:border-box;border:1px solid #999FA8;border-radius:10px;background:#10192A;color:#F0F5FE;font:400 15px 'IBM Plex Sans',sans-serif;padding:0 12px}
+.inp.big{min-height:56px;font:500 30px 'IBM Plex Mono',monospace}
+.inp.bad{border-color:#F2B966;border-width:2px}
+.err{display:flex;gap:7px;align-items:flex-start;font-size:13px;color:#F2B966;padding:6px 18px 0;margin:0}
+.alert{display:flex;gap:8px;align-items:flex-start;border:1px solid #F2B966;border-radius:10px;padding:9px 11px;margin:0 18px;background:#10192A;color:#F0F5FE;font-size:13px}
+.snack{display:flex;align-items:center;gap:12px;background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:9px 11px;margin:0 18px;font-size:13px}
+.undo{flex:none;border:0;background:none;color:#59E4F3;font:600 13px 'IBM Plex Sans',sans-serif;min-height:44px;padding:0 4px}
+.blk{background:#192334;border-radius:4px;display:block}
+.seg{display:flex;gap:0;margin:0 18px;border:1px solid #999FA8;border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;border-right:1px solid #999FA8;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif}
+.seg button:last-child{border-right:0}
+.seg button[aria-selected="true"]{background:#10192A;color:#F0F5FE;font-weight:500}
+.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 18px}
+.hm span{height:28px;border-radius:4px;background:#10192A;display:block}
+.hm span[data-b="1"]{background:none}
+.hm span[data-l="1"]{background:#192334}
+.hm span[data-l="2"]{background:#1F7E91;opacity:0.45}
+.hm span[data-l="3"]{background:#1F7E91;opacity:0.72}
+.hm span[data-l="4"]{background:#1F7E91}
+.hm span[data-f="1"]{background:none;border:1px solid #2C3648}
+.scrim{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,0.55)}
+.sht{position:absolute;left:0;right:0;bottom:0;background:#081020;border-top:1px solid #2C3648;border-radius:20px 20px 0 0;padding-bottom:14px;max-height:92%;box-sizing:border-box;overflow:hidden}
+.tabs{display:flex;border-top:1px solid #2C3648;background:#10192A;margin-top:auto}
+.tab{flex:1;min-height:56px;border:0;background:none;color:#999FA8;font:400 11px 'IBM Plex Sans',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tab[aria-current="page"]{color:#59E4F3}
+.tab svg{width:19px;height:19px}
+.req{color:#EA6660;font-weight:600}
+@keyframes msgin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.err,.alert{animation:msgin 260ms ease-out}
+@media (prefers-reduced-motion:reduce){.err,.alert{animation:none}}
+.chips.scr2{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:7px;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
+.chips.scr2::-webkit-scrollbar{display:none}
+.chips.scr2 .chip{white-space:nowrap;justify-content:center}
+.mono-t{flex:none;display:flex;align-items:center;justify-content:center;color:#F0F5FE}
+.mono-t{flex:none;display:flex;align-items:center;justify-content:center;color:#F0F5FE}
+.mono-t{flex:none;display:flex;align-items:center;justify-content:center;color:#F0F5FE}
+</style>
+</helmet>
+
+
+<div class="ph"><div class="hd"><a class="bk" href="F10-9a-Settings.dc.html" aria-label="Back">←</a><h1 class="t grow">Backup and export</h1></div><div style="flex:1;min-height:0;overflow:hidden"><div class="pad" style="padding-top:4px"><div style="font-size:14px;color:#B8BEC8" data-sec="summary">Last backup</div><div class="mn" style="font-size:30px;font-weight:500;line-height:1.1;margin-top:2px;color:#F0F5FE">Never</div><div style="position:relative;height:10px;background:#192334;border-radius:4px;margin-top:14px"><span style="position:absolute;left:0;top:0;bottom:0;width:0%;background:#1F7E91;border-radius:4px"></span></div><div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:#B8BEC8"><span>Next in <span class="mn" style="color:#F0F5FE">1</span> day</span></div></div><div style="display:flex;align-items:baseline;gap:8px;padding:28px 18px 4px"><h2 style="margin:0;font-size:16px;font-weight:600" class="grow">Back up</h2><span class="meta"></span></div><a data-sec="passphrase" href="F10-10c-Backup-Locked.dc.html" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:12px;padding:13px 18px;min-height:56px"><span style="flex:none;display:flex"><span class="mono-t" aria-hidden="true" style="width:34px;height:34px;border-radius:10px;background:#10192A"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span><span class="grow" style="min-width:0"><span style="display:block;font-size:15px">Lock it with a passphrase</span><span class="meta" style="display:block">Optional. Without one, anyone who has the file can read it</span></span><span style="display:flex;align-items:center;gap:8px;flex:none;min-height:44px"><span role="switch" aria-checked="false" style="width:52px;height:32px;border-radius:16px;position:relative;flex:none;box-sizing:border-box;border:2px solid #999FA8;background:none"><i style="position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#999FA8"></i></span></span></a><div class="pad" style="padding-top:12px"><a class="btn" data-sec="save" href="#">Save backup</a></div><div style="display:flex;align-items:baseline;gap:8px;padding:28px 18px 4px"><h2 style="margin:0;font-size:16px;font-weight:600" class="grow">Weekly backup</h2><span class="meta"></span></div><div style="display:flex;align-items:center;gap:12px;padding:13px 18px;min-height:56px"><span style="flex:none;display:flex"><span class="mono-t" aria-hidden="true" style="width:34px;height:34px;border-radius:10px;background:#10192A"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></span><span class="grow" style="min-width:0"><span style="display:block;font-size:15px">Back up every week</span><span class="meta" style="display:block">Not locked. Kept on this phone only, so copy it elsewhere too</span></span><span style="display:flex;align-items:center;gap:8px;flex:none;min-height:44px"><span role="switch" aria-checked="true" style="width:52px;height:32px;border-radius:16px;position:relative;flex:none;box-sizing:border-box;border:2px solid #1F7E91;background:#1F7E91"><i style="position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:#1F7E91"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i></span></span></div><div style="display:flex;align-items:baseline;gap:8px;padding:28px 18px 4px"><h2 style="margin:0;font-size:16px;font-weight:600" class="grow">Restore</h2><span class="meta"></span></div><a data-sec="restore" href="F10-10b-Backup-Wrong-Passphrase.dc.html" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:12px;padding:13px 18px;min-height:56px"><span style="flex:none;display:flex"><span class="mono-t" aria-hidden="true" style="width:34px;height:34px;border-radius:10px;background:#10192A"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg></span></span><span class="grow" style="min-width:0"><span style="display:block;font-size:15px">Choose a backup file</span><span class="meta" style="display:block">Replaces what is on this phone. A safety copy waits 7 days for Undo</span></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true" style="color:#999FA8;flex:none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div style="display:flex;align-items:baseline;gap:8px;padding:28px 18px 4px"><h2 style="margin:0;font-size:16px;font-weight:600" class="grow">Export</h2><span class="meta"></span></div><a data-sec="export" href="F8-5-Export.dc.html" style="display:flex;align-items:center;gap:12px;padding:13px 18px;min-height:56px;color:inherit;text-decoration:none"><span style="flex:none;display:flex"><span class="mono-t" aria-hidden="true" style="width:34px;height:34px;border-radius:10px;background:#10192A"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span></span><span class="grow" style="min-width:0"><span style="display:block;font-size:15px">Export a spreadsheet (CSV)</span><span class="meta" style="display:block">Choose a date range</span></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true" style="color:#999FA8;flex:none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":912}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

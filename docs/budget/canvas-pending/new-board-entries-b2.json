@@ -1,0 +1,119 @@
+{
+ "note": "B-2026-12-17-2 new boards: add each entry to project/canvas.json boards and append the keys to order. Positions were free at 17 Dec (checked with an 80 px gap).",
+ "boards": {
+  "F4-3b-Category-No-Limit.dc.html": {
+   "x": 4000,
+   "y": -11572,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F4-3b · One category, no limit"
+  },
+  "F4-3b-Category-No-Limit-Light.dc.html": {
+   "x": 4470,
+   "y": -11572,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F4-3b · One category, no limit · light"
+  },
+  "F4-4b-Entry-Money-In.dc.html": {
+   "x": 2000,
+   "y": -9362,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F4-4b · One entry, money in"
+  },
+  "F4-4b-Entry-Money-In-Light.dc.html": {
+   "x": 2470,
+   "y": -9362,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F4-4b · One entry, money in · light"
+  },
+  "F5-1b-Limits-Limit-Saved.dc.html": {
+   "x": 1000,
+   "y": -5790,
+   "w": 390,
+   "h": 960,
+   "title": "● NEW F5-1b · Limits, limit saved"
+  },
+  "F5-1b-Limits-Limit-Saved-Light.dc.html": {
+   "x": 1470,
+   "y": -5790,
+   "w": 390,
+   "h": 960,
+   "title": "● NEW F5-1b · Limits, limit saved · light"
+  },
+  "F5-1c-Limits-Filter-Finds-Nothing.dc.html": {
+   "x": 2000,
+   "y": -5790,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F5-1c · Limits, filter finds nothing"
+  },
+  "F5-1c-Limits-Filter-Finds-Nothing-Light.dc.html": {
+   "x": 2470,
+   "y": -5790,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F5-1c · Limits, filter finds nothing · light"
+  },
+  "F6-3j-Add-Card-Errors.dc.html": {
+   "x": 7000,
+   "y": -2062,
+   "w": 390,
+   "h": 1190,
+   "title": "● NEW F6-3j · Add a credit card, with errors"
+  },
+  "F6-3j-Add-Card-Errors-Light.dc.html": {
+   "x": 7470,
+   "y": -2062,
+   "w": 390,
+   "h": 1190,
+   "title": "● NEW F6-3j · Add a credit card, with errors · light"
+  },
+  "F6-6d-Mark-Paid-Amount-Error.dc.html": {
+   "x": 5000,
+   "y": 2154,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F6-6d · Mark paid, amount error"
+  },
+  "F6-6d-Mark-Paid-Amount-Error-Light.dc.html": {
+   "x": 5470,
+   "y": 2154,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F6-6d · Mark paid, amount error · light"
+  },
+  "F6-5b-Card-Bill-Overdue.dc.html": {
+   "x": 3000,
+   "y": 1090,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F6-5b · A card's bill, overdue"
+  },
+  "F6-5b-Card-Bill-Overdue-Light.dc.html": {
+   "x": 3470,
+   "y": 1090,
+   "w": 390,
+   "h": 844,
+   "title": "● NEW F6-5b · A card's bill, overdue · light"
+  }
+ },
+ "order": [
+  "F4-3b-Category-No-Limit.dc.html",
+  "F4-3b-Category-No-Limit-Light.dc.html",
+  "F4-4b-Entry-Money-In.dc.html",
+  "F4-4b-Entry-Money-In-Light.dc.html",
+  "F5-1b-Limits-Limit-Saved.dc.html",
+  "F5-1b-Limits-Limit-Saved-Light.dc.html",
+  "F5-1c-Limits-Filter-Finds-Nothing.dc.html",
+  "F5-1c-Limits-Filter-Finds-Nothing-Light.dc.html",
+  "F6-3j-Add-Card-Errors.dc.html",
+  "F6-3j-Add-Card-Errors-Light.dc.html",
+  "F6-6d-Mark-Paid-Amount-Error.dc.html",
+  "F6-6d-Mark-Paid-Amount-Error-Light.dc.html",
+  "F6-5b-Card-Bill-Overdue.dc.html",
+  "F6-5b-Card-Bill-Overdue-Light.dc.html"
+ ]
+}

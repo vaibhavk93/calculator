@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How it is built</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd{width:1240px;height:900px;box-sizing:border-box;padding:26px 36px;background:#081020;color:#F0F5FE;font:400 14px/1.4 "IBM Plex Sans",sans-serif;overflow:hidden;position:relative}
+.t1{margin:0 0 6px;font-size:28px;font-weight:600;line-height:1.2}
+.t2{margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.3}
+.sm{font-size:12px;color:#999FA8;line-height:1.4}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.sec{color:#B8BEC8}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.35}
+.tb th{text-align:left;font-weight:600;color:#B8BEC8;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648}
+.tb td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648;color:#F0F5FE}
+.tb td.s{color:#B8BEC8}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2C3648;vertical-align:-2px;margin-right:8px;box-sizing:border-box}
+.pn{background:#10192A;border-radius:10px;padding:16px 18px;box-sizing:border-box}
+.ln{border-bottom:1px solid #2C3648;padding:7px 0}
+.ln:last-child{border-bottom:0}
+</style>
+</helmet>
+<style>
+.bl{display:flex;gap:20px;margin-top:12px}
+.bl>div{width:574px;display:flex;flex-direction:column;gap:16px}
+.bp{font-size:13px;line-height:1.4;color:#B8BEC8}
+.bp b{font-weight:500;color:#F0F5FE}
+.tk td{padding:3px 8px 3px 0;font-size:13px}
+</style>
+<div class="bd">
+<div class="t1">How it is built</div>
+<div class="bl">
+<div>
+<div class="pn"><div class="t2">Colour budget</div>
+<div class="bp" style="margin-bottom:6px"><b>Accent under 10% of a screen, and it marks interaction only.</b> Four colour meanings:</div>
+<div class="ln bp"><span class="sw" style="background:#59E4F3"></span><b>Act</b>, accent <span class="mono">#59E4F3</span></div>
+<div class="ln bp"><span class="sw" style="background:#5AC576"></span><span class="sw" style="background:#EA6660"></span><b>Good or bad</b>, <span class="mono">#5AC576</span> / <span class="mono">#EA6660</span>, never alone</div>
+<div class="ln bp"><span class="sw" style="background:#EA6660"></span><b>Overdue or destructive</b>, <span class="mono">#EA6660</span></div>
+<div class="ln bp"><span class="sw" style="background:#F2B966"></span><b>Something to fix</b>, <span class="mono">#F2B966</span> with an icon and words</div>
+<div class="bp" style="margin-top:8px">Section tints are identity, never state, and are kept out of the red and green hue bands so a tint can never read as good or bad.</div>
+</div>
+<div class="pn"><div class="t2">Type and shape</div>
+<div class="ln bp"><b>IBM Plex Sans</b> for words and for keys you press.</div>
+<div class="ln bp"><b>IBM Plex Mono</b>, tabular, for every number the user reads.</div>
+<div class="ln bp">Headings <span class="mono">20 / 16 / 14</span> at weight 600; body <span class="mono">15</span>, label <span class="mono">13</span>, small <span class="mono">12</span>.</div>
+<div class="ln bp">Radius <span class="mono">4</span>, <span class="mono">10</span> or <span class="mono">20</span> and nothing else.</div>
+<div class="ln bp">Spacing <span class="mono">4, 8, 12, 16, 24, 32, 48</span>.</div>
+<div class="ln bp">Grouping is a 1px hairline, never a box. No nested cards.</div>
+</div>
+</div>
+<div>
+<div class="pn"><div class="t2">Tokens, Aurora</div>
+<table class="tb tk" style="font-size:13px">
+
+<tr><th>Token</th><th>Dark</th><th>Light</th></tr>
+<tr><td class="s">bg</td><td class="mono"><span class="sw" style="background:#081020"></span>#081020</td><td class="mono"><span class="sw" style="background:#FAFCFE"></span>#FAFCFE</td></tr>
+<tr><td class="s">surface</td><td class="mono"><span class="sw" style="background:#10192A"></span>#10192A</td><td class="mono"><span class="sw" style="background:#F0F5FB"></span>#F0F5FB</td></tr>
+<tr><td class="s">raised</td><td class="mono"><span class="sw" style="background:#192334"></span>#192334</td><td class="mono"><span class="sw" style="background:#E9EEF5"></span>#E9EEF5</td></tr>
+<tr><td class="s">sheet</td><td class="mono"><span class="sw" style="background:#141D2D"></span>#141D2D</td><td class="mono"><span class="sw" style="background:#FFFFFF"></span>#FFFFFF</td></tr>
+<tr><td class="s">line</td><td class="mono"><span class="sw" style="background:#2C3648"></span>#2C3648</td><td class="mono"><span class="sw" style="background:#DADEE5"></span>#DADEE5</td></tr>
+<tr><td class="s">ink</td><td class="mono"><span class="sw" style="background:#F0F5FE"></span>#F0F5FE</td><td class="mono"><span class="sw" style="background:#111B28"></span>#111B28</td></tr>
+<tr><td class="s">ink-2</td><td class="mono"><span class="sw" style="background:#B8BEC8"></span>#B8BEC8</td><td class="mono"><span class="sw" style="background:#4A5666"></span>#4A5666</td></tr>
+<tr><td class="s">ink-3</td><td class="mono"><span class="sw" style="background:#999FA8"></span>#999FA8</td><td class="mono"><span class="sw" style="background:#5B6777"></span>#5B6777</td></tr>
+<tr><td class="s">accent</td><td class="mono"><span class="sw" style="background:#59E4F3"></span>#59E4F3</td><td class="mono"><span class="sw" style="background:#045E8C"></span>#045E8C</td></tr>
+<tr><td class="s">accent-fill</td><td class="mono"><span class="sw" style="background:#59E4F3"></span>#59E4F3</td><td class="mono"><span class="sw" style="background:#056190"></span>#056190</td></tr>
+<tr><td class="s">accent-ink</td><td class="mono"><span class="sw" style="background:#001E2B"></span>#001E2B</td><td class="mono"><span class="sw" style="background:#FFFFFF"></span>#FFFFFF</td></tr>
+<tr><td class="s">positive</td><td class="mono"><span class="sw" style="background:#5AC576"></span>#5AC576</td><td class="mono"><span class="sw" style="background:#024D24"></span>#024D24</td></tr>
+<tr><td class="s">negative</td><td class="mono"><span class="sw" style="background:#EA6660"></span>#EA6660</td><td class="mono"><span class="sw" style="background:#C52B30"></span>#C52B30</td></tr>
+<tr><td class="s">warn</td><td class="mono"><span class="sw" style="background:#F2B966"></span>#F2B966</td><td class="mono"><span class="sw" style="background:#6B4200"></span>#6B4200</td></tr>
+</table></div>
+<div class="pn"><div class="t2">Motion</div>
+<div class="bp" style="margin-bottom:4px">150–250ms, state only. Every motion has a reduced-motion alternative.</div>
+<div class="ln bp"><span class="mono">90ms</span> key press · <span class="mono">140ms</span> result crossfade · <span class="mono">200ms</span> row delete</div>
+<div class="ln bp"><span class="mono">220ms</span> screen push · <span class="mono">240ms</span> sheet</div>
+<div class="ln bp"><b>No counting-up numbers</b>, a number that animates is a number you cannot read yet.</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

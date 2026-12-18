@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>When there are a lot of them</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bd{width:1240px;height:880px;box-sizing:border-box;padding:24px 32px;background:#081020;color:#F0F5FE;font:400 14px/1.45 'IBM Plex Sans',system-ui,sans-serif;overflow:hidden}
+.mn{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.t1{margin:0 0 4px;font-size:26px;font-weight:600;line-height:1.2}
+.lede{margin:0 0 16px;font-size:14px;color:#B8BEC8;max-width:120ch}
+.grid{display:grid;gap:14px}
+.card{background:#10192A;border:1px solid #2C3648;border-radius:10px;padding:14px}
+.t2{margin:0 0 3px;font-size:15px;font-weight:600}
+.sm{font-size:12px;color:#B8BEC8;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:600;color:#B8BEC8;border-bottom:1px solid #2C3648;padding:5px 9px 5px 0;vertical-align:bottom}
+td{border-bottom:1px solid #192334;padding:5px 9px 5px 0;vertical-align:top;color:#F0F5FE}
+td.q{color:#B8BEC8}
+.ok{color:#5AC576}
+.no{color:#F2B966}
+.pill{display:inline-block;border:1px solid #2C3648;border-radius:20px;padding:1px 8px;font-size:11px;color:#B8BEC8}
+.flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.step{border:1px solid #2C3648;border-radius:10px;padding:6px 9px;font-size:12px;background:#10192A}
+.step b{display:block;font-size:12px;font-weight:600}
+.step span{color:#999FA8;font-size:11px}
+.arr{color:#999FA8;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 13px;box-sizing:border-box;border:1px solid #999FA8;border-radius:20px;background:none;color:#B8BEC8;font:400 13px 'IBM Plex Sans',sans-serif}
+.chip.sel{background:#10192A;color:#F0F5FE;border-color:#1F7E91;border-width:2px;padding:0 12px;font-weight:500}
+.chip.dim{color:#999FA8;border-color:#2C3648}
+.chip.new{color:#59E4F3;border-color:#1F7E91;border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.fabx{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 17px;border:1px solid #59E4F3;border-radius:20px;background:#59E4F3;color:#001E2B;font:600 14px 'IBM Plex Sans',sans-serif}
+.bars{display:flex;gap:5px;align-items:flex-end;height:58px}
+.bars i{flex:1;background:#192334;border-radius:4px;display:block}
+.bars i.now{background:#1F7E91}
+.trk{position:relative;height:10px;background:#192334;border-radius:4px;overflow:hidden}
+.fil{position:absolute;left:0;top:0;bottom:0;background:#1F7E91}
+.fil.over{position:absolute;background:#EA6660}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F0F5FE}
+.strip{display:flex;gap:2px;align-items:flex-end;height:28px;background:#10596A;padding:7px;border-radius:6px}
+.strip i{flex:1;background:rgba(255,255,255,0.22);border-radius:2px;display:block;height:100%}
+.strip i.hi{background:#FFFFFF}
+.strip i.fu{background:rgba(255,255,255,0.10)}
+</style>
+</helmet>
+
+
+<div class="bd">
+  <h1 class="t1">When there are a lot of them</h1>
+  <p class="lede">
+    The add page shows pills, and pills are only honest while the list is short. Here is what happens to someone
+    with <b>12 cards, 4 bank accounts, 5 UPI apps and 22 categories</b>, which is an ordinary Indian wallet,
+    not an edge case. Every number below is a rule, not an observation: there is no analytics in this app.
+  </p>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:14px">
+
+    <div class="card">
+      <h2 class="t2">A lot of cards: 12 of them</h2>
+      <div class="chips" style="margin:9px 0 7px"><span class="chip sel">HDFC · 4412</span><span class="chip">ICICI · 9007</span><span class="chip">Tata Neo · credit</span><span class="chip dim">9 more…</span><span class="chip new">+ Card</span></div>
+      <p class="sm">
+        <b>Three, then a count, then create.</b> Three because an instrument label is long, bank, nickname and
+        four digits, and four of them wrap to three rows at 390px.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        Which three: the ranking from <b>U7</b>. Each use adds 1, the score halves every 30 days. The card you
+        actually spend on is first within a week of getting it, and a card you stop using sinks without being
+        deleted.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        <b>9 more…</b> opens a sheet with all twelve and a search field. That is a separate surface, which is
+        consistent: choosing stays on the page, anything else gets a sheet.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">A lot of UPI apps: and why it is not a problem</h2>
+      <div class="chips" style="margin:9px 0 7px"><span class="chip sel">HDFC · 4412</span><span class="chip">ICICI · 9007</span><span class="chip">SBI · 2231</span><span class="chip dim">1 more…</span><span class="chip new">+ Account</span></div>
+      <p class="sm">
+        <b>The app models the account, not the app you paid from.</b> GPay, PhonePe, Paytm, Amazon Pay and your
+        bank’s own app all draw from the same four accounts. Five apps, four pills.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        This is the single most useful simplification on the page. Modelling UPI apps would give you five pills
+        that answer a question no total ever asks: <i>whose money was it</i> is the account, and that is what the
+        bill, the balance and the comparison all run on.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        A bank message naming an app it cannot match is filed to the account in the message, never to a new
+        instrument invented for it.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="t2">A lot of categories: 22 of them</h2>
+      <div class="chips" style="margin:9px 0 7px"><span class="chip sel">Groceries</span><span class="chip">Food</span><span class="chip">Transport</span><span class="chip">Shopping</span><span class="chip">Bills</span><span class="chip dim">17 more…</span><span class="chip new">+ New</span></div>
+      <p class="sm">
+        <b>Five, because a category label is one or two words</b> and five fit two rows. The ceiling is per group and
+        set by what fits, not by one number for the whole app.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        <b>Create is never behind More.</b> It is what you need when the list has failed you, which is exactly when
+        the list is longest.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        At <b>200% font</b> every group becomes one pill a row and wraps; nothing truncates and nothing is dropped.
+        The count beside the group label is how you know how far the list runs without opening it.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px">
+    <div class="card">
+      <h2 class="t2">Telling two of the same apart</h2>
+      <p class="sm" style="margin-top:6px">
+        Two HDFC credit cards is normal. The label is <b>nickname, bank, last four</b>, "Tata Neo ·
+        HDFC · 4412" and "Millennia · HDFC · 8820", and the last four are what make it
+        unambiguous. If two cards somehow share all three, the pill shows the bill date as well.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        The nickname is yours and is asked for when the card is added, because "HDFC 4412" means nothing to you in
+        This month.
+      </p>
+    </div>
+    <div class="card">
+      <h2 class="t2">What never happens</h2>
+      <p class="sm" style="margin-top:6px">
+        <b>Nothing is hidden by the ranking.</b> A pill moves; it is never dropped, archived or deleted by use.
+        Everything is always reachable through More.<br><br>
+        <b>Cash is never ranked away.</b> It is the one instrument that cannot be removed and cannot fall behind
+        More, because it is the fallback for every entry with no card.<br><br>
+        <b>The order never changes under your thumb.</b> It is frozen while the add page is open.
+      </p>
+    </div>
+    <div class="card" style="border-color:#F2B966">
+      <h2 class="t2">Not verified</h2>
+      <p class="sm" style="margin-top:6px">
+        The counts above, three instruments, five categories, come from measuring the longest real
+        labels at 390px on these boards. They are <b>not</b> measured against a real wallet, and the first person
+        with a 24-character nickname will break the three.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        The right fix if that happens is to <b>truncate the nickname, never the last four digits</b>: the digits are
+        what disambiguate, the nickname is what reminds you.
+      </p>
+      <p class="sm" style="margin-top:7px">
+        The More sheet with its search field is described here and <b>not yet drawn</b>.
+      </p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,789 @@
+{
+ "note": "canvas.json entries (boards value + position in order) of boards moved off the canvas 18 Dec 2026",
+ "entries": {
+  "A1-Ledger-Home.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Home \u00b7 settled",
+   "w": 390,
+   "x": 0,
+   "y": 39982,
+   "order_index": 157,
+   "sha256": "e6b47235d1dfed27e2921bab24020f8e8c27b5c77233d01895244ec59c8f6f27"
+  },
+  "A2-Ledger-Summary.dc.html": {
+   "h": 844,
+   "title": "Summary",
+   "w": 390,
+   "x": 0,
+   "y": 40966,
+   "order_index": 158,
+   "sha256": "a5c147ec65ff99f7f6e52fa1589b71571ee1ac742354551bed63de6ce9344b24"
+  },
+  "Add.dc.html": {
+   "h": 844,
+   "title": "Add an expense",
+   "w": 390,
+   "x": 1880,
+   "y": 31374,
+   "order_index": 133,
+   "sha256": "a2389369218e53af8fcb2264ec7e89717026cec17fc3f260848181215a4e592b"
+  },
+  "B1-Wallet-Home.dc.html": {
+   "h": 844,
+   "w": 390,
+   "x": 13290,
+   "y": 27316,
+   "order_index": 207,
+   "sha256": "86f7b791945cf765aac0b0019b74aa771009d5042c55c0d4becc140777ee666c"
+  },
+  "Built.dc.html": {
+   "h": 900,
+   "title": "How it is built",
+   "w": 1240,
+   "x": 6600,
+   "y": 34062,
+   "order_index": 145,
+   "sha256": "204dd2e6fd3ef009c5cf3f864c3cc316c59505cbea71731209bdbdd1f4debe66"
+  },
+  "Cards.dc.html": {
+   "h": 844,
+   "title": "Cards and the statement cycle",
+   "w": 390,
+   "x": 3760,
+   "y": 31374,
+   "order_index": 137,
+   "sha256": "bf5534ecd6815312a710d683f9929d116d79b287b09ede2318e99b55e0062bca"
+  },
+  "D-Directions.dc.html": {
+   "h": 925,
+   "title": "Three directions \u00b7 and what each costs",
+   "w": 1240,
+   "x": 2820,
+   "y": 38557,
+   "order_index": 159,
+   "sha256": "c80d55e6efca027d480a355b1ea098b78f38cfa36a916356ba0588abfeba050e"
+  },
+  "Evidence.dc.html": {
+   "h": 900,
+   "title": "What the research says, and what it changed",
+   "w": 1240,
+   "x": 0,
+   "y": 34062,
+   "order_index": 140,
+   "sha256": "44124eec3e866d64c476d42804ae83f308608ed6ace2c6773e41f30a25ce768a"
+  },
+  "Home-AfterGap.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 after a gap",
+   "w": 390,
+   "x": 1410,
+   "y": 31374,
+   "order_index": 132,
+   "sha256": "958e680c0402d6a32f6544aefc05aecf72268d6803458d0c90fe37beaeff1b86"
+  },
+  "Home-Empty.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 nothing logged yet",
+   "w": 390,
+   "x": 470,
+   "y": 31374,
+   "order_index": 130,
+   "sha256": "fabfd010f8e66ee204e117f57aacece272856594bcf872841130591b94c8f843"
+  },
+  "Home-FirstWeek.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 first week",
+   "w": 390,
+   "x": 940,
+   "y": 31374,
+   "order_index": 131,
+   "sha256": "1a531ccf34e653d631b26614b9fdaf1b37645c25ea4ba9f9ab06518173b3f2a5"
+  },
+  "Hooks.dc.html": {
+   "h": 900,
+   "title": "Hooks used and discarded",
+   "w": 1240,
+   "x": 3960,
+   "y": 34062,
+   "order_index": 143,
+   "sha256": "9aba18b80fa60c85f2b1e4e542e435280a44511e9b1c7dcb4aeb052b96a76fdd"
+  },
+  "Infographics.dc.html": {
+   "h": 900,
+   "title": "Infographic kit",
+   "w": 1240,
+   "x": 1320,
+   "y": 34062,
+   "order_index": 141,
+   "sha256": "c1bf6284c4ad667d84ca60e9a9b9bd5d028fb9154815a577ff1940061511a0f1"
+  },
+  "L10-No-Limit.dc.html": {
+   "h": 844,
+   "title": "A category with no limit",
+   "w": 390,
+   "x": 2820,
+   "y": 40966,
+   "order_index": 168,
+   "sha256": "401b55861ec47ebaa4133951e1a74abdf70a0955d9d31604455db1c53ee1f971"
+  },
+  "L11-Light-Home.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 Aurora light",
+   "w": 390,
+   "x": 4700,
+   "y": 40966,
+   "order_index": 169,
+   "sha256": "8b99d8cef07a777a492eec5fb99209a6b343e20098ee55877ed83f959e38e145"
+  },
+  "L12-Build-State.dc.html": {
+   "h": 900,
+   "title": "Ledger \u00b7 the state table",
+   "w": 1240,
+   "x": 5640,
+   "y": 40966,
+   "order_index": 170,
+   "sha256": "7f5dda80b1d5dc1889a9cc651444f77a3d1bb5bb1009d7f77d0a3aff10b6b8fd"
+  },
+  "L13-First-Week.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 the first week",
+   "w": 390,
+   "x": 1410,
+   "y": 39982,
+   "order_index": 171,
+   "sha256": "7135659b8839f97a7b83e7273d5e6b8e65f53687745fe75bdf9a0a847fde4abc"
+  },
+  "L14-Add-Empty.dc.html": {
+   "h": 844,
+   "title": "Add \u00b7 nothing typed yet",
+   "w": 390,
+   "x": 2820,
+   "y": 39982,
+   "order_index": 172,
+   "sha256": "8977ceef5e666db00a00162dfb8d78de786896a5c045502741174773cfa50c00"
+  },
+  "L15-Save-Failed.dc.html": {
+   "h": 844,
+   "title": "Add \u00b7 the save failed",
+   "w": 390,
+   "x": 4700,
+   "y": 39982,
+   "order_index": 173,
+   "sha256": "43aae16d0f0edf95d5b8705634686e10b332f048717e25f7fdb729f434b0fb2a"
+  },
+  "L16-Undo-Failed.dc.html": {
+   "h": 844,
+   "title": "The undo failed",
+   "w": 390,
+   "x": 5170,
+   "y": 39982,
+   "order_index": 174,
+   "sha256": "aa605f8a9d8264f4208ed16d256aa3682f7157044634f20cfae0fcbd03e454eb"
+  },
+  "L17-Summary-Empty.dc.html": {
+   "h": 844,
+   "title": "Summary \u00b7 early",
+   "w": 390,
+   "x": 470,
+   "y": 40966,
+   "order_index": 175,
+   "sha256": "360206bcb5a141718412b62ce892b85726b0a670ad0533447e17ee1d71b1446d"
+  },
+  "L18-Summary-Gap.dc.html": {
+   "h": 844,
+   "title": "Summary \u00b7 after a gap",
+   "w": 390,
+   "x": 940,
+   "y": 40966,
+   "order_index": 176,
+   "sha256": "5e920099211df2451d61ac159c96815c31d160b3ea89286a86591bec6d34c552"
+  },
+  "L19-Summary-First-Paint.dc.html": {
+   "h": 844,
+   "title": "Summary \u00b7 not read yet",
+   "w": 390,
+   "x": 1410,
+   "y": 40966,
+   "order_index": 177,
+   "sha256": "8371365bc0f60f714d374589224bff3ec51e4e50937f264833724c1d696c964b"
+  },
+  "L2-First-Paint.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 not read yet",
+   "w": 390,
+   "x": 470,
+   "y": 39982,
+   "order_index": 160,
+   "sha256": "348e0a1757dafcadf7c3f477b15cd7382f0af7b482929a08ec3e41038ead9986"
+  },
+  "L20-Just-Over.dc.html": {
+   "h": 844,
+   "title": "Just over a limit",
+   "w": 390,
+   "x": 1880,
+   "y": 40966,
+   "order_index": 178,
+   "sha256": "33a0fe44b0b77442bdb973dc4cc885bdfbfc0aa8f40de631e35e1200b6b67328"
+  },
+  "L21-Limit-Below-Spend.dc.html": {
+   "h": 844,
+   "title": "A limit below what is spent",
+   "w": 390,
+   "x": 3290,
+   "y": 40966,
+   "order_index": 179,
+   "sha256": "6c35584bd0a88929cbdd6167577ac567129a15cd81100da8666150262167e1a8"
+  },
+  "L22-Cards.dc.html": {
+   "h": 844,
+   "title": "Paid with",
+   "w": 390,
+   "x": 3760,
+   "y": 40966,
+   "order_index": 180,
+   "sha256": "43f29a873a78ab21b3cdb627b1b01d5d5916a937ba054c5d6fe3506a21e9e911"
+  },
+  "L23-Cards-None.dc.html": {
+   "h": 844,
+   "title": "Paid with \u00b7 no card yet",
+   "w": 390,
+   "x": 4230,
+   "y": 40966,
+   "order_index": 181,
+   "sha256": "100f79f5edc36d836cb4c594268bf193a7386ccf2cd0e5c0e4f2d397e1776ec3"
+  },
+  "L24-Light-Components.dc.html": {
+   "h": 844,
+   "title": "Every component, in light",
+   "w": 390,
+   "x": 5170,
+   "y": 40966,
+   "order_index": 182,
+   "sha256": "a6d68a197e97caa629509d225d2142e7d91c2f3000280adfeb6323f2f3aa2203"
+  },
+  "L3-Nothing-Yet.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 nothing logged yet",
+   "w": 390,
+   "x": 940,
+   "y": 39982,
+   "order_index": 161,
+   "sha256": "c8c30f4b92920c180e47d345ed6461269c78ab51c060a7b5d01cd2da25c02f19"
+  },
+  "L4-After-Gap.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 after a gap",
+   "w": 390,
+   "x": 1880,
+   "y": 39982,
+   "order_index": 162,
+   "sha256": "7d1b2bf3d12562e11be248bebf0fcd0d2ea5670baecf129c2f34c3ceffe1b963"
+  },
+  "L5-Add.dc.html": {
+   "h": 844,
+   "title": "Add an expense",
+   "w": 390,
+   "x": 2350,
+   "y": 39982,
+   "order_index": 163,
+   "sha256": "395ead715ed7ece612eb5b791e47db0b287e205ed09de0dfee90979e72ffd5e5"
+  },
+  "L6-Add-Invalid.dc.html": {
+   "h": 844,
+   "title": "Add \u00b7 caught on the way in",
+   "w": 390,
+   "x": 3290,
+   "y": 39982,
+   "order_index": 164,
+   "sha256": "41e6c657db178b27bce3e8fd7a26db716b0beaff2ad685c16a7a86df36b2bf2c"
+  },
+  "L7-Add-Duplicate.dc.html": {
+   "h": 844,
+   "title": "Add \u00b7 one of these, or two?",
+   "w": 390,
+   "x": 3760,
+   "y": 39982,
+   "order_index": 165,
+   "sha256": "0e8c4990a390c02d8b862e24c43dd2f6d7899e4c0608bd5b493157ae2df6671f"
+  },
+  "L8-Saved.dc.html": {
+   "h": 844,
+   "title": "Just after saving",
+   "w": 390,
+   "x": 4230,
+   "y": 39982,
+   "order_index": 166,
+   "sha256": "f72d3d87c4927b2d02e77a1e45ac0f728ad2cc5e4eb8a024ce51dce82168b2cf"
+  },
+  "L9-Over-Ceiling.dc.html": {
+   "h": 844,
+   "title": "A limit left far behind",
+   "w": 390,
+   "x": 2350,
+   "y": 40966,
+   "order_index": 167,
+   "sha256": "6a30eb02d0b8efde5cd0134d651ef4361a5f95cc85f2b8ea14902185ac00317d"
+  },
+  "Lab.dc.html": {
+   "h": 900,
+   "title": "Dark-pattern lab \u00b7 research only",
+   "w": 1240,
+   "x": 5280,
+   "y": 34062,
+   "order_index": 144,
+   "sha256": "5fd492a72ede8c2516965d947971bf83a9a21d0911cc8a11acb74f72e1a9bb07"
+  },
+  "Light-Home.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 Aurora light",
+   "w": 390,
+   "x": 0,
+   "y": 32718,
+   "order_index": 138,
+   "sha256": "2fb5ceafea820e0b1e94d32a7c266698612d6a527c2f485674387ebe1c4e1cf1"
+  },
+  "Light-Summary.dc.html": {
+   "h": 844,
+   "title": "Where did it go \u00b7 Aurora light",
+   "w": 390,
+   "x": 470,
+   "y": 32718,
+   "order_index": 139,
+   "sha256": "cd1511d6011464a45560e1ff766862c1dd189dbce10930c1f8a449ba2a1d7101"
+  },
+  "Limit.dc.html": {
+   "h": 844,
+   "title": "Act on a limit",
+   "w": 390,
+   "x": 3290,
+   "y": 31374,
+   "order_index": 136,
+   "sha256": "e39362bacfd809919b34022824afedaa2ebb208720007a98b8d82943f655df98"
+  },
+  "Main.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Home \u00b7 settled month",
+   "w": 390,
+   "x": 0,
+   "y": 31374,
+   "order_index": 129,
+   "sha256": "f5f84eed07813e52d2c3abcdc2adc7f9b95f71b4389b0f515ac33cd28becf613"
+  },
+  "Review.dc.html": {
+   "h": 1165,
+   "title": "Stage 1 \u00b7 review of the redesign",
+   "w": 1240,
+   "x": 0,
+   "y": 35462,
+   "order_index": 146,
+   "sha256": "043eef919ba2c05dd6f2b4663ade2d79bbfccda56f7e97f3ab905f124c979315"
+  },
+  "Saved.dc.html": {
+   "h": 844,
+   "title": "Just after saving",
+   "w": 390,
+   "x": 2350,
+   "y": 31374,
+   "order_index": 134,
+   "sha256": "ade76baffede12dad704a90a7df60d94369c31fc83a494db12f1f9d4ff61d6ee"
+  },
+  "Strategy.dc.html": {
+   "h": 900,
+   "title": "Strategy map",
+   "w": 1240,
+   "x": 2640,
+   "y": 34062,
+   "order_index": 142,
+   "sha256": "0bc55a922bafb98be40d6bcebf17087a21b397623c2548d07f836ebef0ab600b"
+  },
+  "Summary.dc.html": {
+   "h": 844,
+   "title": "Where did it go",
+   "w": 390,
+   "x": 2820,
+   "y": 31374,
+   "order_index": 135,
+   "sha256": "3feed5ec1da347339fad78615291c8cfc23053e5428a5dcbd88209837faa234a"
+  },
+  "U1-Flow-Map.dc.html": {
+   "h": 1500,
+   "title": "The nine flows",
+   "w": 1240,
+   "x": 0,
+   "y": 29244,
+   "order_index": 121,
+   "sha256": "f58b233d57846fb229aada5e330f01c271f780bdaeea1e4a50421262b720c20d"
+  },
+  "U2-Gaps-Found.dc.html": {
+   "h": 1400,
+   "title": "What was missing",
+   "w": 1240,
+   "x": 1320,
+   "y": 29244,
+   "order_index": 122,
+   "sha256": "2887a8c45f3f5df4d268dd348db03c2a96e069836caac0e5bb0821bec57a773a"
+  },
+  "U3-Pill-System.dc.html": {
+   "h": 1000,
+   "title": "The pill system",
+   "w": 1240,
+   "x": 2640,
+   "y": 29244,
+   "order_index": 123,
+   "sha256": "948d5256c340f4991883c09b1d53a3874b944b1f8a5ce1ad87181863fa8ea9b7"
+  },
+  "U4-Motion.dc.html": {
+   "h": 860,
+   "title": "What moves, and for how long",
+   "w": 1240,
+   "x": 3960,
+   "y": 29244,
+   "order_index": 124,
+   "sha256": "fa91b2bc4526328c3b5c0fc24ffb4b6d4bfb63515f69b3c148911fd266527d6d"
+  },
+  "U5-Infographics.dc.html": {
+   "h": 1180,
+   "title": "The picture kit",
+   "w": 1240,
+   "x": 5280,
+   "y": 29244,
+   "order_index": 125,
+   "sha256": "960f3ab5c2a5c94ee94ff87778e2122b2760b5f3420ee82fc579ecf3da89262a"
+  },
+  "U6-States-And-Tokens.dc.html": {
+   "h": 1520,
+   "title": "Every state, and what is owed",
+   "w": 1240,
+   "x": 6600,
+   "y": 29244,
+   "order_index": 126,
+   "sha256": "606b7746a7e2039e616338c9737c804429f8b7d0a8beab0c5dd56f30be643acf"
+  },
+  "U7-Pills-Learn.dc.html": {
+   "h": 970,
+   "title": "How the category pills learn",
+   "w": 1240,
+   "x": 7920,
+   "y": 29244,
+   "order_index": 127,
+   "sha256": "5dda98b811360cacaf5a6a0614c17a1dacb77ff6c065557adf63011d03220935"
+  },
+  "U8-When-There-Are-Many.dc.html": {
+   "h": 880,
+   "title": "When there are a lot of them",
+   "w": 1240,
+   "x": 9240,
+   "y": 29244,
+   "order_index": 128,
+   "sha256": "1cada5fa10114c32c9587a4734e97741259c02269aae9b058d511960c7396b58"
+  },
+  "U9-Layout-Approaches.dc.html": {
+   "h": 880,
+   "title": "Three ways to group a list",
+   "w": 1240,
+   "x": 10560,
+   "y": 29244,
+   "order_index": 188,
+   "sha256": "9e0ecf18eb1d8b0a77e44b0e55de48e6fe79122e44c8e0ac74ff017dd012eead"
+  },
+  "V1-Flow-And-Status.dc.html": {
+   "h": 1300,
+   "title": "Flows and design status",
+   "w": 1240,
+   "x": 0,
+   "y": 27316,
+   "order_index": 39,
+   "sha256": "3ff99128642be4175eda709cae8e560f6a0b215595bd214ae9aa0c21673ddc25"
+  },
+  "V1-Flow-And-Status-Light.dc.html": {
+   "h": 1300,
+   "title": "Flows and design status, light",
+   "w": 1240,
+   "x": 1320,
+   "y": 27316,
+   "order_index": 40,
+   "sha256": "9614931df41e7fd83148430e9a3873ba5d242b02e510d4007ba98a754652d794"
+  },
+  "W1-Add-Empty.dc.html": {
+   "h": 844,
+   "title": "Add \u00b7 nothing typed yet",
+   "w": 390,
+   "x": 0,
+   "y": 37127,
+   "order_index": 147,
+   "sha256": "2959c49564a5916b645f6ac2db10c65be2f474186cd4873ae751bf7d5b16b0f6"
+  },
+  "W10-Coverage.dc.html": {
+   "h": 900,
+   "title": "Stage 2 \u00b7 coverage and critique",
+   "w": 1240,
+   "x": 4230,
+   "y": 37127,
+   "order_index": 156,
+   "sha256": "4c344001f34c5d7ea00491d29bfc7757bd0f53c2d9089fbd429f2044b56dcdc4"
+  },
+  "W2-Add-Invalid.dc.html": {
+   "h": 880,
+   "title": "Add \u00b7 invalid input",
+   "w": 390,
+   "x": 470,
+   "y": 37127,
+   "order_index": 148,
+   "sha256": "5e4895cacd87d84dbf41d900c5f2d2e5810e70ef563e88c6d4cbffa094b53c0a"
+  },
+  "W3-Add-Duplicate.dc.html": {
+   "h": 844,
+   "title": "Add \u00b7 the same entry twice",
+   "w": 390,
+   "x": 940,
+   "y": 37127,
+   "order_index": 149,
+   "sha256": "1f7c3f2f646bd7c9044e4ed6e25767762917a10464d9e80feaf3ee93e793493a"
+  },
+  "W4-Add-Failed.dc.html": {
+   "h": 844,
+   "title": "Add \u00b7 the save failed",
+   "w": 390,
+   "x": 1410,
+   "y": 37127,
+   "order_index": 150,
+   "sha256": "07f2ed725886cdc8ea30726a638112d7e14dd96199b7253fc8eead935e4881ca"
+  },
+  "W5-First-Paint.dc.html": {
+   "h": 844,
+   "title": "Home \u00b7 month not read yet",
+   "w": 390,
+   "x": 1880,
+   "y": 37127,
+   "order_index": 151,
+   "sha256": "373dd2f30c42416b83df023077c9864798bacf749e0b9f1337a54b5b30ffc0f0"
+  },
+  "W6-Over-Ceiling.dc.html": {
+   "h": 844,
+   "title": "A limit left far behind",
+   "w": 390,
+   "x": 2350,
+   "y": 37127,
+   "order_index": 152,
+   "sha256": "c6c4f865c81e5b5cf6ec61bef417aa7859ca2503fe21defa37cc612ed09a6efd"
+  },
+  "W7-Limit-Below-Spend.dc.html": {
+   "h": 844,
+   "title": "A limit below what is spent",
+   "w": 390,
+   "x": 2820,
+   "y": 37127,
+   "order_index": 153,
+   "sha256": "9adf2ee92f527263d5471fd5f2241de0ec55cdf2e70254b4043bc67b1e7eb3e8"
+  },
+  "W8-After-Gap-Fixed.dc.html": {
+   "h": 885,
+   "title": "Home \u00b7 after a gap, corrected",
+   "w": 390,
+   "x": 3290,
+   "y": 37127,
+   "order_index": 154,
+   "sha256": "44de2bfd18a13ba556de2a1b5df4d91f496d120338a6b28e1fafc3b9f60ec9c2"
+  },
+  "W9-Hero-Options.dc.html": {
+   "h": 930,
+   "title": "Three heroes compared",
+   "w": 390,
+   "x": 3760,
+   "y": 37127,
+   "order_index": 155,
+   "sha256": "964c9051aafd784e6857f128d6ce3ba3373907ec46500ba53d44f2d83a48daad"
+  },
+  "X-A-Space.dc.html": {
+   "h": 894,
+   "title": "A \u00b7 space only",
+   "w": 390,
+   "x": 11880,
+   "y": 29244,
+   "order_index": 185,
+   "sha256": "d796ca6a1c529ff5df0176c72327e90e0c1813c096442c904a7e920da66544b3"
+  },
+  "X-B-Groups.dc.html": {
+   "h": 876,
+   "title": "B \u00b7 containers",
+   "w": 390,
+   "x": 12350,
+   "y": 29244,
+   "order_index": 186,
+   "sha256": "4dc5f8f0e0eec9f9c81725964a5929f25c8196364d3f3cb578800476827354f8"
+  },
+  "X-C-Rules.dc.html": {
+   "h": 878,
+   "title": "C \u00b7 section rules",
+   "w": 390,
+   "x": 12820,
+   "y": 29244,
+   "order_index": 187,
+   "sha256": "9f62440c1216ac912d3dd71c94dad38f6ff4524ceccd0adc74718a6da20a0082"
+  },
+  "W20-Map-Flow1.dc.html": {
+   "h": 2152,
+   "title": "Flow 1 map",
+   "w": 1228,
+   "x": 0,
+   "y": 42366,
+   "order_index": 189,
+   "sha256": "cfa34ee22f47477412bd31608b7c2a6edecc96c5f82d53b4f3d2c8c154e9e7ae"
+  },
+  "W20-Map-Flow1-Light.dc.html": {
+   "h": 2152,
+   "title": "Flow 1 map \u00b7 light",
+   "w": 1228,
+   "x": 1348,
+   "y": 42366,
+   "order_index": 190,
+   "sha256": "84be39c8b39bca6fbc4738caf16d18bfed0d5abb22381110ae3271fb4e550fc8"
+  },
+  "W20-Map-Flow2.dc.html": {
+   "h": 2836,
+   "title": "Flow 2 map",
+   "w": 941,
+   "x": 0,
+   "y": 44718,
+   "order_index": 191,
+   "sha256": "bfc3786f26a51cb85fbcd67cf4ea01dd31531e30e278ae28a1198269ee063a93"
+  },
+  "W20-Map-Flow2-Light.dc.html": {
+   "h": 2836,
+   "title": "Flow 2 map \u00b7 light",
+   "w": 941,
+   "x": 1061,
+   "y": 44718,
+   "order_index": 192,
+   "sha256": "3c431a35d06404c88714433e7aeb30d6250ed0502a0afaf2c7fc5de2600e58fe"
+  },
+  "W20-Map-Flow3.dc.html": {
+   "h": 3862,
+   "title": "Flow 3 map",
+   "w": 941,
+   "x": 0,
+   "y": 47754,
+   "order_index": 193,
+   "sha256": "d3f76ae06133d6fd1a9c19727cf3739780d0080b34e61a36cc79da8d15be27a0"
+  },
+  "W20-Map-Flow3-Light.dc.html": {
+   "h": 3862,
+   "title": "Flow 3 map \u00b7 light",
+   "w": 941,
+   "x": 1061,
+   "y": 47754,
+   "order_index": 194,
+   "sha256": "97e59da40d88487c457ae442482ea5ae0d506b742e70d91fb55a6b379496bd36"
+  },
+  "W20-Map-Flow4.dc.html": {
+   "h": 2494,
+   "title": "Flow 4 map",
+   "w": 1228,
+   "x": 0,
+   "y": 51816,
+   "order_index": 195,
+   "sha256": "25044c904ba4c3f5eb05ad9880bacd8f40e0fc0a26698de166c5f5dc34cc8518"
+  },
+  "W20-Map-Flow4-Light.dc.html": {
+   "h": 2494,
+   "title": "Flow 4 map \u00b7 light",
+   "w": 1228,
+   "x": 1348,
+   "y": 51816,
+   "order_index": 196,
+   "sha256": "6267421c663201139d68e9406379bc319b874c20e6c65cc9ccfdf4b8ce879e8a"
+  },
+  "W20-Map-Flow5.dc.html": {
+   "h": 1126,
+   "title": "Flow 5 map",
+   "w": 654,
+   "x": 0,
+   "y": 54852,
+   "order_index": 197,
+   "sha256": "01c128933d06877c0ed57821b02a597502017177de52192784fb775b67161b65"
+  },
+  "W20-Map-Flow5-Light.dc.html": {
+   "h": 1126,
+   "title": "Flow 5 map \u00b7 light",
+   "w": 654,
+   "x": 774,
+   "y": 54852,
+   "order_index": 198,
+   "sha256": "fac11ee351137a47e765409b1519a83455966a5253df35c175d52d75200fcbcb"
+  },
+  "W20-Map-Flow6.dc.html": {
+   "h": 1126,
+   "title": "Flow 6 map",
+   "w": 654,
+   "x": 0,
+   "y": 56178,
+   "order_index": 199,
+   "sha256": "c09e8a1facb411fdb1048f266d9dbbde0c5a3096e7db87e3a062b121cca5f1cc"
+  },
+  "W20-Map-Flow6-Light.dc.html": {
+   "h": 1126,
+   "title": "Flow 6 map \u00b7 light",
+   "w": 654,
+   "x": 774,
+   "y": 56178,
+   "order_index": 200,
+   "sha256": "bd62ef25bb9390b4ef37a5387fc3cc8a3ba5c3dd47687977d51ef3320f447d39"
+  },
+  "W20-Map-Flow7.dc.html": {
+   "h": 1126,
+   "title": "Flow 7 map",
+   "w": 941,
+   "x": 0,
+   "y": 57504,
+   "order_index": 201,
+   "sha256": "71878404906073d19630ae29110358dbb4422abbe083cba19796d8a1f0de3bae"
+  },
+  "W20-Map-Flow7-Light.dc.html": {
+   "h": 1126,
+   "title": "Flow 7 map \u00b7 light",
+   "w": 941,
+   "x": 1061,
+   "y": 57504,
+   "order_index": 202,
+   "sha256": "77a122ea720629d00cd7faa924fb208c85f87b8c7c60ad2802d2ef6c6a45b1e0"
+  },
+  "W20-Map-Flow8.dc.html": {
+   "h": 2494,
+   "title": "Flow 8 map",
+   "w": 654,
+   "x": 0,
+   "y": 58830,
+   "order_index": 203,
+   "sha256": "c8f725219833f9a5e30ffd55754b1177918b470b5f639cc9a66fd056af873c71"
+  },
+  "W20-Map-Flow8-Light.dc.html": {
+   "h": 2494,
+   "title": "Flow 8 map \u00b7 light",
+   "w": 654,
+   "x": 774,
+   "y": 58830,
+   "order_index": 204,
+   "sha256": "54ae1a0140083e8f3bece430a329b20c0dad6f206c4867ee4d12b60e80b84df5"
+  },
+  "W20-Map-Flow9.dc.html": {
+   "h": 1810,
+   "title": "Flow 9 map",
+   "w": 654,
+   "x": 0,
+   "y": 61524,
+   "order_index": 205,
+   "sha256": "64012f686f0c98f9da773e82499eef90a863c7bb2c175f3ede67a4de0f59cdcc"
+  },
+  "W20-Map-Flow9-Light.dc.html": {
+   "h": 1810,
+   "title": "Flow 9 map \u00b7 light",
+   "w": 654,
+   "x": 774,
+   "y": 61524,
+   "order_index": 206,
+   "sha256": "1760f68ad29c638bea0519cab2dbd58367a7c5c29c467baaae0f03314d89edee"
+  }
+ }
+}

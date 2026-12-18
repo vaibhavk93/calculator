@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stage 1 · review of the redesign</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd { width: 1240px; height: 1165px; box-sizing: border-box; padding: 24px 32px; background: #081020;
+  color: #F0F5FE; font: 400 14px/1.45 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.t1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; line-height: 1.2; }
+.lede { margin: 0 0 16px; font-size: 13px; color: #B8BEC8; max-width: 112ch; }
+.t2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.sm { font-size: 12px; color: #B8BEC8; line-height: 1.4; }
+.tbl { display: grid; grid-template-columns: 30px 1.05fr 1.35fr 62px 30px; column-gap: 14px; }
+.tbl > span { padding: 6px 0; border-bottom: 1px solid #192334; font-size: 12.5px; line-height: 1.35; }
+.th { color: #999FA8; font-size: 11px; border-bottom: 1px solid #2C3648 !important; }
+.id { color: #999FA8; font-family: 'IBM Plex Mono', monospace; }
+.ev { color: #B8BEC8; }
+.ln { color: #999FA8; font-size: 11px; }
+.p0 { color: #EA6660; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+.p1 { color: #F2B966; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+.p2 { color: #999FA8; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.card { background: #10192A; border: 1px solid #2C3648; border-radius: 10px; padding: 14px 16px; }
+.card ul { margin: 0; padding-left: 16px; }
+.card li { font-size: 12px; color: #B8BEC8; line-height: 1.45; margin-bottom: 5px; }
+.card li b { color: #F0F5FE; font-weight: 600; }
+.gate { margin-top: 14px; display: flex; align-items: baseline; gap: 10px; border-top: 1px solid #2C3648; padding-top: 10px; }
+.gate b { font-weight: 600; }
+.req{color:#EA6660;font-weight:600}
+</style>
+</helmet>
+
+<div class="bd">
+  <h1 class="t1">Stage 1 · discovery, diagnosis and plan</h1>
+  <p class="lede">
+    The four lenses run against the seventeen boards already on this canvas, not against the idea of them.
+    Every line below cites the board and the figure it was read from, so each one can be checked. Nothing here
+    is user research: there is none for this app, and none is invented. Severity is mine; the gate at the
+    bottom is yours.
+  </p>
+
+  <div class="tbl">
+    <span class="th">#</span><span class="th">What is wrong</span><span class="th">Evidence, read on the board</span><span class="th">Lens</span><span class="th">Sev</span>
+
+    <span class="id">1</span>
+    <span>The after-a-gap screen contradicts itself. If the last entry was 19 days ago, nothing was logged this month at all, so it cannot also report an amount logged this month.</span>
+    <span class="ev">Home, after a gap: “Last entry 19 days ago” above “₹2,400 logged this month”, dated 18 January.</span>
+    <span class="ln">Red team</span><span class="p0">P0</span>
+
+    <span class="id">2</span>
+    <span>The amount is not a field. A label points at a <span class="mn">div</span>, so the biggest input on the screen cannot be focused, is not announced as a field, and has no value for assistive tech.</span>
+    <span class="ev">Add an expense: <span class="mn">&lt;label for="amt"&gt;</span> targets <span class="mn">&lt;div id="amt"&gt;</span>; only “What was it” is a real input.</span>
+    <span class="ln">Red team</span><span class="p0">P0</span>
+
+    <span class="id">3</span>
+    <span>The design invites the duplicate it cannot then undo. Prefill copies the last entry for that merchant, and the result is two rows alike in every visible way but the words “just now”.</span>
+    <span class="ev">Add: “filled in from the last Blinkit entry”. Just after saving: two Blinkit · Groceries · Tata Neo ₹1,200 rows.</span>
+    <span class="ln">Red team</span><span class="p0">P0</span>
+
+    <span class="id">4</span>
+    <span>No board in the set shows anything going wrong: no empty amount, no zero, no date in the future, no save that failed, no limit set below what is already spent.</span>
+    <span class="ev">Seventeen boards; four cover usage states, none covers validation or failure.</span>
+    <span class="ln">Expose</span><span class="p0">P0</span>
+
+    <span class="id">5</span>
+    <span>The over-limit track has an undefined ceiling. The limit mark is pinned at 80% because the track was drawn to ₹10,000; at ₹13,000 of ₹8,000 the fill leaves the track and the mark is a lie.</span>
+    <span class="ev">Act on a limit: fill 81%, mark at 80%, captioned “runs to 10,000”. No rule for 1.25× and beyond.</span>
+    <span class="ln">Autopsy</span><span class="p1">P1</span>
+
+    <span class="id">6</span>
+    <span>The pace figure is silently rounded while every neighbour is exact. Day 18 pace is ₹34,839, so the gap is ₹14,739 and ₹13,539, shown as flat hundreds, in mono, like the exact numbers.</span>
+    <span class="ev">Home: “₹14,700 under the pace”. Just after saving: “still ₹13,500 under”.</span>
+    <span class="ln">Autopsy</span><span class="p1">P1</span>
+
+    <span class="id">7</span>
+    <span>The light theme is not the same product. Two rows that navigate in dark are inert buttons in light, and the heatmap loses the caption that explains its one hue.</span>
+    <span class="ev">Where it went: Paid with and Limits are links. Aurora light: the same two are buttons with no target.</span>
+    <span class="ln">Expose</span><span class="p1">P1</span>
+
+    <span class="id">8</span>
+    <span>Two colour meanings land on one sentence: the warning amber icon for “something to fix” beside the red amount for “bad”. The rule allows either, not both at once on one fact.</span>
+    <span class="ev">Act on a limit: amber triangle, then “by ₹100” in <span class="mn">#EA6660</span>, in one line.</span>
+    <span class="ln">Devil</span><span class="p1">P1</span>
+
+    <span class="id">9</span>
+    <span>There is no state for “the month is not read yet”, although storage is asynchronous, so the first paint has no total, no limit and no comparison to draw.</span>
+    <span class="ev">Project rule: storage is async behind <span class="mn">KeyValueStorage</span>. No board shows that moment.</span>
+    <span class="ln">Expose</span><span class="p1">P1</span>
+
+    <span class="id">10</span>
+    <span>The recovery path out of a gap is the one feature that is neither built nor cleared for the store, and it is offered above the complete month that is real.</span>
+    <span class="ev">Home, after a gap: “Add from bank messages” as the first row under the button.</span>
+    <span class="ln">Devil</span><span class="p2">P2</span>
+
+    <span class="id">11</span>
+    <span>The sheet drops the house marker for a required field, so “What was it” and the amount look equally optional when one of them is not.</span>
+    <span class="ev">Add: no <span class="mn">*</span> on either label, against the forms rule for every new input.</span>
+    <span class="ln">Autopsy</span><span class="p2">P2</span>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2 class="t2">Answered, not left as a question</h2>
+      <ul>
+        <li><b>The arithmetic holds.</b> Categories sum to the month total, the shares round to 100%, 20,100 over 18 days is 1,117 a day, and saving 1,200 moves every figure on the screen correctly.</li>
+        <li><b>The heatmap is right.</b> 35 cells, 4 leading blanks, 11 empty days as the label claims, future days outlined.</li>
+        <li><b>The one idea survives the critique.</b> Nothing found here argues against pace-over-totals; the faults are in states and edges.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2 class="t2">Still yours to decide</h2>
+      <ul>
+        <li><b>D3 Money redesign.</b> Budget and Due in one tab, or the five tabs these boards are drawn against. Blocking.</li>
+        <li><b>D7 Over-limit bar.</b> What the track does past the limit, finding 5 cannot be drawn until this is set.</li>
+        <li><b>D2 The 80% line.</b> Whether “close” stays at four fifths of a limit.</li>
+        <li><b>Gap threshold.</b> How many silent days switch the limit, pace and comparison off. Finding 1 needs a number.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2 class="t2">Plan, if you approve it</h2>
+      <ul>
+        <li><b>Stage 2, wireframes.</b> The missing states: validation and failure on the sheet, first paint, duplicate caught, over the ceiling, limit below spend. Plus two hero compositions to compare.</li>
+        <li><b>Then fixes to these boards</b>, findings 1, 2, 3, 6, 7, 8, since each is a defect in work already drawn, not a new idea.</li>
+        <li><b>Stage 3 and 4</b> unchanged: polish, then the day-1 changes in the app with the checks run.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="gate sm"><b style="color: #F0F5FE;">Gate.</b>
+    Eleven findings, four at P0. The prompt stops here on purpose: wireframes for the missing states cost
+    real work, and three of them cannot be drawn until D7 and the gap threshold have numbers. Approve the plan,
+    or change it, before stage 2 starts.</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":1165}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

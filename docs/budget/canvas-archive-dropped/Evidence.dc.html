@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Evidence</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.bd{width:1240px;height:900px;box-sizing:border-box;padding:26px 36px;background:#081020;color:#F0F5FE;font:400 14px/1.4 "IBM Plex Sans",sans-serif;overflow:hidden;position:relative}
+.t1{margin:0 0 6px;font-size:28px;font-weight:600;line-height:1.2}
+.t2{margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.3}
+.sm{font-size:12px;color:#999FA8;line-height:1.4}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.sec{color:#B8BEC8}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.35}
+.tb th{text-align:left;font-weight:600;color:#B8BEC8;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648}
+.tb td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border-bottom:1px solid #2C3648;color:#F0F5FE}
+.tb td.s{color:#B8BEC8}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2C3648;vertical-align:-2px;margin-right:8px;box-sizing:border-box}
+.pn{background:#10192A;border-radius:10px;padding:16px 18px;box-sizing:border-box}
+.ln{border-bottom:1px solid #2C3648;padding:7px 0}
+.ln:last-child{border-bottom:0}
+</style>
+</helmet>
+<style>
+.ev-c{display:flex;gap:24px;margin-top:10px}
+.ev-c>div{flex:1}
+.ev-c ul{margin:0;padding-left:18px;font-size:13px;line-height:1.4;color:#B8BEC8}
+</style>
+<div class="bd">
+<div class="t1">What the research says, and what it changed</div>
+<div class="sec" style="font-size:13px;margin-bottom:10px;max-width:1120px">No live competitor screen could be opened in this research pass, store pages return empty image placeholders. Competitor rows below are conventions from store listings, vendor help pages and reviews. The craft findings are primary sources.</div>
+<table class="tb">
+
+<tr><th>Finding</th><th>Source and date</th><th>What it changed in the design</th></tr>
+<tr><td>People judge length far more accurately than angle</td><td class="s">Cleveland &amp; McGill, Science, 1984</td><td>Spent/limit is a linear bar, never a ring or dial.</td></tr>
+<tr><td>The bullet graph was designed to replace gauges, which show little and take space</td><td class="s">Stephen Few, Information Dashboard Design, 2006</td><td>The home bar carries the limit and a pace mark on one track.</td></tr>
+<tr><td>Pie and donut reading rests on arc length and angle; 51% of readers said they relied on arc length</td><td class="s">Skau &amp; Kosara, EuroVis 2016</td><td>No pie, treemap or Sankey, which this project had already ruled out.</td></tr>
+<tr><td>A field experiment in an account-aggregation app found a spending index framed as a comparison with the user’s own past cut discretionary spending about 15%, lasting about eight months</td><td class="s">JFQA, Oct 2025</td><td>The home screen leads with a comparison, not a raw total. Labelled a hypothesis for this app.</td></tr>
+<tr><td>57.1% of people who stopped tracking their finances blamed the cost of collecting data</td><td class="s">Epstein et al., CHI 2016 (n=56 answering)</td><td>The add sheet stays two fields; everything else optional.</td></tr>
+<tr><td>Missing one day does not materially harm habit formation</td><td class="s">Lally et al., Eur. J. Soc. Psychol., 2010</td><td>No streak that resets to zero, and no shaming after a gap.</td></tr>
+<tr><td>Implementation intentions improved goal attainment, d = .65 over 94 tests</td><td class="s">Gollwitzer &amp; Sheeran, 2006</td><td>Reminders name the cue (“after dinner”), never “don’t forget”.</td></tr>
+<tr><td>Dark surfaces separate by lightness, not shadow; avoid pure black</td><td class="s">Material 2 and 3 dark-theme guidance</td><td>Four fixed surface steps, no shadows anywhere.</td></tr>
+<tr><td>Swipe actions need a single-pointer alternative</td><td class="s">WCAG 2.2 SC 2.5.1</td><td>Every swipe has a visible button.</td></tr>
+<tr><td>Status messages must be announced without moving focus</td><td class="s">WCAG 2.2 SC 4.1.3</td><td>“Saved” and limit crossings are live regions.</td></tr>
+<tr><td>An empty state should say what the screen will show, why it is empty, and offer one action</td><td class="s">NN/g, 2021</td><td>The empty home is one sentence and one button.</td></tr>
+<tr><td>Heatmap steps must differ in lightness, not hue, and every cell needs a text label</td><td class="s">Visa design system; Roselli, 2018</td><td>One hue, five lightness steps, a legend, and each cell labelled with date and amount.</td></tr>
+</table>
+<div class="ev-c">
+<div><div class="t2">Conventions we matched</div>
+<ul><li>A month switcher.</li><li>A category breakdown.</li><li>Tap a category to see its transactions.</li><li>A trend over months.</li></ul>
+<div class="sm" style="margin-top:6px">Present in YNAB, Monarch, Paytm, Jupiter and others.</div></div>
+<div><div class="t2">Conventions we rejected</div>
+<ul><li>Rings and dials (Copilot).</li><li>Pie charts (Jupiter, Emma).</li><li>Many category colours.</li><li>Celebration animation.</li></ul></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

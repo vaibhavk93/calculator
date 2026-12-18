@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Budget home · settled month</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0; }
+.ph { width: 390px; height: 844px; box-sizing: border-box; background: #081020; color: #F0F5FE;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.45;
+  display: flex; flex-direction: column; overflow: hidden; }
+.mn { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.pad { padding-left: 20px; padding-right: 20px; }
+.lbl { font-size: 13px; color: #B8BEC8; }
+.meta { font-size: 12px; color: #999FA8; }
+.rw { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 20px;
+  box-sizing: border-box; border: 0; border-bottom: 1px solid #2C3648; background: none; color: #F0F5FE;
+  font: inherit; text-align: left; }
+.grow { flex: 1; min-width: 0; }
+.amt { flex: none; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.btn { display: block; width: 100%; min-height: 48px; border: 1px solid #59E4F3; border-radius: 10px;
+  background: #59E4F3; color: #001E2B; font: 600 15px 'IBM Plex Sans', sans-serif; }
+.tabs { display: flex; border-top: 1px solid #2C3648; background: #10192A; margin-top: auto; }
+.tab { flex: 1; min-height: 56px; border: 0; background: none; color: #999FA8; font: 400 11px 'IBM Plex Sans', sans-serif;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.tab[aria-current="page"] { color: #59E4F3; }
+.tab svg { width: 20px; height: 20px; }
+.mnav { display: flex; align-items: center; gap: 8px; padding: 10px 20px 2px; }
+.mbtn { min-width: 44px; min-height: 44px; border: 0; background: none; color: #B8BEC8; font: 400 15px 'IBM Plex Sans', sans-serif; }
+.track { position: relative; height: 10px; background: #192334; border-radius: 4px; overflow: hidden; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; background: #1F7E91; }
+.pace { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #F0F5FE; }
+.day { flex: 1; background: #192334; border-radius: 4px; }
+</style>
+</helmet>
+
+<div class="ph">
+
+  <div class="pad" style="padding-top: 18px; padding-bottom: 2px;">
+    <h1 style="margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25;">Budget</h1>
+  </div>
+
+  <div class="mnav">
+    <button class="mbtn" type="button" aria-label="Previous month">←</button>
+    <span class="lbl grow" style="text-align: center;">This month</span>
+    <button class="mbtn" type="button" aria-label="Next month" style="text-align: right;">→</button>
+  </div>
+
+  <div class="pad" style="padding-top: 10px;">
+    <div class="lbl">Spent so far this month</div>
+    <div class="mn" style="font-size: 40px; font-weight: 500; line-height: 1.05; letter-spacing: -0.01em; margin-top: 2px;">₹20,100</div>
+    <div style="font-size: 14px; color: #F0F5FE; margin-top: 6px;">₹9,900 less than the same days last month.</div>
+  </div>
+
+  <div class="pad" style="padding-top: 16px;">
+    <div class="track" role="img" aria-label="Spent 20,100 rupees of a 60,000 rupee limit. The pace mark for day 18 is at 34,839 rupees.">
+      <span class="fill" style="width: 33.5%;"></span>
+      <span class="pace" style="left: 58%;"></span>
+    </div>
+    <div style="display: flex; justify-content: space-between; margin-top: 6px;">
+      <span class="meta">Spent</span><span class="meta">Day 18 pace</span><span class="meta">Limit ₹60,000</span>
+    </div>
+    <div style="font-size: 14px; margin-top: 8px;">
+      <span class="mn">₹39,900</span> left, and you are
+      <span class="mn">₹14,700</span> under the pace for day 18.
+    </div>
+    <div class="meta" style="margin-top: 2px;">About ₹2,850 a day for the 14 days left.</div>
+  </div>
+
+  <div class="pad" style="padding-top: 14px;">
+    <div style="display: flex; align-items: baseline; gap: 8px;">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #F0F5FE;">Last 7 days</h2>
+      <span class="meta mn grow" style="text-align: right;">₹12,800</span>
+    </div>
+    <div style="display: flex; gap: 5px; align-items: flex-end; height: 42px; margin-top: 8px;" role="img" aria-label="Daily spending for the last seven days: 12 January 390 rupees, 13 January nothing, 14 January 2,600 rupees, 15 January 1,300 rupees, 16 January nothing, 17 January 60 rupees, 18 January 10,200 rupees.">
+      <span class="day" style="height: 8px;"></span>
+      <span class="day" style="height: 3px;"></span>
+      <span class="day" style="height: 16px;"></span>
+      <span class="day" style="height: 11px;"></span>
+      <span class="day" style="height: 3px;"></span>
+      <span class="day" style="height: 5px;"></span>
+      <span class="day" style="height: 42px; background: #1F7E91;"></span>
+    </div>
+    <div class="meta" style="margin-top: 5px;">Mon 12 to today. Today is your biggest day this month.</div>
+  </div>
+
+  <div style="margin-top: 16px; border-top: 1px solid #2C3648;">
+    <div class="rw" style="min-height: 38px; padding-top: 8px; padding-bottom: 6px;">
+      <h2 class="grow" style="margin: 0; font-size: 14px; font-weight: 600; color: #B8BEC8;">Needs a look</h2>
+    </div>
+    <button class="rw" type="button">
+      <span class="grow" style="display: flex; gap: 8px; align-items: flex-start;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true" style="flex: none; margin-top: 3px; color: #F2B966;"><path d="M12 4l8.5 15H3.5L12 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M12 10v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path><circle cx="12" cy="16.6" r="0.9" fill="currentColor"></circle></svg>
+        <span>Food is over by <span class="mn">₹100</span><span class="meta" style="display: block;">₹8,100 of ₹8,000</span></span>
+      </span>
+      <svg class="chv" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true" style="color: #999FA8;"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    </button>
+    
+  </div>
+
+  <div>
+    <div class="rw" style="min-height: 38px; padding-top: 8px; padding-bottom: 6px;">
+      <h2 class="grow" style="margin: 0; font-size: 14px; font-weight: 600; color: #B8BEC8;">Today</h2>
+      <span class="meta">18 January</span>
+    </div>
+    <button class="rw" type="button">
+      <span class="grow">Nykaa<span class="meta" style="display: block;">Shopping · Tata Neo card</span></span>
+      <span class="amt">₹9,000</span>
+    </button>
+    <a class="rw" href="Summary.dc.html" style="text-decoration: none; color: #59E4F3;">
+      <span class="grow">All 6 entries, and where they went</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    </a>
+  </div>
+
+  <div class="pad" style="padding-top: 14px; padding-bottom: 14px;">
+    <a class="btn" href="Add.dc.html" style="box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-decoration: none;">Add expense</a>
+  </div>
+
+  <nav class="tabs" aria-label="Main">
+    <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.6"></rect><path d="M8 8h8M8 12h8M8 16h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>Calculate</button>
+    <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L4 17l3 3 5.1-5.1a4 4 0 0 0 5.6-5.6l-2.3 2.3-2-2 2.3-2.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path></svg>Tools</button>
+    <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="1.6"></rect><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>Notes</button>
+    <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"></circle><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>Due</button>
+    <button class="tab" type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"></rect><path d="M3 10h18" stroke="currentColor" stroke-width="1.6"></path></svg>Budget</button>
+  </nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
