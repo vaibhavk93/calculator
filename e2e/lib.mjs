@@ -147,7 +147,7 @@ export const budgetGo = async (page, dest) => {
   if (dest === 'Rules') {
     await budgetGo(page, 'Categories and cards')
     await page.locator('.screen[aria-label="Categories and cards"]').waitFor()
-    await page.locator('button.tap-row', { hasText: 'Rules' }).first().click()
+    await page.locator('button.tap-row', { hasText: 'Learned payees' }).first().click()
     return
   }
   await openMonthMenu(page)

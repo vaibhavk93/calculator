@@ -1,13 +1,44 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ScreenHeader } from '../../components/ScreenHeader'
+import { useBackHandler } from '../../components/useBackHandler'
+import { Icon, type IconName } from '../../components/Icon'
 import { Sheet } from '../../components/Sheet'
 import { useApp } from '../../components/StoreProvider'
 import { drainNow, smsPort } from '../../store/smsRuntime'
 
 type Stage = 'explain' | 'denied' | 'web'
 
+const TILES: readonly { icon: IconName; title: string; hint: string }[] = [
+  { icon: 'lock', title: 'Stays on this phone', hint: 'Encrypted, never sent' },
+  { icon: 'filter', title: 'Only bank senders', hint: 'Chats and OTPs ignored' },
+  { icon: 'check', title: 'You decide', hint: 'Each one needs a tap' },
+  { icon: 'eyeOff', title: 'Turn off any time', hint: 'And delete what it holds' },
+]
+
+/** A full page drawn where it is opened (Settings, Budget): header with Back, the body, and the main actions pinned below. */
+function CapturePage({ onClose, footer, children }: { onClose: () => void; footer: ReactNode; children: ReactNode }) {
+  useBackHandler(true, onClose)
+  return (
+    <div className="screen" role="dialog" aria-modal="true" aria-label="Capture bank messages">
+      <ScreenHeader title="Add from messages" onBack={onClose} />
+      <div className="screen__body">{children}</div>
+      <div className="msg__foot">{footer}</div>
+    </div>
+  )
+}
+
+const Steps = ({ items }: { items: string[] }) => (
+  <ol className="cx__steps">
+    {items.map((t, i) => (
+      <li key={t}><span className="cx__n" aria-hidden="true">{i + 1}</span><span>{t}</span></li>
+    ))}
+  </ol>
+)
+
 /**
- * "Capture bank messages": the explanation shown BEFORE Android's own permission dialog (docs/SMS-INBOX-PLAN.md section 4), and what
- * happens after it: allowed (capture goes on), denied or blocked by Android's restricted settings (what to do), or not possible here (the web).
+ * "Capture bank messages" (R1 boards F7-6 and F7-6b): the explanation shown BEFORE Android's own permission dialog (docs/SMS-INBOX-PLAN.md
+ * section 4), as a full page, and what happens after it: allowed (capture goes on), or denied or blocked by Android's restricted settings
+ * (what to do, with a way to check again). On the web there is nothing to turn on, so that is a short sheet.
  * "Not now" is fine: nothing is turned on and everything else keeps working.
  */
 export function CaptureExplainer({ onClose }: { onClose: () => void }) {
@@ -15,14 +46,21 @@ export function CaptureExplainer({ onClose }: { onClose: () => void }) {
   const toast = useApp((s) => s.toast)
   const [stage, setStage] = useState<Stage>(smsPort() ? 'explain' : 'web')
   const [busy, setBusy] = useState(false)
+  const [still, setStill] = useState(false)
 
-  const allow = async () => {
+  /** Asks Android (or, when `ask` is false, only looks). Capture goes on when it is granted. */
+  const turnOn = async (ask: boolean) => {
     const port = smsPort()
     if (!port || busy) return
     setBusy(true)
+    setStill(false)
     try {
       if ((await port.permission()) === 'unavailable') return setStage('web')
-      if ((await port.request()) !== 'granted') return setStage('denied')
+      const granted = ask ? (await port.request()) === 'granted' : (await port.permission()) === 'granted'
+      if (!granted) {
+        if (!ask) setStill(true)
+        return setStage('denied')
+      }
       await port.setCaptureEnabled(true)
       update({ smsCapture: true })
       onClose()
@@ -45,48 +83,70 @@ export function CaptureExplainer({ onClose }: { onClose: () => void }) {
 
   if (stage === 'denied') {
     return (
-      <Sheet
-        title="Android did not allow it"
+      <CapturePage
         onClose={onClose}
         footer={
           <>
-            <button type="button" className="btn btn--primary" onClick={() => void smsPort()?.openAppSettings()}>Open settings</button>
-            <button type="button" className="btn" onClick={onClose}>Close</button>
+            <button type="button" className="btn btn--primary" onClick={() => void smsPort()?.openAppSettings()}>Open Android settings</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => void turnOn(false)}>I have allowed it, check again</button>
           </>
         }
       >
-        <div className="capture">
-          <p className="capture__text">Capture is still off. Nothing was read, and the rest of Calc works as before.</p>
-          <p className="capture__text"><span className="capture__lead">If you tapped Don't allow.</span> Open settings, tap Permissions, then SMS, then Allow. Come back and turn capture on again.</p>
-          <p className="capture__text"><span className="capture__lead">If Android says "Restricted setting".</span> Newer phones block this for apps not installed from the Play Store. To allow it:</p>
-          <ol className="capture__steps">
-            <li>Tap Open settings. This opens Calc's App info.</li>
-            <li>Tap the three dots at the top right.</li>
-            <li>Tap Allow restricted settings, then come back here and turn capture on again.</li>
-          </ol>
+        <div className="cx">
+          <div className="cx__top">
+            <span className="cx__badge" aria-hidden="true"><Icon name="lock" size={22} /></span>
+            <span>
+              <h2 className="cx__h">Android did not allow it</h2>
+              <p className="cx__sub">Capture is off · Nothing was read</p>
+            </span>
+          </div>
+          {still && <p className="note" data-tone="error" role="status">Android still says no. Follow the steps, then check again.</p>}
+          <h3 className="cx__h3">If you tapped Don't allow</h3>
+          <p className="cx__sub">Android remembers your choice</p>
+          <Steps items={['Open Android settings', 'Tap Permissions, then SMS', 'Tap Allow']} />
+          <h3 className="cx__h3">If Android says Restricted setting</h3>
+          <p className="cx__sub">Phones block this for apps not installed from the Play Store</p>
+          <Steps items={['Open Android settings', 'Tap the three dots at the top right', 'Tap Allow restricted settings']} />
         </div>
-      </Sheet>
+      </CapturePage>
     )
   }
 
   return (
-    <Sheet
-      title="Capture bank messages?"
+    <CapturePage
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void allow()}>Allow messages</button>
-          <button type="button" className="btn" onClick={onClose}>Not now</button>
+          <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void turnOn(true)}>Turn on bank messages</button>
+          <button type="button" className="btn" onClick={onClose}>Not now, I will type them</button>
         </>
       }
     >
-      <ul className="capture">
-        <li><span className="capture__lead">Why</span>So you do not have to type each payment. Calc catches them and you approve them in a list.</li>
-        <li><span className="capture__lead">What is read</span>Only messages from bank-style senders (like HDFCBK). Personal chats are never read. One-time passwords and offers are ignored.</li>
-        <li><span className="capture__lead">Where it stays</span>Only on this phone. Held encrypted until you open Calc. Not backed up. Never sent anywhere. No one else can see it.</li>
-        <li><span className="capture__lead">What logs show</span>Nothing about your messages. Any text kept for fixing bugs is masked: real digits and names are swapped for fake ones.</li>
-        <li><span className="capture__lead">Your control</span>Turn capture off any time in Settings. "Delete captured messages" removes what Calc is holding.</li>
-      </ul>
-    </Sheet>
+      <div className="cx">
+        <p className="cx__status"><b>Messages are off</b><span>Nothing is being read</span></p>
+        <h2 className="cx__big">Stop typing every payment</h2>
+        <p className="cx__lead">Calc turns your bank messages into entries. You only tap Add.</p>
+        <div className="cx__demo" aria-hidden="true">
+          <span className="cx__sub">Your bank sends</span>
+          <span className="cx__sms">Rs.1,200 debited from a/c ••4412 to blinkit</span>
+          <Icon name="down" size={16} className="cx__arrow" />
+          <span className="cx__res">
+            <span className="cx__rtxt"><b>Blinkit</b><span className="cx__sub">Groceries · UPI · HDFC 4412</span></span>
+            <span className="cx__amt">₹1,200</span>
+            <span className="cx__add">Add</span>
+          </span>
+        </div>
+        <ul className="cx__tiles">
+          {TILES.map((t) => (
+            <li key={t.title} className="cx__tile">
+              <Icon name={t.icon} size={22} />
+              <b>{t.title}</b>
+              <span className="cx__sub">{t.hint}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="cx__next">No bank login. Next, Android asks once. Choose Allow.</p>
+      </div>
+    </CapturePage>
   )
 }

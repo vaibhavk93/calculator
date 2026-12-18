@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agoText, classify, countsOf, showsClass } from './messageList'
+import { agoText, classify, countsOf, notExpenseView, showsClass } from './messageList'
 
 const base = { kind: 'spend' as const, nature: 'spend' as const, merchant: 'Blinkit', bank: 'HDFC', unnamed: undefined, txn: 'spend' as const }
 const sure = { categoryId: 'c1', guess: false }
@@ -37,5 +37,16 @@ describe('agoText', () => {
     expect(agoText(0, 2 * 60_000)).toBe('2 min ago')
     expect(agoText(0, 90 * 60_000)).toBe('1 hr ago')
     expect(agoText(0, 49 * 3_600_000)).toBe('2 days ago')
+  })
+})
+
+describe('notExpenseView', () => {
+  const b = { kind: 'spend' as const, nature: 'ownMoney' as const, txn: 'spend' as const, merchant: '', bank: 'HDFC Bank', direction: undefined, ownKind: undefined }
+  it('names each kind in words and gives it one action', () => {
+    expect(notExpenseView({ ...b, kind: 'cardBill' })).toMatchObject({ title: 'HDFC card bill', act: 'markPaid', actLabel: 'Mark paid' })
+    expect(notExpenseView({ ...b, txn: 'refund', merchant: 'Myntra', direction: 'in' })).toMatchObject({ title: 'Refund · Myntra', act: 'addRefund' })
+    expect(notExpenseView({ ...b, txn: 'selfTransfer' })).toMatchObject({ title: 'Self transfer', act: 'add' })
+    expect(notExpenseView({ ...b, txn: 'atm' })).toMatchObject({ title: 'ATM withdrawal', act: 'add' })
+    expect(notExpenseView({ ...b, txn: 'income', merchant: 'Acme', direction: 'in' })).toMatchObject({ title: 'Acme', act: 'addIncome', actLabel: 'Add income' })
   })
 })

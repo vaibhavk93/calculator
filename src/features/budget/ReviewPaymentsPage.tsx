@@ -1,11 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { FormField } from '../../components/FormField'
 import { FormPage } from '../../components/FormPage'
 import { Icon } from '../../components/Icon'
 import { Row, Section } from '../../components/Section'
 import { Sheet } from '../../components/Sheet'
 import { Toast } from '../../components/Toast'
-import { useApp } from '../../components/StoreProvider'
+import { useApp, useAppStore } from '../../components/StoreProvider'
 import { D } from '../../engine'
 import { categoryFor } from '../../lib/importGroups'
 import { isPerson } from '../../lib/inbox'
@@ -15,6 +15,7 @@ import { countsAsSpend, dayKey, instrumentLabel, modeLabel, categoryName } from 
 import { payeeKey } from '../../lib/payeeKey'
 import { plural } from '../../lib/format'
 import { seenIdsOf, type Candidate } from '../../lib/smsParse'
+import { senderRule, type IgnoreRule } from '../../lib/smsIgnore'
 import { ChipChoice } from './addKit'
 import { MarkPaidSheet } from './CardBillPage'
 import { shortDate, useMoney } from './SpendSummary'
@@ -30,11 +31,14 @@ const UNDO_MS = 6000
 export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candidate[]; start?: number; onClose: () => void }) {
   const budget = useApp((s) => s.budget)
   const addFromMessages = useApp((s) => s.addFromMessages)
+  const store = useAppStore()
   const markSeen = useApp((s) => s.markSmsSeen)
   const unmarkSeen = useApp((s) => s.unmarkSmsSeen)
   const markSelf = useApp((s) => s.markPayeeSelf)
   const addCategory = useApp((s) => s.addCategory)
   const toast = useApp((s) => s.toast)
+  const addIgnore = useApp((s) => s.addIgnore)
+  const removeIgnore = useApp((s) => s.removeIgnore)
   const money = useMoney()
   const today = dayKey(new Date())
 
@@ -50,6 +54,10 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
   const [paying, setPaying] = useState(false)
   const [newCat, setNewCat] = useState(false)
   const [undo, setUndo] = useState<{ id: number; text: string; run: () => void } | null>(null)
+  // After "Not an expense": offer to drop future messages from the same sender (board F7-3e). Nothing is ignored until a chip is chosen.
+  const [offer, setOffer] = useState<{ rule: IgnoreRule; sender: boolean } | null>(null)
+  const offerRef = useRef(offer)
+  offerRef.current = offer
 
   const c = items[i]
   const done = c === undefined
@@ -67,11 +75,11 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
   }
 
   const record = (o: Outcome) => setOutcomes((all) => [...all.filter((x) => x.id !== o.id), o])
-  const next = () => { setI((n) => n + 1); setDetails(false) }
+  const next = () => { setI((n) => n + 1); setDetails(false); setOffer(null) }
   const finish = (cand: Candidate, kindOf: OutcomeKind, text: string | null, undoRun: () => void) => {
     record({ id: cand.id, kind: kindOf, amount: kindOf === 'added' ? cand.amount : undefined })
     const at = i
-    if (text) setUndo({ id: Date.now(), text, run: () => { undoRun(); setOutcomes((all) => all.filter((x) => x.id !== cand.id)); setI(at); setDetails(false) } })
+    if (text) setUndo({ id: Date.now(), text, run: () => { undoRun(); const o = offerRef.current; if (o?.sender) removeIgnore(o.rule.key); setOffer(null); setOutcomes((all) => all.filter((x) => x.id !== cand.id)); setI(at); setDetails(false) } })
     next()
   }
 
@@ -83,6 +91,19 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
     markSeen(ids)
     extra?.()
     finish(c, 'notExpense', text, () => unmarkSeen(ids))
+  }
+  /** "Not an expense", then the chance to ignore the sender too. */
+  const notAnExpense = () => {
+    if (!c) return
+    const rule = senderRule(c.sender)
+    const fresh = rule !== null && !(store.getState().settings.smsIgnored ?? []).some((r) => r.key === rule.key)
+    leaveOut('Marked as not an expense. It will not show again.')
+    if (rule && fresh) setOffer({ rule, sender: false })
+  }
+  const chooseIgnore = (sender: boolean) => {
+    if (!offer || offer.sender === sender) return
+    if (sender) { if (addIgnore(offer.rule) === null) return } else removeIgnore(offer.rule.key)
+    setOffer({ ...offer, sender })
   }
   const addDraft = (draft: Parameters<typeof addFromMessages>[0][number]['draft'], text: string) => {
     if (!c) return
@@ -137,6 +158,15 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
       </div>
     </div>
   )
+  const offerEl = offer && (
+    <div className="rev__ignore" role="group" aria-label="Also ignore future messages">
+      <p className="rev__ignore-lbl">Also ignore future messages from</p>
+      <div className="rev__chips">
+        <button type="button" className="chip" aria-pressed={offer.sender} onClick={() => chooseIgnore(true)}>{offer.rule.sender}</button>
+        <button type="button" className="chip" aria-pressed={!offer.sender} onClick={() => chooseIgnore(false)}>This payee only</button>
+      </div>
+    </div>
+  )
   const toastEl = undo && <Toast text={undo.text} id={undo.id} durationMs={UNDO_MS} action={{ label: 'Undo', run: undo.run }} onDone={() => setUndo(null)} />
 
   // ---- All reviewed (F7-3d)
@@ -155,6 +185,7 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
         </>
       }>
         {toastEl}
+        {offerEl}
         <div className="rev__done">
           <span className="msg__ok" aria-hidden="true"><Icon name="check" size={22} /></span>
           <h2>{s.total === 0 ? 'All reviewed' : `${s.total} reviewed`}</h2>
@@ -179,7 +210,7 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
   const footer = kindOfItem === 'payment' ? (
     <div className="rev__acts">
       <button type="button" className="btn" onClick={skip}>Skip</button>
-      <button type="button" className="btn rev__not" onClick={() => leaveOut('Marked as not an expense. It will not show again.')}>Not an expense</button>
+      <button type="button" className="btn rev__not" onClick={notAnExpense}>Not an expense</button>
       <button type="button" className="btn btn--primary" onClick={addPayment}>{whoNow === 'own' ? 'Mark as my own' : 'Add'}</button>
     </div>
   ) : kindOfItem === 'moneyIn' ? (
@@ -200,6 +231,7 @@ export function ReviewPaymentsPage({ queue, start = 0, onClose }: { queue: Candi
       <FormPage title="Review payments" onClose={onClose} footer={footer}>
         {toastEl}
         {progress}
+        {offerEl}
         <div className="rev__item" key={c.id}>
           <div className="rev__head">
             <span className="rev__txt">

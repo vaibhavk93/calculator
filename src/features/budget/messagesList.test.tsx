@@ -29,11 +29,12 @@ const MSGS = [
   { id: 'm2', address: 'VM-HDFCBK', date: NOW, body: 'Rs.150.00 debited from a/c XX1234 on 05-11-26 to VPA rahul.s@okhdfcbank (UPI Ref No 412345678901). Not you? Call 18001' },
 ]
 
-const mount = (capture: boolean) => {
-  localStorage.setItem('vkcalc.test.smsscan', JSON.stringify(MSGS))
+const BILL = { id: 'm3', address: 'VM-HDFCBK', date: NOW, body: 'Rs.12,345.00 debited from a/c **1234 towards HDFC Credit Card bill payment on 02-11-26 via BILLDESK' }
+const mount = (capture: boolean, ignored: object[] = [], withBill = false) => {
+  localStorage.setItem('vkcalc.test.smsscan', JSON.stringify(withBill ? [...MSGS, BILL] : MSGS))
   const b = starterBudget()
   const data = defaultPersisted()
-  data.settings = { ...data.settings, smsCapture: capture }
+  data.settings = { ...data.settings, smsCapture: capture, smsIgnored: ignored as never }
   const food = { id: 'c-food', name: 'Food', limit: null, parentId: null, deletedAt: null }
   const store = createAppStore({ ...data, budget: { ...b, categories: [...b.categories, food], expenses: [{ id: 'old', date: '2026-10-30', amount: '300', categoryId: 'c-food', mode: 'upi', instrumentId: null, note: 'swiggy', deletedAt: null }] } }, { now: () => NOW, newId: (() => { let k = 0; return () => `id${++k}` })() })
   host = document.createElement('div')
@@ -102,5 +103,29 @@ describe('Add from messages (Step 5.2)', () => {
     expect(document.querySelector('section[aria-label="Recognised"]')).toBeNull()
     expect(document.querySelector('section[aria-label="Needs a look"]')).not.toBeNull()
     expect(btn('Needs a look')!.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('Not an expense: icon rows with the amount and one action, a card bill opens Review, Done and Ignored senders', async () => {
+    mount(true, [{ kind: 'sender', key: 'sender:ICICIB', label: 'Messages from ICICIB', sender: 'ICICIB' }], true)
+    await flush()
+    act(() => [...document.querySelectorAll<HTMLElement>('button.chip')].find((b) => b.textContent?.startsWith('Not an expense'))!.click())
+    const sect = document.querySelector('section[aria-label="Not an expense"]')!
+    expect(sect.textContent).toContain('Not in your spending')
+    expect(sect.textContent).toContain('card bill')
+    expect(sect.querySelector('.msg__go')!.textContent).toBe('Mark paid')
+    expect(document.querySelector('section[aria-label="Ignored senders"]')!.textContent).toContain('ICICIB')
+    expect(btn('Done')).toBeTruthy()
+    act(() => btn('Mark paid')!.click())
+    expect(text()).toContain('Review payments')
+  })
+
+  it('Stop ignoring takes the rule off and Undo puts it back', async () => {
+    const store = mount(true, [{ kind: 'sender', key: 'sender:ICICIB', label: 'Messages from ICICIB', sender: 'ICICIB' }])
+    await flush()
+    act(() => [...document.querySelectorAll<HTMLElement>('button.chip')].find((b) => b.textContent?.startsWith('Not an expense'))!.click())
+    act(() => document.querySelector<HTMLElement>('button[aria-label="Stop ignoring ICICIB"]')!.click())
+    expect(store.getState().settings.smsIgnored).toEqual([])
+    act(() => btn('Undo')!.click())
+    expect(store.getState().settings.smsIgnored.map((r) => r.key)).toEqual(['sender:ICICIB'])
   })
 })

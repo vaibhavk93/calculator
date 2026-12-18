@@ -3271,6 +3271,57 @@ button.pw__row:active {
   font-variant-numeric: tabular-nums;
 }
 
+.msg__hint {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* Not an expense (board F7-5e): icon, words, amount, then the one action at the right. */
+.msg__main--not {
+  padding-left: var(--s-4);
+}
+
+.msg__row--wrap {
+  flex-wrap: wrap;
+}
+
+.msg__row--wrap > .msg__main {
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+}
+
+.msg__row--wrap .msg__txt {
+  flex: 1 1 6rem;
+}
+
+.msg__row--wrap > .msg__go {
+  margin-left: auto;
+}
+
+.msg__ico {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  color: var(--ink-2);
+}
+
+.msg__go {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--s-4) 0 var(--s-1);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .msg__more {
   display: block;
   width: 100%;
@@ -3500,4 +3551,490 @@ button.pw__row:active {
 
 .rev__item .ffield {
   margin-top: var(--s-4);
+}
+
+/* After "Not an expense": ignore the sender too (board F7-3e). */
+.rev__ignore {
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.rev__ignore-lbl {
+  margin: 0 0 var(--s-2);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.rev__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* The capture explainer and the blocked page (boards F7-6, F7-6b). */
+.cx {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}
+
+.cx__status {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.cx__status > b {
+  font-weight: 600;
+}
+
+.cx__status > span,
+.cx__sub {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.cx__big {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.cx__lead {
+  margin: 0;
+  font-size: 1.0625rem;
+  color: var(--ink-2);
+}
+
+.cx__demo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-md);
+}
+
+.cx__sms {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.cx__arrow {
+  align-self: center;
+  color: var(--accent);
+}
+
+.cx__res {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.cx__rtxt {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cx__amt {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.cx__add {
+  flex: none;
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-lg);
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.cx__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cx__tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.cx__tile > svg {
+  margin-bottom: var(--s-2);
+  color: var(--ink-2);
+}
+
+.cx__tile > b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cx__next {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.cx__top {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.cx__badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  color: var(--ink-2);
+}
+
+.cx__h {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.cx__h3 {
+  margin: var(--s-3) 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.cx__h3 + .cx__sub {
+  margin: calc(var(--s-2) * -1) 0 0;
+}
+
+.cx__steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cx__steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+}
+
+.cx__n {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Learned payees (boards F7-7, F7-7b). */
+.lp__intro {
+  margin: 0;
+  padding: var(--s-3) var(--s-4) var(--s-2);
+  font-size: 1.0625rem;
+}
+
+.lp__demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-2) var(--s-4) var(--s-3);
+  color: var(--ink-2);
+}
+
+.lp__dl {
+  font-size: 0.8125rem;
+}
+
+.lp__chip {
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-md);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.lp__chip--cat {
+  font-family: inherit;
+  border-radius: var(--r-lg);
+}
+
+.lp__sect {
+  margin-top: var(--s-4);
+}
+
+.lp__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0 var(--s-4);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.lp__count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.lp__help,
+.lp__none {
+  margin: var(--s-1) 0 var(--s-2);
+  padding: 0 var(--s-4);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.lp__none {
+  padding-bottom: var(--s-2);
+}
+
+.lp__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s-2) var(--s-4);
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.lp__list {
+  border-bottom: 1px solid var(--line);
+}
+
+.lp__txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lp__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lp__meta {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.lp__state {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-1);
+}
+
+.lp__pick {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.lp__pick--on {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lp__dots {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+
+.lp__dots > i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--ink-3);
+  border-radius: var(--r-lg);
+}
+
+.lp__dots > i.on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.lp__add {
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}
+
+.lp__add .btn {
+  width: 100%;
+}
+
+.lp__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+/* Settings, Bank messages (board F10-11). */
+.bm__stats {
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}
+
+.bm__lbl,
+.bm__small {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.bm__big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: var(--s-1) 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.bm__sub-big {
+  white-space: pre;
+  font-size: 1.125rem;
+  font-weight: 400;
+  color: var(--accent);
+}
+
+.bm__bar,
+.bm__lbar {
+  height: 6px;
+  margin: var(--s-3) 0 var(--s-2);
+  border-radius: var(--r-sm);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bm__bar > i,
+.bm__lbar > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.bm__legend {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.bm__sect {
+  margin-top: var(--s-4);
+}
+
+.bm__head {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: 0 var(--s-4) var(--s-2);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.bm__count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.bm__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: 0 var(--s-4);
+}
+
+.bm__help {
+  margin: var(--s-2) 0 0;
+  padding: 0 var(--s-4);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.bm__learn {
+  padding: var(--s-2) var(--s-4);
+}
+
+.bm__lrow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.bm__times {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.bm__learn .bm__lbar {
+  margin: var(--s-2) 0 var(--s-1);
+}
+
+.bm__link {
+  display: block;
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  text-align: left;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.bm__ign {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 56px;
+  padding: var(--s-2) 0 var(--s-2) var(--s-4);
+  border-top: 1px solid var(--line);
+}
+
+.bm__del {
+  margin-top: var(--s-5);
+  border-top: 1px solid var(--line);
 }

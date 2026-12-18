@@ -51,3 +51,19 @@ export function agoText(from: number, now: number): string {
   const d = Math.floor(hr / 24)
   return `${d} ${d === 1 ? 'day' : 'days'} ago`
 }
+
+/** One row of the Not an expense list (R1 board F7-5e): what it is in words, and the one thing the button does. */
+export type NotExpenseAct = 'markPaid' | 'addRefund' | 'addIncome' | 'add'
+export interface NotExpenseView { title: string; act: NotExpenseAct; actLabel: string; icon: 'card' | 'swap' | 'receipt' | 'down' }
+
+const bankWord = (bank: string | null | undefined): string => (bank ?? '').replace(/\s+bank$/i, '').trim()
+
+export function notExpenseView(c: Pick<Candidate, 'kind' | 'nature' | 'txn' | 'merchant' | 'bank' | 'direction' | 'ownKind'>): NotExpenseView {
+  const named = (c.merchant ?? '').trim()
+  if (c.kind === 'cardBill' || c.txn === 'cardBill') return { title: `${bankWord(c.bank) || 'Credit'} card bill`, act: 'markPaid', actLabel: 'Mark paid', icon: 'card' }
+  if (c.txn === 'refund') return { title: named ? `Refund · ${named}` : 'Refund', act: 'addRefund', actLabel: 'Add refund', icon: 'swap' }
+  if (c.direction === 'in' && c.txn !== 'selfTransfer' && c.ownKind !== 'selfTransfer') return { title: named || (c.txn === 'deposit' ? 'Deposit' : 'Money in'), act: 'addIncome', actLabel: 'Add income', icon: 'down' }
+  if (c.txn === 'atm') return { title: 'ATM withdrawal', act: 'add', actLabel: 'Add', icon: 'receipt' }
+  if (c.txn === 'selfTransfer' || c.ownKind === 'selfTransfer') return { title: 'Self transfer', act: 'add', actLabel: 'Add', icon: 'swap' }
+  return { title: named || (c.txn === 'deposit' ? 'Deposit' : 'Your own money'), act: 'add', actLabel: 'Add', icon: 'swap' }
+}

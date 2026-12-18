@@ -108,7 +108,7 @@ const SCREENS = [
   ['budget-inbox', async (p) => { await tab(p, 'Budget'); await p.getByRole('button', { name: /to review/ }).click(); await p.locator('.screen[aria-label="To review"]').waitFor() }],
   // "Add from messages" with a statement picked: repeat payees clubbed (closed from 3), real action buttons. One club opened so the payments under it are checked too.
   ['budget-import', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Add from bank messages'); await p.locator('input[type=file]').setInputFiles(STMT); await p.locator('.import__club').first().waitFor(); await p.locator('.import__club > button[aria-expanded="false"]').first().click() }],
-  ['budget-learned', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Rules'); await p.locator('.screen[aria-label="Merchant rules"]').waitFor(); await p.locator('#learned').scrollIntoViewIfNeeded() }],
+  ['budget-learned', async (p) => { await tab(p, 'Budget'); await budgetGo(p, 'Rules'); await p.locator('.screen[aria-label="Learned payees"]').waitFor(); await p.locator('#learned').scrollIntoViewIfNeeded() }],
 ]
 
 const geomCheck = (p) =>

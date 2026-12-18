@@ -25,8 +25,8 @@ const NOW = new Date(2026, 10, 5, 12).getTime()
 const openRules = async (page) => {
   await tab(page, 'Budget')
   await page.getByText('Categories and cards').first().click()
-  await page.locator('.navrow', { hasText: 'Rules' }).first().click()
-  await page.getByRole('dialog', { name: 'Merchant rules' }).waitFor()
+  await page.locator('.navrow', { hasText: 'Learned payees' }).first().click()
+  await page.getByRole('dialog', { name: 'Learned payees' }).waitFor()
 }
 
 const app = await startApp()
@@ -35,10 +35,11 @@ try {
   {
     const { page, errors, close } = await openApp(app, { data: seed(null), now: NOW })
     await openRules(page)
-    check('empty list says so', await page.getByText('No rules yet').isVisible())
+    check('empty list says so', await page.getByText('Nothing yet. Add a payment from your bank messages').isVisible())
     check('empty: no overflow', (await overflowing(page)).length === 0, JSON.stringify(await overflowing(page)))
     await shot(page, 'rules-empty')
     // validation in plain words
+    await page.getByRole('button', { name: 'Set a category for a shop' }).click()
     await page.locator('#rule-text').fill('ab')
     await page.getByRole('button', { name: 'Add rule' }).click()
     check('short text refused in words', await page.getByText('at least 3 letters').isVisible())

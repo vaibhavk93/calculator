@@ -161,10 +161,10 @@ export function ManageScreen({ onBack, month = monthKey(new Date()), initialView
               <p className="manage__help">Limits shown are for {monthLabel(month)}. Tap one to change it for every month or for {monthShortLabel(month)} only.</p>
             </section>
 
-            <section className="sect sect--settings" aria-label="Merchant rules">
-              <h2 className="sect__head">Merchant rules</h2>
+            <section className="sect sect--settings" aria-label="Learned payees">
+              <h2 className="sect__head">Learned payees</h2>
               <div className="sect__body">
-                {row('rules', 'Rules', (budget.rules ?? []).length === 0 ? 'Pick a category by merchant when adding from messages' : `${(budget.rules ?? []).length} ${(budget.rules ?? []).length === 1 ? 'rule' : 'rules'}`, () => setTarget({ kind: 'rules' }))}
+                {row('rules', 'Learned payees', (budget.learned ?? []).length + (budget.rules ?? []).length === 0 ? 'How Calc picks a category for a bank message' : `${(budget.learned ?? []).length} learned · ${(budget.rules ?? []).length} ${(budget.rules ?? []).length === 1 ? 'shop' : 'shops'} you set`, () => setTarget({ kind: 'rules' }))}
               </div>
             </section>
           </>

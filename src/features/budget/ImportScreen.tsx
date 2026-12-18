@@ -9,7 +9,7 @@ import { useBackHandler } from '../../components/useBackHandler'
 import { D, type Dec } from '../../engine'
 import { isIgnored } from '../../lib/smsIgnore'
 import { categoryFor } from '../../lib/importGroups'
-import { MSG_FILTERS, RANGE_DAYS, agoText, classify, countsOf, rangeLabel, showsClass, type MsgClass, type MsgFilter } from '../../lib/messageList'
+import { MSG_FILTERS, RANGE_DAYS, agoText, classify, countsOf, notExpenseView, rangeLabel, showsClass, type MsgClass, type MsgFilter } from '../../lib/messageList'
 import { isPerson } from '../../lib/inbox'
 import { INSTRUMENT_KINDS, categoryName, instrumentLabel, modeLabel, ruleFor, ruleTextFromMerchant, suggestFor } from '../../lib/budget'
 import { buildStatementCandidates } from '../../lib/statementParse'
@@ -23,7 +23,7 @@ import { IgnoreSheet, canIgnore, type IgnoreTarget } from './IgnoreSheet'
 import { ExpenseSheet } from './sheets'
 import { ReviewPaymentsPage } from './ReviewPaymentsPage'
 import { reviewQueue } from '../../lib/messageReview'
-import { ActRow, PayeeKindChoice, RvMain, isOwnMoney, isOwnMoneyRow, mergedOf, ownWhyOf, plural } from './ReviewKit'
+import { ActRow, MoreSheet, PayeeKindChoice, RvMain, isOwnMoney, isOwnMoneyRow, mergedOf, ownWhyOf, plural } from './ReviewKit'
 import { shortDate, useMoney } from './SpendSummary'
 
 const DAYS = [
@@ -71,6 +71,9 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
   const [review, setReview] = useState<{ queue: Candidate[]; start: number } | null>(null)
   const [added, setAdded] = useState<{ id: number; text: string; undo: () => void } | null>(null)
   const addFromMessages = useApp((st) => st.addFromMessages)
+  const ignored = useApp((st) => st.settings.smsIgnored)
+  const updateSettings = useApp((st) => st.updateSettings)
+  const [more, setMore] = useState<Candidate | null>(null)
   const [sessionAdded, setSessionAdded] = useState<{ n: number; total: Dec }>({ n: 0, total: new D(0) })
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -336,10 +339,69 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
       </div>
     </section>
   )
+  // One row of "Not an expense" (R1 board F7-5e): an icon, what it is in words, the amount, and the one thing to do. Tap the row for the rarer answers.
+  const addNot = (c: Candidate) => {
+    const v = notExpenseView(c)
+    if (v.act === 'markPaid') return openReview(c)
+    const base = draftOf(c)
+    const draft = v.act === 'addRefund' ? { ...base, categoryId: null, instrumentId: c.instrumentId, note: c.merchant || 'Refund', refund: true }
+      : v.act === 'addIncome' ? { ...base, categoryId: null, mode: null, instrumentId: c.instrumentId, note: c.merchant || 'Income', income: true }
+      : base
+    const r = addFromMessages([{ draft, seen: seenIdsOf(c) }])
+    if (r.added === 0) return toast('Could not add this. Tap it for more.')
+    const amt = money(new D(c.amount))
+    setAdded({ id: Date.now(), text: v.act === 'addRefund' ? `Added refund ${amt}` : v.act === 'addIncome' ? `Added income ${amt}` : `Added ${amt}`, undo: r.undo })
+  }
+  const cardNameOf = (c: Candidate) => { const i = c.instrumentId ? budget.instruments.find((x) => x.id === c.instrumentId) : undefined; return i ? instrumentLabel(i) : undefined }
+  const notRow = (c: Candidate) => {
+    const v = notExpenseView(c)
+    const inst = c.instrumentId ? budget.instruments.find((i) => i.id === c.instrumentId) : undefined
+    const how = inst ? instrumentLabel(inst) : c.bank && c.last4 ? `${c.bank} ••${c.last4}` : c.bank ?? ''
+    const amt = money(new D(c.amount))
+    return (
+      <div key={c.id} className="msg__row msg__row--wrap">
+        <button type="button" className="msg__main msg__main--not tap-row" aria-label={`More for ${amt} ${v.title}`} aria-haspopup="dialog" onClick={() => setMore(c)}>
+          <span className="msg__ico" aria-hidden="true"><Icon name={v.icon} size={18} /></span>
+          <span className="msg__txt">
+            <span className="msg__name">{v.title}</span>
+            <span className="msg__meta">{[how, shortDate(c.date)].filter(Boolean).join(' · ')}</span>
+          </span>
+          <span className="msg__amt">{amt}</span>
+        </button>
+        <button type="button" className="link-btn msg__go" aria-label={`${v.actLabel} ${amt} ${v.title}`} onClick={() => addNot(c)}>{v.actLabel}</button>
+      </div>
+    )
+  }
+  const stopIgnoring = (r: (typeof ignored)[number]) => {
+    store.getState().removeIgnore(r.key)
+    setAdded({ id: Date.now(), text: `Stopped ignoring ${r.kind === 'sender' ? r.sender : r.label}`, undo: () => { const cur = store.getState().settings.smsIgnored; if (!cur.some((x) => x.key === r.key)) updateSettings({ smsIgnored: [r, ...cur] }) } })
+  }
   const notSection = notList.length > 0 && (
     <section key="not" aria-label="Not an expense" className="msg__sect rv__section">
-      {head('Not an expense', notList.length)}
-      {notList.map((c) => row(c))}
+      <h2 className="msg__head">
+        <span>Not an expense</span>
+        <span className="msg__count">{notList.length}</span>
+        <span className="msg__hint">Not in your spending</span>
+      </h2>
+      <div className="msg__list">{notList.map(notRow)}</div>
+    </section>
+  )
+  const ignoredSection = ignored.length > 0 && (
+    <section key="ign" aria-label="Ignored senders" className="msg__sect rv__section">
+      {head(ignored.every((r) => r.kind === 'sender') ? 'Ignored senders' : 'Ignored', ignored.length)}
+      <div className="msg__list">
+        {ignored.map((r) => (
+          <div key={r.key} className="msg__row msg__row--wrap">
+            <span className="msg__main msg__main--not">
+              <span className="msg__txt">
+                <span className="msg__name">{r.kind === 'sender' ? r.sender : r.label}</span>
+                <span className="msg__meta">{r.kind === 'sender' ? 'Every message from it is dropped' : 'Every message that names it is dropped'}</span>
+              </span>
+            </span>
+            <button type="button" className="link-btn msg__go" aria-label={`Stop ignoring ${r.kind === 'sender' ? r.sender : r.label}`} onClick={() => stopIgnoring(r)}>Stop ignoring</button>
+          </div>
+        ))}
+      </div>
     </section>
   )
   const checking = progress !== null
@@ -354,7 +416,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
     <>
       <button type="button" className="btn btn--primary" onClick={() => openReview()}>Review {plural(reviewQueue(items).length, 'payment', 'payments')}</button>
     </>
-  ) : caughtUp && allReviewedHere ? <button type="button" className="btn btn--primary" onClick={onBack}>Done</button> : null
+  ) : (caughtUp && allReviewedHere) || filter === 'notExpense' ? <button type="button" className="btn btn--primary" onClick={onBack}>Done</button> : null
 
   const statusLine = result || checking ? (
     <div className="msg__status">
@@ -404,10 +466,10 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
                 <Row label="Waiting for you" hint="Nothing to review" value="0" />
               </Section>
             </>
-          ) : filter === 'all' ? [lookSection, recSection] : filter === 'look' ? lookSection : filter === 'recognised' ? recSection : notSection}
+          ) : filter === 'all' ? [lookSection, recSection] : filter === 'look' ? lookSection : filter === 'recognised' ? recSection : [notSection, ignoredSection]}
           {!caughtUp && (filter === 'all' || filter === 'recognised') && recList.length > 0 && <p className="manage__help">Added payments leave this list. You can edit any entry later.</p>}
           {filter !== 'all' && filter !== 'notExpense' && items.every((i) => i.cls !== filter) && !caughtUp && <p className="budget__none">Nothing here.</p>}
-          {filter === 'notExpense' && notList.length === 0 && <p className="budget__none">Nothing here.</p>}
+          {filter === 'notExpense' && notList.length === 0 && ignored.length === 0 && <p className="budget__none">Nothing here.</p>}
           {filter === 'all' && lookList.length + recList.length === 0 && !caughtUp && checking && <p className="budget__none">Looking through your messages</p>}
           {(skippedText || (result?.alreadySeen ?? 0) > 0) && !checking && <p className="manage__help">Not listed: {[skippedText, (result?.alreadySeen ?? 0) > 0 ? 'handled before' : ''].filter(Boolean).join(' · ')}</p>}
           {dupes.length > 0 && !checking && (
@@ -528,6 +590,14 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
             ))}
           </div>
         </Sheet>
+      )}
+      {more && (
+        <MoreSheet
+          title={`More: ${notExpenseView(more).title}`}
+          onNotSpend={() => skip(more, 'Left out. It will not show again.')}
+          onIgnore={canIgnore({ last4: more.last4, bank: more.bank, sender: more.sender ?? null }) ? () => setIgnoring({ last4: more.last4, bank: more.bank, sender: more.sender ?? null, cardName: cardNameOf(more) }) : undefined}
+          onClose={() => setMore(null)}
+        />
       )}
       {ignoring && <IgnoreSheet target={ignoring} onClose={() => setIgnoring(null)} onDone={(rule) => setResult((r) => (r ? { ...r, found: r.found.filter((c) => !isIgnored([rule], c)) } : r))} />}
       {logOpen && <LogSheet onClose={() => setLogOpen(false)} />}

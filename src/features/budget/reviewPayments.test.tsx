@@ -110,4 +110,27 @@ describe('Review payments (Step 5.3)', () => {
     expect(text()).toContain('1 reviewed')
     expect(text()).toContain('Bill paid')
   })
+
+  it('Not an expense offers to ignore the sender too: nothing is ignored until a chip is chosen, and the offer goes with the next answer', () => {
+    const store = mount([cand('p1', { sender: 'HDFCBK' }), cand('p2')])
+    click('Not an expense')
+    expect(text()).toContain('Also ignore future messages from')
+    expect(store.getState().settings.smsIgnored).toEqual([])
+    expect(btn('This payee only')!.getAttribute('aria-pressed')).toBe('true')
+    click('HDFCBK')
+    expect(store.getState().settings.smsIgnored.map((r) => r.key)).toEqual(['sender:HDFCBK'])
+    expect(btn('HDFCBK')!.getAttribute('aria-pressed')).toBe('true')
+    click('This payee only')
+    expect(store.getState().settings.smsIgnored).toEqual([])
+    click('HDFCBK')
+    click('Skip')
+    expect(text()).not.toContain('Also ignore future messages from')
+    expect(store.getState().settings.smsIgnored).toHaveLength(1)
+  })
+
+  it('no offer when the message has no bank-style sender', () => {
+    mount([cand('p1'), cand('p2')])
+    click('Not an expense')
+    expect(text()).not.toContain('Also ignore future messages from')
+  })
 })
