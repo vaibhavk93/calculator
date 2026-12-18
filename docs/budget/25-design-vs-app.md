@@ -226,3 +226,7 @@ The PRD (`docs/PRD.md`) covers Budget only in passing (G5 "mark paid", D14 net w
 | 18 | The month turned over: is that screen shown once on the 1st, or every time until something is added? | Until the first entry of the new month, or until dismissed |
 | 19 | The app's extra card fields (name on card, annual fee, UPI ID, reward notes, account type) are not drawn. Keep or drop? | Keep them, under the drawn fields, on Edit card only |
 | 20 | Where do the card list names come from, and how is the list kept current? | Bundled in the app; each name checked on the bank's own page before shipping; an unlisted card is typed by hand |
+
+
+## Owner decision, 2026-12-18: months
+A month is the calendar month, the 1st to the 30th or 31st. There is no "month starts on payday" setting, and none is planned. (Question raised in `docs/budget/reviews/2026-12-15-spec-gap-defaults.md`.)
