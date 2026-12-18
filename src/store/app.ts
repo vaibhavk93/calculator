@@ -310,6 +310,11 @@ export interface AppState {
   recategorise: (ids: string[], categoryId: string | null) => number
   /** Remembers bank messages that were added or skipped, so a later scan does not offer them again. */
   markSmsSeen: (ids: string[]) => void
+  /**
+   * "Add N recognised" on Add from messages: each draft becomes its own entry and its messages are remembered as handled. No snackbar: the screen shows its own
+   * 6-second Undo row and calls `undo`, which removes exactly these entries and makes their messages show up again.
+   */
+  addFromMessages: (items: { draft: ExpenseDraft; seen: string[] }[]) => { added: number; undo: () => void }
   /** Puts what the phone-side queue held into the Inbox (lib/inbox.ts planDrain). The caller must persist BEFORE it acks the queue. */
   commitDrain: (plan: DrainPlan) => void
   /**
@@ -1419,6 +1424,23 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const { budget } = get()
         const next = [...new Set([...ids, ...(budget.smsSeen ?? [])])].slice(0, 5000)
         set({ budget: { ...budget, smsSeen: next } })
+      },
+
+      addFromMessages: (items) => {
+        const made = new Set<string>()
+        const seen = new Set<string>()
+        for (const { draft, seen: ids } of items) {
+          if (!get().addExpense(draft)) continue
+          made.add(get().budget.expenses[0]!.id)
+          for (const id of ids) seen.add(id)
+        }
+        if (seen.size > 0) get().markSmsSeen([...seen])
+        const undo = () => {
+          const b = get().budget
+          set({ budget: { ...b, expenses: b.expenses.filter((e) => !made.has(e.id)), smsSeen: (b.smsSeen ?? []).filter((id) => !seen.has(id)) } })
+          syncCardsMoved(b, b.expenses.filter((e) => made.has(e.id)))
+        }
+        return { added: made.size, undo }
       },
 
       commitDrain: (plan) => {
