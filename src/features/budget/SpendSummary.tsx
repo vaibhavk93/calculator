@@ -40,7 +40,6 @@ import {
 } from '../../lib/budget'
 import { dayTitle } from '../../lib/dayView'
 import { cardBillFor } from '../../lib/recurring'
-import { formatCell } from '../../lib/toolFormat'
 import { useFitText } from '../calculator/useFitText'
 import { Segmented } from '../settings/controls'
 import { FilterSheet, scopeKey, scopeLabel, type Scope } from './FilterSheet'
@@ -54,15 +53,12 @@ import { dayNames, fairShare, topDays } from '../../lib/summaryView'
 import { CategoryPage } from './CategoryPage'
 import { EntryView } from './EntryView'
 import { OverallLimitSheet } from './limits'
+import { useMoney } from './moneyHook'
 
 export type SummaryTab = 'summary' | 'entries'
 
 /** Money in the user's number system and decimals. */
-export function useMoney() {
-  const system = useApp((s) => s.settings.numberSystem)
-  const decimals = useApp((s) => s.settings.decimals)
-  return (v: Dec) => formatCell(v, 'money', { system, decimals })
-}
+export { useMoney } from './moneyHook'
 
 /**
  * The big figure at the top of a Budget page. It shrinks to fit its line, like the calculator's answer, so a money
@@ -253,6 +249,7 @@ export function SpendSummary({
   initialScope,
   entriesOnly = false,
   onOpenDay,
+  onImport,
 }: {
   month: string
   onMonth: (m: string) => void
@@ -268,6 +265,8 @@ export function SpendSummary({
   entriesOnly?: boolean
   /** Opens the Day view for a date (a screen the parent puts on top of this one). */
   onOpenDay: (date: string) => void
+  /** F4-9: "Read bank messages" on a month with nothing in it. */
+  onImport?: () => void
 }) {
   const budget = useApp((s) => s.budget)
   const money = useMoney()
@@ -277,7 +276,7 @@ export function SpendSummary({
   const [catPage, setCatPage] = useState<string | null>(initialCategory)
   // The entry read view (F4-4), the entry form for it, and the Add expense and Limit pages raised by the floating buttons.
   const [reading, setReading] = useState<string | null>(null)
-  const [adding, setAdding] = useState<{ categoryId: string | null } | null>(null)
+  const [adding, setAdding] = useState<{ categoryId: string | null; date?: string } | null>(null)
   const [limiting, setLimiting] = useState(false)
   const [cat, setCat] = useState<string | null>(null)
   const [day, setDay] = useState<string | null>(null)
@@ -419,14 +418,33 @@ export function SpendSummary({
   )
 
   const emptyText = tab === 'entries' && day ? `Nothing on ${dayLongLabel(day)}${cat ? ` in ${catLabel}` : ''}.` : tab === 'entries' && cat ? `Nothing in ${catLabel} in ${monthWord}.` : everything ? `Nothing spent in ${monthWord}.` : `Nothing spent in ${monthWord} with this filter.`
+  const nowMonth = month === monthKey(today)
   const empty =
     (tab === 'summary' ? s.entries.length === 0 : entries.length === 0) ? (
+      everything && !day && !cat ? (
+        <div className="homenone" role="status">
+          <Icon name="receipt" size={28} className="homenone__icon" />
+          <h2 className="homenone__title">{nowMonth ? 'Nothing logged yet this month' : `Nothing logged in ${monthWord}`}</h2>
+          <p className="homenone__text">{nowMonth ? 'Add your first expense and the charts start here.' : 'Add what you spent that month and it will show up here, with the same charts as this month.'}</p>
+          <button type="button" className="btn btn--primary" onClick={() => setAdding({ categoryId: null, ...(nowMonth ? {} : { date: `${month}-01` }) })}>{nowMonth ? 'Add an expense' : `Add an expense for ${monthWord}`}</button>
+          {!nowMonth && <button type="button" className="btn" onClick={() => changeMonth(monthKey(today))}>Back to {monthName(monthKey(today), 'long')}</button>}
+          {onImport && (
+            <>
+              <h3 className="homenone__or">Or fill it faster</h3>
+              <div className="homenone__chips">
+                <button type="button" className="chip homenone__chip" onClick={onImport}><span aria-hidden="true">+</span> Read bank messages</button>
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
       <div className="spend__empty">
         <p className="budget__none">{emptyText}</p>
         {tab === 'entries' && day && <button type="button" className="link-btn" onClick={() => setDay(null)}>Show the whole month</button>}
         {tab === 'entries' && cat && <button type="button" className="link-btn" onClick={() => setCat(null)}>Show all categories</button>}
         {!everything && <button type="button" className="link-btn" onClick={showAll}>Show All accounts</button>}
       </div>
+      )
     ) : null
 
   // ---- cards
@@ -776,7 +794,7 @@ export function SpendSummary({
       )}
       {reading !== null && <EntryView id={reading} onClose={() => setReading(null)} onEdit={setEditing} />}
       {editing !== null && <ExpenseSheet expense={budget.expenses.find((e) => e.id === editing)} onClose={() => setEditing(null)} />}
-      {adding !== null && <ExpenseSheet prefill={{ amount: '', note: '', categoryId: adding.categoryId }} onClose={() => setAdding(null)} />}
+      {adding !== null && <ExpenseSheet prefill={{ amount: '', note: '', categoryId: adding.categoryId, ...(adding.date ? { date: adding.date } : {}) }} onClose={() => setAdding(null)} />}
       {limiting && <OverallLimitSheet month={month} onClose={() => setLimiting(false)} />}
     </div>
   )

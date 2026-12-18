@@ -4235,3 +4235,250 @@ button.pw__row:active {
   margin: var(--s-2) 0 0;
   padding: 0;
 }
+
+/* Limits page (F5-1, F5-2): rows sorted by use, four equal quarters on every bar. */
+.limpg__ov {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-1);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s-2) var(--s-4) var(--s-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.limpg__ovhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  color: var(--header-ink-2);
+  font-size: 0.875rem;
+}
+
+.limpg__chg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: 0.8125rem;
+}
+
+.limpg__ov .budget__note {
+  color: var(--header-ink-2);
+}
+
+.limpg__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-3) var(--s-4) calc(var(--s-6) + 4rem);
+}
+
+.limpg__help {
+  margin: 0;
+  padding: var(--s-2) var(--s-4) 0;
+}
+
+.limtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-4);
+  padding: 0 var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.limtabs__tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.limtabs__tab[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.limtabs__n {
+  font-size: 0.75rem;
+}
+
+.limlist {
+  display: flex;
+  flex-direction: column;
+}
+
+.limrow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-1);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s-3) var(--s-4);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.limrow--none {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.limrow--none .row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.limrow__set {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  pointer-events: none;
+}
+
+.limrow__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-2);
+}
+
+/* At a large system font the name keeps a line of its own and the figures drop below it; money is never split inside a figure. */
+.limrow__name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.limrow__amt {
+  flex: none;
+  max-width: 100%;
+}
+
+.limrow__amt > span,
+.limrow__amt {
+  white-space: nowrap;
+}
+
+.limrow__of {
+  color: var(--ink-2);
+}
+
+.limrow__pct {
+  flex: none;
+  min-width: 3ch;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.limrow__amt--over {
+  color: var(--negative);
+  font-weight: 600;
+}
+
+.limrow__amt--close {
+  font-weight: 600;
+}
+
+.limrow__meta {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.limrow__meta--over {
+  color: var(--negative);
+}
+
+.limbar {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin: var(--s-1) 0;
+  border-radius: var(--r-sm);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.limbar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink-3);
+}
+
+.limbar__fill--close {
+  background: var(--ink);
+}
+
+.limbar__fill--over {
+  background: var(--negative);
+}
+
+.limbar__mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--bg);
+}
+
+.limnone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-4) var(--s-3);
+}
+
+.limnone__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  color: var(--ink-2);
+}
+
+.limnone__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.limnone__text {
+  margin: 0;
+  max-width: 32ch;
+  color: var(--ink-2);
+}
+
+.limit__months {
+  margin: 0;
+}

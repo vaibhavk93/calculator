@@ -152,6 +152,8 @@ export const budgetGo = async (page, dest) => {
   }
   await openMonthMenu(page)
   await page.locator('.sheet').getByRole('button', { name: new RegExp(`^${MENU_TILE[dest] ?? dest}`) }).first().click()
+  // The Limits tile opens the Limits page (Step 7.1); categories and cards are one step on, from "Edit categories".
+  if (dest === 'Categories and cards') await page.locator('.screen[aria-label="Limits"]').getByRole('button', { name: 'Edit categories', exact: true }).click()
 }
 /** Shifts Budget home's month by `delta` through the month menu (the home has no arrows now). */
 export const shiftHomeMonth = async (page, delta) => {

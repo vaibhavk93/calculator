@@ -299,11 +299,12 @@ T('EM03', 'UX', 'Add expense from the empty state puts the cursor in Amount', as
   await openAdd(page)
   eq(await page.evaluate(() => document.activeElement?.id), 'exp-amount')
 })
-T('EM04', 'UX', '"Set a monthly limit" opens Categories and cards, Back returns', async (c) => {
+T('EM04', 'UX', '"Set a monthly limit" opens the Limits page, Back returns', async (c) => {
   const { page } = await c.open()
   await page.getByRole('button', { name: 'Set a monthly limit' }).click()
-  await MAN(page).waitFor()
-  await MAN(page).getByRole('button', { name: /back/i }).first().click()
+  const LIM = page.locator('.screen[aria-label="Limits"]')
+  await LIM.waitFor()
+  await LIM.getByRole('button', { name: /back/i }).first().click()
   await page.getByText('No spending yet').waitFor()
 })
 for (const [id, label, o] of [['EM05', '360x640', { width: 360, height: 640 }], ['EM06', '200% font', { font: 200 }], ['EM07', 'light theme', { theme: 'light' }], ['EM08', 'landscape 800x360', { width: 800, height: 360 }]])

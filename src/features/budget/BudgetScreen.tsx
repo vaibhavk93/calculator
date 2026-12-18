@@ -23,6 +23,7 @@ import { BillNudge } from './BillNudge'
 import { InboxScreen } from './InboxScreen'
 import { NotificationsScreen } from './NotificationsScreen'
 import { OverallLimitSheet } from './limits'
+import { LimitsPage } from './LimitsPage'
 import { ManageScreen } from './ManageScreen'
 import { PaidWithPage } from './PaidWithPage'
 import { MonthMenu, type MenuTile } from './MonthMenu'
@@ -33,7 +34,7 @@ import { ExpenseSheet } from './sheets'
 import { EmptyState } from '../../components/EmptyState'
 import { EntryRow, FitHero, SpendSummary, limitWords, useMoney, type SummaryTab } from './SpendSummary'
 
-type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications' | 'networth' | 'search' | 'paidwith'
+type Page = 'home' | 'summary' | 'manage' | 'import' | 'bills' | 'rules' | 'inbox' | 'notifications' | 'networth' | 'search' | 'paidwith' | 'limits'
 type SheetState = null | { id: string | null; date?: string }
 /** The most entries drawn at first: a month by day can be long, and the rest is one tap away. */
 const FIRST_ENTRIES = 120
@@ -207,7 +208,7 @@ export function BudgetScreen() {
   const hiddenEntries = s.entries.length - drawn.reduce((n, g) => n + g.entries.length, 0)
 
   const tiles: MenuTile[] = [
-    { id: 'limits', label: 'Limits', sub: limitsSummary(s.lines, s.overall ? { spent: s.spent, limit: s.overall.limit } : null), icon: 'percent', onOpen: () => goManage('categories') },
+    { id: 'limits', label: 'Limits', sub: limitsSummary(s.lines, s.overall ? { spent: s.spent, limit: s.overall.limit } : null), icon: 'percent', onOpen: () => setPage('limits') },
     { id: 'cards', label: 'Cards and accounts', sub: budget.instruments.filter((i) => i.deletedAt === null).length === 0 ? 'None yet' : `${budget.instruments.filter((i) => i.deletedAt === null).length} ways to pay`, icon: 'card', onOpen: () => setPage('paidwith') },
     { id: 'recurring', label: 'Recurring', sub: bills.count > 0 ? `${bills.count} running · about ${money(bills.perMonth)} a month` : 'Bills and subscriptions', icon: 'calendar', onOpen: () => setPage('bills') },
     {
@@ -237,6 +238,7 @@ export function BudgetScreen() {
         <OverallLimitSheet
           month={month}
           onClose={() => setLimitFor(null)}
+          first={limitFor === 'first'}
           onSaved={limitFor === 'first' ? () => {
             // The sheet also accepts an empty box, which means "no limit". That is the same choice as skipping, so it is recorded as one.
             const b = store.getState().budget
@@ -252,7 +254,8 @@ export function BudgetScreen() {
   )
   const pages = (
     <>
-      {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={back} onManage={() => goManage('categories')} initialTab={open.tab} initialCategory={open.categoryId} leaveFromCategory={fromBell} onOpenDay={setDay} />}
+      {page === 'summary' && <SpendSummary month={month} onMonth={setMonth} onBack={back} onManage={() => goManage('categories')} initialTab={open.tab} initialCategory={open.categoryId} leaveFromCategory={fromBell} onOpenDay={setDay} onImport={() => setPage('import')} />}
+      {page === 'limits' && <LimitsPage month={month} onMonth={setMonth} onBack={back} onAddExpense={() => setSheet({ id: null })} />}
       {page === 'manage' && <ManageScreen onBack={back} month={month} initialView={manageView} />}
       {page === 'paidwith' && <PaidWithPage month={month} onBack={back} initialCard={netWorthCard} onRecurring={() => { setFromPaid(true); setPage('bills') }} />}
       {page === 'import' && <ImportScreen onBack={back} />}
@@ -345,7 +348,7 @@ export function BudgetScreen() {
         { label: 'Add from bank messages', onClick: () => setPage('import') },
         smsPort() && !capturing ? { label: 'Capture bank messages', onClick: () => setExplain(true) } : null,
         { label: 'Bills and subscriptions', onClick: () => setPage('bills') },
-        { label: 'Set a monthly limit', onClick: () => goManage('categories') },
+        { label: 'Set a monthly limit', onClick: () => setPage('limits') },
         { label: 'Categories and cards', onClick: () => goManage('categories') },
         tour.empty,
       ]}
