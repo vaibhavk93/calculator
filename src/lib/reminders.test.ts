@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueWords, advance, addDaysAt, afterDaysLabel, cleanAfterDays, leadFields, leadLabel, leadsOf, addMonths, advanceTaxPack, atTime, nextOnDay, dueLabel, dueSoonTotal, groupReminders, parseTime, timeLabel } from './reminders'
+import { dueWords, advance, addDaysAt, afterDaysLabel, cleanAfterDays, leadFields, leadLabel, leadsOf, addMonths, advanceTaxPack, atTime, nextOnDay, dueLabel, dueSoonTotal, groupReminders, parseTime, timeLabel, firstRingAt } from './reminders'
 import type { Reminder, SavedCard } from './memory'
 
 const at = (y: number, m: number, d: number, h = 9) => new Date(y, m - 1, d, h).getTime()
@@ -167,5 +167,15 @@ describe('dueWords (a line with no "Due" heading)', () => {
     expect(dueWords(now, now)).toBe('Due today')
     expect(dueWords(now + D1, now)).toBe('Due tomorrow')
     expect(dueWords(now + 3 * D1, now)).toBe('Due in 3 days')
+  })
+})
+
+describe('firstRingAt (Phase 4 review: the bill page and Card bills say the day it rings)', () => {
+  it('lead 3 rings 3 days before the due day at the reminder time; lead 0 on the day', () => {
+    const due = new Date(2027, 0, 5, 9, 0).getTime()
+    expect(firstRingAt({ dueAt: due, leadDays: 3 }, '08:30')).toBe(new Date(2027, 0, 2, 8, 30).getTime())
+    expect(firstRingAt({ dueAt: due, leadDays: 0 }, '18:00')).toBe(new Date(2027, 0, 5, 18, 0).getTime())
+    expect(firstRingAt({ dueAt: due, leadDays: 1, leads: [1, 5] }, '09:00')).toBe(new Date(2026, 11, 31, 9, 0).getTime())
+    expect(firstRingAt({ dueAt: due, leadDays: 3 })).toBe(new Date(2027, 0, 2, 9, 0).getTime())
   })
 })

@@ -1081,12 +1081,15 @@ describe('netWorthCardBills (R1-7)', () => {
   })
   it('gap 1: entries dated on or before the day the amount owed was saved do not change what is owed', () => {
     const a = card('a', { openingOwed: '5000', openingOwedOn: '2026-11-05' })
-    // ch() entries are dated 5 Nov: the same day, so inside the typed amount.
-    const expenses = [ch('1', 'a', '1000'), ch('2', 'a', '700', { date: '2026-11-01' }), ch('3', 'a', '300', { date: '2026-11-06' }), bill('4', 'a', '200')]
-    expect(cardOutstanding({ instruments: [a], expenses }, 'a').toFixed()).toBe('5300')
-    expect(netWorthCardBills({ instruments: [a], expenses })[0]!.owed.toFixed()).toBe('5300')
+    // ch() charges are dated 5 Nov: the same day, so inside the typed amount. A bill payment that same day is paid off the amount
+    // just typed, so it counts (Phase 4 review); one before that day is inside it.
+    const expenses = [ch('1', 'a', '1000'), ch('2', 'a', '700', { date: '2026-11-01' }), ch('3', 'a', '300', { date: '2026-11-06' }), bill('4', 'a', '200'), { ...bill('5', 'a', '900'), date: '2026-11-04' }]
+    expect(cardOutstanding({ instruments: [a], expenses }, 'a').toFixed()).toBe('5100')
+    expect(netWorthCardBills({ instruments: [a], expenses })[0]!.owed.toFixed()).toBe('5100')
+    expect(cardMove(expenses[3]!, 'a', '2026-11-05')!.toFixed()).toBe('-200')
+    expect(cardMove(expenses[4]!, 'a', '2026-11-05')).toBeNull()
     // No date (older data): every entry counts, as before.
-    expect(cardOutstanding({ instruments: [card('a', { openingOwed: '5000' })], expenses }, 'a').toFixed()).toBe('6800')
+    expect(cardOutstanding({ instruments: [card('a', { openingOwed: '5000' })], expenses }, 'a').toFixed()).toBe('5900')
     // A date with no amount means nothing.
     expect(owedCountsAfter(card('a', { openingOwedOn: '2026-11-05' }))).toBeNull()
     expect(owedCountsAfter(a)).toBe('2026-11-05')

@@ -52,6 +52,22 @@ try {
     check('no console errors', errors.length === 0, errors.join('|'))
     await close()
   }
+  {
+    // B-26 focus (Phase 4 review): the title takes focus on open; Back from the bill page lands on its row, Back from the card page on the card's row.
+    const { page, errors, close } = await openApp(app, { data: owing, now })
+    await toCard(page, 'HDFC Regalia')
+    const s = page.locator('.screen[aria-label="HDFC Regalia"]')
+    await page.waitForTimeout(150)
+    check('focus: card page title on open', await page.evaluate(() => document.activeElement?.closest('.screen-header') !== null || document.activeElement?.tagName === 'H1' || document.activeElement?.tagName === 'H2'), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120)))
+    await s.getByRole('button', { name: /Bill and payments/ }).click()
+    await page.locator('.formpage').waitFor()
+    await page.locator('.formpage').getByRole('button', { name: 'Back' }).first().click(); await page.waitForTimeout(400)
+    check('focus: bill page Back lands on Bill and payments', await page.evaluate(() => (document.activeElement?.textContent ?? '').includes('Bill and payments')), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 160)))
+    await s.getByRole('button', { name: 'Back' }).first().click(); await page.waitForTimeout(400)
+    check('focus: card page Back lands on the card row', await page.evaluate(() => (document.activeElement?.textContent ?? '').includes('HDFC Regalia') && document.activeElement !== document.body), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 160)))
+    check('focus: no console errors', errors.length === 0, errors.join('|'))
+    await close()
+  }
   for (const [name, d, want] of [['credit', ahead, '₹500 credit'], ['paid', settled, 'Nothing due']]) {
     const { page, close } = await openApp(app, { data: d, now })
     await toCard(page, 'HDFC Regalia')

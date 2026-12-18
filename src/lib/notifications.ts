@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { shiftOutOfQuiet, type QuietHours } from './quietHours'
-import { atTime, dueWords, leadsOf } from './reminders'
+import { atTime, daysBefore, dueWords, leadsOf } from './reminders'
 import type { Reminder, SavedCard } from './memory'
 
 const DAY = 86_400_000
@@ -22,12 +22,6 @@ export function numericId(id: string): number {
   let h = 7
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0
   return Math.abs(h) || 1
-}
-
-/** The same time of day, `n` calendar days earlier (a daylight-saving change cannot shift it). */
-const daysBefore = (ts: number, n: number) => {
-  const d = new Date(ts)
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - n, d.getHours(), d.getMinutes()).getTime()
 }
 
 /**

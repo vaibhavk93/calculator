@@ -30,7 +30,7 @@ export function DeleteCardSheet({
     [budget, card],
   );
   const credit = card.kind === "credit";
-  const hasBill = credit && cardBillFor(budget, card.id) !== null;
+  const hasBill = credit && cardBillFor(budget, card.id) !== undefined;
   const owes = fig.owed !== null && fig.owed.gt(0) ? fig.owed : null;
   return (
     <Sheet

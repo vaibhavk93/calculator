@@ -5,7 +5,7 @@ import {
   type BudgetData,
   type PayInstrument,
 } from "./budget";
-import { cardBill, cardBillPayments, daysBetween } from "./cardBill";
+import { cardBill, cardBillPayments, daysBetween, type CardBill } from "./cardBill";
 import type { Reminder } from "./memory";
 import { liveBills, repeatWord } from "./recurring";
 
@@ -24,7 +24,7 @@ export interface CardPageFigures {
   dueNote: string | null;
   /** Credit used of the limit. Null when the card has no usable limit. */
   limit: { limit: Dec; used: Dec; free: Dec; pct: number } | null;
-  /** Live entries on this card (what "See entries" opens). */
+  /** Live entries on this card this calendar month, settlements included: exactly the list "See entries" opens. */
   entries: number;
 }
 
@@ -54,9 +54,9 @@ export function cardPageFigures(
   card: PayInstrument,
   today: string,
 ): CardPageFigures {
-  const entries = budget.expenses.filter(
-    (e) => e.deletedAt === null && e.instrumentId === card.id,
-  ).length;
+  const entries = summarise(budget, monthKey(new Date(`${today}T12:00:00`)), {
+    instrumentId: card.id,
+  }).entries.length;
   const b = card.kind === "credit" ? cardBill(budget, card.id, today) : null;
   if (!b)
     return {
@@ -117,17 +117,7 @@ export function cardKeyPoints(
       : null;
   const last = b ? cardBillPayments(budget, card.id)[0] : undefined;
   const lastPayment =
-    b && last
-      ? {
-          date: last.date,
-          amount: last.amount,
-          note: b.owed.gt(0)
-            ? ("part" as const)
-            : b.owed.lt(0)
-              ? ("ahead" as const)
-              : ("full" as const),
-        }
-      : null;
+    b && last ? { date: last.date, amount: last.amount, note: paymentNote(b, last.date) } : null;
   const bills = liveBills(budget).filter(
     (i) => i.kind === "bill" && !i.paused && i.instrumentId === card.id,
   );
@@ -153,6 +143,20 @@ export function cardKeyPoints(
     recurring,
     mostSpent: top ? { name: top.name, amount: top.spent } : null,
   };
+}
+
+/**
+ * How the newest payment stands, judged from the bill it paid, never from the card's all-time owed (new charges after a full
+ * payment do not make it "part"). A payment on the closed bill: part paid, paid ahead (beyond the bill, or a credit) or in full.
+ * An older payment paid an earlier bill: in full, or ahead while the card holds a credit. No statement day: from what is owed.
+ */
+function paymentNote(b: CardBill, date: string): "part" | "full" | "ahead" {
+  if (b.closedOn === null) return b.owed.gt(0) ? "part" : b.owed.lt(0) ? "ahead" : "full";
+  if (b.state === "credit") return "ahead";
+  if (date <= b.closedOn) return "full";
+  if (b.state === "partPaid" || b.state === "upcoming") return "part";
+  if (b.state === "paid") return b.extra.gt(0) ? "ahead" : "full";
+  return "ahead"; // noBill: paid when nothing was billed
 }
 
 /** "Name · bank · last 4" (Q56): the bank only when the name does not already say it, the last four only when there are four. */

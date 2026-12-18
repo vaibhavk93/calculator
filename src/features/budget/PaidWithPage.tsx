@@ -21,6 +21,7 @@ import { cardTitle } from '../../lib/cardPage'
 import { entriesWord, ordinalDay } from '../../lib/format'
 import { billRow, paidWith, type PaidRow } from '../../lib/paidWith'
 import { cardBillFor } from '../../lib/recurring'
+import { firstRingAt } from '../../lib/reminders'
 import { CardBillPage } from './CardBillPage'
 import { CardPage } from './CardPage'
 import { InstrumentForm } from './InstrumentForm'
@@ -52,6 +53,7 @@ export function PaidWithPage({ month = monthKey(new Date()), onBack, onRecurring
   useBackHandler(true, onBack)
   const budget = useApp((s) => s.budget)
   const reminders = useApp((s) => s.reminders)
+  const reminderTime = useApp((s) => s.settings.reminderTime)
   const money = useMoney()
   const screenRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>(null)
@@ -149,7 +151,7 @@ export function PaidWithPage({ month = monthKey(new Date()), onBack, onRecurring
                     if (!card) return null
                     const item = cardBillFor(budget, card.id)
                     const rem = item && !item.paused ? reminders.find((x) => x.cardId === item.cardId && !x.done) : undefined
-                    const w = billRow(b, today, rem ? dayKey(new Date(rem.dueAt)) : null, shortDate, money)
+                    const w = billRow(b, today, rem ? dayKey(new Date(firstRingAt(rem, reminderTime))) : null, shortDate, money)
                     return (
                       <button key={b.instrumentId} type="button" className="navrow tap-row pw__bill" onClick={() => setView({ k: 'bill', id: card.id })}>
                         <span className="row__text">
@@ -193,8 +195,8 @@ export function PaidWithPage({ month = monthKey(new Date()), onBack, onRecurring
         <MethodsPage month={month} onBack={close} onCard={(id) => setView({ k: 'card', id, from: 'manage' })} onAdd={() => setView({ k: 'add', from: 'manage' })} />
       )}
       {adding && <ExpenseSheet onClose={() => setAdding(false)} />}
-      {view?.k === 'card' && <CardPage id={view.id} onBack={() => setView(view.from === 'manage' ? { k: 'manage' } : null)} />}
-      {view?.k === 'bill' && <CardBillPage id={view.id} onBack={close} onEdit={() => setView({ k: 'edit', id: view.id })} />}
+      {view?.k === 'card' && <CardPage id={view.id} onBack={() => setView(view.from === 'manage' ? { k: 'manage' } : null)} returnFocus={() => screenRef.current} />}
+      {view?.k === 'bill' && <CardBillPage id={view.id} onBack={close} onEdit={() => setView({ k: 'edit', id: view.id })} returnFocus={() => screenRef.current} />}
       {view?.k === 'edit' && <InstrumentForm id={view.id} onClose={() => setView({ k: 'bill', id: view.id })} returnFocus={() => screenRef.current} />}
       {view?.k === 'add' && (
         <InstrumentForm

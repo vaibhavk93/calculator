@@ -28,6 +28,11 @@ import {
   categoryActiveIn,
   categoryUsable,
   NO_FUTURE_PAYMENT,
+  FEES_CATEGORY_NAME,
+  feesCategoryId,
+  owedCountsAfter,
+  sanitizeOpeningOwed,
+  type BudgetCategory,
   cardMove,
   cleanInstrument,
   countsAsSpend,
@@ -280,6 +285,8 @@ export interface AppState {
    * resolved, and the card's bill reminder moved on when the bill is covered. One state change, one Undo.
    */
   payCardBill: (d: CardBillPaymentDraft) => PayCardBillResult
+  /** "Undo this payment" / "Undo last payment" on the bill page: removes the newest payment on the closed bill (and its fees charge), with Undo. */
+  undoCardPayment: (instrumentId: string) => boolean
   /** A bank message about a payment that is already recorded: approve it and link that entry, adding nothing. One Undo. */
   linkInboxToEntry: (itemId: string, entryId: string) => boolean
   /** Removes an entry; the snackbar offers Undo. */
@@ -1216,15 +1223,23 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         undoable(`Stopped "${item.title}"`, endBill(item))
       },
 
-      setCardBillReminder: (instrumentId, on, lead = CARD_BILL_LEAD_DAYS) => {
+      setCardBillReminder: (instrumentId, on, chosen) => {
         const { budget, settings } = get()
         const existing = cardBillFor(budget, instrumentId)
         if (!on) {
           if (existing) get().stopBill(existing.id)
           return true
         }
-        if (existing) return true
+        const lead = chosen ?? CARD_BILL_LEAD_DAYS
         if (!isCardBillLead(lead)) return fail('Pick one of the reminder choices')
+        if (existing && existing.paused) {
+          // Paused from Recurring: turning it on here resumes it (its lead comes back), then takes the lead just picked.
+          get().resumeBill(existing.id)
+          const back = cardBillFor(get().budget, instrumentId)
+          if (!back || back.paused) return false
+          return chosen === undefined ? true : get().setCardBillLead(instrumentId, lead)
+        }
+        if (existing) return chosen === undefined ? true : get().setCardBillLead(instrumentId, lead)
         const card = budget.instruments.find((i) => i.id === instrumentId && i.deletedAt === null && i.kind === 'credit')
         if (!card) return fail('Pick a credit card first')
         if (card.dueDay == null) return fail("Add this card's due day first")
@@ -1251,7 +1266,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const paidFrom = d.paidFrom ?? null
         const refuse = (error: string): PayCardBillResult => (fail(error), { ok: false, error })
         // 1. Card live and a credit card, amount, date (not ahead), Paid from.
-        const bad = validateCardBillPayment({ instrumentId: d.instrumentId, amount: d.amount, date: d.date, paidFrom }, budget, today)
+        const bad = validateCardBillPayment({ instrumentId: d.instrumentId, amount: d.amount, date: d.date, paidFrom }, budget, today, rupees)
         const first = bad.card ?? bad.amount ?? bad.date ?? bad.paidFrom
         if (first) return refuse(first)
         // 2. Room for one more entry.
@@ -1267,16 +1282,41 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         }
         const entry: BudgetExpense = { id: deps.newId(), date: e.date, amount: e.amount, categoryId: null, mode: null, instrumentId, note: e.note, deletedAt: null, settlement: 'cardBill', ...(paidFrom ? { paidFrom } : {}) }
         let fee: BudgetExpense | null = null
+        // Fees dated on or before the day "Owed on this card now" was typed are inside that amount, so a dated charge would be ignored
+        // by the maths: the amount is raised instead (gap 4, Phase 4 review). Undo puts it back.
+        let card = budget.instruments.find((i) => i.id === instrumentId)!
+        let newCategory: BudgetCategory | null = null
         if (d.fees) {
-          if (budget.expenses.length + 1 >= MAX_EXPENSES) return refuse(`You can keep up to ${MAX_EXPENSES} entries.`)
           const f = checkedExpense({ amount: d.fees.amount, date: d.fees.date, categoryId: null, mode: 'credit', instrumentId, note: 'Fees or interest' })
           if (typeof f === 'string') return refuse(f)
-          fee = { id: deps.newId(), date: f.date, amount: f.amount, categoryId: null, mode: 'credit', instrumentId, note: f.note, deletedAt: null }
+          const countsAfter = owedCountsAfter(card)
+          if (countsAfter !== null && f.date <= countsAfter) {
+            const raised = new D(card.openingOwed!).plus(f.amount).toFixed()
+            if (sanitizeOpeningOwed(card.kind, raised) === undefined) return refuse('That amount is too large')
+            card = { ...card, openingOwed: raised }
+          } else {
+            if (budget.expenses.length + 1 >= MAX_EXPENSES) return refuse(`You can keep up to ${MAX_EXPENSES} entries.`)
+            // Kept under the fees category, so it counts in what the card cost and not as Uncategorised (gap 4).
+            let categoryId = feesCategoryId(budget)
+            if (categoryId === null && budget.categories.filter((c) => c.deletedAt === null).length < MAX_CATEGORIES) {
+              newCategory = { id: deps.newId(), name: FEES_CATEGORY_NAME, limit: null, parentId: null, deletedAt: null }
+              categoryId = newCategory.id
+            }
+            fee = { id: deps.newId(), date: f.date, amount: f.amount, categoryId, mode: 'credit', instrumentId, note: f.note, deletedAt: null }
+          }
         }
+        const oldCard = budget.instruments.find((i) => i.id === instrumentId)!
+        const instruments = card === oldCard ? budget.instruments : budget.instruments.map((i) => (i === oldCard ? card : i))
         // The bank message about this same payment is resolved by it, so approving it later cannot add a second entry.
         const msg = findCardBillMessage(budget, { instrumentId, amount: e.amount, date: e.date, paidFrom })
         const linked = msg ? { ...msg, status: 'approved' as const, entryId: entry.id, resolvedAt: now } : null
-        const next: BudgetData = { ...budget, expenses: fee ? [entry, fee, ...budget.expenses] : [entry, ...budget.expenses], ...(msg && linked ? { inbox: (budget.inbox ?? []).map((i) => (i === msg ? linked : i)) } : {}) }
+        const next: BudgetData = {
+          ...budget,
+          expenses: fee ? [entry, fee, ...budget.expenses] : [entry, ...budget.expenses],
+          instruments,
+          ...(newCategory ? { categories: [...budget.categories, newCategory] } : {}),
+          ...(msg && linked ? { inbox: (budget.inbox ?? []).map((i) => (i === msg ? linked : i)) } : {}),
+        }
         const moved = cardBillReminderPatch(budget, next, instrumentId, e.amount)
         const after = cardBill(next, instrumentId, dayKey(today))
         const text =
@@ -1292,8 +1332,12 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
             const { reminders, cards } = get()
             // The reminder and its card go back exactly as they were, unless something changed them since (a snooze): then the rule decides.
             const untouched = moved && reminders.includes(moved.newRem) && (!moved.newCard || cards.includes(moved.newCard))
+            // The raised amount goes back unless the card was changed since; a fees category made for this goes when nothing uses it.
+            const instrumentsBack = card !== oldCard ? b.instruments.map((i) => (i === card ? oldCard : i)) : b.instruments
+            const expensesBack = b.expenses.filter((x) => x.id !== entry.id && x.id !== fee?.id)
+            const dropCategory = newCategory !== null && !expensesBack.some((x) => x.categoryId === newCategory!.id)
             set({
-              budget: { ...b, expenses: b.expenses.filter((x) => x.id !== entry.id && x.id !== fee?.id), ...(inbox ? { inbox } : {}) },
+              budget: { ...b, expenses: expensesBack, instruments: instrumentsBack, ...(dropCategory ? { categories: b.categories.filter((c) => c.id !== newCategory!.id) } : {}), ...(inbox ? { inbox } : {}) },
               ...(moved && untouched ? { reminders: reminders.map((r) => (r === moved.newRem ? moved.oldRem : r)), cards: moved.oldCard ? cards.map((c) => (c === moved.newCard ? moved.oldCard! : c)) : cards } : {}),
             })
             if (!untouched) syncCardBillReminder(instrumentId, b)
@@ -1302,6 +1346,28 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         // One state change: one save, one Undo.
         set({ budget: next, ...(moved ? { reminders: moved.reminders, cards: moved.cards } : {}), notice: null, snack: { id: snackId, text, canUndo: true } })
         return { ok: true, entryId: entry.id }
+      },
+
+      undoCardPayment: (instrumentId) => {
+        const { budget } = get()
+        const bill = cardBill(budget, instrumentId, dayKey(new Date(deps.now())))
+        const newest = bill?.payments[0]
+        const at = newest ? budget.expenses.findIndex((x) => x.id === newest.id && x.deletedAt === null) : -1
+        if (at < 0) return false
+        const payment = budget.expenses[at]!
+        // Its fees charge from the same Mark paid is saved right after it (payCardBill).
+        const next = budget.expenses[at + 1]
+        const fee = next && next.deletedAt === null && next.instrumentId === instrumentId && countsAsSpend(next) && next.mode === 'credit' && next.note === 'Fees or interest' ? next : null
+        const gone = new Set([payment.id, ...(fee ? [fee.id] : [])])
+        const when = deps.now()
+        set({ budget: { ...budget, expenses: budget.expenses.map((x) => (gone.has(x.id) ? { ...x, deletedAt: when } : x)) } })
+        syncCardsMoved(budget, [payment, fee])
+        undoable('Payment removed', () => {
+          const b = get().budget
+          set({ budget: { ...b, expenses: b.expenses.map((x) => (gone.has(x.id) ? { ...x, deletedAt: null } : x)) } })
+          syncCardsMoved(b, [payment, fee], { instrumentId, amount: payment.amount })
+        })
+        return true
       },
 
       linkInboxToEntry: (itemId, entryId) => {

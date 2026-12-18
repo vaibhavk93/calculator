@@ -4,7 +4,7 @@ import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
 import { tintStyle } from '../../components/tint'
 import type { Dec } from '../../engine'
-import { CARD_BILL_LEAD_DAYS } from '../../lib/cardBill'
+import { CARD_BILL_LEAD_DAYS, billDayWords } from '../../lib/cardBill'
 import { bankFor, banksFor, cardFor, cardsForBank, fillFromCard, type CatalogKind } from '../../lib/cardCatalog'
 import { cardBillFor } from '../../lib/recurring'
 import { formatCell } from '../../lib/toolFormat'
@@ -107,6 +107,8 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
   /** The reminder needs a due day: the chips appear once a valid one is typed. */
   const dueOk = f.dueDay.trim() !== '' && !errors.dueDay
   const lead = kind === 'credit' && dueOk ? f.lead : null
+  /** On Edit, a changed "owed" amount is dated today, so every entry up to today is inside it (updateInstrument): say so before saving. */
+  const owedRedated = cur !== undefined && f.openingOwed.trim() !== '' && f.openingOwed.trim() !== start.openingOwed
 
   const save = () => {
     setSubmitted(true)
@@ -123,7 +125,8 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
       if (updateInstrument(cur.id, clean)) {
         if (kind === 'credit') {
           const existing = cardBillFor(store.getState().budget, cur.id)
-          if (!existing && lead !== null) store.getState().setCardBillReminder(cur.id, true, lead)
+          // A reminder paused from Recurring shows as off here; picking a lead resumes it with that lead.
+          if ((!existing || existing.paused) && lead !== null) store.getState().setCardBillReminder(cur.id, true, lead)
           else if (existing && lead === null && f.lead !== start.lead) store.getState().setCardBillReminder(cur.id, false)
           else if (existing && lead !== null && lead !== start.lead) store.getState().setCardBillLead(cur.id, lead)
         }
@@ -250,8 +253,13 @@ export function InstrumentForm({ id, initialKind, initialNetwork, onClose, onSav
               <FormField label="Statement day (optional)" htmlFor="inst-statementDay" error={shown('statementDay')} hint={f.statementDay.trim() === '' ? 'Add the statement day to see each bill' : undefined}>
                 <input id="inst-statementDay" className="field field--mono" inputMode="numeric" placeholder="1 to 31" value={f.statementDay} autoComplete="off" onChange={(e) => set('statementDay', e.target.value.replace(/\D/g, '').slice(0, 2))} onBlur={touch('statementDay')} {...aria('statementDay', f.statementDay.trim() === '')} />
               </FormField>
-              <FormField label="Owed on this card now (optional)" htmlFor="inst-openingOwed" error={shown('openingOwed')}>
-                <MoneyInput id="inst-openingOwed" value={f.openingOwed} onChange={(v) => set('openingOwed', v)} invalid={!!shown('openingOwed')} describedBy={shown('openingOwed') ? 'inst-openingOwed-msg' : undefined} onBlur={touch('openingOwed')} />
+              <FormField
+                label={cur?.openingOwedOn && start.openingOwed ? `Owed when added, ${billDayWords(cur.openingOwedOn)} (optional)` : 'Owed on this card now (optional)'}
+                htmlFor="inst-openingOwed"
+                error={shown('openingOwed')}
+                hint={owedRedated ? 'Saved as owed today: entries up to today will be inside it' : undefined}
+              >
+                <MoneyInput id="inst-openingOwed" value={f.openingOwed} onChange={(v) => set('openingOwed', v)} invalid={!!shown('openingOwed')} describedBy={shown('openingOwed') || owedRedated ? 'inst-openingOwed-msg' : undefined} onBlur={touch('openingOwed')} />
               </FormField>
               {dueOk && (
                 <div className="ffield">

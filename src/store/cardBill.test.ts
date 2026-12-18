@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createAppStore } from './app'
 import { CURRENT_SCHEMA, defaultPersisted, migrate, sanitizeBudget } from './persistence'
 import { starterBudget } from './types'
-import { netWorthCardBills, summarise, type BudgetExpense, type InstrumentDraft } from '../lib/budget'
+import { cardCostIn, isCostCategory, netWorthCardBills, summarise, type BudgetExpense, type InstrumentDraft } from '../lib/budget'
 import { cardBill } from '../lib/cardBill'
 import type { InboxItem } from '../lib/inbox'
 import { planNotifications } from '../lib/notifications'
@@ -536,5 +536,86 @@ describe('review fixes: the reminder follows every change to the bill, and only 
     // Statement day 10: the closed bill is 6,000 (the 3,000 on 15 Dec is in the open cycle), and it is paid.
     get().updateInstrument(cc, { statementDay: 10 })
     expect(rem()!.dueAt).toBe(at(2027, 2, 5))
+  })
+})
+
+describe('Phase 4 review fixes', () => {
+  it('a card added today with an amount owed, paid today, ends with owed 0, the payment listed on the bill', () => {
+    const { get, cc, bill } = setup({ card: { openingOwed: '9000' }, charges: [] })
+    expect(get().budget.instruments.find((i) => i.id === cc)!.openingOwedOn).toBe('2026-12-20')
+    expect(get().payCardBill(P(cc, '9000')).ok).toBe(true)
+    expect([bill().owed.toFixed(), bill().state, bill().payments.length]).toEqual(['0', 'paid', 1])
+    expect(netWorthCardBills(get().budget)).toEqual([])
+  })
+  it('a payment dated before the day the amount was typed is refused in plain words: it is inside that amount', () => {
+    const { get, cc, payments } = setup({ card: { openingOwed: '9000' }, charges: [] })
+    const r = get().payCardBill(P(cc, '9000', '2026-12-19'))
+    expect(r.ok).toBe(false)
+    expect(!r.ok && r.error).toBe('This day is already inside the ₹9,000 you typed on 20 Dec')
+    expect(payments()).toHaveLength(0)
+  })
+  it('fees when the statement day is inside the typed amount: the amount rises instead, owed lands at 0 with no fake credit; Undo puts it back', () => {
+    const { get, cc, bill } = setup({ card: { openingOwed: '9000' }, charges: [] })
+    const count = get().budget.expenses.length
+    expect(get().payCardBill(P(cc, '9500', '2026-12-20', { fees: { amount: '500', date: '2026-12-18' } })).ok).toBe(true)
+    expect([bill().owed.toFixed(), bill().state, bill().extra.toFixed(), bill().credit.toFixed()]).toEqual(['0', 'paid', '0', '0'])
+    expect(get().budget.instruments.find((i) => i.id === cc)!.openingOwed).toBe('9500')
+    expect(get().budget.expenses.length).toBe(count + 1)
+    get().undoRemoval()
+    expect(get().budget.instruments.find((i) => i.id === cc)!.openingOwed).toBe('9000')
+    expect(get().budget.expenses.length).toBe(count)
+  })
+  it('the fees charge is kept under a fees category (made once when there is none), so it counts in what the card cost', () => {
+    const { get, cc } = setup()
+    const cats = get().budget.categories.length
+    get().payCardBill(P(cc, '9500', '2026-12-20', { fees: { amount: '500', date: '2026-12-18' } }))
+    const fee = get().budget.expenses.find((e) => e.note === 'Fees or interest')!
+    expect(fee.categoryId).not.toBeNull()
+    expect(isCostCategory(get().budget, fee.categoryId)).toBe(true)
+    expect(cardCostIn(get().budget, { id: cc, annualFee: null }, 2026, (v) => `₹${v.toFixed()}`).charges.toFixed()).toBe('500')
+    expect(summarise(get().budget, '2026-12').uncategorised.toFixed()).toBe('0')
+    // Undo takes the category it made, too.
+    get().undoRemoval()
+    expect(get().budget.categories.length).toBe(cats)
+    // A category of the person's own that says "fee" is used, not a new one.
+    const id = get().addCategory('Bank fees')!
+    get().payCardBill(P(cc, '9500', '2026-12-20', { fees: { amount: '500', date: '2026-12-18' } }))
+    expect(get().budget.expenses.find((e) => e.note === 'Fees or interest' && e.deletedAt === null)!.categoryId).toBe(id)
+  })
+  it('Undo last payment removes the newest payment on the bill (and its fees charge), with a 6-second Undo', () => {
+    const { get, cc, bill, payments } = setup()
+    get().payCardBill(P(cc, '4000', '2026-12-19'))
+    get().payCardBill(P(cc, '5000'))
+    expect(bill().state).toBe('paid')
+    expect(get().undoCardPayment(cc)).toBe(true)
+    expect([bill().state, bill().stillOwed.toFixed(), payments().length]).toEqual(['partPaid', '5000', 1])
+    expect(get().snack).toMatchObject({ text: 'Payment removed', canUndo: true })
+    get().undoRemoval()
+    expect(bill().state).toBe('paid')
+    // With fees: both go.
+    get().undoCardPayment(cc)
+    get().undoCardPayment(cc)
+    expect(payments()).toHaveLength(0)
+    get().payCardBill(P(cc, '9500', '2026-12-20', { fees: { amount: '500', date: '2026-12-18' } }))
+    expect(bill().owed.toFixed()).toBe('0')
+    get().undoCardPayment(cc)
+    expect(get().budget.expenses.filter((e) => e.note === 'Fees or interest' && e.deletedAt === null)).toHaveLength(0)
+    expect([bill().state, bill().owed.toFixed()]).toEqual(['upcoming', '9000'])
+    expect(get().undoCardPayment('nope')).toBe(false)
+  })
+  it('a card bill paused from Recurring turns back on from the switch (resumed) and from a lead chip (resumed with that lead)', () => {
+    const { get, cc, rem } = setup()
+    const item = () => get().budget.recurring!.find((i) => i.instrumentId === cc && i.deletedAt === null)!
+    get().pauseBill(item().id)
+    expect(item().paused).toBe(true)
+    expect(get().setCardBillReminder(cc, true)).toBe(true)
+    expect(item().paused).toBeUndefined()
+    expect(rem()).toMatchObject({ leadDays: 3 })
+    get().pauseBill(item().id)
+    expect(get().setCardBillReminder(cc, true, 5)).toBe(true)
+    expect(rem()).toMatchObject({ leadDays: 5 })
+    // On already: a lead given is applied.
+    expect(get().setCardBillReminder(cc, true, 1)).toBe(true)
+    expect(rem()).toMatchObject({ leadDays: 1 })
   })
 })

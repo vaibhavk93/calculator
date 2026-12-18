@@ -81,7 +81,8 @@ export interface PayInstrument {
   /**
    * "YYYY-MM-DD": the day `openingOwed` was saved (gap 1, review 2026-12-15). Set by the store, never typed. Card entries dated on
    * or before it are already inside `openingOwed`, so they do not change what the card owes (bank messages imported later are not
-   * counted twice). Missing (older data): every entry counts, as before.
+   * counted twice). One exception (Phase 4 review): a bill payment dated on that same day counts, because it is paid off the amount
+   * just typed; a payment before that day is inside it and Mark paid refuses it. Missing (older data): every entry counts, as before.
    */
   openingOwedOn?: string
   /**
@@ -1041,12 +1042,13 @@ export function cardOutstanding(budget: Pick<BudgetData, 'expenses'> & { instrum
 /**
  * How one entry moves what a credit card owes: a charge is positive (mode credit, or UPI from that card), a refund on the card
  * or a bill payment is negative, null when the entry does not touch this card (deleted, another card, a transfer, money in,
- * cash, or dated on or before `countsAfter`, the day the card's opening amount was saved). The ONE rule that cardOutstanding
+ * cash, or dated on or before `countsAfter`, the day the card's opening amount was saved; a bill payment only before it). The ONE rule that cardOutstanding
  * and the card bill maths (lib/cardBill.ts) share.
  */
 export function cardMove(e: BudgetExpense, instrumentId: string, countsAfter: string | null = null): Dec | null {
   if (e.deletedAt !== null || e.instrumentId !== instrumentId) return null
-  if (countsAfter !== null && e.date <= countsAfter) return null
+  // A bill payment on the day the opening amount was typed is paid off that amount (Phase 4 review); a charge that day is inside it.
+  if (countsAfter !== null && (e.settlement === 'cardBill' ? e.date < countsAfter : e.date <= countsAfter)) return null
   const amount = signedAmount(e)
   if (e.settlement === 'cardBill') return amount.neg()
   if (countsAsSpend(e) && (e.mode === 'credit' || e.mode === 'upi')) return amount // a refund is negative, so it lowers what is owed
@@ -1418,6 +1420,20 @@ export function isCostCategory(budget: Pick<BudgetData, 'categories'>, id: strin
   if (!c) return false
   const p = c.parentId === null ? undefined : budget.categories.find((x) => x.id === c.parentId)
   return COST_WORDS.test(c.name) || (p !== undefined && COST_WORDS.test(p.name))
+}
+
+/** The category a "Fees or interest" charge from Mark paid goes under when the person has none of their own (gap 4). */
+export const FEES_CATEGORY_NAME = 'Fees and interest'
+
+/**
+ * Where a "Fees or interest" charge from Mark paid is kept: the person's own live interest, fee or charge category (top level
+ * first, then a subcategory under a live parent), so it counts in what the card cost and is never Uncategorised. Null when there is none.
+ */
+export function feesCategoryId(budget: Pick<BudgetData, 'categories'>): string | null {
+  const live = budget.categories.filter((c) => c.deletedAt === null && isCostCategory(budget, c.id))
+  const liveTop = new Set(budget.categories.filter((c) => c.deletedAt === null && c.parentId === null).map((c) => c.id))
+  const top = live.find((c) => c.parentId === null) ?? live.find((c) => c.parentId !== null && liveTop.has(c.parentId))
+  return top?.id ?? null
 }
 
 /**

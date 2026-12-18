@@ -29,7 +29,7 @@ const open = async (page) => {
 const app = await startApp()
 try {
   for (const [label, o] of [['360-dark', { width: 360 }], ['412-light', { width: 412, height: 915, theme: 'light' }], ['360-200pct', { width: 360, font: 200 }]]) {
-    const { page, errors, close } = await openApp(app, { data: mk(), now, ...o })
+    const { page, errors, close } = await openApp(app, { data: { ...mk(), settings: o.theme ? { theme: o.theme } : {} }, now, ...o })
     await open(page)
     const t = await page.locator('.formpage').innerText()
     if (label === '360-dark') {

@@ -332,11 +332,20 @@ export interface CardBillPaymentErrors {
 
 const PAYS_BILLS = new Set(['bank', 'debit', 'wallet'])
 
-/** Every problem with a card bill payment before it is saved. Empty = can be saved. Used by payCardBill and later by the Mark paid page (R4-4). */
+/**
+ * The first day a bill payment on this card can be dated: the day its "Owed on this card now" amount was typed (a payment that day
+ * is paid off it; an earlier one is already inside it). Null when every day counts.
+ */
+export function firstPaymentDay(card: Pick<PayInstrument, 'kind' | 'openingOwed' | 'openingOwedOn'> | undefined): string | null {
+  return owedCountsAfter(card)
+}
+
+/** Every problem with a card bill payment before it is saved. Empty = can be saved. Used by payCardBill and the Mark paid sheet (R4-4). */
 export function validateCardBillPayment(
   d: { instrumentId: string; amount: string; date: string; paidFrom: string | null },
   budget: Pick<BudgetData, 'instruments'>,
   today: Date,
+  money: (v: Dec) => string = (v) => `₹${v.toFixed()}`,
 ): CardBillPaymentErrors {
   const out: CardBillPaymentErrors = {}
   const card = budget.instruments.find((i) => i.id === d.instrumentId)
@@ -344,7 +353,10 @@ export function validateCardBillPayment(
   else if (card.kind !== 'credit') out.card = 'Pick the credit card this bill is for'
   const amount = validateAmount(d.amount)
   if (amount) out.amount = amount
-  const date = validateDate(d.date, today) ?? (d.date > dayKey(today) ? NO_FUTURE_PAYMENT : null)
+  const first = card && card.deletedAt === null ? firstPaymentDay(card) : null
+  const date =
+    validateDate(d.date, today) ??
+    (d.date > dayKey(today) ? NO_FUTURE_PAYMENT : first !== null && d.date < first ? `This day is already inside the ${money(new D(sanitizeOpeningOwed(card!.kind, card!.openingOwed)!))} you typed on ${billDayWords(first)}` : null)
   if (date) out.date = date
   if (d.paidFrom !== null && d.paidFrom !== PAID_FROM_CASH) {
     const from = budget.instruments.find((i) => i.id === d.paidFrom)

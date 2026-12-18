@@ -188,7 +188,7 @@ export function ManageScreen({ onBack, month = monthKey(new Date()), initialView
       {target?.kind === 'overall' && <OverallLimitSheet month={month} onClose={close} />}
       {target?.kind === 'category' && <CategoryEditSheet id={target.id} month={month} onClose={close} returnFocus={() => screenRef.current} />}
       {target?.kind === 'newCategory' && <CategoryEditSheet id={null} month={month} onClose={close} returnFocus={() => screenRef.current} />}
-      {target?.kind === 'card' && <CardPage id={target.id} onBack={close} />}
+      {target?.kind === 'card' && <CardPage id={target.id} onBack={close} returnFocus={() => screenRef.current} />}
       {target?.kind === 'instrument' && <InstrumentForm id={target.id} onClose={close} returnFocus={() => screenRef.current} />}
       {target?.kind === 'rules' && <RulesScreen onBack={close} />}
     </div>

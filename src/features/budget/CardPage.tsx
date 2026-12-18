@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { rememberOpener, restoreOpener } from "../../components/openerFocus";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { Row as SettingRow, Toggle } from "../settings/controls";
 import { Row, Section } from "../../components/Section";
@@ -27,7 +28,16 @@ import { SpendSummary, shortDate, useMoney } from "./SpendSummary";
  * its entries, Edit details and Delete. A credit card shows the money figures; a debit card, account or wallet shows only what it spent.
  * Close a card is a later step (decision D4). Everything is worked out in lib/cardPage.ts and lib/cardBill.ts.
  */
-export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
+export function CardPage({
+  id,
+  onBack,
+  returnFocus,
+}: {
+  id: string;
+  onBack: () => void;
+  /** Where focus lands when the opener is gone (the card was deleted, so its row went). */
+  returnFocus?: () => HTMLElement | null;
+}) {
   const budget = useApp((s) => s.budget);
   const reminders = useApp((s) => s.reminders);
   const setReminder = useApp((s) => s.setCardBillReminder);
@@ -40,7 +50,16 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [asking, setAsking] = useState(false);
   const screenRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   useBackHandler(view === "page", onBack);
+  // B-26: focus moves to the title on open and back to the row that opened the page on close (or `returnFocus` when it is gone).
+  const [opener] = useState(rememberOpener);
+  const fallback = useRef(returnFocus);
+  fallback.current = returnFocus;
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+    return () => restoreOpener(opener, true, () => fallback.current?.() ?? null);
+  }, [opener]);
 
   const today = dayKey(new Date());
   const fig = useMemo(
@@ -116,24 +135,23 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
     value?: string;
   }[];
 
-  if (view === "edit")
-    return (
-      <InstrumentForm
-        id={card.id}
-        onClose={() => setView("page")}
-        returnFocus={() => screenRef.current}
-      />
-    );
-  if (view === "bill")
-    return (
+  // The page stays mounted under Edit, the bill and the entries, so the row that opened each one is there to take focus back.
+  const toTitle = () => titleRef.current;
+  const toBillRow = () =>
+    [...(screenRef.current?.querySelectorAll<HTMLElement>(".row--button") ?? [])].find(
+      (b) => b.querySelector(".row__label")?.textContent === "Bill and payments",
+    ) ?? titleRef.current;
+  const layer =
+    view === "edit" ? (
+      <InstrumentForm id={card.id} onClose={() => setView("page")} returnFocus={toTitle} />
+    ) : view === "bill" ? (
       <CardBillPage
         id={card.id}
         onBack={() => setView("page")}
         onEdit={() => setView("edit")}
+        returnFocus={toBillRow}
       />
-    );
-  if (view === "entries") {
-    return (
+    ) : view === "entries" ? (
       <>
         <SpendSummary
           month={month}
@@ -147,8 +165,7 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
         />
         {day !== null && <DayView date={day} onBack={() => setDay(null)} />}
       </>
-    );
-  }
+    ) : null;
 
   const ownedWords =
     fig.owed === null
@@ -158,6 +175,7 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
         : money(fig.owed);
 
   return (
+    <>
     <div
       className="screen"
       role="dialog"
@@ -166,7 +184,7 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
       ref={screenRef}
       tabIndex={-1}
     >
-      <ScreenHeader title={card.name} onBack={onBack} />
+      <ScreenHeader title={card.name} onBack={onBack} titleRef={titleRef} />
       <div className="screen__body">
         <div
           className="cardpg__tile"
@@ -267,7 +285,9 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
               hint={
                 noDueDay
                   ? "Add a due day in Edit details first"
-                  : reminderOn
+                  : bill?.paused
+                    ? "Paused"
+                    : reminderOn
                     ? leadWords(rem!.leadDays)
                     : "Off"
               }
@@ -290,13 +310,11 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
               label="Bill and payments"
               hint={
                 card.statementDay == null
-                  ? "Add the statement day to see each bill"
+                  ? "What is owed, payments"
                   : "This bill, what is owed, payments"
               }
               value={<Icon name="chevron" size={18} />}
-              onClick={() =>
-                card.statementDay == null ? setView("edit") : setView("bill")
-              }
+              onClick={() => setView("bill")}
             />
           </Section>
         )}
@@ -312,7 +330,7 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
         <Section>
           <Row
             label="See entries"
-            hint="This card's spending"
+            hint="This month"
             value={
               <>
                 {fig.entries} <Icon name="chevron" size={18} />
@@ -348,5 +366,7 @@ export function CardPage({ id, onBack }: { id: string; onBack: () => void }) {
         )}
       </div>
     </div>
+    {layer}
+    </>
   );
 }

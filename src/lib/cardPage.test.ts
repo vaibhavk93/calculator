@@ -68,3 +68,21 @@ describe('cardKeyPoints', () => {
     expect(k).toEqual({ cycle: null, lastPayment: null, recurring: null, mostSpent: null })
   })
 })
+
+describe('Phase 4 review fixes', () => {
+  it('last payment is judged from the bill it paid: a full payment then new charges is still "paid in full"', () => {
+    const full = cardKeyPoints(make([charge('2026-12-02', '9000'), pay('2026-12-19', '9000'), charge('2026-12-20', '300')]), card(), [], T)
+    expect(full.lastPayment!.note).toBe('full')
+    const part = cardKeyPoints(make([charge('2026-12-02', '9000'), pay('2026-12-19', '4000')]), card(), [], T)
+    expect(part.lastPayment!.note).toBe('part')
+    const ahead = cardKeyPoints(make([charge('2026-12-02', '9000'), pay('2026-12-19', '9500'), charge('2026-12-20', '300')]), card(), [], T)
+    expect(ahead.lastPayment!.note).toBe('ahead')
+    // A payment on an earlier bill, and a new bill not paid yet: that payment paid its own bill in full.
+    const older = cardKeyPoints(make([charge('2026-11-02', '500'), pay('2026-11-25', '500'), charge('2026-12-02', '700')]), card(), [], T)
+    expect(older.lastPayment!.note).toBe('full')
+  })
+  it('the entries count is this month\'s list, settlements included, the list "See entries" opens', () => {
+    const f = cardPageFigures(make([charge('2026-11-02', '500'), charge('2026-12-02', '700'), pay('2026-12-19', '500')]), card(), T)
+    expect(f.entries).toBe(2)
+  })
+})

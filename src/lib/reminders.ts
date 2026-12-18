@@ -160,6 +160,21 @@ export function atTime(ts: number, time: string): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, min).getTime()
 }
 
+/** The same time of day, `n` calendar days earlier (a daylight-saving change cannot shift it). */
+export function daysBefore(ts: number, n: number): number {
+  const d = new Date(ts)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - n, d.getHours(), d.getMinutes()).getTime()
+}
+
+/**
+ * When a reminder first rings: its biggest heads-up before the due day, at `time` ("HH:MM", Settings' reminder time) when given.
+ * The same rule planNotifications uses (before quiet hours move it), so a screen that says "Next reminder" says what will ring.
+ */
+export function firstRingAt(r: Pick<Reminder, 'dueAt' | 'leadDays' | 'leads'>, time?: string): number {
+  const lead = leadsOf(r)[0] ?? 0
+  return time ? atTime(daysBefore(r.dueAt, lead), time) : r.dueAt - lead * DAY
+}
+
 /** "9:00 am", "6:30 pm". */
 export function timeLabel(time: string): string {
   const [h, m] = parseTime(time) ?? [9, 0]

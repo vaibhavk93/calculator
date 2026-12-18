@@ -18,12 +18,14 @@ import {
   cardBill,
   cardBillPayments,
   daysBetween,
+  firstPaymentDay,
   validateCardBillPayment,
   type CardBill,
   type CardBillPayment,
 } from "../../lib/cardBill";
 import { cardTitle, dueWords } from "../../lib/cardPage";
 import { cardBillFor } from "../../lib/recurring";
+import { firstRingAt } from "../../lib/reminders";
 import { ChipChoice } from "./addKit";
 import { MoneyInput } from "./formKit";
 import { shortDate, useMoney } from "./SpendSummary";
@@ -70,21 +72,28 @@ const fromWords = (budget: BudgetData, p: CardBillPayment) => {
 
 /**
  * One credit card's bill (F6-5, F6-7, F6-7b, F6-7c): the bill, what is still owed, its state, the due date, the reminder and the
- * payments on it. "Mark paid" opens a bottom sheet (Q1). The bill maths is lib/cardBill.ts; payments go through payCardBill.
+ * payments on it. "Mark paid" opens a bottom sheet (Q1) in every state (D2: paying before the cycle closes; a card with no statement
+ * day pays what it owes). "Undo this payment" / "Undo last payment" remove the newest one. The bill maths is lib/cardBill.ts;
+ * payments go through payCardBill.
  */
 export function CardBillPage({
   id,
   onBack,
   onEdit,
+  returnFocus,
 }: {
   id: string;
   onBack: () => void;
   onEdit: () => void;
+  /** Where focus lands when the opener is gone (FormPage). */
+  returnFocus?: () => HTMLElement | null;
 }) {
   const budget = useApp((s) => s.budget);
   const reminders = useApp((s) => s.reminders);
+  const reminderTime = useApp((s) => s.settings.reminderTime);
   const setReminder = useApp((s) => s.setCardBillReminder);
   const setLead = useApp((s) => s.setCardBillLead);
+  const undoPayment = useApp((s) => s.undoCardPayment);
   const money = useMoney();
   const [paying, setPaying] = useState(false);
   const card = budget.instruments.find(
@@ -115,18 +124,24 @@ export function CardBillPage({
           overdue: bill.pastDue,
         }
       : null;
+  const noCycle = bill.state === "noCycle";
+  // No statement day: there is no closed bill, so every payment is listed and the figure is what the card owes.
   const history = cardBillPayments(budget, card.id).filter(
-    (p) => bill.closedOn !== null && p.date <= bill.closedOn,
+    (p) => noCycle || (bill.closedOn !== null && p.date <= bill.closedOn),
   );
-  const shown = bill.bill.gt(0) ? bill.bill : bill.credit.gt(0) ? bill.credit : bill.bill;
+  const shown = noCycle
+    ? bill.nextBillSoFar
+    : bill.bill.gt(0) ? bill.bill : bill.credit.gt(0) ? bill.credit : bill.bill;
+  const ringAt = rem ? firstRingAt(rem, reminderTime) : null;
 
   return (
     <>
       <FormPage
         title={cardTitle(card)}
         onClose={onBack}
+        returnFocus={returnFocus}
         footer={
-          owing ? (
+          <>
             <button
               type="button"
               className="btn btn--primary"
@@ -136,18 +151,29 @@ export function CardBillPage({
                 ? `Pay the rest · ${money(bill.stillOwed)}`
                 : "Mark paid"}
             </button>
-          ) : undefined
+            {bill.payments.length > 0 && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => undoPayment(card.id)}
+              >
+                {bill.payments.length > 1 ? "Undo last payment" : "Undo this payment"}
+              </button>
+            )}
+          </>
         }
       >
         <div className="cardpg__tile" data-testid="bill-tile">
           <div className="cardpg__figs">
             <span className="cardpg__fig">
               <span className="row__hint">
-                {STATE_WORDS[bill.state]}
+                {noCycle
+                  ? bill.credit.gt(0) ? "Paid ahead" : "Owed"
+                  : STATE_WORDS[bill.state]}
                 {bill.closedOn ? ` · ${shortDate(bill.closedOn)}` : ""}
               </span>
               <span className="cardpg__big" data-testid="bill-amount">
-                {bill.state === "credit"
+                {bill.state === "credit" || (noCycle && bill.credit.gt(0))
                   ? `${money(bill.credit)} credit`
                   : money(shown)}
               </span>
@@ -157,6 +183,15 @@ export function CardBillPage({
                 </span>
               )}
             </span>
+            {noCycle && bill.nextDueOn && bill.owed.gt(0) && (
+              <span className="cardpg__fig cardpg__fig--end">
+                <span className="row__hint">Due</span>
+                <span className="cardpg__mid">{billDayWords(bill.nextDueOn)}</span>
+                <span className="row__hint">
+                  {dueWords(daysBetween(today, bill.nextDueOn), false)}
+                </span>
+              </span>
+            )}
             {(owing || bill.state === "paid") && (
               <span className="cardpg__fig cardpg__fig--end">
                 <span className="row__hint">Still owed</span>
@@ -222,8 +257,8 @@ export function CardBillPage({
                 ))}
               </div>
               <p className="ffield__hint">
-                {rem
-                  ? `Next reminder: ${shortDate(dayKey(new Date(rem.dueAt)))}, ${clock(rem.dueAt)}`
+                {ringAt !== null
+                  ? `Next reminder: ${shortDate(dayKey(new Date(ringAt)))}, ${clock(ringAt)}`
                   : "Off"}
               </p>
             </div>
@@ -275,9 +310,11 @@ function MarkPaidSheet({
   const budget = useApp((s) => s.budget);
   const pay = useApp((s) => s.payCardBill);
   const money = useMoney();
-  const [amount, setAmount] = useState(
-    bill.stillOwed.gt(0) ? bill.stillOwed.toString() : "",
-  );
+  // What this payment is measured against: the closed bill's rest, or for a card with no statement day what it owes. Nothing
+  // left (paid, no bill, a credit): the box starts empty and the whole payment is paid ahead, so "Fees or interest" is not offered.
+  const target = bill.state === "noCycle" ? bill.nextBillSoFar : bill.stillOwed;
+  const first = firstPaymentDay(card);
+  const [amount, setAmount] = useState(target.gt(0) ? target.toString() : "");
   const [date, setDate] = useState(() => dayKey(new Date()));
   const [dateOpen, setDateOpen] = useState(false);
   const [from, setFrom] = useState(NOT_SAID);
@@ -286,8 +323,9 @@ function MarkPaidSheet({
   const [twin, setTwin] = useState<string | null>(null);
 
   const typed = amountOf(amount);
-  const excess = typed && typed.gt(bill.stillOwed) ? typed.minus(bill.stillOwed) : null;
-  const left = typed && typed.lt(bill.stillOwed) ? bill.stillOwed.minus(typed) : null;
+  const excess = typed && typed.gt(target) ? typed.minus(target) : null;
+  const left = typed && typed.lt(target) ? target.minus(typed) : null;
+  const asks = excess !== null && target.gt(0);
   const options: PickOption[] = [
     { value: NOT_SAID, label: "Not said" },
     { value: PAID_FROM_CASH, label: "Cash" },
@@ -307,9 +345,10 @@ function MarkPaidSheet({
       { instrumentId: card.id, amount, date, paidFrom },
       budget,
       new Date(),
+      money,
     );
     const next = { amount: bad.amount ?? bad.card, date: bad.date, from: bad.paidFrom } as typeof errors;
-    if (excess && extra === null) next.extra = `Say what the extra ${money(excess)} is`;
+    if (asks && extra === null) next.extra = `Say what the extra ${money(excess)} is`;
     if (next.amount || next.date || next.from || next.extra) return setErrors(next);
     const res = pay({
       instrumentId: card.id,
@@ -317,7 +356,7 @@ function MarkPaidSheet({
       date,
       paidFrom,
       allowTwin,
-      ...(excess && extra === "fees"
+      ...(asks && extra === "fees"
         ? { fees: { amount: excess.toString(), date: bill.closedOn ?? date } }
         : {}),
     });
@@ -355,7 +394,10 @@ function MarkPaidSheet({
         />
       </FormField>
 
-      {excess && (
+      {excess && !asks && (
+        <p className="ffield__hint">Kept as credit and taken off the next bill.</p>
+      )}
+      {asks && (
         <div className="ffield">
           <span className="ffield__label" id="mp-extra-label">
             The extra {money(excess)} is
@@ -411,6 +453,7 @@ function MarkPaidSheet({
             className="field field--mono field--date"
             type="date"
             aria-label="Paid on date"
+            min={first ?? undefined}
             max={day(0)}
             value={date}
             onChange={(e) => {

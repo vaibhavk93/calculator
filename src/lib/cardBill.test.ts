@@ -211,13 +211,14 @@ describe('cycle maths and edges (B2)', () => {
   })
   it('15c gap 1: entries on or before the day the amount owed was saved are inside it, so the bill does not count them again', () => {
     const cc = [card({ openingOwed: '5000', openingOwedOn: '2026-12-10' })]
-    // A bank message imported later for 2 Dec (inside the 5,000) and a charge after the typed day.
-    const ex = [charge('2026-12-02', '6000'), charge('2026-12-15', '3000'), pay('2026-12-10', '500')]
+    // A bank message imported later for 2 Dec (inside the 5,000) and a charge after the typed day. A payment on the typed day is
+    // paid off the 5,000, so it counts (Phase 4 review); one before that day (8 Dec) is inside the 5,000.
+    const ex = [charge('2026-12-02', '6000'), charge('2026-12-15', '3000'), pay('2026-12-10', '500'), pay('2026-12-08', '700')]
     const x = bill(budget(ex, cc))
-    expect([f(x.bill), f(x.owed), f(x.cycleCharges), f(x.cyclePaid)]).toEqual(['8000', '8000', '3000', '0'])
-    expect(f(cardOutstanding(budget(ex, cc), 'cc'))).toBe('8000')
+    expect([f(x.bill), f(x.owed), f(x.cycleCharges), f(x.cyclePaid)]).toEqual(['7500', '7500', '3000', '500'])
+    expect(f(cardOutstanding(budget(ex, cc), 'cc'))).toBe('7500')
     // No date (older data): today's behaviour, every entry counts.
-    expect(f(bill(budget(ex, [card({ openingOwed: '5000' })])).owed)).toBe('13500')
+    expect(f(bill(budget(ex, [card({ openingOwed: '5000' })])).owed)).toBe('12800')
   })
   it('16 refunds lower the bill; refunds above charges give credit, or noBill when charges since make owed positive', () => {
     const x = bill(budget([...base(), charge('2026-12-16', '1000', { refund: true })]))
