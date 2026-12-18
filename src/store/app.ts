@@ -105,7 +105,7 @@ import {
   type BudgetData,
 } from './types'
 import { addDaysAt, advance, advanceTaxPack, atTime, canSkip, leadFields, leadsOf, startOfDay } from '../lib/reminders'
-import { autoAddDates, billForCard, cadenceFields, cardBillDue, cardBillFor, firstDue, needsPaidAmount, liveBills, reminderRhythm, rollForward, validateBill } from '../lib/recurring'
+import { autoAddDates, billForCard, cadenceFields, cardBillDue, cardBillFor, firstDue, needsPaidAmount, liveBills, reminderRhythm, rollForward, validateBill, validateDueDate, dayMonth } from '../lib/recurring'
 import type { Every } from '../lib/memory'
 import { isTaskDone, nextOccurrence, parseDay, shortDate, taskSummary } from '../lib/tasks'
 import { lineState, listSummary, nextLineState, repeatLines, tapeTotal, withLineState } from '../lib/tape'
@@ -259,7 +259,12 @@ export interface AppState {
    * `remaining` is the payments left, the next included (null = never ends). `varies`: the amount changes each time (gap 6). `autopay`:
    * the bank pays it on the due day (gap 5). Returns false (and says why) when refused.
    */
-  updateBill: (id: string, patch: { title?: string; amount?: string; repeat?: PresetRepeat | Every; date?: string; remaining?: number | null; varies?: boolean; autopay?: boolean }) => boolean
+  updateBill: (id: string, patch: { title?: string; amount?: string; repeat?: PresetRepeat | Every; date?: string; remaining?: number | null; varies?: boolean; autopay?: boolean; categoryId?: string | null; mode?: PaymentModeId | null; instrumentId?: string | null }) => boolean
+  /**
+   * Step 5.1: a new recurring bill made on its own (no first entry): its first payment is due on `date` ("YYYY-MM-DD", today or
+   * later), then every `repeat`. `remaining` is the payments in all (null = never ends). Returns true when it was made.
+   */
+  addBill: (d: { title: string; amount: string; repeat: PresetRepeat | Every; date: string; remaining: number | null; categoryId: string | null; mode: PaymentModeId | null; instrumentId: string | null; varies?: boolean; autopay?: boolean }) => boolean
   /**
    * Gap 5 (review 2026-12-15): every running fixed-amount AUTOPAY bill due today or earlier gets its entry, dated the due day (once:
    * a deleted one never comes back), and its reminder moves on (counting payments left, ending the bill on its last). A bill not on
@@ -1156,10 +1161,37 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const remaining = patch.remaining === undefined ? kept : (patch.remaining ?? undefined)
         // Turning varies or autopay on or off starts the automatic entries again from today: the days before are never back-filled.
         const restart = varies !== !!item.varies || autopay !== !!item.autopay ? { addedThrough: dayKey(new Date(startOfDay(deps.now()) - 43_200_000)) } : {}
-        const next: RecurringItem = { ...bare, ...restart, title, amount, ...rhythm, ...(varies ? { varies: true as const } : {}), ...(autopay ? { autopay: true as const } : {}), ...(remaining !== undefined ? { remaining } : {}), ...(item.paused && dueAt !== undefined ? { pausedDue: dueAt } : {}) }
+        const where = {
+          ...(patch.categoryId !== undefined ? { categoryId: patch.categoryId } : {}),
+          ...(patch.mode !== undefined ? { mode: patch.mode } : {}),
+          ...(patch.instrumentId !== undefined ? { instrumentId: patch.instrumentId } : {}),
+        }
+        const payBad = paymentError(budget, where.mode ?? item.mode, where.instrumentId ?? item.instrumentId)
+        if (payBad && (patch.mode !== undefined || patch.instrumentId !== undefined)) return fail(payBad)
+        const next: RecurringItem = { ...bare, ...where, ...restart, title, amount, ...rhythm, ...(varies ? { varies: true as const } : {}), ...(autopay ? { autopay: true as const } : {}), ...(remaining !== undefined ? { remaining } : {}), ...(item.paused && dueAt !== undefined ? { pausedDue: dueAt } : {}) }
         patchBill(id, () => next)
         if (!item.paused && dueAt !== undefined) armBill(next, dueAt, patch.date !== undefined ? new Date(dueAt).getDate() : (rem?.anchorDay ?? new Date(dueAt).getDate()))
         else if (item.cardId) get().updateCard(item.cardId, { title, amount, summary: 'Paused' })
+        return true
+      },
+
+      addBill: (d) => {
+        const { budget, settings } = get()
+        const title = d.title.trim()
+        const today = new Date(deps.now())
+        const bad = validateBill({ title, amount: d.amount, date: d.date }, today)
+        const first = bad.title ?? bad.amount ?? bad.date ?? validateDueDate(d.date, today)
+        if (first) return fail(first)
+        if (d.remaining !== null && !isPaymentCount(d.remaining)) return fail(`Number of payments must be a whole number from 1 to ${MAX_PAYMENTS}`)
+        const payBad = paymentError(budget, d.mode, d.instrumentId)
+        if (payBad) return fail(payBad)
+        const rhythm = cadenceFields(d.repeat)
+        const dueAt = atTime(parseDay(d.date)!, settings.reminderTime)
+        const id = makeBill({ kind: 'bill', title, amount: toPlain(parseNum(d.amount)!), ...rhythm, categoryId: d.categoryId, mode: d.mode, instrumentId: d.instrumentId, ...(d.remaining !== null ? { remaining: d.remaining } : {}), ...(d.varies ? { varies: true as const } : {}), ...(d.autopay ? { autopay: true as const } : {}), dueAt, anchorDay: new Date(dueAt).getDate() })
+        if (id === null) return false
+        const made = liveBills(get().budget).find((i) => i.id === id)
+        // Undo takes the bill and its reminder away again (the same ending as Stop, without its own message).
+        if (made) undoable(`Added ${title} · next entry ${dayMonth(dueAt)}`, () => { endBill(made) })
         return true
       },
 
@@ -1171,7 +1203,7 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         // The heads-up time the person chose is kept while paused, so Resume brings it back (the reminder itself goes).
         patchBill(id, (i) => ({ ...i, paused: true, ...(rem ? { pausedDue: rem.dueAt, pausedLeads: leadsOf(rem) } : {}) }))
         if (item.cardId) get().updateCard(item.cardId, { summary: 'Paused' })
-        get().toast(`Paused "${item.title}". Resume it in Bills`)
+        get().toast(`Paused "${item.title}". Resume it in Recurring`)
       },
 
       resumeBill: (id) => {

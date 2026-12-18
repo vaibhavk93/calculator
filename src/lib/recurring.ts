@@ -1,7 +1,8 @@
 import { D, type Dec } from '../engine'
-import { BILL_REPEATS, countsAsSpend, dayKey, monthKey, validateAmount, validateDate, type BillRepeat, type BudgetData, type PresetRepeat, type BudgetExpense, type RecurringItem } from './budget'
+import { BILL_REPEATS, countsAsSpend, dayKey, monthKey, validateAmount, validateDate, type BillRepeat, type BudgetData, type PresetRepeat, type BudgetExpense, type PayInstrument, type PaymentModeId, type RecurringItem } from './budget'
 import { MAX_TASK_TITLE, type Every, type Reminder, type Repeat } from './memory'
 import { parseNum } from './tool'
+import { ordinalDay } from './format'
 import { addEvery, atTime, rhythmWord, startOfDay } from './reminders'
 
 /**
@@ -336,4 +337,53 @@ export function monthPlan(
   coming.sort((a, b) => a.dueAt - b.dueAt)
   const toCome = coming.reduce((s, r) => (r.amount === null ? s : s.plus(r.amount)), new D(0))
   return { planned: added.plus(toCome), added, toCome, estimated: coming.some((r) => r.estimate), coming, addedEntries }
+}
+
+// ------------------------------------------------------------------ Step 5.1: the Recurring page's words
+
+/** The payment mode an account or card implies, so "Paid from" is one choice: a bank account is net banking, the rest are their own. */
+export const modeForInstrument = (i: Pick<PayInstrument, 'kind'>): PaymentModeId => (i.kind === 'credit' ? 'credit' : i.kind === 'debit' ? 'debit' : i.kind === 'wallet' ? 'wallet' : 'netbanking')
+
+const WEEKDAY = new Intl.DateTimeFormat('en-IN', { weekday: 'long' })
+const DAY_MONTH = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
+
+/** "28 Dec". */
+export const dayMonth = (ts: number): string => DAY_MONTH.format(ts)
+
+/** "Every month on the 28th", "Every week on Monday", "Every 3 months on the 28th", "Every year on 28 Dec", "Every 10 days". */
+export function rhythmOnWords(c: Cadence, dueAt: number, anchorDay: number): string {
+  const e = rhythmOf(c)
+  if (e.unit === 'day') return e.n === 1 ? 'Every day' : `Every ${e.n} days`
+  if (e.unit === 'week') return `${e.n === 1 ? 'Every week' : `Every ${e.n} weeks`} on ${WEEKDAY.format(dueAt)}`
+  if (e.n % 12 === 0) return `${e.n === 12 ? 'Every year' : `Every ${e.n / 12} years`} on ${DAY_MONTH.format(dueAt)}`
+  return `${e.n === 1 ? 'Every month' : `Every ${e.n} months`} on the ${ordinalDay(anchorDay)}`
+}
+
+/** What paid a bill, in one short phrase: "HDFC autopay", "Amazon Pay card", "Cash". Empty when nothing is recorded. */
+export function paidFromWords(budget: Pick<BudgetData, 'instruments'>, item: Pick<RecurringItem, 'mode' | 'instrumentId' | 'autopay'>): string {
+  const i = item.instrumentId ? budget.instruments.find((x) => x.id === item.instrumentId && x.deletedAt === null) : undefined
+  if (i) return item.autopay ? `${i.name} autopay` : i.kind === 'credit' || i.kind === 'debit' ? `${i.name} card` : i.name
+  if (item.mode === 'cash') return 'Cash'
+  return item.autopay ? 'Autopay' : ''
+}
+
+/** "Varies, ₹1,900 to ₹4,200" for a bill whose amount changes; "Amount varies" with no history yet; otherwise what paid it. */
+export function billSubline(budget: Pick<BudgetData, 'expenses' | 'instruments'>, item: RecurringItem, money: (v: Dec) => string): string {
+  if (item.varies) {
+    const est = billEstimate(budget, item)
+    return est ? (est.low.eq(est.high) ? `Varies, about ${money(est.amount)}` : `Varies, ${money(est.low)} to ${money(est.high)}`) : 'Amount varies'
+  }
+  return paidFromWords(budget, item)
+}
+
+/** The month plan split the way the page shows it: the firm total, and what is only an estimate ("Plus about ..."). */
+export function planSplit(plan: MonthPlan): { firm: Dec; estimate: Dec; firmToCome: Dec } {
+  const estimate = plan.coming.reduce((s, r) => (r.estimate && r.amount !== null ? s.plus(r.amount) : s), new D(0))
+  const firmToCome = plan.toCome.minus(estimate)
+  return { firm: plan.added.plus(firmToCome), estimate, firmToCome }
+}
+
+/** The next due date of a bill being added: a real date, today or later (a bill that is already past due is added by its next date). */
+export function validateDueDate(date: string, today: Date = new Date()): string | null {
+  return validateDate(date, today) ?? (date < dayKey(today) ? 'Choose today or a later date' : null)
 }

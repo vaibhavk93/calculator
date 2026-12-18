@@ -72,7 +72,7 @@ const pageOf = (page, name) => page.locator(`.screen[aria-label="${name}"]`)
 // whichever seed the test happens to use. getByRole matches either.
 // The Budget pages are reached from the month menu and the Summary pill (R3-2); `budgetGo` knows where each is.
 const toSummary = async (page) => { await budgetGo(page, 'Spending summary'); await pageOf(page, 'Spending summary').waitFor() }
-const toBills = async (page) => { await budgetGo(page, 'Bills and subscriptions'); await pageOf(page, 'Bills and subscriptions').waitFor() }
+const toBills = async (page) => { await budgetGo(page, 'Bills and subscriptions'); await pageOf(page, 'Recurring').waitFor() }
 const toManage = async (page) => { await budgetGo(page, 'Categories and cards'); await pageOf(page, 'Categories and cards').waitFor() }
 // Categories and cards is a two-state screen (design reference): the cards and accounts are on its Cards state.
 const toCards = async (page) => { await toManage(page); await pageOf(page, 'Categories and cards').getByRole('radio', { name: 'Cards', exact: true }).click() }

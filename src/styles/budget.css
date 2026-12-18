@@ -775,59 +775,11 @@ button.heat__cell:active {
   margin: 0;
 }
 
-.bills__item {
-  border-top: 1px solid var(--line);
-}
-
-/* The row inside already draws its own top hairline; two stacked read as one heavy line. */
-.bills__item > .budget__row {
-  border-top: 0;
-}
-
-/* The design's Bills row: a colour dot, the name over one meta line, the monthly amount at the right. */
-.bills__row {
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--s-3);
-}
-
-.bills__row > .row__text {
-  flex: 1;
-  min-width: 0;
-}
-
-/* "Recurring spend": the hero with a small "/ mo" after it. */
-.bills__hero {
-  display: flex;
-  align-items: baseline;
-  gap: var(--s-2);
-  align-self: stretch;
-}
-
-.bills__hero > .budget__hero {
-  flex: 0 1 auto;
-  align-self: auto;
-}
-
-.bills__per {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  color: var(--ink-2);
-}
-
 .manage__actions .btn {
   gap: var(--s-2);
   color: var(--ink);
 }
 
-.bills__item:last-child {
-  border-bottom: 1px solid var(--line);
-}
-
-.bills__actions {
-  padding: 0 var(--s-4) var(--s-2);
-}
 .import__why {
   margin: 0;
   padding: var(--s-2) var(--s-4) var(--s-4) var(--s-6);
@@ -2833,4 +2785,295 @@ button.pw__row:active {
 
 .pw__cash {
   margin: var(--s-5) calc(var(--s-4) * -1) 0;
+}
+
+/* ---------------------------------------------------------------- Recurring (Step 5.1: F7-1, F7-2, F10-6 to F10-7b) */
+.rec__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) var(--s-2);
+}
+
+.rec__hero .result__label {
+  flex: none;
+}
+
+.rec__big {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  align-self: stretch;
+}
+
+.rec__big > .budget__hero {
+  flex: 0 1 auto;
+  align-self: auto;
+}
+
+.rec__count {
+  flex: none;
+  font-size: 1rem;
+  color: var(--ink-2);
+}
+
+.rec__bar {
+  display: block;
+  height: 6px;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.rec__bar > i {
+  display: block;
+  height: 100%;
+  background: var(--ink-2);
+}
+
+.rec__figs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-3);
+  font-size: 0.8125rem;
+}
+
+.rec__group {
+  margin-top: var(--s-2);
+}
+
+.rec__item {
+  border-top: 1px solid var(--line);
+}
+
+.rec__group > .rec__item:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+
+.rec__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s-3) var(--s-4);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.rec__row {
+  flex-wrap: wrap;
+}
+
+/* At a large font there is no room for the figure beside the name: it drops to its own line (right aligned) instead of squeezing the name. */
+.rec__row > .row__text {
+  flex: 1 1 7rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.rec__row .row__label,
+.rec__row .row__hint {
+  overflow-wrap: break-word;
+}
+
+.rec__date {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 2.5rem;
+  line-height: 1.15;
+}
+
+.rec__date > b {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.rec__date > i {
+  font-style: normal;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.rec__end {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-1);
+  margin-left: auto;
+}
+
+.rec__amt {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 2px var(--s-2);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-lg);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.rec__chip--soon {
+  border-color: var(--accent-dim);
+  color: var(--accent);
+}
+
+.rec__chip--est {
+  border-style: dashed;
+}
+
+.rec__chip--late {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.rec__chip--added {
+  border-color: transparent;
+  background: var(--raised);
+}
+
+.rec__panel {
+  padding: var(--s-3) var(--s-4) var(--s-3);
+  background: var(--raised);
+}
+
+.rec__cap,
+.rec__ask {
+  margin: 0 0 var(--s-3);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.rec__ask > b {
+  color: var(--ink);
+}
+
+.rec__acts {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.rec__acts > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.rec__acts--row {
+  padding: 0 var(--s-4) var(--s-3);
+}
+
+.rec__gap {
+  height: var(--s-4);
+}
+
+.rec__foot {
+  flex: none;
+  padding: var(--s-2) var(--s-4) var(--s-3);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.rec__foot > .btn {
+  width: 100%;
+}
+
+.rec__empty {
+  padding: var(--s-5) var(--s-4) 0;
+}
+
+.rec__start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.rec__starth {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.rec__startp {
+  margin: 0 0 var(--s-1);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.rec__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.rec__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--s-3);
+}
+
+@media (max-width: 340px) {
+  .rec__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rec__endsrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.rec__endsnote {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.rec__next {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.rec__nextlabel {
+  color: var(--ink-2);
+}
+
+/* A switch row inside the form: the label, the switch at the right, 44px or taller, no extra side padding. */
+.rec__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 44px;
+}
+
+.rec__switch > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rec__left {
+  margin-top: var(--s-3);
 }

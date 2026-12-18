@@ -243,7 +243,7 @@ export function BudgetScreen() {
       {page === 'manage' && <ManageScreen onBack={back} month={month} initialView={manageView} />}
       {page === 'paidwith' && <PaidWithPage month={month} onBack={back} onRecurring={() => { setFromPaid(true); setPage('bills') }} />}
       {page === 'import' && <ImportScreen onBack={back} />}
-      {page === 'bills' && <BillsScreen onBack={back} />}
+      {page === 'bills' && <BillsScreen onBack={back} month={month} />}
       {page === 'rules' && <RulesScreen onBack={back} />}
       {page === 'inbox' && <InboxScreen onBack={back} />}
       {page === 'search' && <SearchScreen onBack={back} />}
