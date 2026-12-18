@@ -1,0 +1,20 @@
+export const meta = {
+  name: 'r2-1-form-shell',
+  description: 'Build R2-1 full-page form shell with Back and pinned button, verify in browser, one review',
+  phases: [{ title: 'Build' }, { title: 'Review' }, { title: 'Fix' }],
+}
+const CTX = `Repo: /Users/vaibhavkumawat/Desktop/Personal/Cowork/Calculator, branch r1/phase1-data. Do not commit. Read CLAUDE.md, docs/FORMS-AND-SHEETS.md, docs/DESIGN-SYSTEM.md (amendments at top), the Phase 2 plan in docs/budget/26-build-plan.md, src/components/Sheet.tsx, ScreenHeader.tsx, FormField.tsx, useBackHandler.ts, src/lib/backStack.ts, and the new src/components/Section.tsx. Grep before reading other files; keep the final report under 250 words; never paste logs.
+R2-1 Full-page form shell (P1-2): owner's rule "tasks and forms are full pages, never bottom sheets". A FormPage component: top bar with a visible Back (left) and title; scrolling body; the one main action as a pinned footer button that stays visible above the on-screen keyboard (use visualViewport / ResizeObserver, not text changes); Android back and the visible Back both go through the back stack; if the form has unsaved typed changes, Back asks before discarding (follow FORMS-AND-SHEETS.md's guard rule exactly; if the doc gives a pattern, use it); focus moves to the title on open and returns to the opener on close; tapping the current tab resets (tabTap) still works. It must be a drop-in target for the existing Sheet-based Budget forms in R2-2, so match the props Sheet callers need (title, onClose, footer/primary action, busy/disabled state, error under fields) and write a short migration note in the component's doc comment. Do NOT migrate any existing form in this step except ONE pilot: pick the simplest Budget Sheet form and move it onto FormPage end to end, to prove the API.
+Rules: raw colours only in theme.ts, radius var(--r-*), no shadows/gradients/uppercase, >=44px controls, rem type, hairlines, dark and light, 360/412px, 200% font, keys and buttons don't keep focus after pointer use (App.tsx rule).`
+phase('Build')
+const build = await agent(`${CTX}\nBuild FormPage with tests (back stack, unsaved guard, focus, pinned button, keyboard room), migrate the one pilot form. Then npm run check; npm run build; start the preview on :4173 in the background, run node e2e/smoke.mjs, and capture screenshots of the pilot form (node e2e/shots-matrix.mjs <scratchpad outDir> with the right screen, or a small script) in dark and light, 360 and 412px, 200% font; LOOK at them and fix what looks wrong; stop the preview. Report files, pilot chosen, what you saw, what is not verified.`, {phase:'Build', model:'opus', effort:'high', label:'build+browser'})
+phase('Review')
+const rev = await agent(`${CTX}\nRead-only adversarial review of uncommitted changes (git diff + new files): back stack correctness (double Back, Back during the discard question, Android back vs visible Back, tab switch while a form is open), unsaved-changes guard (false positives on untouched forms, lost text), focus handling, pinned button with keyboard open, a11y (heading, labels, dialog vs page semantics), design-rule violations, regressions in the pilot form vs its old Sheet behaviour (same validation, same save, same Undo). Return only real defects.`, {phase:'Review', model:'opus', effort:'high', label:'review', schema:{type:'object',properties:{defects:{type:'array',items:{type:'object',properties:{where:{type:'string'},problem:{type:'string'},fix:{type:'string'}},required:['where','problem','fix']}}},required:['defects']}})
+const defects = rev ? rev.defects : []
+log(defects.length+' defects')
+let fixed = 'none'
+if (defects.length) {
+  phase('Fix')
+  fixed = await agent(`${CTX}\nFix these review defects (confirm each first, skip false ones with a reason, add a test per real defect): ${JSON.stringify(defects)}\nThen npm run check, npm run build, and node e2e/smoke.mjs against the preview (start and stop it yourself). Report briefly.`, {phase:'Fix', model:'opus', effort:'high', label:'fix'})
+}
+return {build, defects, fixed}

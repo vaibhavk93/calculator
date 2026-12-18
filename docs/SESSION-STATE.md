@@ -4,6 +4,13 @@ Newest round first. **Rounds 4 to 29 (2 to 12 Nov 2026) are archived word for wo
 `docs/history/SESSION-STATE-2026-11-02-to-11-12.md`.** When this file passes about 40 KB, move the oldest rounds there (or into a new
 archive file) the same way, and keep this status table current.
 
+## Handoff saved, R1/R2 split, audits, Phases 5 and 6 (2026-12-18)
+
+**Start from `docs/HANDOFF-2026-12-18.md`** (designs R1 and R2, file locations, status table, how to continue).
+**Done since the Phase 3/4 entry:** Phase 5 (recurring bills and bank messages, review fixes `73ca7ec`); the owner's answers to 110 review questions recorded and applied to the canvas; the canvas split: R1 canvas https://claude.ai/artifact/X1AciBN2AATCPfXRQ8oQbu (from `docs/budget/canvas/`), R2 canvas https://claude.ai/artifact/GWvWg6RgAd6h8wxdhCWvUd (copy in `docs/budget/canvas-r2/`); build items renamed Step <phase>.<n>; Home panel kept; bell badge fixed (`0c179a1`); six audits and `docs/budget/IMPROVEMENT-ROADMAP.md` (76 items plus backup by section; Phase 8 added to the build plan); Phase 6 Net worth screens done with review fixes (`28e7c7a`); Phase 7 in progress (7.1, 7.4 done).
+**Owner decisions:** months are calendar months; keep the Home Needs attention panel; whole-app check only after all phases; backup must cover all modules with choosable sections (Step 8.8 and 8.16).
+**Open:** finish Phase 7 (7.2, 7.3) and its review; then Phase 8A, the whole-app check and the phone test; 9 owner decisions at the end of the improvement roadmap; whether to push the branch to GitHub (not pushed).
+
 ## Phase 3 built, canvas reviews, decisions page (2026-12-16 to 17)
 
 **Last prompts (owner):** run Prompts A and B on all flows; revert the pop-ups-to-pages change; list the 100 review questions with screen ids; highlight what Prompt B changed; continue with Phase 3; mark changed screens on the canvas.

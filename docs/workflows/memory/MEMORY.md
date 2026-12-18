@@ -1,0 +1,4 @@
+- [Pre-filled values are intended](prefilled-values-intended.md) — owner's design; don't flag calculator defaults as a bug
+- [No bottom sheets for tasks](no-bottom-sheets-for-tasks.md) — Add expense and forms are full pages with Back, not sheets
+- [No redundant text, light controls](no-redundant-text.md) — no captions repeating visible info; compact controls
+- [Workflow steps by risk](workflow-steps-by-risk.md) — build/review/fix only for risky changes; batches get one review at the end

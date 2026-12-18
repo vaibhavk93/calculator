@@ -117,10 +117,33 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 
 | Item | Size |
 |---|---|
-| Step 7.1 Limits page and No limits page, limit form with one category and chips (P4-1, P4-2) | M |
+| Step 7.1 Limits page and No limits page, limit form with one category and chips (P4-1, P4-2) | M  **Done 2026-12-18** (R1 boards F5-1, F5-2, F5-3, F1-2, F1-2b; `LimitsPage.tsx`: overall block with fair-share mark, seven count tabs by quarter band, rows sorted by use with four-quarter bars, "usually ₹X · Set ₹X" rows, the No limits page; `LimitForm` in `limits.tsx`: covers chips, one category with its last months and round chips, below-spent check (blocks this-month-only, warns every month); Home Limits tile and "Set a monthly limit" open the page, categories and cards are one step on from "Edit categories". F5-4 Category edit is the existing page, unchanged. The F5-2 line "Based on last month" is shown as "Usually ₹X a month" because the suggestion is the three-month median; owner to confirm) |
 | Step 7.2 Edit shows what the change does; delete confirm; undo failed message; month turned over | M |
 | Step 7.3 Settings as a list of pages: Reminders, Backup and export, Bank messages (P6-2); decide where the app-only settings go | M |
-| Step 7.4 Empty states (P4-3) | M |
+| Step 7.4 Empty states (P4-3) | M  **Done 2026-12-18** (checked F3-3, F4-10, F6-4, F7-1, F7-7b, F11-1: already as drawn; fixed F4-9 (Summary of an empty month: title, Add an expense for the month, Back to this month, Read bank messages) and F5-2. F3-0 not changed: the drawn "What it can tell you" list conflicts with the first-run e2e checks FR01 that say the screen never shows "left to spend"; owner to decide) |
+
+### Phase 8: Hardening (added 2026-12-18 from the six audits)
+
+Source of truth for every item: `docs/budget/IMPROVEMENT-ROADMAP.md` (ids P-1 to P-20 "before the phone test", R-1 to R-37 "before release", L-x later, B-1 to B-4 backup by section). Plain-language page: https://claude.ai/artifact/99Xv9H7mFq9YDJ5AVLiD5d. Phase 8A runs after Phase 7 and before the phone test; Phase 8B before release. The whole-app check (limit, card, bill, Net worth, backup and restore) and the phone test come at the end of 8A.
+
+| Item | Size |
+|---|---|
+| Step 8.1 Bill payment routing: Mark paid from Due, bell, Home and the notification all record the payment in one place; old notifications ignored (P-1, P-2, P-3, P-4, P-14) | L |
+| Step 8.2 Snooze keeps the due date (P-9) | M |
+| Step 8.3 Card bill maths: refund after statement, new card with owed, Undo with fees (P-5, P-6, R-10, R-32) | M |
+| Step 8.4 Bank messages: transfers, identical payments, capture switch sync, cap in the drain (P-7, P-8, P-10, P-11, R-27) | M |
+| Step 8.5 Month change while open, Recurring empty copy, one name for Add from messages (P-12, P-13, R-35) | S |
+| Step 8.6 Test gate: notification tests, journeys suite, stale suites rewritten, seeded smoke, 200% font check (P-14 to P-19, R-36) | L |
+| Step 8.7 Calc QA phone build from a clean commit and the phone checklist (P-20) | M |
+| Step 8.8 Backup logic, no screens: five sections, file format with a sections list, restore only ticked sections, safety copy and Undo, steps after a restore (B-1, B-3; backup steps B.1 to B.5) | M |
+| Step 8.9 Storage: separate keys, durable SMS ack, faster start, cap warning (R-2, R-3, R-25, R-19) | L |
+| Step 8.10 Data safety: damaged-load copy and auto-backup pause, live bills kept on load, restore Undo (R-1, R-4, R-5) | L |
+| Step 8.11 Figures agree everywhere (R-6, R-9, R-12 to R-15, R-17, R-18) | L |
+| Step 8.12 Reminders polish (R-11, R-28, R-29) | M |
+| Step 8.13 Bank message rules (R-7, R-31) | M |
+| Step 8.14 Privacy and store: locked auto-backup, lock-screen amounts, no-SMS store build, currency call disclosed (R-20, R-21, R-22, R-34) | L |
+| Step 8.15 Release gate: CI or pre-push, large-data run, qa-budget-new revived, TESTING.md (R-23, R-24, R-26, R-37) | L |
+| Step 8.16 Backup by section pages: Backup page with five ticks, Restore page; the canvas drawing comes first (B-2, B-4; backup steps B.6 to B.9) | L |
 
 ### Later
 

@@ -1,0 +1,16 @@
+export const meta = {
+  name: 'save-r2-canvas-to-repo',
+  description: 'Save a complete copy of the parked R2 canvas into the repo so another account can see the latest R2 designs',
+  phases: [{ title: 'Save' }],
+}
+const ROOT = '/Users/vaibhavkumawat/Desktop/Personal/Cowork/Calculator'
+const R2 = 'https://claude.ai/artifact/GWvWg6RgAd6h8wxdhCWvUd'
+const FOLDER = '/private/tmp/claude-502/-Users-vaibhavkumawat-Desktop-Personal-Cowork-Calculator/bf733ef5-a8cf-4948-b4f2-0bf4a816b1b1/scratchpad/artifact-files/7da6a07f-03ac-4f3e-99a7-d2762a993c6e'
+const out = await agent(`Repo: ${ROOT}. Goal: a COMPLETE copy of the parked Design R2 canvas ${R2} saved in the repo at ${ROOT}/docs/budget/canvas-r2/ (every file under project/: boards, canvas.json, _versions snapshots), so another Claude account or machine can see the latest R2 designs and the R1 mirror docs/budget/canvas/ side by side. Do not edit app code, docs/budget/canvas/ (the frozen R1 mirror, read-only), or the live canvas. Commit nothing.
+Method (the server cannot copy boards between artifacts, and reading a board prints its text into the conversation, which is costly, so minimise reads):
+1. List the live files of ${R2} (Artifact action list, scope files) and record path and sha256 of every project/ file.
+2. A local working copy of R2 exists at ${FOLDER}/project/ (kept by earlier publishes; may be stale or incomplete). Compute sha256 for each local file with shasum -a 256 (shell). For every live path where the local file is missing or its sha256 differs, the file must be fetched: use Artifact action read with paths (many per call) and path-by-path as needed; the tool saves each file under ${FOLDER}/project/ (outputs may print text: do not repeat it). If more than 120 files need fetching, STOP and report the count instead (do not fetch).
+3. After fetching, verify every live project/ file now exists locally with the same sha256 (report any mismatch). Then copy ${FOLDER}/project/ into ${ROOT}/docs/budget/canvas-r2/ (cp -R; keep names and the project-relative layout flat: canvas-r2/<name>.dc.html, canvas-r2/canvas.json, canvas-r2/_versions/...). Do not copy artifact-type files or anything outside project/. Make sure no file in canvas-r2 is one that is not on the live canvas (remove stale local extras from the copy only, not from ${FOLDER}).
+4. Write ${ROOT}/docs/budget/canvas-r2/README.md: what this is (Design R2: R1 plus the 16-18 Dec review improvements, parked), the live URL ${R2}, the R1 canvas URL https://claude.ai/artifact/X1AciBN2AATCPfXRQ8oQbu and mirror docs/budget/canvas/, snapshot date 2026-12-18, file counts, how to read it (board ids F<flow>-<n>, ● titles are changed boards, NEW = new boards), the change log docs/budget/canvas-changelog.md, and how to republish a copy as a new canvas (publish the folder with the Artifact tool from local paths; the server will not copy HTML boards between artifacts).
+Report under 120 words: live file count, how many were fetched, mismatches, total size of canvas-r2.`, {phase:'Save', model:'sonnet', effort:'medium', label:'save R2'})
+return out

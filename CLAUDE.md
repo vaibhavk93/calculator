@@ -7,6 +7,7 @@ Capacitor for the stores. **Read the docs before writing code.**
 ## Start here (five minutes)
 
 1. This file (rules).
+1b. `docs/HANDOFF-2026-12-18.md`: the latest handoff (R1 vs R2 designs, where files are, where the build stands, how to continue). Update its status table after each step.
 2. The top of `docs/SESSION-STATE.md`: where things stand, the last prompt, what was verified. The only place that
    holds counts (tests, commits ahead, builds on the phone): other docs link to it instead of repeating numbers.
 3. `docs/EVOLUTION-PLAN.md` section 14 (the ranked work list) and section 15 (decisions waiting for the owner).
