@@ -1,49 +1,27 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { EmptyState } from '../../components/EmptyState'
-import { FormField, RequiredNote } from '../../components/FormField'
+import { FormField } from '../../components/FormField'
 import { Icon } from '../../components/Icon'
-import { PickerSelect, type PickOption } from '../../components/PickerSelect'
 import { FormPage } from '../../components/FormPage'
 import { useApp, useAppStore } from '../../components/StoreProvider'
-import { tintStyle } from '../../components/tint'
 import { D, type Dec } from '../../engine'
-import {
-  ASSET_KINDS,
-  isLegacyKind,
-  LIABILITY_KINDS,
-  changeSinceLastUpdate,
-  isLiability,
-  latestValue,
-  monthlySeries,
-  netWorthParts,
-  splitForNetWorth,
-} from '../../engine/investments/portfolio'
-import { KIND_LABEL, KIND_ONE, TYPED_BY_YOU, TYPE_NAME, cleanHoldingAmount, cleanHoldingName, isOld, validateHolding, validateHoldingAmount, validateValueDay, type Holding, type HoldingKind } from '../../lib/portfolio'
-import { dayText, shortDate } from '../../lib/tasks'
+import { changeSinceLastUpdate, isLiability, latestValue, monthlySeries, netWorthParts, splitForNetWorth } from '../../engine/investments/portfolio'
+import { KIND_LABEL, TYPED_BY_YOU, TYPE_NAME, isOld, validateHoldingAmount, validateValueDay, type Holding, type HoldingKind } from '../../lib/portfolio'
+import { dayText } from '../../lib/tasks'
 import { monthShortLabel } from '../../lib/budget'
 import { DATE_LOCALE } from '../../lib/dateLocale'
 import { MoneyInput, focusField } from './formKit'
+import { AddHoldingPage, HoldingPage, dayShort, dayShortYear, deltaWords, owed } from './NetWorthForms'
 import { FitHero, useMoney } from './SpendSummary'
 
 const HIDDEN = '••••'
 /** A trend column's label: just the month ("Jun"); the full month and year are in the chart's spoken label. */
 const MONTH = new Intl.DateTimeFormat(DATE_LOCALE, { month: 'short' })
-type SheetState = null | { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'update' }
+type SheetState = null | { kind: 'add'; preset?: HoldingKind } | { kind: 'holding'; id: string } | { kind: 'update' }
 
-/** The kinds the form offers: the old bundled groups stay valid for saved data but are not offered for new holdings. */
-const KIND_OPTIONS: PickOption[] = [
-  ...ASSET_KINDS.filter((k) => !isLegacyKind(k)).map((k) => ({ value: k, label: KIND_ONE[k], group: 'I own this' })),
-  ...LIABILITY_KINDS.map((k) => ({ value: k, label: KIND_ONE[k], group: 'I owe this' })),
-]
+/** The starter chips on the first visit page (F11-1): one tap opens Add with that type chosen. */
+const STARTERS: HoldingKind[] = ['bank', 'fd_rd', 'stocks', 'mutual_funds', 'epf', 'gold', 'property', 'home_loan', 'other']
 
 const pctOf = (part: Dec, whole: Dec): number => (whole.isZero() ? 0 : part.div(whole).times(100).toNumber())
-/** "2 Oct", and "2 Oct 2025" when it is not this year. `day` and `today` are 'YYYY-MM-DD'. */
-const dayShort = (day: string, today: string): string => {
-  const [y = 1970, m = 1, d = 1] = day.split('-').map(Number)
-  const words = `${d} ${MONTH_WORDS[m - 1] ?? ''}`
-  return String(y) === today.slice(0, 4) ? words : `${words} ${y}`
-}
-const MONTH_WORDS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /**
  * The Net worth page (R1 boards F11-3 to F11-3f). A list of what you own and what you owe, each with one current value and the
@@ -68,8 +46,8 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
 
   const sheets = (
     <>
-      {sheet?.kind === 'add' && <AddSheet onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
-      {sheet?.kind === 'edit' && <UpdateSheet id={sheet.id} onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
+      {sheet?.kind === 'add' && <AddHoldingPage preset={sheet.preset} onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
+      {sheet?.kind === 'holding' && <HoldingPage id={sheet.id} onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
       {sheet?.kind === 'update' && <UpdateValuesPage onClose={() => setSheet(null)} returnFocus={() => regionRef.current} />}
     </>
   )
@@ -77,10 +55,19 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
   if (live.length === 0) {
     return (
       <div className="networth" role="region" aria-label="Net worth" ref={regionRef} tabIndex={-1}>
-        <div className="networth__scroll">
-          <EmptyState title="Nothing listed yet" level="h2" action={<button type="button" className="btn btn--primary" onClick={() => setSheet({ kind: 'add' })}>Add</button>}>
-            List what you own and what you owe, and this page works out your net worth. It is in rupees and stays on this phone.
-          </EmptyState>
+        <div className="networth__scroll nwfirst">
+          <h2 className="nwfirst__head">Everything you own, minus what you owe</h2>
+          <p className="budget__note">You type each value yourself. Calc never connects to your bank. Updating once a month is enough, and it all stays on this phone.</p>
+          <h3 className="group__title">Start with one thing</h3>
+          <div className="chips">
+            {STARTERS.map((k) => (
+              <button key={k} type="button" className="chip pill" onClick={() => setSheet({ kind: 'add', preset: k })}>{TYPE_NAME[k]}</button>
+            ))}
+          </div>
+          <p className="budget__note">Card bills come in on their own from Budget.</p>
+        </div>
+        <div className="formpage__foot">
+          <button type="button" className="btn btn--primary" onClick={() => setSheet({ kind: 'add' })}>Add your first</button>
         </div>
         {sheets}
       </div>
@@ -98,7 +85,7 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
   const negative = !hidden && total.isNegative()
   const since = hidden ? null : changeSinceLastUpdate(live)
   const sinceWhen = since ? dayShort(since.lastUpdate, today) : ''
-  const open = (id: string) => () => setSheet({ kind: 'edit', id })
+  const open = (id: string) => () => setSheet({ kind: 'holding', id })
   const rows = (kinds: readonly HoldingKind[]) =>
     holdings.filter((h) => kinds.includes(h.kind)).map((h) => <HoldingRow key={h.id} h={h} today={today} shown={shown} onOpen={open(h.id)} />)
   const loanKinds = split.loans.byKind.map((r) => r.kind)
@@ -183,9 +170,6 @@ export function PortfolioView({ hidden }: { hidden: boolean }) {
     </div>
   )
 }
-
-/** An owed amount reads with a minus ("−₹3,10,000"); hidden amounts stay dots. Neutral ink, never red: owing is not an error. */
-const owed = (text: string, hidden: boolean): string => (hidden || text === HIDDEN ? text : `−${text}`)
 
 /** The holdings whose latest value is older than a month, oldest first: what "Update N values" lists. */
 function oldValues(live: readonly Holding[], today: string): Holding[] {
@@ -303,149 +287,6 @@ function UpdateValuesPage({ onClose, returnFocus }: { onClose: () => void; retur
             </div>
           )
         })}
-      </div>
-    </FormPage>
-  )
-}
-
-const dayShortYear = (day: string): string => {
-  const [y = 1970, m = 1, d = 1] = day.split('-').map(Number)
-  return `${d} ${MONTH_WORDS[m - 1] ?? ''} ${y}`
-}
-
-/** "Up ₹35,000" / "Down ₹5,000" once the typed amount differs from the old value; nothing while it is the same or not a number yet. */
-function deltaWords(before: string, now: string, money: (v: Dec) => string): string | null {
-  if (validateHoldingAmount(now)) return null
-  const diff = new D(cleanHoldingAmount(now)).minus(before)
-  if (diff.isZero()) return null
-  return `${diff.gt(0) ? 'Up' : 'Down'} ${money(diff.abs())}`
-}
-
-
-/** Name, kind, first value and its day. */
-function AddSheet({ onClose, returnFocus }: { onClose: () => void; returnFocus: () => HTMLElement | null }) {
-  const store = useAppStore()
-  const today = dayText(Date.now())
-  const [name, setName] = useState('')
-  const [kind, setKind] = useState('')
-  const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(today)
-  const [touched, setTouched] = useState<Record<string, boolean>>({})
-  const [submitted, setSubmitted] = useState(false)
-  const [storeError, setStoreError] = useState<string | null>(null)
-  const dirty = name !== '' || kind !== '' || amount !== '' || date !== today
-
-  const errors = validateHolding({ name, kind, amount, date }, today)
-  const shownErr = (f: keyof typeof errors) => (submitted || touched[f] ? errors[f] : undefined)
-  const touch = (f: string) => () => setTouched((t) => ({ ...t, [f]: true }))
-  const aria = (f: keyof typeof errors) => ({ 'aria-invalid': shownErr(f) ? (true as const) : undefined, 'aria-describedby': shownErr(f) ? `pf-${f}-msg` : undefined })
-
-  const save = () => {
-    setSubmitted(true)
-    const first = (['name', 'kind', 'amount', 'date'] as const).find((f) => errors[f])
-    if (first) return focusField(`pf-${first}`)
-    if (store.getState().addHolding({ name, kind: kind as HoldingKind, amount, date })) return onClose()
-    setStoreError(store.getState().notice?.text ?? 'Could not save this')
-  }
-
-  return (
-    <FormPage
-      title="Add to portfolio"
-      onClose={onClose}
-      returnFocus={returnFocus}
-      dirty={dirty}
-      discardQuestion="Discard what you typed?"
-      onSubmit={save}
-      footer={<button type="submit" className="btn btn--primary">Add</button>}
-    >
-      <div className="save">
-        <RequiredNote />
-        {storeError && <p className="ffield__error" role="alert">{storeError}</p>}
-        <div className="save__card" style={tintStyle(7)}>
-          <FormField label="Name" htmlFor="pf-name" required error={shownErr('name')}>
-            <input id="pf-name" className="field" value={name} maxLength={60} autoComplete="off" aria-required="true" onChange={(e) => setName(e.target.value)} onBlur={touch('name')} {...aria('name')} />
-          </FormField>
-          <FormField label="Kind" htmlFor="pf-kind" required error={shownErr('kind')}>
-            <PickerSelect id="pf-kind" label="Kind" title="What kind is it?" value={kind} placeholder="Choose" options={KIND_OPTIONS} invalid={!!shownErr('kind')} describedBy={shownErr('kind') ? 'pf-kind-msg' : undefined} onChange={(v) => { setKind(v); touch('kind')() }} />
-          </FormField>
-          <FormField label="Value today, in rupees" htmlFor="pf-amount" required error={shownErr('amount')} hint="For a loan or card due, the amount you owe">
-            <MoneyInput id="pf-amount" value={amount} onChange={setAmount} onBlur={touch('amount')} invalid={!!shownErr('amount')} describedBy={shownErr('amount') ? 'pf-amount-msg' : undefined} />
-          </FormField>
-          <FormField label="As of" htmlFor="pf-date" required error={shownErr('date')} hint="The day this value is from">
-            <input id="pf-date" className="field field--mono field--date" type="date" max={today} aria-required="true" value={date} onChange={(e) => setDate(e.target.value)} onBlur={touch('date')} {...aria('date')} />
-          </FormField>
-        </div>
-      </div>
-    </FormPage>
-  )
-}
-
-/** A new value for one holding: the number is the last one, the day is today. A value on a day that already has one replaces it. */
-function UpdateSheet({ id, onClose, returnFocus }: { id: string; onClose: () => void; returnFocus: () => HTMLElement | null }) {
-  const holding = useApp((s) => s.portfolio.find((h) => h.id === id && h.deletedAt === null))
-  const store = useAppStore()
-  const today = dayText(Date.now())
-  const last = holding ? latestValue(holding) : null
-  const [start] = useState(() => ({ name: holding?.name ?? '', amount: last?.amount ?? '' }))
-  const [amount, setAmount] = useState(start.amount)
-  const [date, setDate] = useState(today)
-  const [name, setName] = useState(start.name)
-  const [kind, setKind] = useState<string>(holding?.kind ?? '')
-  const [touched, setTouched] = useState<Record<string, boolean>>({})
-  const [submitted, setSubmitted] = useState(false)
-  const [storeError, setStoreError] = useState<string | null>(null)
-  const dirty = amount !== start.amount || date !== today || name !== start.name || kind !== holding?.kind
-  if (!holding || !last) return null
-
-  const errors = validateHolding({ name, kind: holding.kind, amount, date }, today)
-  const shownErr = (f: 'name' | 'amount' | 'date') => (submitted || touched[f] ? errors[f] : undefined)
-  const touch = (f: string) => () => setTouched((t) => ({ ...t, [f]: true }))
-  const aria = (f: 'name' | 'amount' | 'date') => ({ 'aria-invalid': shownErr(f) ? (true as const) : undefined, 'aria-describedby': shownErr(f) ? `pfu-${f}-msg` : undefined })
-  const replaces = holding.values.some((v) => v.date === date)
-  // Same side only (own to own, owe to owe), so net worth never flips sign. The current kind stays listed even if it is an old group.
-  const sameSide = KIND_OPTIONS.filter((o) => isLiability(o.value as HoldingKind) === isLiability(holding.kind)).concat(isLegacyKind(holding.kind) ? [{ value: holding.kind, label: KIND_ONE[holding.kind], group: 'I own this' }] : [])
-
-  const save = () => {
-    setSubmitted(true)
-    const first = (['amount', 'date', 'name'] as const).find((f) => errors[f])
-    if (first) return focusField(`pfu-${first}`)
-    const s = store.getState()
-    if (cleanHoldingName(name) !== holding.name && !s.renameHolding(id, name)) return setStoreError(store.getState().notice?.text ?? 'Could not rename this')
-    if (kind !== holding.kind && !s.setHoldingKind(id, kind as HoldingKind)) return setStoreError(store.getState().notice?.text ?? 'Could not change the kind')
-    if (s.updateHoldingValue(id, { amount, date })) return onClose()
-    setStoreError(store.getState().notice?.text ?? 'Could not save this value')
-  }
-
-  return (
-    <FormPage
-      title="Update value"
-      onClose={onClose}
-      dirty={dirty}
-      discardQuestion="Discard your changes?"
-      onSubmit={save}
-      returnFocus={returnFocus}
-      footer={<button type="submit" className="btn btn--primary">Save</button>}
-    >
-      <div className="save">
-        <RequiredNote />
-        {storeError && <p className="ffield__error" role="alert">{storeError}</p>}
-        <div className="save__card" style={tintStyle(7)}>
-          <FormField label={`Value of ${holding.name}, in rupees`} htmlFor="pfu-amount" required error={shownErr('amount')} hint={`Last value was from ${shortDate(Date.parse(`${last.date}T00:00:00`))}`}>
-            <MoneyInput id="pfu-amount" value={amount} onChange={setAmount} onBlur={touch('amount')} invalid={!!shownErr('amount')} describedBy={shownErr('amount') ? 'pfu-amount-msg' : undefined} />
-          </FormField>
-          <FormField label="As of" htmlFor="pfu-date" required error={shownErr('date')} hint={replaces ? 'This day already has a value. Saving replaces it' : 'The day this value is from'}>
-            <input id="pfu-date" className="field field--mono field--date" type="date" max={today} aria-required="true" value={date} onChange={(e) => setDate(e.target.value)} onBlur={touch('date')} {...aria('date')} />
-          </FormField>
-          <FormField label="Kind" htmlFor="pfu-kind" hint={isLegacyKind(holding.kind) ? 'This is an old group. Pick the exact kind' : undefined}>
-            <PickerSelect id="pfu-kind" label="Kind" title="What kind is it?" value={kind} options={sameSide} onChange={setKind} />
-          </FormField>
-          <FormField label="Name" htmlFor="pfu-name" required error={shownErr('name')}>
-            <input id="pfu-name" className="field" value={name} maxLength={60} autoComplete="off" aria-required="true" onChange={(e) => setName(e.target.value)} onBlur={touch('name')} {...aria('name')} />
-          </FormField>
-        </div>
-        <div>
-          <button type="button" className="link-btn link-btn--danger" onClick={() => { store.getState().deleteHolding(id); onClose() }}>Remove this from the list</button>
-        </div>
       </div>
     </FormPage>
   )

@@ -4089,3 +4089,89 @@ button.pw__row:active {
   margin: 0;
   font-weight: 600;
 }
+
+/* ---- Net worth forms (R1 boards F11-1, F11-2, F11-5, F11-6, F11-7): fields stack on the page, own or owe is a pill pair ---- */
+.nwform,
+.nwfirst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-2) 0 var(--s-4);
+}
+
+.nwfirst {
+  padding-left: var(--s-4);
+  padding-right: var(--s-4);
+}
+
+.nwfirst .budget__note,
+.nwfirst .group__title,
+.nwfirst__head {
+  margin: 0;
+}
+
+.nwfirst__head {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.nwside {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.nwside__opt {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-lg);
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+.nwside__opt[aria-checked='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.nwside__opt:disabled {
+  color: var(--ink-3);
+  border-color: var(--line);
+}
+
+.nwhold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.nwhold__amt {
+  font-size: 1.75rem;
+  font-weight: 500;
+}
+
+.nwpast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 40px;
+  border-bottom: 1px solid var(--line);
+}
+
+.nwpast:last-child {
+  border-bottom: 0;
+}
+
+.nwpast--tall {
+  min-height: 56px;
+}
+
+.nwpast__chart {
+  margin: 0;
+}
+
+.nwform .group__title {
+  margin: var(--s-2) 0 0;
+  padding: 0;
+}

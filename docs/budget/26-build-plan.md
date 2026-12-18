@@ -107,8 +107,8 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 | Step 6.2 (was P6-6) Header: total, change since the last update, own and owe columns | S  **Done 2026-12-18** |
 | Step 6.3 (was P6-7) Old rows marked, "Update N values" page, failure state | M  **Done 2026-12-18** |
 | Step 6.4 (was P6-8) One list by type, split block removed | S  **Done 2026-12-18** |
-| Step 6.5 (was P6-9) Add, holding and Edit name or type as full pages; own/owe toggle locked on edit; Past values page | M |
-| Step 6.6 (was P6-10) First visit page; Remove with Undo toast | S |
+| Step 6.5 (was P6-9) Add, holding and Edit name or type as full pages; own/owe toggle locked on edit; Past values page | M  **Done 2026-12-18** |
+| Step 6.6 (was P6-10) First visit page; Remove with Undo toast | S  **Done 2026-12-18** |
 | Step 6.7 (was P6-11) Card bills group under What you owe, from Step 1.7 | M |
 | Step 6.8 (was P6-12) Chart with a ₹0 line (red below), went-down state, no caption | S |
 
