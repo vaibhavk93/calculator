@@ -1,0 +1,889 @@
+{
+  "source": "Six audit lenses on commit bb92248 (2026-12-18); merged in docs/budget/IMPROVEMENT-ROADMAP.md",
+  "items": [
+    {
+      "id": "P-1",
+      "title": "Mark paid on a card bill reminder (Due tab or phone notification) moves the reminder a month on and records no payment. The card still shows owed and the phone stays quiet until next month.",
+      "when": "before phone test",
+      "size": "M",
+      "area": "Due, notifications: `store/app.ts` settleBill ~737, markPaid ~2210; `App.tsx:179-189`",
+      "risk": "A missed card payment: late fee and interest.",
+      "fix": "Send every card-bill Mark paid and notification tap to the card's Mark paid page (payCardBill), filled with what is still owed. Never move the reminder without a payment.",
+      "lens": "REM-1, JOU-1"
+    },
+    {
+      "id": "P-2",
+      "title": "The Home bill row and the bell's card bill rows open Recurring, which has no Mark paid and no link to the bill.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Home, bell: `BudgetScreen.tsx:269, 416`; `BillsScreen.tsx:194-223`",
+      "risk": "Dead end on the main path to paying a card bill.",
+      "fix": "Pass the card id and open the card's bill page (CardBillPage).",
+      "lens": "JOU-2"
+    },
+    {
+      "id": "P-3",
+      "title": "A recurring bill not on autopay can be marked paid only in Due. With Notes and reminders off, a varying bill can never be recorded, and tapping a bill notification opens Calculate.",
+      "when": "before phone test",
+      "size": "M",
+      "area": "Recurring, notifications: `BillsScreen.tsx:158-166`; `app.ts:2247` askPaidAmount; `App.tsx:182-187`",
+      "risk": "Budget-only users cannot record rent or a power bill.",
+      "fix": "Add Mark paid (with an amount page inside Budget for varying bills) and Skip to the bill panel and the Coming up rows. Route bill notifications to Budget pages, not Due.",
+      "lens": "JOU-3, REM-9"
+    },
+    {
+      "id": "P-4",
+      "title": "An old notification still in the shade pays the next period: a normal bill gets a second entry; for autopay, a month is skipped and its entry never appears.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Notifications: `notifications.ts:132`; `app.ts` markPaid ~2210, addBillEntry ~761",
+      "risk": "Bills counted twice, or a month's bill missing.",
+      "fix": "Put dueAt in the notification extra and ignore an action whose due date no longer matches. Clear delivered notifications when a reminder is paid, snoozed or skipped.",
+      "lens": "REM-2"
+    },
+    {
+      "id": "P-5",
+      "title": "A refund after the statement clears the card. The card page says nothing owed, but the bill still shows ₹5,000 to pay, the reminder rings and Mark paid suggests ₹5,000.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Card bill: `src/lib/cardBill.ts:158-162`",
+      "risk": "The person pays money they do not owe.",
+      "fix": "Still owed = the smaller of (bill minus paid since) and owed now; the state follows it, so it can show Paid. Add a row to the section 8 test table.",
+      "lens": "MON-1"
+    },
+    {
+      "id": "P-6",
+      "title": "A card added today with ₹20,000 owed (last bill already paid) shows at once as '5 days overdue' on the bill page, Home and notifications.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Card bill, Add card: `src/lib/cardBill.ts:138, 163, 167`",
+      "risk": "A false overdue alarm on the first day of use.",
+      "fix": "While the opening day is after the last statement, count the opening amount in this cycle and never mark it past due.",
+      "lens": "MON-2"
+    },
+    {
+      "id": "P-7",
+      "title": "On Not an expense, 'Add' on a self transfer saves it as ordinary spending. A transfer that came in is also added as money spent.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Not an expense: `ImportScreen.tsx:346-349`; `src/lib/messageList.ts:66-68`",
+      "risk": "Month total, limits and card owed inflated by transfers.",
+      "fix": "Save self transfers and own money as a transfer (settlement 'transfer', no category) and label it 'Add as transfer'. ATM cash: see decision D-1.",
+      "lens": "MON-3"
+    },
+    {
+      "id": "P-8",
+      "title": "A second identical payment (two ₹120 coffees at one café) is dropped silently once the first one is an entry.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Bank messages: `inbox.ts:370`; `smsParse.ts:733` alreadyAdded",
+      "risk": "Spending goes missing with no trace.",
+      "fix": "Do not treat a message with a different reference, or more than 30 minutes apart, as already added. When unsure, keep it pending as 'Looks like one you have'.",
+      "lens": "REM-5"
+    },
+    {
+      "id": "P-9",
+      "title": "Snooze moves the due date itself. Due shows the wrong date, the next ring says 'due in 3 days' with 2 left, and weekly bills drift a day for good with each snooze.",
+      "when": "before phone test",
+      "size": "M",
+      "area": "Due, notifications: `store/app.ts:2251`; `reminders.ts:30`; `recurring.ts:266`",
+      "risk": "A late payment after a snooze.",
+      "fix": "Keep dueAt unchanged. Store a separate snoozedUntil that moves only the next ring.",
+      "lens": "REM-3"
+    },
+    {
+      "id": "P-10",
+      "title": "After a restore, the phone's capture switch and the app's setting disagree: the page says 'Off. Calc reads no messages' while bank texts keep queuing, or On while nothing is caught.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Bank messages, Restore: `app.ts:2429`; `BankMessages.tsx:85`; `SmsCapture.java`",
+      "risk": "The privacy promise on screen is false, or payments never arrive.",
+      "fix": "At start and after a restore, read captureEnabled() and the permission and make them match. Show capture status from the phone, not the stored setting.",
+      "lens": "DAT-1, REM-7"
+    },
+    {
+      "id": "P-11",
+      "title": "One message drain can push entries past 20,000 (the check uses the count from before the batch). The next launch silently drops the oldest entries.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Bank messages, load: `inbox.ts:203, 402`; `persistence.ts:506`",
+      "risk": "Old entries lost without a word.",
+      "fix": "Count planned entries against the cap in planDrain. On load never drop entries: keep them and show a notice.",
+      "lens": "SCA-2, DAT-8"
+    },
+    {
+      "id": "P-12",
+      "title": "If the app stays open across a month end, Home stays on last month and today's new entry seems to vanish.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Home: `BudgetScreen.tsx:76, 98-110`",
+      "risk": "'My expense disappeared' on the 1st of the month.",
+      "fix": "When the app comes back (visibilitychange), move to the new month if the shown month was the current one.",
+      "lens": "JOU-8"
+    },
+    {
+      "id": "P-13",
+      "title": "The empty Recurring page says bills 'add themselves each period'. Only autopay bills do.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Recurring: `BillsScreen.tsx:233`",
+      "risk": "The person never records rent.",
+      "fix": "Say: 'Calc reminds you before each one; bills on autopay add themselves.'",
+      "lens": "JOU-5"
+    },
+    {
+      "id": "P-14",
+      "title": "What Mark paid, Snooze or a tap does on a notification is untested code inside a component.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "`App.tsx:178-190`",
+      "risk": "Items 1 to 4 and 9 come back unseen.",
+      "fix": "Move routing into one store action (reminderId, action, dueAt) with a unit test per kind: task, bill, varying, autopay, card bill, stale notification.",
+      "lens": "REM-14"
+    },
+    {
+      "id": "P-15",
+      "title": "No browser test walks a journey across screens (the card bill, review and recurring suites start from seeded data), which is why items 1 to 3 went unseen.",
+      "when": "before phone test",
+      "size": "M",
+      "area": "`e2e/`",
+      "risk": "Broken links between screens reach the phone.",
+      "fix": "Add an e2e journeys suite with real taps for journeys 1, 4, 5, 6, 8 and 13.",
+      "lens": "JOU-14"
+    },
+    {
+      "id": "P-16",
+      "title": "13 of 39 browser suites fail or crash on the committed code; all but one (CALC-056) are stale tests, not broken behaviour.",
+      "when": "before phone test",
+      "size": "M",
+      "area": "`e2e/*.test.mjs` (list in section 6)",
+      "risk": "A real break hides among old reds.",
+      "fix": "One cleanup pass: seed one expense, new tile names ('Add from messages', 'Limits'), SIP title, `--warn`. Then keep run-all green.",
+      "lens": "QUA-1"
+    },
+    {
+      "id": "P-17",
+      "title": "The only 44px, overlap, clipping and 200% font check aborts at its first Budget case, so no Phase 1-5 page has been checked at large font.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "`e2e/layout-contract.test.mjs:106`",
+      "risk": "Clipped text on phones with large system font.",
+      "fix": "Seed entries in the current month for the Day case, rerun, and fix any real overflow it finds.",
+      "lens": "QUA-2"
+    },
+    {
+      "id": "P-18",
+      "title": "smoke.mjs reaches Budget only as the empty first-run page, so 'smoke passes' says nothing about Budget in use.",
+      "when": "before phone test",
+      "size": "M",
+      "area": "`e2e/smoke.mjs`",
+      "risk": "The project's 'UI change is done' rule proves nothing for Budget.",
+      "fix": "Add one seeded-Budget block: Home, add an expense, Summary, Day view, Add from messages; no console errors.",
+      "lens": "QUA-4"
+    },
+    {
+      "id": "P-19",
+      "title": "The Due heads-up editor may save the wrong lead days ([30,14,7,0] instead of [14,7,0]). Reproduces alone; not yet diagnosed.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "Due: e2e `qa-notes-due` N-030, N-080, N-093",
+      "risk": "Reminders ring on days the person turned off.",
+      "fix": "Reproduce by hand (toggle 30/14/7 days and On the day, save, reopen); fix the pill logic or the test.",
+      "lens": "QUA-13"
+    },
+    {
+      "id": "P-20",
+      "title": "The newest QA APK is from 29 Nov, before Phases 1-5, and the build script builds from the main checkout, which can hold another agent's unfinished edits.",
+      "when": "before phone test",
+      "size": "S",
+      "area": "`scripts/build-android.sh`; `docs/BUILD-ANDROID.md`",
+      "risk": "The phone test runs old or half-built code.",
+      "fix": "Build from a clean commit in a worktree, then `scripts/build-android.sh qa install`. Fix the JDK folder name in the doc (+2, not +9).",
+      "lens": "QUA-12"
+    },
+    {
+      "id": "R-1",
+      "title": "After a damaged load, the kept copy is never offered and the banner can be closed. Weekly auto-backup then runs and within about 2 weeks replaces all 3 good copies with near-empty data.",
+      "when": "before release",
+      "size": "M",
+      "area": "Storage banner, Backup: `persistence.ts:751-763`; `App.tsx:225-247`; `autoBackup.ts`",
+      "risk": "Total loss of the person's data after one bad load.",
+      "fix": "Add 'Save the damaged copy' to the banner and Backup page. Skip auto-backup while the damaged copy exists and nothing was restored.",
+      "lens": "DAT-2"
+    },
+    {
+      "id": "R-2",
+      "title": "Every change, even a pause while typing on the keypad, rewrites the whole data file (3.6 MB at 20,000 entries) through the bridge into one Android preferences file.",
+      "when": "before release",
+      "size": "M",
+      "area": "Saving: `boot.ts:33, 45`; `persistence.ts:774`; Preferences.java:43",
+      "risk": "Lag, and 'app not responding' on slow phones after a year or two.",
+      "fix": "Save input, drafts, settings, budget and inbox under separate keys and write only what changed. Add a timed one-write test at 20,000 entries. See decision D-5.",
+      "lens": "DAT-4, SCA-1"
+    },
+    {
+      "id": "R-3",
+      "title": "Captured messages are removed from the phone queue once data reaches memory, not disk (Android apply()). A kill or power cut in that window loses them.",
+      "when": "before release",
+      "size": "M",
+      "area": "Bank messages: `inbox.ts:461`; Preferences.java:43",
+      "risk": "Rare, silent loss of captured payments.",
+      "fix": "Ack on the next launch once the items are confirmed loaded, or add a native write that uses commit() for the drain.",
+      "lens": "DAT-5, SCA-4"
+    },
+    {
+      "id": "R-4",
+      "title": "On load, stopped bills count toward the 100-bill cap (the store counts only live ones). Past 100, the next launch silently drops the oldest bill, which can be rent. Confirmed with a scratch test.",
+      "when": "before release",
+      "size": "S",
+      "area": "Load: `persistence.ts:670`; `app.ts:718, 1269, 1285`",
+      "risk": "A live bill stops being tracked without a word.",
+      "fix": "Count only live bills in the load cap, with a high hard stop for damaged files. Purge old stopped bills. Add the test.",
+      "lens": "DAT-3"
+    },
+    {
+      "id": "R-5",
+      "title": "Restore replaces everything with no way back, and the confirm shows only the backup's counts. Days used on a new phone before restoring vanish.",
+      "when": "before release",
+      "size": "S",
+      "area": "Backup: `BackupScreen.tsx:94-97, 127-130`; `app.ts:2429`",
+      "risk": "Recent entries and captured payments lost.",
+      "fix": "Show 'N entries added after <backup date> will be removed'. Keep a pre-restore snapshot and offer 'Undo restore'.",
+      "lens": "DAT-6"
+    },
+    {
+      "id": "R-6",
+      "title": "An autopay bill adds its entry on the due day and the bank debit message is added too, so it is counted twice unless the names match ('Electricity' vs 'BESCOM' does not).",
+      "when": "before release",
+      "size": "M",
+      "area": "Recurring, Bank messages: `recurring.ts:260`; `inbox.ts:370`",
+      "risk": "Bills counted twice in the month and the limits.",
+      "fix": "Count a same-amount entry within a day on the bill's account as that period's payment and tag it. In planDrain, match messages against autopay bills due within a day.",
+      "lens": "REM-6"
+    },
+    {
+      "id": "R-7",
+      "title": "'Also ignore future messages from HDFCBK' hides every message from that bank. The 'This payee only' chip makes no rule at all.",
+      "when": "before release",
+      "size": "M",
+      "area": "Review payments: `ReviewPaymentsPage.tsx:103-107, 161-166`; `smsIgnore.ts:55`",
+      "risk": "Every future payment from one bank silently dropped.",
+      "fix": "Add a payee rule (payeeKey) and make it the default. Say plainly that a sender rule hides all of that bank's payments.",
+      "lens": "REM-8"
+    },
+    {
+      "id": "R-8",
+      "title": "Net worth is still the old screen: card owed from Budget is never counted. Someone owing ₹40,000 on cards sees a total ₹40,000 too high.",
+      "when": "before release",
+      "size": "L",
+      "area": "Net worth: `PortfolioScreen.tsx:82`; `budget.ts:1071` netWorthCardBills (no caller)",
+      "risk": "A wrong net worth figure.",
+      "fix": "Build Phase 6 (P6-6 to P6-11). Use netWorthCardBills only, never also a typed 'Card due' holding for the same card. Until then say card bills are not counted.",
+      "lens": "JOU-10"
+    },
+    {
+      "id": "R-9",
+      "title": "Deleting a recurring bill's entry after Mark paid or autopay leaves the reminder moved on, so that period drops out of Planned and Still to come and nothing reminds.",
+      "when": "before release",
+      "size": "M",
+      "area": "Entry delete: `app.ts:1640-1656`; `recurring.ts:319-334`",
+      "risk": "An unpaid bill forgotten.",
+      "fix": "As for card bills: when the deleted entry was that period's only payment, move the reminder back (and again on Undo).",
+      "lens": "JOU-6"
+    },
+    {
+      "id": "R-10",
+      "title": "'Undo last payment' on the bill page leaves the fees that were added to 'Owed on this card now', so the card owes that fee for good.",
+      "when": "before release",
+      "size": "S",
+      "area": "Card bill: `app.ts:1331-1335, 1390-1410`",
+      "risk": "What the card owes is overstated.",
+      "fix": "Save the raise on the payment entry and reverse it in undoCardPayment and deleteExpense; add a test.",
+      "lens": "JOU-7"
+    },
+    {
+      "id": "R-11",
+      "title": "Card bill phone reminders ring for a ₹0 bill, a credit or a bill already paid. The bell, which reads the bill, shows nothing while the phone rings.",
+      "when": "before release",
+      "size": "M",
+      "area": "Notifications: `app.ts` cardBillReminderPatch ~822; `notifications.ts:37`; `bell.ts:101`",
+      "risk": "People learn to ignore reminders.",
+      "fix": "Use cardBillReminderWanted and cardBillReminderDay when planning, on Resume and on turn-on.",
+      "lens": "REM-4"
+    },
+    {
+      "id": "R-12",
+      "title": "A varying bill on autopay (a power bill on auto-debit) adds nothing and stays overdue with no message. The form offers both switches.",
+      "when": "before release",
+      "size": "S",
+      "area": "Recurring form: `recurring.ts:257`; `RecurringForm.tsx:246-255`",
+      "risk": "The bill is never recorded.",
+      "fix": "See decision D-4. Default: allow it, and have Calc ask the amount on the due day.",
+      "lens": "JOU-4"
+    },
+    {
+      "id": "R-13",
+      "title": "A weekly ₹500 bill not on autopay, left unticked since 1 Sep, shows December planned as ₹9,000 across 18 payments.",
+      "when": "before release",
+      "size": "S",
+      "area": "Recurring totals: `recurring.ts:331-332`",
+      "risk": "A planned figure several times too high.",
+      "fix": "Show overdue payments from earlier months on their own line, outside Planned (decision D-3).",
+      "lens": "MON-5"
+    },
+    {
+      "id": "R-14",
+      "title": "After a subcategory is deleted (Food › Swiggy), the Food page says ₹400 spent but its list holds ₹1,400; all time and Search say ₹1,400.",
+      "when": "before release",
+      "size": "S",
+      "area": "Category page, Search: `budget.ts:900, 1492`; `CategoryPage.tsx:45, 57-59`",
+      "risk": "Two different totals for one category.",
+      "fix": "Resolve the category in entryMatches the way summarise does (live parent and child only), or move entries to the parent on delete.",
+      "lens": "MON-4"
+    },
+    {
+      "id": "R-15",
+      "title": "After a ₹1,000 payment and a ₹500 refund, the review Done page reads 'Added 2 · ₹1,500': money in is added to the spent total.",
+      "when": "before release",
+      "size": "S",
+      "area": "Review payments: `messageReview.ts:51`; `ReviewPaymentsPage.tsx:80, 145-146`",
+      "risk": "A wrong summary right after reviewing.",
+      "fix": "Store the entry kind with each outcome; total spending only, refunds and income on their own line.",
+      "lens": "MON-7"
+    },
+    {
+      "id": "R-16",
+      "title": "Someone starting on 28 Oct (₹2,000 in 4 days) who then spends ₹30,000 in Nov is told 'usually ₹16,000', about half a real month.",
+      "when": "before release",
+      "size": "S",
+      "area": "Limits suggestion: `limits.ts:94, 148-153`",
+      "risk": "A limit set far too low, then constant 'over' alerts.",
+      "fix": "Skip the first tracked month when its first entry falls after about day 7, or scale it by days tracked.",
+      "lens": "MON-6"
+    },
+    {
+      "id": "R-17",
+      "title": "Spending marked 'Credit card' with no card picked shows under Cash. After a card is deleted, all its charges this month move to Cash.",
+      "when": "before release",
+      "size": "S",
+      "area": "Paid with: `paidWith.ts:66-68`",
+      "risk": "Card spending labelled as cash.",
+      "fix": "Split the rest by mode: Cash, then 'Credit card, no card named' and so on.",
+      "lens": "MON-8"
+    },
+    {
+      "id": "R-18",
+      "title": "A charge dated in February counts in 'owed now' today: card page, credit used and Net worth all include it.",
+      "when": "before release",
+      "size": "S",
+      "area": "Card owed: `budget.ts:1026-1045`",
+      "risk": "Owed overstated.",
+      "fix": "Count only entries on or before today in owed and Net worth; show later ones as scheduled.",
+      "lens": "MON-9"
+    },
+    {
+      "id": "R-19",
+      "title": "The 20,000 entry cap is a dead end after about 2 years 2 months at 25 entries a day; then manual adds fail and automatic adds stop with no message.",
+      "when": "before release",
+      "size": "M",
+      "area": "Entries: `budget.ts:743`; `app.ts:737, 763`",
+      "risk": "The app quietly stops recording.",
+      "fix": "Warn at 90%. Raise the cap once storage is split, or archive closed years (decision D-6).",
+      "lens": "SCA-3"
+    },
+    {
+      "id": "R-20",
+      "title": "The weekly automatic backup is plain JSON in Download/Calc even with Lock Calc on: every entry, card last 4 digits, UPI ids, payees, notes, net worth.",
+      "when": "before release",
+      "size": "M",
+      "area": "Backup: `App.tsx:236`; `backupFile.ts:69`",
+      "risk": "Anyone with the phone's files or a USB cable reads all finances.",
+      "fix": "When Lock Calc is on, lock automatic copies (decision D-7). Until then, say beside the switch that the copy is not locked.",
+      "lens": "SCA-5, DAT-10"
+    },
+    {
+      "id": "R-21",
+      "title": "Reminder notifications show the bill amount on the lock screen, even with Lock Calc on.",
+      "when": "before release",
+      "size": "S",
+      "area": "Notifications: `notifications.ts:57`",
+      "risk": "Amounts visible to anyone near the phone.",
+      "fix": "When Lock Calc is on, use a private-visibility channel or leave the amount out.",
+      "lens": "SCA-6"
+    },
+    {
+      "id": "R-22",
+      "title": "There is no store build without the SMS permissions, and the privacy policy, Play declaration and listing are not done.",
+      "when": "before release",
+      "size": "M",
+      "area": "Android: `android/app/build.gradle:45-64`; `docs/PLAY-SMS-POLICY.md`",
+      "risk": "Play Store rejection.",
+      "fix": "Add a store build type that removes the SMS permissions and receiver; write the privacy policy; lead the listing with budgeting (decision D-8).",
+      "lens": "SCA-11"
+    },
+    {
+      "id": "R-23",
+      "title": "Nothing enforces the browser tests: no CI, the pre-commit hook runs only `npm run check`, and smoke is not in `npm run e2e`. That is how the SIP rename went unnoticed for a month.",
+      "when": "before release",
+      "size": "M",
+      "area": "Quality gate: `scripts/githooks/pre-commit`; `e2e/run-all`",
+      "risk": "Suites go stale again.",
+      "fix": "Put smoke plus a short Budget set (budget, cardbill, recurring, review-payments, messages-list) in e2e:fast and run it in a pre-push hook or CI. Add 'renamed a UI string: grep e2e' to the build checklist.",
+      "lens": "QUA-3"
+    },
+    {
+      "id": "R-24",
+      "title": "No working large-data check: perf.mjs asserts nothing, the 3,000-row case B-114 is dead, nothing exercises 20,000 entries.",
+      "when": "before release",
+      "size": "M",
+      "area": "`e2e/perf.mjs`; `qa-budget-new` B-114",
+      "risk": "Slowness on real phones goes unseen.",
+      "fix": "Revive B-114 and add a 20,000-entry run with time limits (open Budget, search, Summary) under 4x CPU throttle.",
+      "lens": "QUA-11"
+    },
+    {
+      "id": "R-25",
+      "title": "Every launch reads, parses and checks the whole 3-5 MB data file before first paint (32 ms on a Mac, an estimated 150-250 ms on a phone).",
+      "when": "before release",
+      "size": "M",
+      "area": "Start: `main.tsx:42`; `persistence.ts:746-756`",
+      "risk": "Slow start for long-time users.",
+      "fix": "Measure on the QA phone with a 20,000-entry seed. Run the full check only after an upgrade or a restore.",
+      "lens": "SCA-7"
+    },
+    {
+      "id": "R-26",
+      "title": "39 stale cases in qa-budget-new hide real coverage: statement CSV, Repeats and bills, refund, Paid with.",
+      "when": "before release",
+      "size": "M",
+      "area": "`e2e/qa-budget-new`",
+      "risk": "Those features have no working browser test.",
+      "fix": "Repoint to the new text ('Needs a look', 'Review N payments'), read the whole page, seed one expense.",
+      "lens": "QUA-5"
+    },
+    {
+      "id": "R-27",
+      "title": "Entries auto-added from messages skip the card-bill reminder update that every other route does.",
+      "when": "before release",
+      "size": "S",
+      "area": "Bank messages: `store/app.ts:1454` commitDrain",
+      "risk": "Card bill reminder on the wrong day after auto-adds.",
+      "fix": "Call syncCardsMoved(before, plan.entries) in commitDrain.",
+      "lens": "REM-13"
+    },
+    {
+      "id": "R-28",
+      "title": "A card bill notification shows no amount; a varying bill shows its typed amount instead of the estimate or 'Amount varies'.",
+      "when": "before release",
+      "size": "S",
+      "area": "Notifications, bell: `notifications.ts:57`; `bell.ts:141`",
+      "risk": "A less useful, sometimes wrong reminder.",
+      "fix": "Pass an amount resolver: still owed for card bills, billEstimate for varying bills.",
+      "lens": "REM-11"
+    },
+    {
+      "id": "R-29",
+      "title": "Every notification offers 'Mark paid' and 'Snooze 1 day', even to-dos, a SIP note and autopay bills that pay themselves.",
+      "when": "before release",
+      "size": "S",
+      "area": "Notifications: `notifications.ts:121-123`",
+      "risk": "Confusing; Mark paid on autopay risks a double entry.",
+      "fix": "Register two action types (payment and task); no Mark paid on autopay rings.",
+      "lens": "REM-10"
+    },
+    {
+      "id": "R-30",
+      "title": "Deleting a category and removing a plain reminder cannot be undone, against the rule 'every delete is undoable'.",
+      "when": "before release",
+      "size": "S",
+      "area": "Category edit, Due: `CategoryEditSheet.tsx:165`; `app.ts:1856, 2270`",
+      "risk": "A mis-tap loses a category's limits or a reminder's history.",
+      "fix": "Wrap both in undoable(); the category is already soft-deleted, so Undo only clears deletedAt.",
+      "lens": "DAT-7"
+    },
+    {
+      "id": "R-31",
+      "title": "Ignoring a sender deletes their pending payments from the inbox; 'Stop ignoring' does not bring them back (only the 6-second Undo does).",
+      "when": "before release",
+      "size": "S",
+      "area": "Ignored senders: `app.ts:1599-1601, 1610`",
+      "risk": "Payments lost after a wrong ignore.",
+      "fix": "Keep them as rejected with an ignoredBy key and restore them on Stop ignoring.",
+      "lens": "JOU-11"
+    },
+    {
+      "id": "R-32",
+      "title": "A charge dated the same day as 'Owed on this card now' is left out of what is owed, and the first add gives no hint.",
+      "when": "before release",
+      "size": "S",
+      "area": "Add card: `budget.ts` cardMove; `InstrumentForm.tsx:260`",
+      "risk": "Owed understated by that day's charges.",
+      "fix": "Show the hint on the first add too, or save a time and count entries added after it.",
+      "lens": "JOU-9"
+    },
+    {
+      "id": "R-33",
+      "title": "Changing a limit, or emptying the box to clear it, has no confirm and no Undo.",
+      "when": "before release",
+      "size": "S",
+      "area": "Limits: `app.ts:1709-1725`; `limits.tsx:105`",
+      "risk": "A limit lost by one tap.",
+      "fix": "Wrap the save in undoable with words naming the old limit (Step 7.2).",
+      "lens": "JOU-12"
+    },
+    {
+      "id": "R-34",
+      "title": "The live currency rates fetch shows the phone's IP and time of use to frankfurter.dev, so 'nothing leaves the phone' is not strictly true.",
+      "when": "before release",
+      "size": "S",
+      "area": "Currency tool: `currencyRates.ts:28`",
+      "risk": "Policy text that does not match the app.",
+      "fix": "Name the call in the privacy policy and Data safety form; optionally a 'Live rates' switch.",
+      "lens": "SCA-12"
+    },
+    {
+      "id": "R-35",
+      "title": "The same page is 'Add from messages' in the menu and title but 'Add from bank messages' in the empty-state action and the tour.",
+      "when": "before release",
+      "size": "S",
+      "area": "`BudgetScreen.tsx:332`; `tours.ts:55-57`",
+      "risk": "People and tests look for two names.",
+      "fix": "Use 'Add from messages' everywhere; update the tests that search the old name.",
+      "lens": "QUA-10"
+    },
+    {
+      "id": "R-36",
+      "title": "The notes-todo browser suite cannot start on a clean install (it imports esbuild, which is no longer installed).",
+      "when": "before release",
+      "size": "S",
+      "area": "`e2e/notes-todo.test.mjs`",
+      "risk": "To-do has no browser coverage on a fresh clone or in CI.",
+      "fix": "Add esbuild as a dev dependency (`npx npm@11 install -D esbuild`) or drop the import.",
+      "lens": "QUA-6"
+    },
+    {
+      "id": "R-37",
+      "title": "docs/TESTING.md still says 3,508 tests (now 5,117); its phone checklists were never run on a Phase 1-5 build; Android JVM tests are in no gate.",
+      "when": "before release",
+      "size": "S",
+      "area": "`docs/TESTING.md`; `SmsQueueStoreTest`",
+      "risk": "False confidence from old numbers.",
+      "fix": "Update the counts to point at SESSION-STATE, run `gradlew testDebugUnitTest` with each QA build, tick the phone checklist.",
+      "lens": "QUA-14"
+    },
+    {
+      "id": "L-1",
+      "title": "At 20,000 entries an autopay run adds no entry but the reminder still moves on, so the bill disappears without a word.",
+      "when": "later",
+      "size": "S",
+      "area": "Recurring: `app.ts:763, 1240-1253`",
+      "risk": "A bill vanishes (only at the cap).",
+      "fix": "Do not move the reminder when the entry could not be added; say 'Entries full'.",
+      "lens": "MON-13"
+    },
+    {
+      "id": "L-2",
+      "title": "Pause deletes the reminder and Resume makes a new one, so paid history and an unpaid overdue period are lost. The pause toast has no Undo.",
+      "when": "later",
+      "size": "M",
+      "area": "Recurring: `store/app.ts` pauseBill, resumeBill",
+      "risk": "Lost history; an overdue period forgotten.",
+      "fix": "Keep the reminder with a paused flag; keep an unpaid overdue period on resume; add Undo.",
+      "lens": "REM-12"
+    },
+    {
+      "id": "L-3",
+      "title": "'Already recorded' links a message to any entry: a refund to an expense, or two messages to one entry.",
+      "when": "later",
+      "size": "S",
+      "area": "Bank messages: `store/app.ts:1412` linkInboxToEntry",
+      "risk": "Wrong links, a payment never counted.",
+      "fix": "Require the same direction, a close amount and date, and an entry not already linked.",
+      "lens": "REM-15"
+    },
+    {
+      "id": "L-4",
+      "title": "The message scan offers no refund or income messages, so a refund to a card never lowers what it owes unless typed.",
+      "when": "later",
+      "size": "M",
+      "area": "Add from messages (Step 5.3 note)",
+      "risk": "Owed overstated after refunds.",
+      "fix": "Offer a credit to a known card as a refund, a credit to an account as money in.",
+      "lens": "JOU-15"
+    },
+    {
+      "id": "L-5",
+      "title": "Refunds net off in the month total and limits but not in Home's day totals; a refund on the 1st makes Spent negative and 'left' bigger than the limit.",
+      "when": "later",
+      "size": "S",
+      "area": "Home: `budgetHome.ts:32-33`; `budget.ts:1385`",
+      "risk": "Confusing negative spend.",
+      "fix": "One rule everywhere (decision D-2); at least clamp at ₹0 and say '₹X refunded'.",
+      "lens": "MON-11"
+    },
+    {
+      "id": "L-6",
+      "title": "'Paid bills' and 'Last payment' list a payment dated before the opening-owed day, which the maths ignores; Edit lets a payment move there silently.",
+      "when": "later",
+      "size": "S",
+      "area": "Card bill: `cardBill.ts:193-201`; `CardBillPage.tsx:322`",
+      "risk": "A listed payment that does not count.",
+      "fix": "Pass owedCountsAfter into cardBillPayments; give Edit the same date rule as Mark paid.",
+      "lens": "MON-12"
+    },
+    {
+      "id": "L-7",
+      "title": "Deleted entries are kept 7 days (counted in the cap and backups) but there is no way back once the Undo bar is gone.",
+      "when": "later",
+      "size": "M",
+      "area": "Budget: `app.ts:551`; `memory.ts:103`",
+      "risk": "A wrong delete noticed late is final.",
+      "fix": "Add a 'Recently deleted' list for entries (decision D-9).",
+      "lens": "DAT-11"
+    },
+    {
+      "id": "L-8",
+      "title": "Exporting a backup while the data came from a newer build (read-only) writes a file that silently leaves out the newer data.",
+      "when": "later",
+      "size": "S",
+      "area": "Backup: `BackupScreen.tsx:48`; `boot.ts:42`",
+      "risk": "A 'safe copy' that is incomplete.",
+      "fix": "Warn before export in the newer or damaged state, or export the stored text unchanged.",
+      "lens": "DAT-9"
+    },
+    {
+      "id": "L-9",
+      "title": "Money in cannot say which account it went into (spec gap 11 answered yes).",
+      "when": "later",
+      "size": "S",
+      "area": "Add expense: `sheets.tsx:244-248`",
+      "risk": "Missing detail the owner asked for.",
+      "fix": "Add an optional 'Into which account' picker, saved and backed up.",
+      "lens": "JOU-13"
+    },
+    {
+      "id": "L-10",
+      "title": "Search with Type = Refund shows '3 entries · −₹1,500' while each day row shows '+₹500'.",
+      "when": "later",
+      "size": "S",
+      "area": "Search: `budgetSearch.ts:95-96`; `SearchScreen.tsx:167`",
+      "risk": "Confusing sign.",
+      "fix": "For the refund type, show the plain sum with '+', like the day rows.",
+      "lens": "MON-10"
+    },
+    {
+      "id": "L-11",
+      "title": "'A day' means what you can still spend on Home but what you spent on average on the category page.",
+      "when": "later",
+      "size": "S",
+      "area": "Category page: `CategoryPage.tsx:97`",
+      "risk": "Misread figure.",
+      "fix": "Rename the category tile 'Average a day'.",
+      "lens": "MON-14"
+    },
+    {
+      "id": "L-12",
+      "title": "Each saved entry recomputes card bills over all entries per card (about 100 ms on a phone with 15 cards); some card figures recompute on every render or keystroke.",
+      "when": "later",
+      "size": "S",
+      "area": "`cardBill.ts:120, 144`; `BudgetScreen.tsx:138`; `PaidWithPage.tsx:232`; `InstrumentForm.tsx:322`",
+      "risk": "Small lag for heavy users.",
+      "fix": "One pass grouping entries by card, cached on the expenses array.",
+      "lens": "SCA-8"
+    },
+    {
+      "id": "L-13",
+      "title": "Search sorted by amount builds a new Decimal in every comparison: about 250 ms per keystroke on a phone at 20,000 entries.",
+      "when": "later",
+      "size": "S",
+      "area": "Search: `budgetSearch.ts:77, 91`; `SearchScreen.tsx:158`",
+      "risk": "Laggy search box.",
+      "fix": "Convert amounts once, then sort; useDeferredValue on the words.",
+      "lens": "SCA-9"
+    },
+    {
+      "id": "L-14",
+      "title": "'Show all' on Home draws the whole month at once (about 750 rows for a heavy user).",
+      "when": "later",
+      "size": "S",
+      "area": "Home: `BudgetScreen.tsx:193`",
+      "risk": "A brief freeze on tap.",
+      "fix": "Use the 60-rows-at-a-time list Search and Category already use.",
+      "lens": "SCA-10"
+    },
+    {
+      "id": "L-15",
+      "title": "The local plugins exist only on Android; on iOS a manual backup fails and the weekly copy reports failed forever.",
+      "when": "later",
+      "size": "M",
+      "area": "`backupFile.ts:43-50, 69-80`",
+      "risk": "Blocks the iOS port.",
+      "fix": "Check the platform before calling them; on iOS use the share sheet and file storage.",
+      "lens": "SCA-13"
+    },
+    {
+      "id": "L-16",
+      "title": "The 'never touches the browser' test covers only engine, but the money logic lives in lib (budget, cardBill, limits).",
+      "when": "later",
+      "size": "S",
+      "area": "`architecture.test.ts:93-101`",
+      "risk": "A browser import creeps into money logic unseen.",
+      "fix": "Apply the purity test to a named list of pure lib files, or move them into engine.",
+      "lens": "SCA-14"
+    },
+    {
+      "id": "L-17",
+      "title": "The calculator accepts 600 typed characters; the 500 limit is checked only on '='.",
+      "when": "later",
+      "size": "S",
+      "area": "Calculator: `tokenizer.ts:17`",
+      "risk": "A pasted line fails only at the end.",
+      "fix": "Stop accepting characters past 500 at entry and on paste, with a short message.",
+      "lens": "QUA-7"
+    },
+    {
+      "id": "L-18",
+      "title": "A 40-digit number on a notes list line is accepted and the total shows '₹1E+40'.",
+      "when": "later",
+      "size": "S",
+      "area": "Notes lists (qa-notes-due N-051)",
+      "risk": "Money in exponent form.",
+      "fix": "Refuse amounts above a sane cap in plain words, or format with grouping.",
+      "lens": "QUA-8"
+    },
+    {
+      "id": "L-19",
+      "title": "Test-only: N-104 measures the 22px tick box, not its 48px wrapper; N-024, N-031, N-038 hang on a tick that moves the row.",
+      "when": "later",
+      "size": "S",
+      "area": "e2e `qa-notes-due`",
+      "risk": "False reds.",
+      "fix": "Measure the wrapper; use click() instead of check().",
+      "lens": "QUA-9"
+    }
+  ],
+  "journeys": [
+    {
+      "n": 1,
+      "name": "First run: set a limit, add the first expense",
+      "state": "Works",
+      "proof": "firstRun.test.tsx (24 cases), e2e budget FR cases"
+    },
+    {
+      "n": 2,
+      "name": "Daily add: a sum, a refund, money in",
+      "state": "Works, thin proof",
+      "proof": "Sums: addKit.test.ts; money in: income.test.ts. Refund and money in typed on the Add page only in stale qa-budget-new. No 'Into which account' (L-9)"
+    },
+    {
+      "n": 3,
+      "name": "Edit and delete an entry, Undo",
+      "state": "Works",
+      "proof": "e2e budget (Delete, then Undo); income.test.ts. An edit has no Undo, only the edit trail"
+    },
+    {
+      "n": 4,
+      "name": "Add a credit card with an amount owed, spend on it",
+      "state": "Works, one trap",
+      "proof": "instrumentFormCards.test.tsx, e2e cardpage. Same-day charge left out of owed (R-32); new card shows overdue (P-6)"
+    },
+    {
+      "n": 5,
+      "name": "Card bill: open, part, full, overpay with fees, reminder moves on",
+      "state": "Broken from Home, bell and Due",
+      "proof": "Works from the bill page (cardBill.test.ts rows 1-10, e2e cardbill). Home and bell open Recurring (P-2); Due and notification Mark paid record nothing (P-1); Undo leaves the fee (R-10)"
+    },
+    {
+      "n": 6,
+      "name": "Recurring bill: autopay vs manual, Mark paid, pause, stop",
+      "state": "Broken: no Mark paid in Budget",
+      "proof": "Add, pause, resume, edit, stop and Undo: e2e recurring, recurringPage.test.tsx. Mark paid only in Due (P-3); wrong empty copy (P-13); deleting a paid entry loses the period (R-9)"
+    },
+    {
+      "n": 7,
+      "name": "Varying bill: estimate, Mark paid with the amount",
+      "state": "Broken in part",
+      "proof": "Estimate: recurring.test.ts, recurringPage.test.tsx. Mark paid only in Due (P-3); varying plus autopay does nothing (R-12)"
+    },
+    {
+      "n": 8,
+      "name": "Bank messages: turn on, review, add, ignore sender, card bill to Mark paid",
+      "state": "Works in the browser; phone untested",
+      "proof": "e2e review-payments, messages-list, learnedAndCapture.test.tsx. Capture itself is phone-only. Duplicates dropped (P-8), switch out of sync (P-10), Stop ignoring (R-31)"
+    },
+    {
+      "n": 9,
+      "name": "Limits: set, near 75%, over, notification, change",
+      "state": "Works in the app",
+      "proof": "limits.test.ts, bell.test.ts, e2e notifications. No phone notification for limits; change has no Undo (R-33); Limits pages are Step 7.1"
+    },
+    {
+      "n": 10,
+      "name": "Search, filter, open an entry",
+      "state": "Works",
+      "proof": "e2e search"
+    },
+    {
+      "n": 11,
+      "name": "Net worth: holdings, update values, card bills inside",
+      "state": "Broken: card bills missing",
+      "proof": "Old screen works (portfolio.test.mjs, store/portfolio.test.ts). Card bills, change since last update, Update N values, Past values: Phase 6 (R-8)"
+    },
+    {
+      "n": 12,
+      "name": "Backup, then restore on a clean install",
+      "state": "Works on the web; phone untested",
+      "proof": "backupRoundTrip.test.ts, restore.test.ts, e2e backup-lock. Phone: permissions, re-armed alarms, capture switch (P-10)"
+    },
+    {
+      "n": 13,
+      "name": "Delete a card, then Undo",
+      "state": "Works",
+      "proof": "cardPage.test.tsx, app.test.ts deleteInstrument"
+    },
+    {
+      "n": 14,
+      "name": "Month change and the Home states",
+      "state": "Broken: month end while open",
+      "proof": "States: firstRun.test.tsx, budgetHome.test.ts. Month change while open not followed (P-12); 'Month turned over' is Step 7.2"
+    }
+  ],
+  "decisions": [
+    {
+      "q": "D-1. 'Add' on an ATM cash withdrawal from Not an expense: is that spending? (P-7)",
+      "recommendation": "No. Save it as a move to cash (a transfer). Cash you then spend is added as you spend it; counting the withdrawal too would count it twice."
+    },
+    {
+      "q": "D-2. Refunds: net them off on Home's day totals too, or only in the month total? (L-5)",
+      "recommendation": "Net them off everywhere, so every figure agrees, and clamp Spent at ₹0 with a line '₹X refunded'."
+    },
+    {
+      "q": "D-3. Overdue recurring payments from earlier months: inside this month's Planned, or on their own line? (R-13)",
+      "recommendation": "Their own 'Overdue' line above Planned. Planned then means this month only."
+    },
+    {
+      "q": "D-4. A varying bill on autopay (power bill on auto-debit): allow it or hide autopay? (R-12)",
+      "recommendation": "Allow it. On the due day Calc asks the amount (notification and Home row) and adds the entry when you answer."
+    },
+    {
+      "q": "D-5. Storage: split the one data file into separate keys now, or move Budget to its own file split by year? (R-2)",
+      "recommendation": "Split keys before release (about a day, low risk). Move Budget to files later, together with raising the entry cap (D-6)."
+    },
+    {
+      "q": "D-6. The 20,000 entry cap: raise it, or archive closed years? (R-19)",
+      "recommendation": "Warn at 90% now. After the storage split, archive each closed year to its own file and keep the cap for the live years."
+    },
+    {
+      "q": "D-7. Automatic backups while Lock Calc is on: lock them (passphrase set once) or only warn? (R-20)",
+      "recommendation": "Lock them with a passphrase set once, so a copy still restores on a new phone. A phone-only key would make the copy useless if the phone is lost."
+    },
+    {
+      "q": "D-8. First Play Store release: ship a build without SMS reading, or go through the SMS declaration first? (R-22)",
+      "recommendation": "Ship the no-SMS store build first; submit the SMS version once the privacy policy and declaration are done. Bank messages stay in the QA build meanwhile."
+    },
+    {
+      "q": "D-9. Deleted entries: add a 'Recently deleted' list, or remove them at once? (L-7)",
+      "recommendation": "Add the list (7 days, like notes). It matches 'every delete is undoable' and costs little."
+    }
+  ]
+}
