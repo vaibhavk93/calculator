@@ -243,17 +243,56 @@ Step 5.4 is already built (it is the audited commit). The fixes go into a new **
 | 8.5 | Month change while open, Recurring empty copy, one name for Add from messages | P-12, P-13, R-35 | S |
 | 8.6 | Test gate: notification tests, journeys suite, stale suites, layout-contract, seeded smoke, Due lead pills, esbuild | P-14 tests, P-15 to P-19, R-36 | L |
 | 8.7 | QA build from a clean commit and the phone checklist (6.3) | P-20 | M |
+| 8.8 | Backup logic (no screens): sections, file format with a sections list, restore only ticked sections, safety copy and Undo, steps after a restore (backup steps B.1 to B.5, section 8) | B-1, B-3 | M |
 
 **Phase 8B: before release (after Phase 7, about 4 weeks)**
 
 | Step | What | Items | Size |
 |---|---|---|---|
-| 8.8 | Storage: separate keys, durable SMS ack, faster start, cap warning | R-2, R-3, R-25, R-19 | L |
-| 8.9 | Data safety: damaged-load copy and auto-backup pause, live bills kept on load, Undo restore | R-1, R-4, R-5 | L |
-| 8.10 | Money figures agree: autopay vs messages, deleted bill entries, overdue line, subcategory totals, review total, Paid with, future charges, varying autopay | R-6, R-9, R-12, R-13, R-14, R-15, R-17, R-18 | L |
-| 8.11 | Reminders polish: no rings for paid card bills, amounts in notifications, two action types | R-11, R-28, R-29 | M |
-| 8.12 | Bank message rules: payee rule by default, Stop ignoring brings payments back | R-7, R-31 | M |
-| 8.13 | Privacy and store: locked auto-backup, lock-screen amounts, no-SMS store build and policy, currency call disclosed | R-20, R-21, R-22, R-34 | L |
-| 8.14 | Release gate: pre-push or CI, large-data run, qa-budget-new revived, TESTING.md and JVM tests | R-23, R-24, R-26, R-37 | L |
+| 8.9 | Storage: separate keys, durable SMS ack, faster start, cap warning | R-2, R-3, R-25, R-19 | L |
+| 8.10 | Data safety: damaged-load copy and auto-backup pause, live bills kept on load, Undo restore | R-1, R-4, R-5 | L |
+| 8.11 | Money figures agree: autopay vs messages, deleted bill entries, overdue line, subcategory totals, review total, Paid with, future charges, varying autopay | R-6, R-9, R-12, R-13, R-14, R-15, R-17, R-18 | L |
+| 8.12 | Reminders polish: no rings for paid card bills, amounts in notifications, two action types | R-11, R-28, R-29 | M |
+| 8.13 | Bank message rules: payee rule by default, Stop ignoring brings payments back | R-7, R-31 | M |
+| 8.14 | Privacy and store: locked auto-backup, lock-screen amounts, no-SMS store build and policy, currency call disclosed | R-20, R-21, R-22, R-34 | L |
+| 8.15 | Release gate: pre-push or CI, large-data run, qa-budget-new revived, TESTING.md and JVM tests | R-23, R-24, R-26, R-37 | L |
+| 8.16 | Backup by section pages: Backup page with five ticks, Restore page; canvas drawing first (backup steps B.6 to B.9, section 8) | B-2, B-4 | L |
 
 The 19 later items wait until after release, unless one comes up while its screen is open anyway (for example L-5 with D-2, or L-12 to L-14 if the 20,000-entry run in 8.14 shows lag).
+
+## 8. Backup by section: Notes, reminders, Calculator and Budget (added 2026-12-18)
+
+The owner asked (18 Dec) that data safety covers every part of the app, not only Budget, and that the person can choose which sections to back up and restore. The study is `docs/budget/reviews/2026-12-18-backup-all-modules.md`. In plain words:
+
+**What happens today.** One backup file holds everything: Calculator and Tools, Notes and To-do, Due reminders, Budget and Settings. Restore replaces everything on the phone. It makes no safety copy first and has no Undo. A file that is missing a section wipes that area (test K16).
+
+**The three biggest gaps**
+
+| Id | What goes wrong | Size | Fix |
+|---|---|---|---|
+| **B-1** | Restore is all or nothing, with no safety copy and no Undo. | M | Before any restore, save an automatic copy of the current data. Show an Undo (and a "Put back" row for 7 days). |
+| **B-2** | A bill lives in three places: the Budget bill, a Notes task card and a reminder. Splitting a backup naively would break bills and card-bill reminders. | M | Budget carries its own bill cards and their reminders. Say so on the Backup page ("Budget includes its bills and bill reminders"). |
+| **B-3** | Phone state is copied blindly from the file: the bank-message capture switch, backup dates and the weekly auto-backup switch, without checking permissions. | S | Keep device fields on the phone. After a restore, read the real permission and make the switch match (this also closes P-10). |
+
+**The feature: choose what to back up and restore** (new step, size L overall)
+
+- **Five sections:** Calculator and Tools, Notes and To-do, Reminders (Due), Budget, Settings. All ticked by default.
+- **Backup page:** a tick per section with its count and size, a line for what depends on what, "Save backup", the passphrase as today.
+- **Restore page:** shows what the file holds, lets the person tick which sections to restore, says for each "Replaces your N notes", warns about links, then "Restore N sections". An old backup file still opens and counts as "everything".
+- **Rules for a partial restore:** each section replaces only itself; links that point at something not in the file are handled explicitly (the study lists each one); the current data is saved first.
+- **Needs a design first:** the section ticks and the Restore page are not on the R1 boards (F10-10-Backup). Step B.6 draws them on the canvas so you can look before the build.
+
+| Step | What | Size |
+|---|---|---|
+| B.1 | Which section owns each piece of data, counts and sizes, with a test that no field is left out | S |
+| B.2 | Backup file format 2 (a list of sections inside the file); old files load as everything | S |
+| B.3 | Restore only the ticked sections, with all the link rules, and tests for every combination | M |
+| B.4 | Safety copy before a restore, Undo toast, "Put back" row for 7 days | S |
+| B.5 | After a restore: re-add due bills, clean the trash, sync the capture switch, remind about reliable reminders | S |
+| B.6 | Draw the ticks on the Backup board and the Restore page on the canvas | S |
+| B.7 | Backup page with the five ticks (built on the Step 7.3 Settings pages) | M |
+| B.8 | Restore page | M |
+| B.9 | Browser tests and screenshots, docs, phone checklist: restore on a second phone, reminders still ring | S |
+| Later | Merge mode for Notes and Budget entries (restore without replacing) | M |
+
+**Order and place in the plan.** B.1 to B.5 (the logic, no screens) can start now and belong in Phase 8A, because the phone test includes "restore on a clean install" and B-1 and B-3 matter there. B.6 can be drawn in parallel. B.7 and B.8 come after Step 7.3 (the Settings pages). B.9 last. The logic is **Step 8.8** in Phase 8A; the pages are **Step 8.16** in Phase 8B. (Section 7's old steps 8.8 to 8.14 are now 8.9 to 8.15.)
