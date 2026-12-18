@@ -1,0 +1,196 @@
+<title>Budget Review Decisions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a filter bar over a single column of decision cards; a second tab lists what Prompt B changed. */
+:root{
+  --bg:#F6F7F9; --surface:#FFFFFF; --ink:#16202C; --ink-2:#4A5666; --ink-3:#6B7686; --line:#DDE2E9;
+  --accent:#0B5C8A; --accent-ink:#FFFFFF; --accent-soft:#E3EFF7;
+  --good:#1E6B3A; --good-soft:#E4F2E8; --warn:#8A5A00; --warn-soft:#FBF0D9; --lock:#7A2E2E; --lock-soft:#F8E6E6;
+  --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141B; --surface:#161E28; --ink:#E7ECF2; --ink-2:#AEB9C7; --ink-3:#8795A6; --line:#2A3544;
+  --accent:#6CB6E3; --accent-ink:#06202F; --accent-soft:#17303F;
+  --good:#7BD197; --good-soft:#15291D; --warn:#E5B85C; --warn-soft:#2D2412; --lock:#F0A3A3; --lock-soft:#2F1B1B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141B; --surface:#161E28; --ink:#E7ECF2; --ink-2:#AEB9C7; --ink-3:#8795A6; --line:#2A3544;
+  --accent:#6CB6E3; --accent-ink:#06202F; --accent-soft:#17303F;
+  --good:#7BD197; --good-soft:#15291D; --warn:#E5B85C; --warn-soft:#2D2412; --lock:#F0A3A3; --lock-soft:#2F1B1B; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;
+  padding-block:20px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:880px;margin:0 auto}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 4px;font-weight:600;text-wrap:balance}
+.sub{color:var(--ink-2);margin:0 0 16px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tab{font:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--ink-2);cursor:pointer;min-height:44px}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent);font-weight:600}
+.bar{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.85rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip .n{color:var(--ink-3);margin-left:4px}.chip[aria-pressed="true"] .n{color:inherit;opacity:.8}
+input[type=search]{font:inherit;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.count{color:var(--ink-3);font-size:.85rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.qn{font-family:var(--mono);font-weight:500;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:2px 8px}
+.qid{font-family:var(--mono);font-size:.8rem;color:var(--ink-3)}
+.flow{font-size:.8rem;color:var(--ink-2)}
+.screens{display:flex;flex-wrap:wrap;gap:6px}
+.b{font-family:var(--mono);font-size:.8rem;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--ink)}
+.ctx{color:var(--ink-2);margin:0}
+.q{font-weight:600;margin:0;font-size:1.02rem;text-wrap:pretty}
+.rec{background:var(--good-soft);border-radius:8px;padding:10px 12px;margin:0}
+.rec b{color:var(--good)}
+.cost{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.cost{grid-template-columns:1fr}}
+.cost div{border-top:1px solid var(--line);padding-top:6px;color:var(--ink-2);font-size:.9rem;min-width:0}
+.cost b{display:block;color:var(--ink);font-size:.8rem;margin-bottom:2px}
+.flags{display:flex;flex-direction:column;gap:6px}
+.flag{border-radius:8px;padding:8px 12px;font-size:.88rem}
+.flag.lock{background:var(--lock-soft);color:var(--lock)}
+.flag.drop{background:var(--warn-soft);color:var(--warn)}
+.flag b{font-weight:600}
+.ans{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.ans span{color:var(--ink-3);font-size:.85rem;margin-right:4px}
+.ans button{font:inherit;font-size:.9rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 14px;min-height:44px;cursor:pointer}
+.ans button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.ba{grid-template-columns:1fr}}
+.ba div{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:.92rem;min-width:0}
+.ba b{display:block;font-size:.78rem;color:var(--ink-3);margin-bottom:2px;font-weight:500}
+.status{font-size:.88rem;border-radius:8px;padding:8px 12px;background:var(--good-soft);color:var(--good)}
+.status.rev{background:var(--warn-soft);color:var(--warn)}
+details summary{cursor:pointer;color:var(--accent);min-height:44px;display:flex;align-items:center}
+.where{color:var(--ink-2);font-size:.9rem;margin:0}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.dock button{font:inherit;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.dock button.alt{background:var(--surface);color:var(--ink);border:1px solid var(--line);font-weight:400}
+.dock .t{color:var(--ink-2);font-size:.9rem}
+#paste{width:100%;box-sizing:border-box;min-height:90px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);color:var(--ink)}
+.empty{color:var(--ink-3);padding:24px 0;text-align:center}
+</style>
+
+<div class="wrap">
+  <h1>Budget review decisions</h1>
+  <p class="sub" id="sub">Loading the questions…</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-q" aria-selected="true" aria-controls="panel">Questions for you</button>
+    <button class="tab" role="tab" id="tab-c" aria-selected="false" aria-controls="panel">What changed on 16 Dec</button>
+  </div>
+  <div id="panel" role="tabpanel"></div>
+</div>
+<div class="dock" id="dock" hidden>
+  <span class="t" id="dockText"></span>
+  <button id="copy">Copy my answers</button>
+  <button class="alt" id="clear">Clear</button>
+  <textarea id="paste" hidden readonly aria-label="Your answers"></textarea>
+</div>
+
+<script>
+(function(){
+  var DATA=null, tab='q', flow='All', term='', only={start:false,lock:false,drop:false}, ans={};
+  var KEY='decisions-answers-v1';
+  try{ans=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){ans={}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(ans))}catch(e){}}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function flowName(f){return String(f).replace(/^Flow (\d+): /,'F$1 · ')}
+  function boards(a){return (a||[]).map(function(x){return '<span class="b">'+esc(x)+'</span>'}).join('')}
+  function qHay(q){return [q.q,q.id,q.flow,(q.screens||[]).join(' '),q.context,q.question,q.recommendation].join(' ').toLowerCase()}
+
+  function renderQ(){
+    var qs=DATA.questions, flows=['All'], seen={};
+    qs.forEach(function(q){if(!seen[q.flow]){seen[q.flow]=1;flows.push(q.flow)}});
+    var counts={};qs.forEach(function(q){counts[q.flow]=(counts[q.flow]||0)+1});
+    var nStart=qs.filter(function(q){return q.startHere}).length,
+        nLock=qs.filter(function(q){return q.locked}).length,
+        nDrop=qs.filter(function(q){return q.dropped}).length;
+    var list=qs.filter(function(q){
+      if(flow!=='All'&&q.flow!==flow)return false;
+      if(only.start&&!q.startHere)return false;
+      if(only.lock&&!q.locked)return false;
+      if(only.drop&&!q.dropped)return false;
+      if(term&&qHay(q).indexOf(term)<0)return false;
+      return true});
+    if(only.start)list.sort(function(a,b){return a.startHere-b.startHere});
+    var h='<div class="bar"><input type="search" id="s" placeholder="Search a screen id (F4-8), a word or Q number" aria-label="Search" value="'+esc(term)+'">'+
+      '<div class="chips" role="group" aria-label="Flows">'+flows.map(function(f){return '<button class="chip" data-flow="'+esc(f)+'" aria-pressed="'+(f===flow)+'">'+esc(f==='All'?'All':flowName(f))+'<span class="n">'+(f==='All'?qs.length:counts[f])+'</span></button>'}).join('')+'</div>'+
+      '<div class="chips" role="group" aria-label="Filters">'+
+      '<button class="chip" data-only="start" aria-pressed="'+only.start+'">Start here<span class="n">'+nStart+'</span></button>'+
+      '<button class="chip" data-only="lock" aria-pressed="'+only.lock+'">Touches an earlier decision<span class="n">'+nLock+'</span></button>'+
+      '<button class="chip" data-only="drop" aria-pressed="'+only.drop+'">Design already in the Dropped section<span class="n">'+nDrop+'</span></button></div>'+
+      '<div class="count">'+list.length+' of '+qs.length+' questions</div></div>';
+    h+=list.length?list.map(card).join(''):'<p class="empty">No question matches.</p>';
+    return h}
+
+  function card(q){
+    var a=ans[q.q]||'';
+    var fl='';
+    if(q.locked)fl+='<div class="flag lock"><b>Touches an earlier decision.</b> '+esc(q.locked)+'</div>';
+    if(q.dropped){var d=q.dropped;fl+='<div class="flag drop"><b>'+(d.match==='full'?'Already drawn':'Partly drawn')+' in the '+esc(d.zone||'Dropped')+' section:</b> '+boards(d.boards)+(d.bringBack?'<div style="margin-top:4px">'+esc(d.bringBack)+'</div>':'')+'</div>'}
+    return '<article class="card" id="q'+q.q+'"><div class="head"><span class="qn">Q'+q.q+'</span><span class="qid">'+esc(q.id)+'</span><span class="flow">'+esc(flowName(q.flow))+(q.startHere?' · Start here #'+q.startHere:'')+'</span></div>'+
+      '<div class="screens" aria-label="Screens">'+boards(q.screens)+'</div>'+
+      '<p class="ctx">'+esc(q.context)+'</p>'+
+      '<p class="q">'+esc(q.question)+'</p>'+
+      '<p class="rec"><b>My recommendation:</b> '+esc(q.recommendation)+(q.why?' <span style="color:var(--ink-2)">'+esc(q.why)+'</span>':'')+'</p>'+
+      '<div class="cost"><div><b>If yes</b>'+esc(q.costYes)+'</div><div><b>If no</b>'+esc(q.costNo)+'</div></div>'+
+      (fl?'<div class="flags">'+fl+'</div>':'')+
+      '<div class="ans" role="group" aria-label="Your answer to Q'+q.q+'"><span>Your answer</span>'+
+      [['agree','Agree'],['disagree','Disagree'],['later','Later']].map(function(p){return '<button data-q="'+q.q+'" data-a="'+p[0]+'" aria-pressed="'+(a===p[0])+'">'+p[1]+'</button>'}).join('')+'</div></article>'}
+
+  function renderC(){
+    return DATA.changes.map(function(c){
+      var rev=/revert/i.test(c.status||'');
+      return '<article class="card"><div class="head"><span class="qn">'+c.n+'</span><strong>'+esc(c.title)+'</strong></div>'+
+        '<div class="screens">'+boards(c.boards)+'</div>'+
+        '<div class="ba"><div><b>Before</b>'+esc(c.before)+'</div><div><b>Now</b>'+esc(c.after)+'</div></div>'+
+        '<p class="where"><b>Where to look:</b> '+esc(c.where)+'</p>'+
+        '<div class="status'+(rev?' rev':'')+'">'+esc(c.status)+'</div>'+
+        '<details><summary>How to undo</summary><p class="where">'+esc(c.undo)+'</p></details></article>'}).join('')}
+
+  function dock(){
+    var keys=Object.keys(ans).filter(function(k){return ans[k]});
+    var d=document.getElementById('dock');
+    d.hidden=!keys.length||tab!=='q';
+    document.getElementById('dockText').textContent=keys.length+' answered of '+DATA.questions.length;
+  }
+  function out(){
+    return Object.keys(ans).filter(function(k){return ans[k]}).sort(function(a,b){return a-b}).map(function(k){return 'Q'+k+' '+ans[k]}).join(', ')}
+
+  function draw(){
+    document.getElementById('tab-q').setAttribute('aria-selected',tab==='q');
+    document.getElementById('tab-c').setAttribute('aria-selected',tab==='c');
+    var keep=document.getElementById('s')&&document.activeElement===document.getElementById('s');
+    document.getElementById('panel').innerHTML=tab==='q'?renderQ():renderC();
+    if(keep){var s=document.getElementById('s');s.focus();s.setSelectionRange(s.value.length,s.value.length)}
+    dock()}
+
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('button');if(!t||!DATA)return;
+    if(t.id==='tab-q'){tab='q';draw();return}
+    if(t.id==='tab-c'){tab='c';draw();return}
+    if(t.dataset.flow!=null){flow=t.dataset.flow;draw();return}
+    if(t.dataset.only){only[t.dataset.only]=!only[t.dataset.only];draw();return}
+    if(t.dataset.q){var k=t.dataset.q;ans[k]=ans[k]===t.dataset.a?'':t.dataset.a;save();
+      var top=window.scrollY;draw();window.scrollTo(0,top);return}
+    if(t.id==='copy'){
+      var txt=out(),ta=document.getElementById('paste');
+      var done=function(){document.getElementById('dockText').textContent='Copied. Paste it in the chat.'};
+      var fallback=function(){ta.hidden=false;ta.value=txt;ta.focus();ta.select()};
+      try{navigator.clipboard.writeText(txt).then(done,fallback)}catch(err){fallback()}
+      return}
+    if(t.id==='clear'){ans={};save();document.getElementById('paste').hidden=true;draw();return}
+  });
+  document.addEventListener('input',function(e){
+    if(e.target.id==='s'){term=e.target.value.trim().toLowerCase();draw()}});
+
+  fetch('./decisions.json').then(function(r){return r.json()}).then(function(d){
+    DATA=d;
+    document.getElementById('sub').textContent=d.questions.length+' questions from the 16 Dec review of all 11 flows, each with the screen ids and my recommendation. Answer with Agree, Disagree or Later, then copy your answers into the chat.';
+    draw();
+  }).catch(function(){document.getElementById('sub').textContent='The decisions file could not be loaded.'});
+})();
+</script>

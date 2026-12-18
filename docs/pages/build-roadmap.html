@@ -1,0 +1,217 @@
+<title>Calc Budget Roadmap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, phases as hairline-separated sections, items as two-line rows */
+:root{
+  --bg:#F7F9FC; --surface:#EEF2F8; --ink:#111B28; --meta:#5B6777; --line:#DADEE5; --accent:#045E8C; --warn:#6B4200; --good:#0B7A3B;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#081020;--surface:#10192A;--ink:#F0F5FE;--meta:#999FA8;--line:#2C3648;--accent:#59E4F3;--warn:#F2B966;--good:#7BE495;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#081020;--surface:#10192A;--ink:#F0F5FE;--meta:#999FA8;--line:#2C3648;--accent:#59E4F3;--warn:#F2B966;--good:#7BE495;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+h1{font-size:1.6rem;font-weight:600;margin:0 0 6px;text-wrap:balance}
+h2{font-size:1.05rem;font-weight:600;margin:0}
+.lede{color:var(--meta);margin:0 0 20px;max-width:62ch}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--meta);margin:0 0 8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:20px;padding:2px 10px;white-space:nowrap}
+.pill.now{border-color:var(--accent);color:var(--accent)}
+.pill.you{border-color:var(--warn);color:var(--warn)}
+.pill.done{border-color:var(--good);color:var(--good)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+section{border-top:1px solid var(--line);padding:18px 0 6px}
+.ph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.ph .n{font-family:var(--mono);font-size:13px;color:var(--meta)}
+.why{color:var(--meta);font-size:13.5px;margin:2px 0 8px;max-width:62ch}
+.row{display:grid;grid-template-columns:3.6rem 1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.row:first-of-type{border-top:0}
+.id{font-family:var(--mono);font-size:12.5px;color:var(--meta);padding-top:2px}
+.what{min-width:0}
+.what b{font-weight:500;display:block}
+.what span{display:block;color:var(--meta);font-size:13px}
+.size{font-family:var(--mono);font-size:12.5px;color:var(--meta);text-align:right;padding-top:2px;white-space:nowrap}
+.rows .pill{margin-top:4px}
+.callout{background:var(--surface);border-radius:10px;padding:14px 16px;margin:4px 0 18px}
+.callout p{margin:0 0 6px}.callout p:last-child{margin:0}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:500;min-height:28px}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+.tbl{overflow-x:auto}
+td,th{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-top:1px solid var(--line)}
+th{font-weight:500;color:var(--meta);font-size:12.5px}
+td:first-child{font-family:var(--mono);color:var(--meta);width:2rem}
+code{font-family:var(--mono);font-size:.92em}
+@media (max-width:480px){.row{grid-template-columns:3rem 1fr}.size{grid-column:2;text-align:left;padding-top:0}}
+</style>
+
+<div class="wrap">
+  <h1>Calc Budget Roadmap</h1>
+  <p class="lede">The plan for building the app from Design R1 (the design as frozen on 14 Dec 2026). Data and logic come first, then the shared pieces, then the screens. Sizes: S is under half a day, M about a day, L several days.</p>
+
+  <div class="callout">
+    <p><b>R1</b> is today's design, saved and never changed. The app is built from it.</p>
+    <p><b>R2</b> is the improved design from the review. It is parked in its own canvas until the R1 app has been built and tested. Steps below are named Step phase.number, so R1 and R2 only ever mean the two designs.</p>
+  </div>
+
+  <div class="key">
+    <span class="pill done"><span class="dot"></span>Done</span>
+    <span class="pill now"><span class="dot"></span>Building now</span>
+    <span class="pill you"><span class="dot"></span>Needs you</span>
+  </div>
+
+  <section>
+    <div class="ph"><span class="n">Phase 0</span><h2>Before code</h2></div>
+    <p class="why">Answers that development needs. If you say nothing, the suggested default is built.</p>
+    <div class="rows">
+      <div class="row"><span class="id">R0-1</span><div class="what"><b>Answer the 20 open questions</b><span>Listed at the bottom of this page, each with a default</span><span class="pill you"><span class="dot"></span>Needs you</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">R0-2</span><div class="what"><b>Check every card name in the bundled list</b><span>On the bank's own page, before it ships</span><span class="pill you"><span class="dot"></span>Needs you</span></div><span class="size">M</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Phase 1</span><h2>Data and logic, with tests</h2></div>
+    <p class="why">No screens. This is the part that must be right with money, saved data and old backups.</p>
+    <div class="rows">
+      <div class="row"><span class="id">Step 1.1</span><div class="what"><b>"Already owed when added" on credit cards</b><span>Owed = what was owed when added + charges − card bill payments</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">Step 1.6</span><div class="what"><b>Net worth logic</b><span>New loan types, old holdings kept, change since the last update, save several values at once, fix one past value</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 1.7</span><div class="what"><b>Card bills in Net worth</b><span>Worked out from Budget for each credit card, never typed</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">Step 1.2</span><div class="what"><b>Card bill maths</b><span>This cycle's bill, still owed, part paid, paid, credit, next due date</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 1.3</span><div class="what"><b>Mark a card bill paid</b><span>With Undo, the reminder moves on, no double entry; reminder 3 days before</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 1.4</span><div class="what"><b>More repeat rhythms</b><span>Weekly, every 6 months, every N</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 1.5</span><div class="what"><b>Repeating bill totals</b><span>Planned this month, already added, still to come</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 1.8</span><div class="what"><b>Limit suggestions</b><span>"Usually spend", rounding, counts per quarter, limit below spent</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">Step 1.9</span><div class="what"><b>Notifications list data</b><span>Limits to look at, bills due in 3 days, messages to review</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 1.10</span><div class="what"><b>Bank and card list with search</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 1.11</span><div class="what"><b>Header colour setting; Undo shown for 6 seconds</b><span>Undo now shows for 6 seconds</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Phase 2</span><h2>Shared building blocks</h2></div>
+    <p class="why">Built once, used by every screen after this.</p>
+    <div class="rows">
+      <div class="row"><span class="id">Step 2.1</span><div class="what"><b>Full-page form with Back and a pinned button</b><span>Replaces the bottom sheets for tasks</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 2.2</span><div class="what"><b>Boxed input fields, every form moved together</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 2.3</span><div class="what"><b>Toast with a 3-second bar; Undo bar with countdown</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 2.4</span><div class="what"><b>Section and row pieces</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 2.5</span><div class="what"><b>Coloured header on Home and Summary</b><span>Then the colour choice in Appearance</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Phase 3</span><h2>Everyday screens</h2></div>
+    <div class="rows">
+      <div class="row"><span class="id">Step 3.1</span><div class="what"><b>Add expense page</b><span>Expense, Money in or Refund; day chips; repeat choices</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 3.2</span><div class="what"><b>Home</b><span>Header icons (Net worth, Search, bell), month menu, month by day</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 3.3</span><div class="what"><b>Notifications page</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 3.4</span><div class="what"><b>Search with filter and sort</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 3.5</span><div class="what"><b>Summary, one category, one entry</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Phase 4</span><h2>Cards and card bills</h2></div>
+    <div class="rows">
+      <div class="row"><span class="id">Step 4.1</span><div class="what"><b>Paid with page, with Card bills</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 4.2</span><div class="what"><b>Add a card</b><span>Pick the bank, then the card; reminder; already owed</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 4.3</span><div class="what"><b>Card page</b><span>Owed, bill due, credit used</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 4.4</span><div class="what"><b>Card bill and Mark paid</b><span>Full, part, more than the bill, two payments, Undo</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 4.5</span><div class="what"><b>Delete a card, with Undo</b><span>Cannot be undone in the app today</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Phase 5</span><h2>Repeating bills and bank messages</h2></div>
+    <div class="rows">
+      <div class="row"><span class="id">Step 5.1</span><div class="what"><b>Repeating bills pages</b><span>Add, edit, pause, resume, stop</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 5.2</span><div class="what"><b>Messages list</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 5.3</span><div class="what"><b>Review one payment</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 5.4</span><div class="what"><b>Not an expense, ignore a sender, off and blocked pages</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Phase 6</span><h2>Net worth screens</h2></div>
+    <p class="why">On top of the Phase 1 logic now being built.</p>
+    <div class="rows">
+      <div class="row"><span class="id">Step 6.1</span><div class="what"><b>Its own page from the header icon</b><span>The Spending / Net worth switch goes</span><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">Step 6.2</span><div class="what"><b>Header: total, change since the last update, own and owe</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">Step 6.3</span><div class="what"><b>Old values and "Update N values"</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 6.4</span><div class="what"><b>One list by type</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">Step 6.5</span><div class="what"><b>Add, holding, edit and past values as full pages</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 6.6</span><div class="what"><b>First visit page; Remove with Undo</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">Step 6.7</span><div class="what"><b>Card bills group under What you owe</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 6.8</span><div class="what"><b>Chart with a ₹0 line; went-down state</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">S</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Phase 7</span><h2>Limits, repair, settings</h2></div>
+    <div class="rows">
+      <div class="row"><span class="id">Step 7.1</span><div class="what"><b>Limits pages and limit form</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 7.2</span><div class="what"><b>Edit shows its effect; delete; month turned over</b></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 7.3</span><div class="what"><b>Settings as a list of pages</b></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 7.4</span><div class="what"><b>Empty states</b><span class="pill done"><span class="dot"></span>Done</span></div><span class="size">M</span></div>
+    </div>
+    <p class="why">Later: close and reopen a card, scan to pick dates, a bank message that offers Mark paid.</p>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Phase 8</span><h2>Hardening (from the six audits)</h2></div>
+    <div class="rows">
+      <div class="row"><span class="id">Step 8.1</span><div class="what"><b>Bill payment routing</b><span>Mark paid from Due, the bell, Home and a phone notification all record the payment in one place; old notifications ignored</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 8.2</span><div class="what"><b>Snooze keeps the due date</b><span>Only the next ring moves, not the date the bill is due</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 8.3</span><div class="what"><b>Card bill maths</b><span>Refund after the statement, a new card with an amount owed, Undo with fees</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 8.4</span><div class="what"><b>Bank message correctness</b><span>Transfers, two identical payments, capture switch in sync, entry cap in the drain</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 8.5</span><div class="what"><b>Small fixes</b><span>Month change while the app is open, Recurring empty-page wording, one name for Add from messages</span></div><span class="size">S</span></div>
+      <div class="row"><span class="id">Step 8.6</span><div class="what"><b>Test gate</b><span>Notification tests, a journeys suite with real taps, rewrite the stale suites, seeded smoke test, 200% font check</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 8.7</span><div class="what"><b>Phone build and phone checklist</b><span>The Calc QA copy from a clean commit; the whole-app check comes just before this</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 8.8</span><div class="what"><b>Backup logic (no screens)</b><span>Five sections, file format with a sections list, restore only the ticked ones, safety copy and Undo</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 8.9</span><div class="what"><b>Storage</b><span>Separate keys instead of one big file, safer message hand-over, faster start, warning near 20,000 entries</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 8.10</span><div class="what"><b>Data safety</b><span>Keep a copy after a damaged load and pause auto-backup; keep live bills on load; restore Undo</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 8.11</span><div class="what"><b>Figures agree everywhere</b><span>Autopay vs messages, deleted bill entries, overdue line, sub-category totals, Paid with, future charges</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 8.12</span><div class="what"><b>Reminders polish</b><span>No rings for paid card bills, amounts in notifications, two action types</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 8.13</span><div class="what"><b>Bank message rules</b><span>Payee rule by default; Stop ignoring brings payments back</span></div><span class="size">M</span></div>
+      <div class="row"><span class="id">Step 8.14</span><div class="what"><b>Privacy and store</b><span>Locked auto-backup, lock-screen amounts, a no-SMS store build and policy, currency call disclosed</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 8.15</span><div class="what"><b>Release gate</b><span>Pre-push or CI, large-data run, revive qa-budget-new, update TESTING.md</span></div><span class="size">L</span></div>
+      <div class="row"><span class="id">Step 8.16</span><div class="what"><b>Backup by section pages</b><span>Backup page with five ticks, Restore page; the canvas drawing comes first</span></div><span class="size">L</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ph"><span class="n">Questions</span><h2>20 open questions, with defaults</h2></div>
+    <p class="why">From the design-vs-app check. Answer any you disagree with; the rest are built as the default.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Question</th><th>Default if you say nothing</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>A card already has money owed when you add it</td><td>Optional "Already owed when added" field, counted in owed</td></tr>
+        <tr><td>2</td><td>What is "the bill" when marking paid?</td><td>The last closed cycle, minus payments since</td></tr>
+        <tr><td>3</td><td>A card has no statement day</td><td>Show owed only; ask for the statement day</td></tr>
+        <tr><td>4</td><td>Paid more than the bill</td><td>Shows "₹500 credit" on the card; Net worth leaves it out</td></tr>
+        <tr><td>5</td><td>Do repeating bills add themselves on the due day?</td><td>Yes, with Undo</td></tr>
+        <tr><td>6</td><td>Estimate for a bill that varies</td><td>Average of the last three; the reminder asks for the amount</td></tr>
+        <tr><td>7</td><td>What does "Another rhythm" offer?</td><td>Every N days, weeks or months</td></tr>
+        <tr><td>8</td><td>How a repeat ends</td><td>Never, or after N payments, on both forms</td></tr>
+        <tr><td>9</td><td>When reminders ring</td><td>1 day before; card bills 3 days before</td></tr>
+        <tr><td>10</td><td>Where to add a transfer between your accounts</td><td>Only on Edit and from bank messages</td></tr>
+        <tr><td>11</td><td>Money in: which account?</td><td>Optional "Into which account"</td></tr>
+        <tr><td>12</td><td>Some forms are drawn with an X like a sheet</td><td>Full pages with Back; only pickers stay as sheets</td></tr>
+        <tr><td>13</td><td>Net worth "since the last update": since when?</td><td>Total now against the total before the latest save day</td></tr>
+        <tr><td>14</td><td>Which cards appear in Net worth?</td><td>Every credit card with money owed, closed ones too</td></tr>
+        <tr><td>15</td><td>Old "Loan" and "Card due" holdings</td><td>Loan becomes "Other loan"; Card due stays, marked typed by you</td></tr>
+        <tr><td>16</td><td>How "usually spend" is worked out</td><td>Average of the last 3 months, rounded up to ₹500</td></tr>
+        <tr><td>17</td><td>How long Undo shows</td><td>6 seconds, then 30 days in Trash</td></tr>
+        <tr><td>18</td><td>How long "month turned over" shows</td><td>Until the first entry of the month, or dismissed</td></tr>
+        <tr><td>19</td><td>The app's extra card fields (fee, UPI ID, notes)</td><td>Keep them, on Edit card only</td></tr>
+        <tr><td>20</td><td>Where card names come from</td><td>Bundled in the app, each checked on the bank's page</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <details>
+    <summary>Where the detail lives</summary>
+    <p class="why">Roadmap: <code>docs/budget/26-build-plan.md</code>. Design vs app, with the questions: <code>docs/budget/25-design-vs-app.md</code>. Net worth rules: <code>docs/budget/27-net-worth-flow.md</code> section 8. Releases: <code>docs/budget/design-releases.md</code>.</p>
+  </details>
+</div>

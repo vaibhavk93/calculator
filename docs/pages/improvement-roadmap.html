@@ -1,0 +1,133 @@
+<title>Calc Improvement Roadmap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: tabs over one column of cards; the first tab is the plain summary. */
+:root{
+  --bg:#F6F7F9; --surface:#FFFFFF; --ink:#16202C; --ink-2:#4A5666; --ink-3:#6B7686; --line:#DDE2E9;
+  --accent:#0B5C8A; --accent-ink:#FFFFFF; --accent-soft:#E3EFF7;
+  --good:#1E6B3A; --good-soft:#E4F2E8; --warn:#8A5A00; --warn-soft:#FBF0D9; --bad:#8E2B2B; --bad-soft:#F8E6E6;
+  --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141B; --surface:#161E28; --ink:#E7ECF2; --ink-2:#AEB9C7; --ink-3:#8795A6; --line:#2A3544;
+  --accent:#6CB6E3; --accent-ink:#06202F; --accent-soft:#17303F;
+  --good:#7BD197; --good-soft:#15291D; --warn:#E5B85C; --warn-soft:#2D2412; --bad:#F0A3A3; --bad-soft:#2F1B1B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141B; --surface:#161E28; --ink:#E7ECF2; --ink-2:#AEB9C7; --ink-3:#8795A6; --line:#2A3544;
+  --accent:#6CB6E3; --accent-ink:#06202F; --accent-soft:#17303F;
+  --good:#7BD197; --good-soft:#15291D; --warn:#E5B85C; --warn-soft:#2D2412; --bad:#F0A3A3; --bad-soft:#2F1B1B; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 4px;font-weight:600;text-wrap:balance}
+.sub{color:var(--ink-2);margin:0 0 16px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tab{font:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;color:var(--ink-2);cursor:pointer;min-height:44px;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{font:inherit;font-size:.85rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+input[type=search]{font:inherit;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);margin-bottom:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.id{font-family:var(--mono);font-weight:500;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:2px 8px}
+.pill{font-size:.78rem;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--ink-2)}
+.pill.now{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.pill.rel{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.pill.later{background:var(--good-soft);color:var(--good);border-color:transparent}
+.size{font-family:var(--mono);font-size:.8rem;color:var(--ink-3)}
+.t{font-weight:600;margin:0;text-wrap:pretty}
+.row{display:grid;grid-template-columns:7.5rem 1fr;gap:8px;font-size:.92rem;color:var(--ink-2)}
+@media(max-width:560px){.row{grid-template-columns:1fr;gap:0}}
+.row b{color:var(--ink-3);font-weight:500}
+.code{font-family:var(--mono);font-size:.82rem;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:1.5rem;font-family:var(--mono);font-weight:500}
+.stat span{color:var(--ink-2);font-size:.88rem}
+ul.l{margin:0;padding-left:1.2rem;color:var(--ink-2)} ul.l li{margin:4px 0}
+.state{font-size:.85rem;border-radius:8px;padding:6px 10px}
+.state.ok{background:var(--good-soft);color:var(--good)} .state.part{background:var(--warn-soft);color:var(--warn)} .state.bad{background:var(--bad-soft);color:var(--bad)}
+.note{background:var(--accent-soft);border-radius:10px;padding:10px 14px;color:var(--ink);margin-bottom:12px}
+h2{font-size:1.15rem;margin:18px 0 8px}
+.empty{color:var(--ink-3);padding:24px 0;text-align:center}
+</style>
+<div class="wrap">
+  <h1>Calc improvement roadmap</h1>
+  <p class="sub" id="sub">Loading…</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="panel" role="tabpanel"></div>
+</div>
+<script>
+(function(){
+  var D=null, tab='home', when='all', term='';
+  var TABS=[['home','Where we stand'],['fix','What to fix'],['jour','The 14 journeys'],['dec','Your decisions'],['plan','Step 8 plan']];
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function pill(w){var c=w==='before phone test'?'now':(w==='before release'?'rel':'later');return '<span class="pill '+c+'">'+esc(w)+'</span>'}
+  function days(s){return s==='S'?0.5:(s==='M'?1:4)}
+
+  function home(){
+    var it=D.items, c={'before phone test':0,'before release':0,'later':0};
+    it.forEach(function(i){c[i.when]++});
+    var ok=D.journeys.filter(function(j){return /^works/i.test(j.state)}).length;
+    return '<div class="note">Written on 18 Dec from six read-only checks of the app as built so far: money, data safety, reminders and bank messages, the 14 journeys, tests, and privacy and speed. Nothing here changes the R1 design. R2 stays parked.</div>'+
+    '<div class="stats"><div class="stat"><b>'+it.length+'</b><span>things to fix or improve</span></div>'+
+    '<div class="stat"><b>'+c['before phone test']+'</b><span>before the phone test</span></div>'+
+    '<div class="stat"><b>'+c['before release']+'</b><span>before release</span></div>'+
+    '<div class="stat"><b>'+c['later']+'</b><span>later</span></div>'+
+    '<div class="stat"><b>'+ok+' of '+D.journeys.length+'</b><span>journeys work today</span></div></div>'+
+    '<h2>In plain words</h2><ul class="l">'+
+    '<li><b>The money maths is sound.</b> Every amount is an exact decimal, and the card owed figure comes from one function that every screen uses.</li>'+
+    '<li><b>The weak spot is the links between screens.</b> Paying a bill from Home, the bell, the Due tab or a phone notification either leads nowhere or moves the reminder on without recording the payment.</li>'+
+    '<li><b>Data safety has holes.</b> After a damaged load, the weekly auto-backup can overwrite your good copies, and one saved bill can be dropped on load.</li>'+
+    '<li><b>The safety net is weak.</b> 13 of 39 browser test suites fail, almost all because they look for old button text. Nothing has run on a phone since 29 November.</li>'+
+    '<li><b>Still to build:</b> Phases 6 and 7 are being built now. After them comes a hardening phase (Phase 8), split into what must happen before the phone test and what must happen before release.</li></ul>'+
+    '<h2>How the fixes are ordered</h2><ul class="l"><li><b>Before the phone test:</b> things that lose money, lose data or send you to a dead end.</li><li><b>Before release:</b> things a heavy user hits within a year or two, and store and privacy rules.</li><li><b>Later:</b> polish and nice-to-have.</li></ul>'}
+
+  function fix(){
+    var chips=['all','before phone test','before release','later'].map(function(w){return '<button class="chip" data-when="'+w+'" aria-pressed="'+(when===w)+'">'+(w==='all'?'All':w)+'</button>'}).join('');
+    var list=D.items.filter(function(i){
+      if(when!=='all'&&i.when!==when)return false;
+      if(term){var h=(i.id+' '+i.title+' '+i.area+' '+i.fix+' '+i.risk+' '+i.lens).toLowerCase();if(h.indexOf(term)<0)return false}
+      return true});
+    var tot=list.reduce(function(s,i){return s+days(i.size)},0);
+    return '<input type="search" id="s" placeholder="Search a word, an id (P-1) or a file name" aria-label="Search" value="'+esc(term)+'"><div class="chips">'+chips+'</div>'+
+      '<p class="sub">'+list.length+' items, about '+(Math.round(tot*2)/2)+' days of work. Size: S under half a day, M about a day, L several days.</p>'+
+      (list.length?list.map(function(i){return '<article class="card"><div class="head"><span class="id">'+esc(i.id)+'</span>'+pill(i.when)+'<span class="size">size '+esc(i.size)+'</span></div>'+
+      '<p class="t">'+esc(i.title)+'</p>'+
+      '<div class="row"><b>Where</b><span class="code">'+esc(i.area)+'</span></div>'+
+      '<div class="row"><b>The fix</b><span>'+esc(i.fix)+'</span></div>'+
+      '<div class="row"><b>If left</b><span>'+esc(i.risk)+'</span></div>'+
+      '<div class="row"><b>Audit ids</b><span class="code">'+esc(i.lens)+'</span></div></article>'}).join(''):'<p class="empty">Nothing matches.</p>')}
+
+  function jour(){
+    return '<div class="note">"Works" means a committed test proves each step. It does not mean the step has run on a phone. The whole-app check, from setting a limit to back-up and restore, is done once all phases are built.</div>'+
+      D.journeys.map(function(j){var c=/^works/i.test(j.state)?(/phone untested|thin|trap/i.test(j.state)?'part':'ok'):'bad';
+      return '<article class="card"><div class="head"><span class="id">'+j.n+'</span><strong>'+esc(j.name)+'</strong></div><span class="state '+c+'">'+esc(j.state)+'</span><p style="margin:0;color:var(--ink-2);font-size:.92rem">'+esc(j.proof)+'</p></article>'}).join('')}
+
+  function dec(){
+    return '<div class="note">Only real choices. If you say nothing, I will go with my recommendation.</div>'+
+      D.decisions.map(function(d){return '<article class="card"><p class="t">'+esc(d.q)+'</p><div class="row"><b>My recommendation</b><span>'+esc(d.recommendation)+'</span></div></article>'}).join('')}
+
+  function plan(){
+    function tbl(rows){return rows.map(function(r){return '<article class="card"><div class="head"><span class="id">Step '+esc(r[0])+'</span><span class="size">size '+esc(r[3])+'</span></div><p class="t">'+esc(r[1])+'</p><div class="row"><b>Fixes</b><span class="code">'+esc(r[2])+'</span></div></article>'}).join('')}
+    return '<div class="note">Phase 8 is the hardening phase. 8A runs before the phone test, 8B before release. Fixes that belong to a screen not built yet go into that screen\'s step (for example card bills in Net worth go into Phase 6).</div>'+
+      '<h2>Phase 8A: before the phone test</h2>'+tbl(D.steps['8A'])+'<h2>Phase 8B: before release</h2>'+tbl(D.steps['8B'])}
+
+  function draw(){
+    document.getElementById('tabs').innerHTML=TABS.map(function(t){return '<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+t[1]+'</button>'}).join('');
+    var keep=document.activeElement&&document.activeElement.id==='s';
+    document.getElementById('panel').innerHTML=({home:home,fix:fix,jour:jour,dec:dec,plan:plan})[tab]();
+    if(keep){var s=document.getElementById('s');s.focus();s.setSelectionRange(s.value.length,s.value.length)}}
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b||!D)return;
+    if(b.dataset.tab){tab=b.dataset.tab;draw();window.scrollTo(0,0)}
+    else if(b.dataset.when){when=b.dataset.when;draw()}});
+  document.addEventListener('input',function(e){if(e.target.id==='s'){term=e.target.value.trim().toLowerCase();draw()}});
+  fetch('./roadmap-data.json').then(function(r){return r.json()}).then(function(d){D=d;
+    document.getElementById('sub').textContent='What to fix and harden in the Calc Budget app built so far, in plain language, with where each change goes.';draw()})
+  .catch(function(){document.getElementById('sub').textContent='The roadmap data could not be loaded.'});
+})();
+</script>
