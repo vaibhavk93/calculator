@@ -4,8 +4,8 @@ A release is a frozen state of the Budget canvas that the app is built from. The
 
 | Release | Frozen | Canvas publish | Where to read it | Status |
 |---|---|---|---|---|
-| **R1** | 2026-12-14 | Version 21 (version id `1797263808-2802`) | Repo mirror `docs/budget/canvas/` as of this date (all boards and `canvas.json`). The canvas's own history at that version. | **Build this.** |
-| R2 | not yet | — | Made by Prompt A (review) and B (apply) on the live canvas | Design in progress |
+| **R1** | 2026-12-14 | Version 21 (version id `1797263808-2802`) | R1 canvas https://claude.ai/artifact/X1AciBN2AATCPfXRQ8oQbu (board titles prefixed with their ids), filled from the repo mirror `docs/budget/canvas/` (all boards and `canvas.json`). | **Build this.** |
+| R2 | not yet | — | R2 canvas https://claude.ai/artifact/GWvWg6RgAd6h8wxdhCWvUd (review runs B-2026-12-16-1 to B-2026-12-18-1 live there) | Parked until the R1 app is tested and the 110 questions are answered again |
 
 ## Rules
 
