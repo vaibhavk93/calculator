@@ -19,31 +19,33 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 | R0-1 Answer the 20 spec gaps in `25-design-vs-app.md` section 5 (or accept the defaults) | S |
 | R0-2 Check every card name for the bundled list on the bank's own page (`DATA-FRESHNESS.md`) | M |
 
+**Item names changed on 2026-12-18.** Build items used to be called R1-1 to R7-4, which clashed with the design releases R1 and R2. They are now "Step <phase>.<number>" (old R1-3 = Step 1.3, old R2-1 = Step 2.1, old R3-2 = Step 3.2). Commit messages and older notes keep the old names. **R1 and R2 now only mean the two designs:** R1 is the frozen design the app is built from; R2 is the parked set of improvements (see `design-releases.md`).
+
 ### Phase 1: data and logic, with unit tests (no screens)
 
 | Item | Size |
 |---|---|
-| R1-1 "Already owed when added" on credit cards: one optional field, sanitised, in backups, counted in `cardOutstanding`; tests (gap 1) **Done 2026-12-15, 0c8e0b8** | S |
-| R1-2 Card bill maths: cycle bill, still owed, state (upcoming, part paid, paid, credit), next due; test per row of `17-card-bill-flow.md` section 8 (B2) **Done 2026-12-15** | M |
-| R1-3 `payCardBill` store action with Undo, reminder moves on, no double entry; card-bill reminder lead default 3 days (B1, B3) **Done 2026-12-15** | M |
-| R1-4 Recurring rhythms: weekly, every 6 months, every N (gap 7); month-end days still clamp; old backups still load **Done 2026-12-15** | M |
-| R1-5 Recurring totals: planned this month, added, still to come; auto-add on due day and the varying-amount estimate if the owner accepts gaps 5 and 6 **Done 2026-12-15** | M |
-| R1-6 Net worth engine: new owe types (new kind ids; old `loan` stays as Other, `card_debt` kept and flagged, schema 4) rolled up as Loans (gap 15); change since the last update (gap 13); save N values in one go; correct or remove one past value **Done 2026-12-15, 0c8e0b8** | M |
-| R1-7 Net worth card bills: one derived figure per credit card from R1-1, never stored (P6-11) **Done 2026-12-15, 0c8e0b8** | S |
-| R1-8 Limits: "usually spend" suggestion and rounding (gap 16); counts per quarter band; limit below spent check **Done 2026-12-15** | S |
-| R1-9 Notifications list: limits that need a look, bills due in 3 days, messages to review; the shown-once flag per bill and due date (P3-4 data) **Done 2026-12-15** | M |
-| R1-10 Bank and card list data file with search (P6-13 data) **Done 2026-12-15** | M |
-| R1-11 Settings `headerColor` with a contrast test (P1-1b data); Undo time 6 seconds (fixes the 8 seconds in `SnackBar.tsx`) **Done 2026-12-15** | S |
+| Step 1.1 "Already owed when added" on credit cards: one optional field, sanitised, in backups, counted in `cardOutstanding`; tests (gap 1) **Done 2026-12-15, 0c8e0b8** | S |
+| Step 1.2 Card bill maths: cycle bill, still owed, state (upcoming, part paid, paid, credit), next due; test per row of `17-card-bill-flow.md` section 8 (B2) **Done 2026-12-15** | M |
+| Step 1.3 `payCardBill` store action with Undo, reminder moves on, no double entry; card-bill reminder lead default 3 days (B1, B3) **Done 2026-12-15** | M |
+| Step 1.4 Recurring rhythms: weekly, every 6 months, every N (gap 7); month-end days still clamp; old backups still load **Done 2026-12-15** | M |
+| Step 1.5 Recurring totals: planned this month, added, still to come; auto-add on due day and the varying-amount estimate if the owner accepts gaps 5 and 6 **Done 2026-12-15** | M |
+| Step 1.6 Net worth engine: new owe types (new kind ids; old `loan` stays as Other, `card_debt` kept and flagged, schema 4) rolled up as Loans (gap 15); change since the last update (gap 13); save N values in one go; correct or remove one past value **Done 2026-12-15, 0c8e0b8** | M |
+| Step 1.7 Net worth card bills: one derived figure per credit card from Step 1.1, never stored (P6-11) **Done 2026-12-15, 0c8e0b8** | S |
+| Step 1.8 Limits: "usually spend" suggestion and rounding (gap 16); counts per quarter band; limit below spent check **Done 2026-12-15** | S |
+| Step 1.9 Notifications list: limits that need a look, bills due in 3 days, messages to review; the shown-once flag per bill and due date (P3-4 data) **Done 2026-12-15** | M |
+| Step 1.10 Bank and card list data file with search (P6-13 data) **Done 2026-12-15** | M |
+| Step 1.11 Settings `headerColor` with a contrast test (P1-1b data); Undo time 6 seconds (fixes the 8 seconds in `SnackBar.tsx`) **Done 2026-12-15** | S |
 
 ### Phase 2: shared building blocks
 
 | Item | Size |
 |---|---|
-| R2-1 Full-page form shell with Back and pinned button (P1-2) **Done 2026-12-15; pilot: Day view "Add a note"** | L |
-| R2-2 Boxed input fields, every form moved once together with R2-1 (P1-3) **Done 2026-12-16 (504c75f to 4f33b74); pickers, confirms and explainers stay sheets** | L |
-| R2-3 Toast with 3-second bar and collapse; bottom Undo bar with countdown (P1-5) **Built 2026-12-15; the Undo-bar lift waits for the floating buttons (R3-2)** | M |
-| R2-4 Section and row components (P1-4) **Done 2026-12-15** | M |
-| R2-5 Coloured header block on Home and Summary with the calmer colours, then the colour choice in Appearance (P1-1, P1-1b) **Done 2026-12-16 (250c61e)** | M |
+| Step 2.1 Full-page form shell with Back and pinned button (P1-2) **Done 2026-12-15; pilot: Day view "Add a note"** | L |
+| Step 2.2 Boxed input fields, every form moved once together with Step 2.1 (P1-3) **Done 2026-12-16 (504c75f to 4f33b74); pickers, confirms and explainers stay sheets** | L |
+| Step 2.3 Toast with 3-second bar and collapse; bottom Undo bar with countdown (P1-5) **Built 2026-12-15; the Undo-bar lift waits for the floating buttons (Step 3.2)** | M |
+| Step 2.4 Section and row components (P1-4) **Done 2026-12-15** | M |
+| Step 2.5 Coloured header block on Home and Summary with the calmer colours, then the colour choice in Appearance (P1-1, P1-1b) **Done 2026-12-16 (250c61e)** | M |
 
 #### Phase 2 plan (written 2026-12-15)
 
@@ -53,11 +55,11 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 
 | Step | Item | Why this order | Model |
 |---|---|---|---|
-| 1 | R2-4 Section and row components | Smallest, no behaviour change, the other steps use them | sonnet / medium |
-| 2 | R2-3 Toast and Undo bar | Self-contained; the 6-second time is already in `SnackBar.tsx` | sonnet / medium |
-| 3 | R2-1 Full-page form shell with Back and pinned button | Must exist before any form moves; one new component, the back stack from `backStack.ts` | opus / high |
-| 4 | R2-2 Boxed inputs, every Budget form moved onto the shell | Moves the 22 Budget sheet files in batches of about 5, one commit per batch, smoke test after each batch | sonnet / medium per batch, opus / high for the final review |
-| 5 | R2-5 Header block and colour choice | The data (`headerColor`, contrast test) is done in R1-11; this is only the screen | sonnet / medium |
+| 1 | Step 2.4 Section and row components | Smallest, no behaviour change, the other steps use them | sonnet / medium |
+| 2 | Step 2.3 Toast and Undo bar | Self-contained; the 6-second time is already in `SnackBar.tsx` | sonnet / medium |
+| 3 | Step 2.1 Full-page form shell with Back and pinned button | Must exist before any form moves; one new component, the back stack from `backStack.ts` | opus / high |
+| 4 | Step 2.2 Boxed inputs, every Budget form moved onto the shell | Moves the 22 Budget sheet files in batches of about 5, one commit per batch, smoke test after each batch | sonnet / medium per batch, opus / high for the final review |
+| 5 | Step 2.5 Header block and colour choice | The data (`headerColor`, contrast test) is done in Step 1.11; this is only the screen | sonnet / medium |
 
 **Risk controls**
 - Steps 3 and 4 are the risky ones. A form must never lose typed text when Back is pressed (guard rule from `FORMS-AND-SHEETS.md`), and Android back must still work as a stack.
@@ -72,30 +74,30 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 
 | Item | Size |
 |---|---|
-| R3-1 Add expense page: kind row (Expense, Money in, Refund), day chips, repeat choices, sum in the amount (P1-2, P6-3) **Done 2026-12-17** | L |
-| R3-2 Home: header icons (Net worth, Search, bell), month menu, whole month by day, floating buttons, top figure as drawn; remove the switch and "More in Budget" once every link has a new home **Done 2026-12-17** | L |
-| R3-3 Notifications page and the Home bill row (P3-4) **Done 2026-12-17** | M |
-| R3-4 Search page, filter and sort, "Narrowed by" chips **Done 2026-12-17** | L |
-| R3-5 Summary tabs, one category page, one entry read view **Done 2026-12-17** | M |
+| Step 3.1 Add expense page: kind row (Expense, Money in, Refund), day chips, repeat choices, sum in the amount (P1-2, P6-3) **Done 2026-12-17** | L |
+| Step 3.2 Home: header icons (Net worth, Search, bell), month menu, whole month by day, floating buttons, top figure as drawn; remove the switch and "More in Budget" once every link has a new home **Done 2026-12-17** | L |
+| Step 3.3 Notifications page and the Home bill row (P3-4) **Done 2026-12-17** | M |
+| Step 3.4 Search page, filter and sort, "Narrowed by" chips **Done 2026-12-17** | L |
+| Step 3.5 Summary tabs, one category page, one entry read view **Done 2026-12-17** | M |
 
 ### Phase 4: cards and card bills
 
 | Item | Size |
 |---|---|
-| R4-1 Paid with page with the Card bills section (B6) **Done 2026-12-17** (Manage = Cards and accounts page; Pinned and Closed left out) | M |
-| R4-2 Add a card page with bank then card lists, reminder lead, "Owed on this card now" (gap 1, renamed 2026-12-15; the save day is stored automatically) (P6-13, B7) **Done 2026-12-17** | M |
-| R4-3 Card page: owed, bill due, credit used, key points (P6-4 part) **Done 2026-12-17** (Close a card left out, D4; the Bill and payments row waits for R4-4) | M |
-| R4-4 Card bill page and Mark paid: full, part, more than the bill, two payments, Undo (P3-3, B4, B5) **Done 2026-12-17** | L |
-| R4-5 Delete a card with what you lose and 6-second Undo **Done 2026-12-17** (a short bottom sheet per Q1; Close a card left out, D4) | M |
+| Step 4.1 Paid with page with the Card bills section (B6) **Done 2026-12-17** (Manage = Cards and accounts page; Pinned and Closed left out) | M |
+| Step 4.2 Add a card page with bank then card lists, reminder lead, "Owed on this card now" (gap 1, renamed 2026-12-15; the save day is stored automatically) (P6-13, B7) **Done 2026-12-17** | M |
+| Step 4.3 Card page: owed, bill due, credit used, key points (P6-4 part) **Done 2026-12-17** (Close a card left out, D4; the Bill and payments row waits for Step 4.4) | M |
+| Step 4.4 Card bill page and Mark paid: full, part, more than the bill, two payments, Undo (P3-3, B4, B5) **Done 2026-12-17** | L |
+| Step 4.5 Delete a card with what you lose and 6-second Undo **Done 2026-12-17** (a short bottom sheet per Q1; Close a card left out, D4) | M |
 
 ### Phase 5: recurring bills and bank messages
 
 | Item | Size |
 |---|---|
-| R5-1 Recurring page, empty page, add and edit pages, pause, resume, stop in place (P3-1, P3-2) | M |
-| R5-2 Messages list with status line and filters, check on opening (P2-2, P2-7) | L |
-| R5-3 Review one payment, money in, card bill to Mark paid, All reviewed (P2-3) | L |
-| R5-4 Not an expense list and ignore sender; off and blocked pages; Learned payees first (P2-1, P2-4, P2-5) | M |
+| Step 5.1 Recurring page, empty page, add and edit pages, pause, resume, stop in place (P3-1, P3-2) | M |
+| Step 5.2 Messages list with status line and filters, check on opening (P2-2, P2-7) | L |
+| Step 5.3 Review one payment, money in, card bill to Mark paid, All reviewed (P2-3) | L |
+| Step 5.4 Not an expense list and ignore sender; off and blocked pages; Learned payees first (P2-1, P2-4, P2-5) | M |
 
 ### Phase 6: Net worth (Flow 11, rules in `27-net-worth-flow.md` section 8)
 
@@ -107,17 +109,17 @@ The build order for Design R1 (`design-releases.md`), from the gap list in `25-d
 | P6-8 One list by type, split block removed | S |
 | P6-9 Add, holding and Edit name or type as full pages; own/owe toggle locked on edit; Past values page | M |
 | P6-10 First visit page; Remove with Undo toast | S |
-| P6-11 Card bills group under What you owe, from R1-7 | M |
+| P6-11 Card bills group under What you owe, from Step 1.7 | M |
 | P6-12 Chart with a ₹0 line (red below), went-down state, no caption | S |
 
 ### Phase 7: limits, repair, settings
 
 | Item | Size |
 |---|---|
-| R7-1 Limits page and No limits page, limit form with one category and chips (P4-1, P4-2) | M |
-| R7-2 Edit shows what the change does; delete confirm; undo failed message; month turned over | M |
-| R7-3 Settings as a list of pages: Reminders, Backup and export, Bank messages (P6-2); decide where the app-only settings go | M |
-| R7-4 Empty states (P4-3) | M |
+| Step 7.1 Limits page and No limits page, limit form with one category and chips (P4-1, P4-2) | M |
+| Step 7.2 Edit shows what the change does; delete confirm; undo failed message; month turned over | M |
+| Step 7.3 Settings as a list of pages: Reminders, Backup and export, Bank messages (P6-2); decide where the app-only settings go | M |
+| Step 7.4 Empty states (P4-3) | M |
 
 ### Later
 
@@ -140,7 +142,7 @@ Close and Reopen a card (P6-4, decision D4); scan "pick dates" (P5-2, needs the 
 |---|---|---|
 | D1 | **Decided 2026-12-13: 75%.** Bars are four equal quarters (25, 50, 75, 100); "close to limit" starts at the 75 mark. The app's alert changes from 80% to 75% (`CLOSE_AT` in `lib/budget.ts`, with its tests). Still open inside D1: does "Set ₹X" save at once with Undo | P4 |
 | D2 | **Decided 2026-12-13: A.** Entry dated the day paid; part payment keeps the rest owed; one reminder 3 days before. All cases (one go, part, two payments, more than the bill, early) are in `17-card-bill-flow.md` section 8 and boards `F6-6b`, `F6-6c`, `F6-7b`, `F6-7c` | P3 |
-| D3 | **Decided 2026-12-13: A, follow the app.** The form has no "Every week" and no "Ends on a date"; it asks for the next due date and ends "After N payments" or never. Board `F7-2` updated. **Note 2026-12-15:** spec gap 7 (`25-design-vs-app.md` section 5) replaces "no Every week": rhythms are every N days, weeks or months (R1-4 built weekly); "Ends on a date" is still out | P3 |
+| D3 | **Decided 2026-12-13: A, follow the app.** The form has no "Every week" and no "Ends on a date"; it asks for the next due date and ends "After N payments" or never. Board `F7-2` updated. **Note 2026-12-15:** spec gap 7 (`25-design-vs-app.md` section 5) replaces "no Every week": rhythms are every N days, weeks or months (Step 1.4 built weekly); "Ends on a date" is still out | P3 |
 | D4 | **Decided 2026-12-13: B, build it later (P6, not the first release).** Close, Closed and Reopen are drawn: `F10-8`, `F10-8b`, `F10-8c`, and the Closed section of `F6-2` | P6 |
 | D5 | **Decided 2026-12-13: A, boxed fields.** Design boards already use them; the app moves from the underline. Written into `DESIGN-SYSTEM.md` and `FORMS-AND-SHEETS.md` | P1-3 |
 | D6 | **Decided 2026-12-13, in a lighter form:** no standing "Coming up" row. A bill shows on Home only 3 days before it is due, once, dismissible; otherwise it is in notifications. Mark paid and part paid stay in the bill page. Rules and cases: `17-card-bill-flow.md` section 9; boards `F3-15`, `F3-16`, `F3-7`. The door to Every month stays Paid with | P3 |
@@ -254,7 +256,7 @@ Top to bottom, each zone under a coloured banner: **Start here** (guide), **1 Yo
 
 | Challenge | Why | What we do |
 |---|---|---|
-| No weekly repeating bill | D3: the app has monthly, every 3 months, yearly only | Use a Due reminder set to repeat every N days after you tick it (the app's `afterDays`, 1 to 365). Weekly bills do not appear in Every month totals. Revisit if users ask **Replaced 2026-12-15 by spec gap 7:** a bill can repeat weekly or every N days, weeks or months (R1-4), so this limit no longer holds |
+| No weekly repeating bill | D3: the app has monthly, every 3 months, yearly only | Use a Due reminder set to repeat every N days after you tick it (the app's `afterDays`, 1 to 365). Weekly bills do not appear in Every month totals. Revisit if users ask **Replaced 2026-12-15 by spec gap 7:** a bill can repeat weekly or every N days, weeks or months (Step 1.4), so this limit no longer holds |
 | A bill cannot end on a date | The app counts payments left (`remaining`) | Ends is "After N payments". The user works out N; the screen shows "N payments left" and the last date |
 | Bill on the 29th, 30th or 31st | Short months | The app keeps an anchor day (`anchorDay`) and `addMonths` clamps to the month's end. Add a test for each month length (P3-2) |
 | Card bill: still owed is derived | It must always equal cycle charges minus bill payments | Never stored; recomputed. Test per row of the case table (`17-card-bill-flow.md` section 8) |
@@ -334,4 +336,4 @@ Settings final (owner, 2026-12-14): the owner reviewed the Settings section (gea
 
 **Owner's decision (2026-12-15) on non-Budget sheets:** the Calculator, Notes, Settings and onboarding sheets stay as sheets for now. Revisit them when their own theme and design are updated.
 
-**How each step is checked (owner, 2026-12-15, from R2-2 on):** money maths, stored data, reminders and new shared UI pieces get build, review and fix. Moving screens onto finished pieces gets a build and browser check per batch, plus one review at the end. Small contained UI gets a build and browser check only. Docs and constants are done directly.
+**How each step is checked (owner, 2026-12-15, from Step 2.2 on):** money maths, stored data, reminders and new shared UI pieces get build, review and fix. Moving screens onto finished pieces gets a build and browser check per batch, plus one review at the end. Small contained UI gets a build and browser check only. Docs and constants are done directly.

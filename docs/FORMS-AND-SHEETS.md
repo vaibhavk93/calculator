@@ -1,6 +1,6 @@
 # Forms, sheets and feedback
 
-> **Update 2026-12-17 (owner, decision Q1):** the 13 Dec rule "forms are full pages, never bottom sheets" is amended. Short forms (a few fields, a quick choice or confirm) are bottom sheets that scroll and pin their main button. Long forms (Add card, adding a bill and the like) are full pages. Pickers stay sheets. The app's existing forms are still pages from R2-2; which ones go back to sheets is a follow-up the owner has not yet decided. Until it is decided, build new forms as pages unless a board draws a sheet. Answers: `docs/budget/reviews/2026-12-17-owner-answers.md`.
+> **Note 2026-12-18:** the 17 Dec idea "short forms are pop-ups" (review question Q1) is parked with Design R2 until the R1 app has been tested. The 13 Dec rule above stands: forms are full pages.
 
 > **Update 2026-12-13:** inputs are boxed (decision D5, see `DESIGN-SYSTEM.md` amendment). Forms are full pages, never bottom sheets (owner's rule); the sheet rules below become page rules in build items P1-2 and P1-3 (`docs/budget/26-build-plan.md`).
 
