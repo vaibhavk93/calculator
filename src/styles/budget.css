@@ -1130,82 +1130,71 @@ button.heat__cell:active {
   margin-top: var(--s-4);
 }
 
-/* Net worth */
-.networth__stale {
+/* Net worth (R1 boards F11-3 to F11-4b). The region fills the screen: the list scrolls, the main button stays at the foot. */
+.networth {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: flex-start;
-  gap: var(--s-2);
-  margin: var(--s-2) var(--s-4) 0;
-  padding: var(--s-3) var(--s-4);
-  background: var(--surface);
-  border-radius: var(--r-md);
+  flex-direction: column;
+}
+
+.networth:focus {
+  outline: none;
+}
+
+.networth__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--s-5);
+}
+
+.budget__hero--positive {
+  color: var(--positive);
+}
+
+.networth__since {
+  margin: 0;
   font-size: 0.875rem;
-  color: var(--ink);
-}
-
-.networth__stale > .icon {
-  flex: none;
-  margin-top: 2px;
-}
-
-.networth__stale-sub {
-  display: block;
-  font-size: 0.8125rem;
   color: var(--ink-2);
 }
 
-.networth__fresh {
-  margin: 0 var(--s-4);
+.networth__up {
+  color: var(--positive);
 }
 
-.networth__side {
+.networth__down {
+  color: var(--negative);
+}
+
+/* You own | You owe: two columns split by one hairline (the 1px gap shows the line colour), hairlines above and below. No boxes.
+   At a big system font size the columns stack and the same gap draws the hairline between them, so no number is ever broken. */
+.networth__cols {
   display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding: 0 var(--s-4) var(--s-3);
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--line);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
-.networth__split {
-  display: flex;
-  height: 12px;
-  border-radius: var(--r-sm);
-  overflow: hidden;
-}
-
-.networth__split > span {
-  display: block;
-  min-width: 2px;
-}
-
-.networth__legend {
+.networth__col2 {
+  flex: 1 1 9rem;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--s-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: var(--s-3) var(--s-4);
+  background: var(--bg);
 }
 
-.networth__legend > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--s-2);
-  font-size: 0.875rem;
+.networth__col2 > .budget__amt {
+  font-size: 1.0625rem;
+  white-space: nowrap;
 }
 
-.networth__kind {
-  flex: 1 1 8rem;
-  white-space: normal;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.networth__dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: var(--r-lg);
+.networth__more {
+  padding: var(--s-2) var(--s-3) 0;
 }
 
 .networth__trend {
@@ -1260,14 +1249,22 @@ button.heat__cell:active {
 }
 
 .networth__cat {
-  margin-top: var(--s-4);
+  margin-top: var(--s-2);
 }
 
 .networth__cathead {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding: 0 var(--s-4) var(--s-2);
+  min-height: 44px;
+  padding: var(--s-2) var(--s-4);
+  background: var(--surface);
+}
+
+.networth__count {
+  margin-inline-start: var(--s-1);
+  font-weight: 400;
+  color: var(--ink-2);
 }
 
 .networth__catname {
@@ -1291,6 +1288,16 @@ button.heat__cell:active {
 
 .networth__row > .row__text {
   flex: 1 1 9rem;
+}
+
+/* An old value is said in words ("old"), with a clock, and in the warning colour. */
+.networth__age--old {
+  color: var(--warn);
+}
+
+.networth__go {
+  flex: none;
+  color: var(--ink-3);
 }
 
 /* The clock sits inline before the words, so the line wraps as text. */
@@ -4040,4 +4047,45 @@ button.pw__row:active {
 .bm__del {
   margin-top: var(--s-5);
   border-top: 1px solid var(--line);
+}
+
+/* Update values (boards F11-4, F11-4b): one boxed field per old value, hairlines between. */
+.uv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-2) 0 var(--s-4);
+}
+
+.uv__when {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-bottom: var(--s-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.uv__row {
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.uv__row:last-child {
+  border-bottom: 0;
+}
+
+.uv__delta {
+  margin: var(--s-1) 0 0;
+}
+
+.uv__fail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.uv__failhead {
+  margin: 0;
+  font-weight: 600;
 }

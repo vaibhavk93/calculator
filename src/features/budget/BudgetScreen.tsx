@@ -258,7 +258,7 @@ export function BudgetScreen() {
               </button>
             }
           />
-          <div className="screen__body"><PortfolioView hidden={hidden} /></div>
+          <PortfolioView hidden={hidden} />
         </div>
       )}
       {page === 'notifications' && (

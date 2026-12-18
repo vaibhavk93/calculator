@@ -59,16 +59,17 @@ try {
     const t = await text(o.page)
     check(!/3,25,000|8,40,000|38,00,000|14,05,000/.test(t), `${name}: amounts are hidden by default`)
     check((t.match(/••••/g) ?? []).length >= 8, `${name}: dots show where amounts would be`)
-    check(/1 of 6 values older than 30 days/.test(t), `${name}: "1 of 6 values older than 30 days"`)
-    check(/Includes values from/.test(t), `${name}: "Includes values from <date>"`)
-    check(/updated 41 days ago · old/.test(t), `${name}: the 41 day row says updated 41 days ago and old`)
+    check(/Update 1 value\b/.test(t) && !/Update 1 values/.test(t), `${name}: the foot button says "Update 1 value" (one value older than a month)`)
+    check(!/older than 30 days|Includes values from|Split by kind/.test(t), `${name}: no stale tile, no split block`)
+    check(/updated \d{1,2} [A-Z][a-z]{2}( \d{4})? · old/.test(t), `${name}: the 41 day row says its date and old`)
     check((t.match(/ · old/g) ?? []).length === 1, `${name}: only that one row says old`)
-    check(/updated yesterday/.test(t) && /updated 5 days ago/.test(t), `${name}: other rows say their age in words`)
+    check((t.match(/updated \d{1,2} [A-Z][a-z]{2}/g) ?? []).length >= 6, `${name}: every row says the day it was updated`)
     check((await overflowing(o.page)).length === 0, `${name}: no sideways overflow`)
     await shot(o.page, `${name}-hidden`)
     await showAmounts(o.page); await settle(o.page)
     const t2 = await text(o.page)
-    check(/14,05,000/.test(t2) && /Liabilities are larger than assets/.test(t2), `${name}: shown, net worth is -14,05,000 (2,395,000 owned - 38,00,000 owed)`)
+    check(/−₹14,05,000/.test(t2) && !/Liabilities are larger than assets/.test(t2) && (await o.page.locator(`${NW} .budget__hero--negative`).count()) === 1, `${name}: shown, net worth is a red −14,05,000 (2,395,000 owned - 38,00,000 owed), no sentence under it`)
+    check(/You own/.test(t2) && /You owe/.test(t2) && /23,95,000/.test(t2), `${name}: the own and owe columns`)
     check(/3,25,000/.test(t2) && /8,40,000/.test(t2) && /38,00,000/.test(t2), `${name}: row amounts shown`)
     check(/What you own/.test(t2) && /What you owe/.test(t2) && /Last 6 months/.test(t2), `${name}: split and months sections`)
     check(/Leaves out/.test(t2) && /no value yet/.test(t2), `${name}: months where a holding had no value yet say so, in words`)
@@ -76,6 +77,44 @@ try {
     await shot(o.page, `${name}-shown`)
     check(o.errors.length === 0, `${name}: no console errors ${o.errors.join('|')}`)
     await o.close()
+  }
+
+  // ---- Update N values (R1 F11-4): old values listed, prefilled; unchanged ones are saved as checked today
+  {
+    const OLD = [
+      hold('o1', 'Mirae Asset', 'mutual_funds', 74, '400000'),
+      hold('o2', 'HDFC Savings', 'bank', 74, '210000'),
+      hold('o3', 'Gold', 'gold', 70, '615000'),
+      hold('o4', 'Axis Bluechip', 'mutual_funds', 6, '540000', [{ date: ist(40), amount: '500000' }]),
+    ]
+    const u = await openApp(app, { data: data(OLD, {}, 'dark'), font: 100 })
+    await toPortfolio(u.page)
+    const foot = u.page.locator(`${NW} .formpage__foot .btn--primary`)
+    check((await foot.innerText()) === 'Update 3 values', 'foot button: "Update 3 values"')
+    await shot(u.page, 'old-main-dark')
+    await foot.click(); await settle(u.page, 300)
+    const ft = await u.page.locator('.formpage').innerText()
+    check(/Update values/.test(ft) && /Change what moved\. The rest are saved as checked today\./.test(ft), 'update page: title and intro')
+    check(/Mirae Asset/.test(ft) && /HDFC Savings/.test(ft) && /Gold/.test(ft) && !/Axis Bluechip/.test(ft), 'lists only the old values')
+    check(/was ₹4,00,000 on/.test(ft), 'each row says what it was and when')
+    check((await u.page.inputValue('#uv-o1')).replace(/\D/g, '') === '400000', 'box is pre-filled with the current value')
+    await u.page.fill('#uv-o1', '435000'); await settle(u.page, 150)
+    check(/Up ₹35,000/.test(await u.page.locator('.formpage').innerText()), 'a changed box says "Up ₹35,000"')
+    await shot(u.page, 'update-values-dark')
+    const save = u.page.locator('.formpage .btn--primary')
+    check((await save.innerText()) === 'Save 3 values', 'footer: "Save 3 values"')
+    await u.page.fill('#uv-o2', ''); await save.click(); await settle(u.page, 200)
+    check(/Enter an amount above zero/.test(await u.page.locator('.formpage').innerText()), 'an empty box is refused in words, nothing saved')
+    check((await stateHoldings(u.page)).find((x) => x.id === 'o1').values.length === 1, 'nothing was written by the refused save')
+    await u.page.fill('#uv-o2', '210000'); await save.click(); await settle(u.page, 300)
+    const sv = await stateHoldings(u.page)
+    const lastOf = (id) => sv.find((x) => x.id === id).values.at(-1)
+    check(lastOf('o1').amount === '435000' && lastOf('o1').date === TODAY, 'changed value saved, dated today')
+    check(lastOf('o2').amount === '210000' && lastOf('o2').date === TODAY && lastOf('o3').amount === '615000' && lastOf('o3').date === TODAY, 'unchanged values saved as checked today')
+    const after = await text(u.page)
+    check(!/Update \d+ value/.test(after) && /Add to net worth/.test(after), 'back on Net worth: nothing old, so the foot button is Add to net worth')
+    check((u.errors).length === 0, `no console errors ${u.errors.join('|')}`)
+    await u.close()
   }
 
   // ---- update, add, delete, reload, restore
@@ -94,7 +133,7 @@ try {
   check(/9,00,000/.test(t), 'new value shown on the row')
   let h = (await stateHoldings(page)).find((x) => x.id === 'h3')
   check(h.values.length === 2 && h.values[1].date === TODAY && h.values[1].amount === '900000', `history kept, new value dated today (${JSON.stringify(h.values)})`)
-  check(/0 of 6 values older than 30 days/.test(t) && !/Includes values from/.test(t) && !/ · old/.test(t), 'nothing old any more, and the "Includes values from" line is gone')
+  check(!/Update \d+ value/.test(t) && /Add to net worth/.test(t) && !/ · old/.test(t), 'nothing old any more: no Update button (Add to net worth instead), no "old" word')
   // same day again: replaces
   await page.locator('.tap-row', { hasText: 'Mutual funds' }).click(); await settle(page, 300)
   check(/already has a value/.test(await page.locator('.formpage').innerText()), 'the sheet says today already has a value (saving replaces)')
@@ -113,7 +152,7 @@ try {
   if (await page.locator('.expense__discard').count()) { await page.locator('.expense__discard .btn--danger').click(); await settle(page, 200) }
 
   // add
-  await page.locator(`${NW} .btn--primary`, { hasText: /^Add$/ }).click(); await settle(page, 300)
+  await page.locator(`${NW} .btn--primary`, { hasText: /^Add to net worth$/ }).click(); await settle(page, 300)
   await shot(page, 'add-sheet')
   await page.locator('.formpage .btn--primary', { hasText: /^Add$/ }).click(); await settle(page, 200)
   const errs = await page.locator('.formpage').innerText()
@@ -131,8 +170,7 @@ try {
   await page.fill('#pf-date', TODAY)
   await page.locator('.formpage .btn--primary', { hasText: /^Add$/ }).click(); await settle(page, 300)
   t = await text(page)
-  check(/Car loan/.test(t) && /you owe this/.test(t) && /updated today/.test(t), 'new holding appears in the list, marked as owed')
-  check(/0 of 7 values/.test(t), 'count is now 7')
+  check(/Car loan/.test(t) && /Other loan/.test(t) && /updated \d{1,2} [A-Z][a-z]{2}/.test(t), 'new holding appears under What you owe, with its type and day')
   h = (await stateHoldings(page)).find((x) => x.name === 'Car loan')
   check(h && h.kind === 'loan' && h.values[0].amount === '450000' && h.deletedAt === null, 'stored cleanly (plain amount, kind loan)')
 
@@ -140,12 +178,12 @@ try {
   await page.locator('.tap-row', { hasText: 'EPF' }).click(); await settle(page, 300)
   await page.locator('.formpage .link-btn--danger', { hasText: 'Remove this from the list' }).click(); await settle(page, 300)
   t = await text(page)
-  check(!/EPF/.test(t) && /of 6 values/.test(t), 'removed row is gone from the list and the count')
+  check(!/EPF/.test(t), 'removed row is gone from the list')
   await shot(page, 'removed-snack')
   check((await page.locator('.snack').innerText()).includes('Removed "EPF"'), 'a message says what was removed')
   await page.locator('.snack button', { hasText: 'Undo' }).click(); await settle(page, 300)
   t = await text(page)
-  check(/EPF/.test(t) && /of 7 values/.test(t), 'Undo brings it back')
+  check(/EPF/.test(t), 'Undo brings it back')
   h = (await stateHoldings(page)).find((x) => x.id === 'h5')
   check(h.deletedAt === null && h.values.length === 1, 'and in storage, with its history')
 
@@ -154,7 +192,7 @@ try {
   await page.reload(); await page.waitForSelector('.app'); await settle(page, 300)
   await toPortfolio(page)
   t = await text(page)
-  check(/Car loan/.test(t) && /Mutual funds/.test(t) && /of 7 values/.test(t), 'reload keeps the data')
+  check(/Car loan/.test(t) && /Mutual funds/.test(t), 'reload keeps the data')
   check(/••••/.test(t) && !/9,10,000/.test(t), 'and amounts are hidden again after reload (never saved)')
   const raw = JSON.stringify(await stored(page))
   check(!/hid(e|den)/i.test(raw), 'storage holds no hide flag')
