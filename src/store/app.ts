@@ -310,6 +310,8 @@ export interface AppState {
   recategorise: (ids: string[], categoryId: string | null) => number
   /** Remembers bank messages that were added or skipped, so a later scan does not offer them again. */
   markSmsSeen: (ids: string[]) => void
+  /** Takes messages back off the handled list (Undo on Review payments), so a scan offers them again. */
+  unmarkSmsSeen: (ids: string[]) => void
   /**
    * "Add N recognised" on Add from messages: each draft becomes its own entry and its messages are remembered as handled. No snackbar: the screen shows its own
    * 6-second Undo row and calls `undo`, which removes exactly these entries and makes their messages show up again.
@@ -1424,6 +1426,12 @@ export function createAppStore(initial: PersistedData, deps: StoreDeps = default
         const { budget } = get()
         const next = [...new Set([...ids, ...(budget.smsSeen ?? [])])].slice(0, 5000)
         set({ budget: { ...budget, smsSeen: next } })
+      },
+
+      unmarkSmsSeen: (ids) => {
+        const { budget } = get()
+        const drop = new Set(ids)
+        set({ budget: { ...budget, smsSeen: (budget.smsSeen ?? []).filter((id) => !drop.has(id)) } })
       },
 
       addFromMessages: (items) => {

@@ -3350,3 +3350,154 @@ button.pw__row:active {
   border-radius: var(--r-sm);
   background: var(--warn);
 }
+
+/* ------------------------------------------------- Review payments, one by one (Step 5.3) */
+
+.rev__prog {
+  padding: var(--s-2) 0 var(--s-3);
+}
+
+.rev__prow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 24px;
+  font-size: 0.8125rem;
+}
+
+.rev__plbl {
+  font-weight: 500;
+}
+
+.rev__pn {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.rev__track {
+  height: 3px;
+  margin-top: var(--s-1);
+  background: var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.rev__track > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rev__track > i {
+    transition: none;
+  }
+}
+
+.rev__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding-top: var(--s-2);
+}
+
+.rev__txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.rev__name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.rev__sub {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.rev__amt {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.rev__facts {
+  margin: var(--s-1) 0 var(--s-3);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.rev__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--s-2);
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.rev__dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-1) var(--s-4);
+  margin: 0 0 var(--s-3);
+  font-size: 0.8125rem;
+}
+
+.rev__dl dt {
+  color: var(--ink-2);
+}
+
+.rev__dl dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Skip, Not an expense and the main action sit in one row; at a big font size they wrap, the main one last and full width. */
+.rev__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.formpage__foot .rev__acts .btn {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.formpage__foot .rev__acts .btn--primary {
+  flex: 2 1 6rem;
+}
+
+.rev__done {
+  padding: var(--s-5) 0 var(--s-2);
+  text-align: center;
+}
+
+.rev__done h2 {
+  margin: var(--s-3) 0 var(--s-2);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.rev__item .ffield {
+  margin-top: var(--s-4);
+}

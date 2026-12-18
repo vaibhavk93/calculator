@@ -21,6 +21,8 @@ import { Segmented } from '../settings/controls'
 import { Row, Section } from '../../components/Section'
 import { IgnoreSheet, canIgnore, type IgnoreTarget } from './IgnoreSheet'
 import { ExpenseSheet } from './sheets'
+import { ReviewPaymentsPage } from './ReviewPaymentsPage'
+import { reviewQueue } from '../../lib/messageReview'
 import { ActRow, PayeeKindChoice, RvMain, isOwnMoney, isOwnMoneyRow, mergedOf, ownWhyOf, plural } from './ReviewKit'
 import { shortDate, useMoney } from './SpendSummary'
 
@@ -65,6 +67,8 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
   const [off, setOff] = useState<ReadonlySet<string>>(new Set())
   const [showAllRec, setShowAllRec] = useState(false)
   const [rangeOpen, setRangeOpen] = useState(false)
+  // Review payments (Step 5.3): a snapshot of what needs a person, and where to start in it.
+  const [review, setReview] = useState<{ queue: Candidate[]; start: number } | null>(null)
   const [added, setAdded] = useState<{ id: number; text: string; undo: () => void } | null>(null)
   const addFromMessages = useApp((st) => st.addFromMessages)
   const [sessionAdded, setSessionAdded] = useState<{ n: number; total: Dec }>({ n: 0, total: new D(0) })
@@ -201,6 +205,11 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
   const ticked = recList.filter((c) => !off.has(c.id))
   const tickedTotal = ticked.reduce((t, c) => t.plus(new D(c.amount)), new D(0))
   const RECENT = 4
+  const openReview = (from?: Candidate) => {
+    const queue = reviewQueue(items)
+    if (queue.length === 0) return
+    setReview({ queue, start: Math.max(0, from ? queue.findIndex((q) => q.id === from.id) : 0) })
+  }
 
   // One payment. `kid` = it sits under a repeat payee, so the date leads (the name is already in the header above).
   const row = (c: Candidate, o: { dupe?: boolean; kid?: boolean } = {}) => {
@@ -227,7 +236,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
           merged={mergedOf(c)}
           chip={!kid && (pick.categoryId !== null || c.kind === 'cardBill') ? what : undefined}
           label={`Review ${money(new D(c.amount))} ${name}`}
-          onClick={() => setEdit(c)}
+          onClick={() => (c.kind === 'cardBill' ? openReview(c) : setEdit(c))}
         />
         <ActRow>
           {own ? (
@@ -237,7 +246,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
             </>
           ) : (
             <>
-              <button type="button" className={dupe ? 'btn' : 'btn btn--primary'} onClick={() => quickAdd(c)}>{dupe ? 'Add anyway' : c.kind === 'cardBill' ? 'Review' : 'Add'}</button>
+              <button type="button" className={dupe ? 'btn' : 'btn btn--primary'} onClick={() => (c.kind === 'cardBill' && !dupe ? openReview(c) : quickAdd(c))}>{dupe ? 'Add anyway' : c.kind === 'cardBill' ? 'Review' : 'Add'}</button>
               <button type="button" className="btn" aria-label={`${dupe ? 'Hide' : 'Skip'} ${money(new D(c.amount))} ${name}`} onClick={() => skip(c)}>{dupe ? 'Hide' : 'Skip'}</button>
             </>
           )}
@@ -293,7 +302,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
     return (
       <div key={c.id} className="msg__row">
         <span className="msg__dot" aria-hidden="true" />
-        <button type="button" className="msg__main tap-row" aria-label={`Review ${amt} ${name}`} onClick={() => setEdit(c)}>
+        <button type="button" className="msg__main tap-row" aria-label={`Review ${amt} ${name}`} onClick={() => openReview(c)}>
           <span className="msg__txt">
             <span className="msg__name">{name}</span>
             <span className="msg__meta">{[how, shortDate(c.date), whyLook(c)].filter(Boolean).join(' · ')}</span>
@@ -313,7 +322,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
   )
   const lookSection = lookList.length > 0 && (
     <section key="look" aria-label="Needs a look" className="msg__sect rv__section">
-      {head('Needs a look', lookList.length, { label: 'Review one by one', run: () => setEdit(lookList[0]!) })}
+      {head('Needs a look', lookList.length, { label: 'Review one by one', run: () => openReview() })}
       <div className="msg__list">{lookList.map(lookRow)}</div>
     </section>
   )
@@ -343,7 +352,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
     </>
   ) : filter !== 'notExpense' && lookList.length > 0 && showsClass(filter, 'look') ? (
     <>
-      <button type="button" className="btn btn--primary" onClick={() => setEdit(lookList[0]!)}>Review {plural(lookList.length, 'payment', 'payments')}</button>
+      <button type="button" className="btn btn--primary" onClick={() => openReview()}>Review {plural(reviewQueue(items).length, 'payment', 'payments')}</button>
     </>
   ) : caughtUp && allReviewedHere ? <button type="button" className="btn btn--primary" onClick={onBack}>Done</button> : null
 
@@ -477,6 +486,7 @@ export function ImportScreen({ onBack }: { onBack: () => void }) {
       </div>
       {footer && <div className="msg__foot">{footer}</div>}
 
+      {review && <ReviewPaymentsPage queue={review.queue} start={review.start} onClose={() => setReview(null)} />}
       {edit && (
         <ExpenseSheet
           prefill={draftOf(edit)}

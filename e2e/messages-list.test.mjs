@@ -99,11 +99,14 @@ try {
     await page.getByRole('button', { name: /^Add 6 recognised/ }).click()
     await page.getByText(/^Added 6/).waitFor()
     await page.getByRole('button', { name: /^Needs a look/ }).click()
+    // Step 5.3: a payment that needs a look opens Review payments (one by one); Add moves on; All reviewed ends it.
+    await page.getByRole('button', { name: /^Review 2 payments/ }).click()
     for (let i = 0; i < 2; i++) {
-      await page.locator('section[aria-label="Needs a look"] .msg__main').first().click()
-      await page.locator('.formpage, .sheet').last().getByRole('button', { name: /^Add expense|^Save|^Add/ }).last().click()
+      await page.locator('.formpage .formpage__foot').getByRole('button', { name: 'Add', exact: true }).click()
       await page.waitForTimeout(300)
     }
+    await page.locator('.formpage').getByText('2 reviewed').waitFor()
+    await page.locator('.formpage .formpage__foot').getByRole('button', { name: 'Done', exact: true }).click()
     await page.getByRole('button', { name: /^All/ }).click()
     await page.getByText('You are all caught up').waitFor()
     const t2 = await text(page)

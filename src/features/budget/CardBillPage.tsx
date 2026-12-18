@@ -298,14 +298,20 @@ export function CardBillPage({
 }
 
 /** Mark paid (F6-6, F6-6b, F6-6c) as a bottom sheet: amount, day, Paid from; more than the bill asks what the extra is. */
-function MarkPaidSheet({
+export function MarkPaidSheet({
   card,
   bill,
   onClose,
+  initial,
+  onPaid,
 }: {
   card: PayInstrument;
   bill: CardBill;
   onClose: () => void;
+  /** What a bank message said was paid: the box and the day start with it (Step 5.3). The person can change both. */
+  initial?: { amount: string; date: string };
+  /** The payment was saved (called just before `onClose`). */
+  onPaid?: (amount: string) => void;
 }) {
   const budget = useApp((s) => s.budget);
   const pay = useApp((s) => s.payCardBill);
@@ -314,9 +320,9 @@ function MarkPaidSheet({
   // left (paid, no bill, a credit): the box starts empty and the whole payment is paid ahead, so "Fees or interest" is not offered.
   const target = bill.state === "noCycle" ? bill.nextBillSoFar : bill.stillOwed;
   const first = firstPaymentDay(card);
-  const [amount, setAmount] = useState(target.gt(0) ? target.toString() : "");
-  const [date, setDate] = useState(() => dayKey(new Date()));
-  const [dateOpen, setDateOpen] = useState(false);
+  const [amount, setAmount] = useState(initial?.amount ?? (target.gt(0) ? target.toString() : ""));
+  const [date, setDate] = useState(() => (initial && initial.date <= dayKey(new Date()) ? initial.date : dayKey(new Date())));
+  const [dateOpen, setDateOpen] = useState(() => !!initial && initial.date !== dayKey(new Date()) && initial.date !== dayBefore(1));
   const [from, setFrom] = useState(NOT_SAID);
   const [extra, setExtra] = useState<"fees" | "ahead" | null>(null);
   const [errors, setErrors] = useState<{ amount?: string; date?: string; extra?: string; from?: string }>({});
@@ -360,7 +366,10 @@ function MarkPaidSheet({
         ? { fees: { amount: excess.toString(), date: bill.closedOn ?? date } }
         : {}),
     });
-    if (res.ok) return onClose();
+    if (res.ok) {
+      onPaid?.(amount);
+      return onClose();
+    }
     if (res.twinId) setTwin(res.error);
     else setErrors({ amount: res.error });
   };
